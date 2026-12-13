@@ -8,7 +8,7 @@
 
 ## 状態
 
-S1（プロジェクト骨組み・テスト基盤）まで。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+S2（集合・二項関係・性質判定の計算エンジン）まで。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
 
 ## テスト
 
