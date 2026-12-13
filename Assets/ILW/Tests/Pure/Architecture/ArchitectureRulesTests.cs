@@ -83,6 +83,36 @@ namespace ILW.Tests.Pure.Architecture
         }
 
         [Test]
+        public void 教材の共通基盤は計算や教材に依存しない()
+        {
+            var core = all.Single(a => a.Name == "ILW.Learning.Core");
+            CollectionAssert.IsEmpty(core.References, "Learning Core は教材・計算の中身を知らない");
+            var models = all.Where(a => a.Name.StartsWith("ILW.Models.", System.StringComparison.Ordinal));
+            var bad = models.SelectMany(m => m.References.Where(r => r.StartsWith("ILW.", System.StringComparison.Ordinal))
+                .Select(r => m.Name + " -> " + r)).ToList();
+            CollectionAssert.IsEmpty(bad, "Model Engine は他の ILW アセンブリに依存しない（教材から使われるだけ）");
+        }
+
+        [Test]
+        public void 教材どうしは互いに参照しない()
+        {
+            var lessons = all.Where(a => a.Name.StartsWith("ILW.Lessons.", System.StringComparison.Ordinal)).ToList();
+            CollectionAssert.IsNotEmpty(lessons);
+            var bad = lessons.SelectMany(l => l.References.Where(r => r.StartsWith("ILW.Lessons.", System.StringComparison.Ordinal))
+                .Select(r => l.Name + " -> " + r)).ToList();
+            CollectionAssert.IsEmpty(bad, "教材を追加しても他の教材に影響しないように");
+            Assert.IsTrue(lessons.All(l => l.IsPure), "教材本体は純C#層に置く（表示は別アセンブリ）");
+        }
+
+        [Test]
+        public void 教材アセンブリは全てデータ対応テストの対象になっている()
+        {
+            var lessons = all.Where(a => a.Name.StartsWith("ILW.Lessons.", System.StringComparison.Ordinal)).Select(a => a.Name).OrderBy(n => n).ToList();
+            CollectionAssert.AreEqual(lessons, ILW.Tests.Pure.Learning.LessonDataFilesTests.LessonAssemblies.OrderBy(n => n).ToList(),
+                "教材アセンブリを追加したら LessonDataFilesTests にも登録する");
+        }
+
+        [Test]
         public void ILWアセンブリ間の依存に循環が無い()
         {
             var byName = all.ToDictionary(a => a.Name);
