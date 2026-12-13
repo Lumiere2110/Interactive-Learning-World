@@ -174,6 +174,14 @@ namespace ILW.Models.Math.Sets
 
         internal ulong Row(int a) => rows[a];
 
+        /// <summary>行のビット集合から作る（配列は複製する）。</summary>
+        internal static BinaryRelation FromRows(Universe carrier, ulong[] rows)
+        {
+            var copy = (ulong[])rows.Clone();
+            for (var a = 0; a < copy.Length; a++) copy[a] &= carrier.AllMask;
+            return new BinaryRelation(carrier, copy);
+        }
+
         private static int[] ElementsOf(ulong mask)
         {
             var list = new List<int>();
