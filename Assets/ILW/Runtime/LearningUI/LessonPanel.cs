@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text;
 using ILW.Learning.Core;
@@ -7,20 +8,38 @@ using UnityEngine.UI;
 namespace ILW.LearningUI
 {
     /// <summary>
-    /// 教材画面（S5 時点の暫定版）。教材データの題名・要約・学習目標と、スナップショットのお知らせ（未実装の明示）を出す。
-    /// パラメータ操作・3D 表示・数式・解説は S6 で作る。この画面は教材の中身に依存せず、LessonSession だけを見る。
+    /// 教材画面の共通の枠：上に題名とボタン（リセット・閉じる）、左右に教材ごとの操作列、下にお知らせ。
+    /// 中央は空けておき、教材の 3D 表示が見えるようにする。
+    /// 教材ごとの中身は <see cref="ILessonView"/>（無ければ概要だけの暫定画面）。この枠は教材の中身を知らない。
     /// </summary>
     public sealed class LessonPanel : MonoBehaviour
     {
+        public const float ColumnWidth = 560f;
+        public const float RightColumnWidth = 520f;
+
         private Canvas canvas;
         private Text title;
-        private Text body;
+        private Text summary;
+        private Text notice;
+        private RectTransform left;
+        private RectTransform right;
+        private RectTransform fallback;
+        private Text fallbackBody;
         private LessonSession session;
+        private string message;
 
         public bool IsOpen => canvas != null && canvas.enabled;
-        /// <summary>いま表示している本文（テスト用）。</summary>
-        public string BodyText => body != null ? body.text : "";
         public string TitleText => title != null ? title.text : "";
+        /// <summary>画面下のお知らせ（未実装の明示・拒否の理由など）。</summary>
+        public string NoticeText => notice != null ? notice.text : "";
+        /// <summary>暫定画面の本文（教材画面が無いとき）。</summary>
+        public string FallbackText => fallbackBody != null && fallback.gameObject.activeSelf ? fallbackBody.text : "";
+        /// <summary>開いている教材の画面（無ければ null）。</summary>
+        public ILessonView View { get; private set; }
+        public Transform Root => canvas.transform;
+
+        /// <summary>閉じるボタンが押された（閉じる処理は Game Core が行う）。</summary>
+        public event Action CloseRequested;
 
         public static LessonPanel Create()
         {
@@ -35,22 +54,59 @@ namespace ILW.LearningUI
         private void Build()
         {
             var t = canvas.transform;
-            UiKit.CreatePanel("Dim", t, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0, 0, 0, 0.35f));
-            var card = UiKit.CreatePanel("Card", t, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-620, -400), new Vector2(620, 400), UiKit.PanelColor).transform;
-            UiKit.CreatePanel("Accent", card, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -8), Vector2.zero, UiKit.AccentColor);
-            title = UiKit.CreateText("Title", card, "", 44, UiKit.TextColor, TextAnchor.UpperLeft,
-                new Vector2(0, 1), new Vector2(1, 1), new Vector2(48, -100), new Vector2(-48, -28));
-            body = UiKit.CreateText("Body", card, "", 26, UiKit.TextColor, TextAnchor.UpperLeft,
-                new Vector2(0, 0), new Vector2(1, 1), new Vector2(48, 80), new Vector2(-48, -112));
-            body.lineSpacing = 1.15f;
-            UiKit.CreateText("Footer", card, "[Esc] 閉じる", 24, UiKit.SubTextColor, TextAnchor.LowerRight,
-                new Vector2(0, 0), new Vector2(1, 0), new Vector2(48, 24), new Vector2(-48, 70));
+            // 上の帯
+            var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -92), Vector2.zero, UiKit.PanelColor).transform;
+            UiKit.CreatePanel("Accent", top, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 4), UiKit.AccentColor);
+            title = UiKit.CreateText("Title", top, "", 38, UiKit.TextColor, TextAnchor.UpperLeft,
+                new Vector2(0, 0), new Vector2(0.45f, 1), new Vector2(28, 8), new Vector2(0, -10));
+            summary = UiKit.CreateText("Summary", top, "", 20, UiKit.SubTextColor, TextAnchor.MiddleLeft,
+                new Vector2(0.3f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-330, -8));
+            var buttons = UiKit.CreateRect("Buttons", top, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-310, 20), new Vector2(-24, -20));
+            var row = buttons.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 10;
+            row.childControlWidth = true;
+            row.childControlHeight = true;
+            row.childForceExpandWidth = true;
+            UiKit.Button(buttons, "ResetButton", "最初に戻す", () => session?.Reset());
+            UiKit.Button(buttons, "CloseButton", "閉じる [Esc]", () => CloseRequested?.Invoke());
+
+            // 左右の列
+            left = UiKit.CreatePanel("LeftColumn", t, new Vector2(0, 0), new Vector2(0, 1),
+                new Vector2(16, 76), new Vector2(16 + ColumnWidth, -108), UiKit.PanelColor).rectTransform;
+            UiKit.MakeColumn(left, 8f, 18);
+            right = UiKit.CreatePanel("RightColumn", t, new Vector2(1, 0), new Vector2(1, 1),
+                new Vector2(-16 - RightColumnWidth, 76), new Vector2(-16, -108), UiKit.PanelColor).rectTransform;
+            UiKit.MakeColumn(right, 8f, 18);
+
+            // 教材画面が無いときの暫定画面
+            fallback = UiKit.CreatePanel("Fallback", t, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-620, -380), new Vector2(620, 380), UiKit.PanelColor).rectTransform;
+            fallbackBody = UiKit.CreateText("Body", fallback, "", 26, UiKit.TextColor, TextAnchor.UpperLeft,
+                Vector2.zero, Vector2.one, new Vector2(48, 40), new Vector2(-48, -40));
+
+            // 下の帯（お知らせ）
+            var bottom = UiKit.CreatePanel("BottomBar", t, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 60), UiKit.PanelColor).transform;
+            notice = UiKit.CreateText("Notice", bottom, "", 20, UiKit.WarningColor, TextAnchor.MiddleLeft,
+                Vector2.zero, Vector2.one, new Vector2(24, 4), new Vector2(-24, -4));
         }
 
-        public void Open(LessonSession lessonSession)
+        /// <summary>教材を開く。stage は 3D 表示を置く場所。</summary>
+        public void Open(LessonSession lessonSession, Transform stage)
         {
-            session = lessonSession;
+            session = lessonSession ?? throw new ArgumentNullException(nameof(lessonSession));
+            message = null;
+            title.text = session.Definition.Title;
+            summary.text = session.Definition.Summary;
+            Clear(left);
+            Clear(right);
+
+            View = LessonViewRegistry.Create(session.Id);
+            var hasView = View != null;
+            left.gameObject.SetActive(hasView);
+            right.gameObject.SetActive(hasView);
+            fallback.gameObject.SetActive(!hasView);
+            if (hasView) View.Build(new LessonViewContext(session, left, right, stage, ShowMessage));
+
             session.SnapshotChanged += Render;
             canvas.enabled = true;
             Render(session.Snapshot);
@@ -59,32 +115,64 @@ namespace ILW.LearningUI
         public void Close()
         {
             if (session != null && !session.IsEnded) session.SnapshotChanged -= Render;
+            View?.Dispose();
+            View = null;
+            Clear(left);
+            Clear(right);
             session = null;
             canvas.enabled = false;
         }
 
+        /// <summary>画面下にお知らせを出す（次に状態が変わるまで残る）。</summary>
+        public void ShowMessage(string text)
+        {
+            message = text;
+            RenderNotice(session?.Snapshot);
+        }
+
         private void Render(LessonSnapshot snapshot)
         {
+            message = null;
+            if (View != null) View.Render(snapshot);
+            else fallbackBody.text = FallbackBody(snapshot);
+            RenderNotice(snapshot);
+        }
+
+        private void RenderNotice(LessonSnapshot snapshot)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (!string.IsNullOrEmpty(message)) parts.Add("⚠ " + message);
+            if (snapshot != null)
+                parts.AddRange(snapshot.Diagnostics.Where(d => d.Level != DiagnosticLevel.Info).Select(d => "開発中：" + d.Message));
+            if (View == null) parts.Add("開発中：この教材の操作画面はまだ無い。");
+            notice.text = string.Join("　／　", parts);
+        }
+
+        private string FallbackBody(LessonSnapshot snapshot)
+        {
             var d = session.Definition;
-            title.text = d.Title;
             var sb = new StringBuilder();
             sb.AppendLine(d.Summary);
             sb.AppendLine();
             sb.AppendLine("<color=#66AEFF>学習目標</color>");
             foreach (var g in d.Goals) sb.AppendLine("・" + g);
-            sb.AppendLine();
-            sb.AppendLine("<color=#66AEFF>この教材でできること（パラメータ）</color>");
-            foreach (var spec in session.Parameters)
+            return sb.ToString();
+        }
+
+        private static void Clear(Transform t)
+        {
+            for (var i = t.childCount - 1; i >= 0; i--)
             {
-                d.Parameters.TryGetValue(spec.Id, out var text);
-                sb.AppendLine("・" + (text != null ? text.Label + "：" + text.Help : spec.Id));
+                var c = t.GetChild(i).gameObject;
+                c.SetActive(false);
+                Destroy(c);
             }
-            sb.AppendLine();
-            sb.AppendLine("<color=#FFC759>開発中のお知らせ</color>");
-            sb.AppendLine("・パラメータを操作する画面と 3D 表示・数式の表示は次の段階（S6）で作る。");
-            foreach (var diag in snapshot.Diagnostics.Where(x => x.Level != DiagnosticLevel.Info))
-                sb.AppendLine("・" + diag.Message);
-            body.text = sb.ToString();
+        }
+
+        /// <summary>名前でボタンを探す（テスト・自動撮影用）。</summary>
+        public Button FindButton(string name)
+        {
+            return canvas.GetComponentsInChildren<Button>(false).FirstOrDefault(b => b.name == name);
         }
     }
 }

@@ -115,8 +115,11 @@ namespace ILW.Tests.Play
             Assert.AreEqual("math.sets.binary-relation", game.Session.Id.Value);
             Assert.IsTrue(game.LessonPanel.IsOpen);
             Assert.AreEqual("集合と二項関係", game.LessonPanel.TitleText);
-            StringAssert.Contains("学習目標", game.LessonPanel.BodyText);
-            StringAssert.Contains("開発中", game.LessonPanel.BodyText, "未実装を隠さない");
+            Assert.IsNotNull(game.LessonPanel.View, "この教材には専用の画面がある");
+            StringAssert.Contains("開発中", game.LessonPanel.NoticeText, "未実装を隠さない");
+            Assert.IsNotNull(game.Stage, "3D 表示の場所がある");
+            Assert.IsTrue(game.CameraRig.IsObserving, "カメラは観察に切り替わる");
+            Assert.IsTrue(MathBooth.IsPresenting);
             Assert.IsFalse(game.Motor.InputEnabled, "教材中はキャラクターが動かない");
             Assert.IsFalse(game.Hud.PromptVisible);
 
@@ -131,6 +134,9 @@ namespace ILW.Tests.Play
             Assert.IsTrue(session.IsEnded);
             Assert.IsNull(game.Session);
             Assert.IsFalse(game.LessonPanel.IsOpen);
+            Assert.IsNull(game.Stage, "3D 表示は片付く");
+            Assert.IsFalse(game.CameraRig.IsObserving);
+            Assert.IsFalse(MathBooth.IsPresenting);
             Assert.IsTrue(game.Motor.InputEnabled);
             Assert.IsTrue(game.Hud.PromptVisible, "戻るとまたブースの案内が出る");
         }

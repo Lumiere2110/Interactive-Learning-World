@@ -8,14 +8,16 @@
 
 ## 状態
 
-S5（研究施設を歩いて教材ブースを開ける最初の版）まで。教材の操作画面・3D 表示は S6 で作ります。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+S6（教材画面：関係行列の編集・性質の判定と反例・3D の矢印の図／閉包／同値類／ハッセ図）まで。解説の連動・練習問題・保存は S7 で作ります。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
 
 ![研究施設](docs/screenshots/02_running.png)
+![教材画面](docs/screenshots/06_counterexample.png)
 
 ## 遊び方（Windows）
 
 1. Unity 6000.6.3f1 でプロジェクトを開き、メニュー **ILW → Build Windows**（`Builds/Windows/InteractiveLearningWorld.exe` ができる）。エディタで遊ぶときは **ILW → Setup Project** のあと `Assets/Scenes/Main.unity` を再生
 2. 操作：WASD 移動／Shift 走る／マウス 視点／V 一人称・三人称／E 調べる／Esc 教材を閉じる
+3. 教材中：左の関係行列のマスや「関係の例」で関係を変える。右の性質を押すと反例が図に出る。右ドラッグで図の周りを回り、ホイールで近づく
 
 ## テスト
 

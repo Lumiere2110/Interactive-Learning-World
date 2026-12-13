@@ -1,0 +1,14 @@
+{
+    "name": "ILW.LessonViews.Math.Sets",
+    "rootNamespace": "ILW.LessonViews.Math.Sets",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Models.Math",
+        "ILW.Lessons.Math.Sets",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

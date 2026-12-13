@@ -4,7 +4,8 @@
     "references": [
         "ILW.Learning.Core",
         "ILW.Visualization",
-        "ILW.Player"
+        "ILW.Player",
+        "Unity.TextMeshPro"
     ],
     "autoReferenced": true,
     "noEngineReferences": false

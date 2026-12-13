@@ -6,7 +6,10 @@ using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Player;
 using ILW.World;
+using ILW.Visualization.LowPoly;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 
 namespace ILW.Game
 {
@@ -18,6 +21,7 @@ namespace ILW.Game
     {
         private GameInput input;
         private LessonSession session;
+        private LessonBooth presentingBooth;
 
         public GameStateMachine States { get; } = new GameStateMachine();
         public LessonCatalog Catalog { get; private set; }
@@ -31,6 +35,13 @@ namespace ILW.Game
         public IReadOnlyList<LessonBooth> Booths { get; private set; }
         /// <summary>開いている教材（無ければ null）。</summary>
         public LessonSession Session => session;
+        /// <summary>教材の 3D 表示を置いている場所（教材中だけ）。</summary>
+        public Transform Stage { get; private set; }
+
+        /// <summary>教材の 3D 表示の大きさの目安（m）。観察の距離と背景の板の大きさに使う。</summary>
+        public const float StageWidth = 5.8f;
+        public const float StageHeight = 4.4f;
+        public const float ObserveDistance = 5.8f;
 
         /// <summary>false にすると入力装置を読まない（テストで直接操作するため）。</summary>
         public bool ReadDeviceInput { get; set; } = true;
@@ -52,6 +63,9 @@ namespace ILW.Game
             Hud.SetWarnings(Catalog.Problems);
             foreach (var p in Catalog.Problems) Debug.LogWarning("[ILW] " + p);
             LessonPanel = LessonPanel.Create();
+            LessonPanel.CloseRequested += CloseLesson;
+            if (EventSystem.current == null)
+                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             Interactor.CurrentChanged += c => Hud.SetPrompt(c != null ? c.Prompt : null);
             States.Changed += (_, to) => ApplyState(to);
@@ -116,9 +130,12 @@ namespace ILW.Game
                     Motor.Step(input.Move, CameraRig.FlatForward, input.Run, CameraRig.Mode == ViewMode.FirstPerson, dt);
                 }
             }
-            else if (ReadDeviceInput && input.BackPressed)
+            else if (ReadDeviceInput)
             {
-                CloseLesson();
+                if (input.BackPressed) { CloseLesson(); return; }
+                // 右ボタンを押しながら動かすと 3D 表示の周りを回る。ホイールで近づく・離れる
+                if (input.OrbitHeld) CameraRig.Orbit(input.LookDegrees);
+                CameraRig.Zoom(input.ZoomAmount);
             }
         }
 
@@ -127,7 +144,19 @@ namespace ILW.Game
         {
             if (!States.CanEnterLesson) return;
             session = LessonSession.Start(Catalog.Registry, Catalog.Definition(id), new LessonContext());
-            LessonPanel.Open(session);
+
+            // ブースの上に 3D 表示の場所を作り、カメラはそれを正面から観察する
+            presentingBooth = Booths.FirstOrDefault(b => b.LessonId.Equals(id));
+            var yaw = CameraRig.Yaw;
+            var center = presentingBooth != null
+                ? presentingBooth.StagePosition
+                : Motor.transform.position + CameraRig.FlatForward * 3f + Vector3.up * 3.3f;
+            Stage = BuildStage(center, yaw);
+            presentingBooth?.SetPresenting(true);
+            SetPlayerVisible(false);
+            CameraRig.BeginObserve(center, yaw, ObserveDistance, Vector3.zero);
+
+            LessonPanel.Open(session, Stage);
             States.EnterLesson();
         }
 
@@ -138,7 +167,35 @@ namespace ILW.Game
             LessonPanel.Close();
             session.End();
             session = null;
+            if (Stage != null) Destroy(Stage.gameObject);
+            Stage = null;
+            presentingBooth?.SetPresenting(false);
+            presentingBooth = null;
+            SetPlayerVisible(true);
+            CameraRig.EndObserve();
             States.ExitLesson();
+        }
+
+        /// <summary>3D 表示の場所と、見やすくするための暗い背景の板。</summary>
+        private static Transform BuildStage(Vector3 center, float yaw)
+        {
+            var stage = new GameObject("LessonStage").transform;
+            stage.SetPositionAndRotation(center, Quaternion.Euler(0f, yaw, 0f));
+            var board = new MeshBuilder();
+            board.Box(new Vector3(0f, 0f, 1.2f), new Vector3(StageWidth, StageHeight, 0.08f));
+            var frame = new MeshBuilder();
+            frame.Box(new Vector3(0f, -StageHeight / 2f, 1.15f), new Vector3(StageWidth, 0.06f, 0.06f));
+            frame.Box(new Vector3(0f, StageHeight / 2f, 1.15f), new Vector3(StageWidth, 0.06f, 0.06f));
+            var backdrop = Palette.CreateMeshObject("Backdrop", board.Build("Backdrop"), new Color(0.06f, 0.09f, 0.14f), stage);
+            backdrop.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Palette.CreateMeshObject("Frame", frame.Build("Frame"), Palette.Mathematics, stage, 1.2f);
+            return stage;
+        }
+
+        private void SetPlayerVisible(bool visible)
+        {
+            foreach (var r in Motor.GetComponentsInChildren<Renderer>(true)) r.enabled = visible;
+            if (visible) Avatar.SetHeadVisible(CameraRig.Mode == ViewMode.ThirdPerson);
         }
 
         private void ApplyState(GameState state)

@@ -25,6 +25,17 @@ namespace ILW.Camera
 
         private float smoothedDistance;
 
+        // 観察（教材中）：対象の周りを回って見る
+        public const float MinObserveDistance = 2.5f;
+        public const float MaxObserveDistance = 12f;
+        private Vector3 observeFocus;
+        private Vector3 observeOffset;
+        private float observeYaw, observePitch, observeDistance;
+
+        /// <summary>教材の 3D 表示を観察している。</summary>
+        public bool IsObserving { get; private set; }
+        public float ObserveDistance => observeDistance;
+
         public ViewMode Mode { get; private set; } = ViewMode.ThirdPerson;
         /// <summary>水平方向の向き（度）。移動の基準にもなる。</summary>
         public float Yaw { get; private set; }
@@ -61,6 +72,51 @@ namespace ILW.Camera
             ModeChanged?.Invoke(mode);
         }
 
+        /// <summary>
+        /// 観察を始める。focus を中心に、yaw の向きから distance 離れて見る。
+        /// screenOffset は見る点を横にずらす量（m、画面の端の操作パネルを避けるため）。
+        /// </summary>
+        public void BeginObserve(Vector3 focus, float yaw, float distance, Vector3 screenOffset)
+        {
+            IsObserving = true;
+            observeFocus = focus;
+            observeOffset = screenOffset;
+            observeYaw = yaw;
+            observePitch = 4f;
+            observeDistance = Mathf.Clamp(distance, MinObserveDistance, MaxObserveDistance);
+        }
+
+        public void EndObserve()
+        {
+            if (!IsObserving) return;
+            IsObserving = false;
+            SnapNow();
+        }
+
+        /// <summary>観察中に周りを回る（度）。上下は -60°〜60°。</summary>
+        public void Orbit(Vector2 deltaDegrees)
+        {
+            observeYaw = Mathf.Repeat(observeYaw + deltaDegrees.x, 360f);
+            observePitch = Mathf.Clamp(observePitch - deltaDegrees.y, -60f, 60f);
+        }
+
+        /// <summary>観察中に近づく（正）／離れる（負）。</summary>
+        public void Zoom(float amount)
+        {
+            observeDistance = Mathf.Clamp(observeDistance - amount, MinObserveDistance, MaxObserveDistance);
+        }
+
+        /// <summary>観察中のカメラの目標の位置と向き。</summary>
+        public Pose ObservePose
+        {
+            get
+            {
+                var rot = Quaternion.Euler(observePitch, observeYaw, 0f);
+                var look = observeFocus + Quaternion.Euler(0f, observeYaw, 0f) * observeOffset;
+                return new Pose(look - rot * Vector3.forward * observeDistance, rot);
+            }
+        }
+
         /// <summary>水平の前方向（移動の基準）。</summary>
         public Vector3 FlatForward => Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward;
 
@@ -71,6 +127,14 @@ namespace ILW.Camera
 
         private void UpdatePose(float dt, bool snap)
         {
+            if (IsObserving)
+            {
+                var goal = ObservePose;
+                var k = snap ? 1f : 1f - Mathf.Exp(-8f * dt);
+                transform.SetPositionAndRotation(Vector3.Lerp(transform.position, goal.position, k),
+                    Quaternion.Slerp(transform.rotation, goal.rotation, k));
+                return;
+            }
             if (target == null) return;
             var rotation = Quaternion.Euler(Pitch, Yaw, 0f);
             if (Mode == ViewMode.FirstPerson)

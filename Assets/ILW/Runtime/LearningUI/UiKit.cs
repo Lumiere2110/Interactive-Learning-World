@@ -66,5 +66,95 @@ namespace ILW.LearningUI
             t.supportRichText = true;
             return t;
         }
+
+        // ---- 縦・横に並べる部品（レイアウトグループで自動配置） ----
+
+        public static readonly Color ButtonColor = new Color(0.18f, 0.23f, 0.31f, 1f);
+        public static readonly Color ButtonSelectedColor = new Color(0.25f, 0.48f, 0.85f, 1f);
+        public static readonly Color SectionColor = new Color(0.40f, 0.68f, 1f);
+
+        /// <summary>子を上から順に並べる列にする。</summary>
+        public static VerticalLayoutGroup MakeColumn(RectTransform rt, float spacing = 8f, int padding = 0)
+        {
+            var v = rt.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = spacing;
+            v.padding = new RectOffset(padding, padding, padding, padding);
+            v.childControlWidth = true;
+            v.childControlHeight = true;
+            v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
+            v.childAlignment = TextAnchor.UpperLeft;
+            return v;
+        }
+
+        /// <summary>列の中に置く文章（幅に合わせて折り返し、高さは文章に合わせる）。</summary>
+        public static Text Label(Transform parent, string name, string text, int size, Color color, TextAnchor alignment = TextAnchor.UpperLeft)
+        {
+            var t = CreateText(name, parent, text, size, color, alignment, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+
+        /// <summary>見出し。</summary>
+        public static Text Heading(Transform parent, string text) => Label(parent, "Heading", text, 24, SectionColor);
+
+        /// <summary>横に並べる行（高さ固定）。</summary>
+        public static RectTransform Row(Transform parent, string name, float height, float spacing = 6f)
+        {
+            var rt = CreateRect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = spacing;
+            h.childControlWidth = true;
+            h.childControlHeight = true;
+            h.childForceExpandWidth = true;
+            h.childForceExpandHeight = true;
+            // 列の余った高さを吸い込んで伸びないよう、伸び率を 0 にする
+            var le = rt.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = height;
+            le.flexibleHeight = 0f;
+            return rt;
+        }
+
+        /// <summary>升目に並べる（ボタンの一覧・関係行列など）。</summary>
+        public static GridLayoutGroup Grid(Transform parent, string name, Vector2 cellSize, int columns, float spacing = 4f)
+        {
+            var rt = CreateRect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var g = rt.gameObject.AddComponent<GridLayoutGroup>();
+            g.cellSize = cellSize;
+            g.spacing = new Vector2(spacing, spacing);
+            g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            g.constraintCount = columns;
+            g.childAlignment = TextAnchor.UpperLeft;
+            return g;
+        }
+
+        /// <summary>押せるボタン。name はテストから探すときの名前にもなる。</summary>
+        public static Button Button(Transform parent, string name, string label, System.Action onClick, int fontSize = 22)
+        {
+            var rt = CreateRect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = ButtonColor;
+            var b = rt.gameObject.AddComponent<Button>();
+            b.targetGraphic = img;
+            var colors = b.colors;
+            colors.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            b.colors = colors;
+            if (onClick != null) b.onClick.AddListener(() => onClick());
+            var t = CreateText("Text", rt, label, fontSize, TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one,
+                new Vector2(6, 2), new Vector2(-6, -2));
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 12;
+            t.resizeTextMaxSize = fontSize;
+            return b;
+        }
+
+        public static void SetButtonColor(Button b, Color color) => ((Image)b.targetGraphic).color = color;
+
+        public static void SetButtonText(Button b, string text) => b.GetComponentInChildren<Text>().text = text;
+
+        /// <summary>選ばれている状態の見た目にする。</summary>
+        public static void SetSelected(Button b, bool selected) => SetButtonColor(b, selected ? ButtonSelectedColor : ButtonColor);
     }
 }

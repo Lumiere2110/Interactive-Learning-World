@@ -1,7 +1,10 @@
 {
     "name": "ILW.Visualization",
     "rootNamespace": "ILW.Visualization",
-    "references": ["ILW.Learning.Core"],
+    "references": [
+        "ILW.Learning.Core",
+        "Unity.TextMeshPro"
+    ],
     "autoReferenced": true,
     "noEngineReferences": false
 }

@@ -24,6 +24,7 @@ namespace ILW.World
         private float focusBlend;
         private bool focused;
         private float time;
+        private GameObject titleObject;
 
         public LessonId LessonId { get; private set; }
         public string Title { get; private set; }
@@ -81,7 +82,7 @@ namespace ILW.World
             glow.shadows = LightShadows.None;
 
             // 名前（入口側＝-z から読める向き）
-            Fonts.CreateWorldText("Title", title, transform, new Vector3(0, 2.45f, 0), 0.045f, Palette.Trim);
+            titleObject = Fonts.CreateWorldText("Title", title, transform, new Vector3(0, 2.45f, 0), 0.045f, Palette.Trim).gameObject;
 
             Interactable = gameObject.AddComponent<Interactable>();
             Interactable.Prompt = "「" + title + "」を開く";
@@ -89,6 +90,19 @@ namespace ILW.World
             Interactable.Interacted += () => Opened?.Invoke(this);
             Interactable.FocusChanged += f => focused = f;
         }
+
+        /// <summary>このブースの上に教材の 3D 表示が出ている間は、名前と結晶を隠す（表示と重ならないように）。</summary>
+        public bool IsPresenting { get; private set; }
+
+        public void SetPresenting(bool presenting)
+        {
+            IsPresenting = presenting;
+            titleObject.SetActive(!presenting);
+            crystal.gameObject.SetActive(!presenting);
+        }
+
+        /// <summary>教材の 3D 表示を置く位置（ブースの上の空間、ワールド座標）。</summary>
+        public Vector3 StagePosition => transform.position + new Vector3(0f, 3.3f, 0f);
 
         private void Update() => Animate(Time.deltaTime);
 

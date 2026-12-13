@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -94,6 +95,26 @@ namespace ILW.Tests.Pure.Architecture
         {
             foreach (var a in all.Where(x => x.IsEditorTool))
                 StringAssert.Contains("\"includePlatforms\": [\"Editor\"]", System.IO.File.ReadAllText(System.IO.Path.Combine(AsmdefCatalog.FindProjectRoot(), a.Path)), a.Name);
+        }
+
+        [Test]
+        public void GameCoreは個々の教材も教材画面も参照しない()
+        {
+            var game = all.Single(a => a.Name == "ILW.Game");
+            var bad = game.References.Where(r => r.StartsWith("ILW.Lessons.", StringComparison.Ordinal) || r.StartsWith("ILW.LessonViews.", StringComparison.Ordinal)).ToList();
+            CollectionAssert.IsEmpty(bad, "教材と教材画面は名前で探して使う（教材を足しても Game Core を変えない）");
+        }
+
+        [Test]
+        public void 教材画面はUnity側にあり教材画面どうしは参照しない()
+        {
+            var views = all.Where(a => a.Name.StartsWith("ILW.LessonViews.", StringComparison.Ordinal)).ToList();
+            foreach (var v in views)
+            {
+                Assert.IsTrue(v.IsRuntime, v.Name + " は Assets/ILW/Runtime/LessonViews に置く");
+                CollectionAssert.IsEmpty(v.References.Where(r => r.StartsWith("ILW.LessonViews.", StringComparison.Ordinal)), v.Name);
+                CollectionAssert.DoesNotContain(v.References, "ILW.Game", v.Name);
+            }
         }
 
         [Test]

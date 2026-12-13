@@ -72,10 +72,31 @@ namespace ILW.Game
                 game.Interactor.Refresh();
                 yield return Shot(dir, "04_booth_prompt");
 
+                rig.SetYaw(0f);
                 game.Interactor.TryInteract();
                 game.Animator.PlayReach();
-                yield return Frames(10);
+                yield return Frames(60);
                 yield return Shot(dir, "05_lesson_open");
+
+                // 教材画面の操作（ボタンの名前で押す。その教材に無いボタンは飛ばす）
+                var steps = new[]
+                {
+                    ("06_counterexample", new[] { "Prop_Symmetric" }),
+                    ("07_closure_step", new[] { "Prop_Symmetric", "Preset_empty", "Cell_0_1", "Cell_1_2", "Cell_2_3", "Mode_Closure", "Closure_Transitive", "StepPrev", "StepPrev" }),
+                    ("08_equivalence", new[] { "Preset_mod3", "SizePlus", "SizePlus", "SizePlus", "SizePlus", "Mode_Equivalence" }),
+                    ("09_hasse", new[] { "Preset_divides", "Mode_Hasse" }),
+                };
+                foreach (var (name, buttons) in steps)
+                {
+                    foreach (var b in buttons)
+                    {
+                        var button = game.LessonPanel.FindButton(b);
+                        if (button != null) button.onClick.Invoke();
+                        yield return null;
+                    }
+                    yield return Frames(70);
+                    yield return Shot(dir, name);
+                }
                 game.CloseLesson();
             }
 

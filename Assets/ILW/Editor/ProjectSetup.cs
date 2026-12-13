@@ -22,8 +22,10 @@ namespace ILW.EditorTools
         [MenuItem("ILW/Setup Project")]
         public static void Setup()
         {
+            ImportTextMeshProEssentials();
             CreateBaseMaterial();
             CreateMainScene();
+            IncludeTextShaders();
             AssetDatabase.SaveAssets();
             Debug.Log("[ILW] Setup 完了");
         }
@@ -46,6 +48,45 @@ namespace ILW.EditorTools
 
         [MenuItem("ILW/Build Windows")]
         public static void BuildWindowsMenu() => SetupAndBuildWindows();
+
+        /// <summary>
+        /// TextMeshPro の必須リソース（シェーダー・設定）。リポジトリに入れてあるので通常は何もしない。
+        /// 無い場合、エディタでは取り込む。バッチ実行では取り込みが終わる前に終了してしまうので、エラーにする。
+        /// 日本語のフォントは同梱せず、実行時に OS のフォントから作る。
+        /// </summary>
+        private static void ImportTextMeshProEssentials()
+        {
+            if (AssetDatabase.IsValidFolder("Assets/TextMesh Pro")) return;
+            if (Application.isBatchMode)
+                throw new InvalidOperationException("Assets/TextMesh Pro が無い。エディタで ILW > Setup Project を実行するか、Window > TextMeshPro > Import TMP Essential Resources を実行すること。");
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.unity.ugui");
+            if (info == null) throw new InvalidOperationException("com.unity.ugui パッケージが見つからない。");
+            var package = Path.Combine(info.resolvedPath, "Package Resources", "TMP Essential Resources.unitypackage");
+            if (!File.Exists(package)) throw new FileNotFoundException("TMP の必須リソースが見つからない。", package);
+            AssetDatabase.ImportPackage(package, false);
+            AssetDatabase.Refresh();
+            Debug.Log("[ILW] TextMeshPro の必須リソースを取り込んだ");
+        }
+
+        // 実行時に作るフォント（OS のフォントから作る TextMeshPro のフォント）が使うシェーダーを、ビルドに必ず入れる
+        private static void IncludeTextShaders()
+        {
+            var names = new[] { "TextMeshPro/Distance Field", "TextMeshPro/Mobile/Distance Field" };
+            var settings = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.GraphicsSettings>("ProjectSettings/GraphicsSettings.asset");
+            var so = new SerializedObject(settings);
+            var list = so.FindProperty("m_AlwaysIncludedShaders");
+            foreach (var name in names)
+            {
+                var shader = Shader.Find(name);
+                if (shader == null) { Debug.LogWarning("[ILW] シェーダー " + name + " が見つからない"); continue; }
+                var found = false;
+                for (var i = 0; i < list.arraySize; i++) found |= list.GetArrayElementAtIndex(i).objectReferenceValue == shader;
+                if (found) continue;
+                list.InsertArrayElementAtIndex(list.arraySize);
+                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = shader;
+            }
+            so.ApplyModifiedProperties();
+        }
 
         private static void CreateBaseMaterial()
         {

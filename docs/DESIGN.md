@@ -277,7 +277,8 @@ public sealed class BinaryRelationLesson : ILessonModule, IParameterizable, IExp
 | D6 対象 | Windows PC・キーボード＋マウス（推奨案のまま） |
 | D7 入力 | **Input System パッケージ（1.20.0）**（2026-12-14 S5 開始時にユーザー確認）。入力装置を参照するのは Game Core だけ |
 
-補足（S5）：S5 の画面の文字は uGUI の Text と空間の TextMesh（OS フォント）で作った。数式を出す S6 で D4（TextMeshPro）を実際に導入するか決める。
+補足（S5・S6）：D4 は S6 で実施。空間の文字は TextMeshPro（OS フォントから実行時に作る。日本語フォントは同梱しない。TMP 付属の英字フォント LiberationSans（OFL）だけ入っている）、画面の文字は uGUI の Text（OS フォント）。どちらも Unicode の記号で数式を書く。
+補足（S6）：教材ごとの画面は ILW.LessonViews.<分野>.<単元> アセンブリに置き、[LessonView("教材ID")] で名前から探す（Game Core は個々の教材も教材画面も参照しない）。
 
 ### 当初の選択肢（記録）
 

@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ILW.Lessons.Math.Sets;
+using ILW.Models.Math.Sets;
+using ILW.Visualization.Graph;
+using ILW.Visualization.LowPoly;
+using UnityEngine;
+
+namespace ILW.LessonViews.Math.Sets
+{
+    /// <summary>3D 表示で何を見るか。</summary>
+    public enum RelationViewMode
+    {
+        /// <summary>関係そのもの（矢印の図）。性質を選ぶとその反例を強調する。</summary>
+        Relation,
+        /// <summary>閉包（加わる対を緑で）。推移閉包は Warshall 法を1ステップずつ見られる。</summary>
+        Closure,
+        /// <summary>同値類ごとに島のように集める。</summary>
+        Equivalence,
+        /// <summary>ハッセ図（下から上へ）。</summary>
+        Hasse,
+    }
+
+    public enum ClosureKind { Reflexive, Symmetric, Transitive, Equivalence }
+
+    /// <summary>見方の状態（画面で選んでいるもの）。計算結果ではない。</summary>
+    public sealed class RelationViewState
+    {
+        public RelationViewMode Mode = RelationViewMode.Relation;
+        /// <summary>反例を強調する性質（無ければ null）。</summary>
+        public RelationProperty? Focus;
+        public ClosureKind Closure = ClosureKind.Transitive;
+        /// <summary>推移閉包で見ているステップ（0 始まり）。null なら最後まで（＝推移閉包）。</summary>
+        public int? Step;
+
+        public RelationViewState Clone() => (RelationViewState)MemberwiseClone();
+    }
+
+    /// <summary>図と、図についての一言（図が描けない理由など）。</summary>
+    public sealed class RelationGraph
+    {
+        public RelationGraph(GraphModel model, string caption)
+        {
+            Model = model;
+            Caption = caption;
+        }
+
+        public GraphModel Model { get; }
+        public string Caption { get; }
+    }
+
+    /// <summary>
+    /// 計算結果（<see cref="BinaryRelationResult"/>）と見方から、描くグラフを作る。
+    /// どの対が反例か・閉包で何が加わるか・同値類・ハッセ図の辺は、すべて計算結果をそのまま使う（ここで判定し直さない）。
+    /// </summary>
+    public static class RelationGraphMapper
+    {
+        public const float CircleRadius = 1.5f;
+        public static readonly Color NodeColor = Palette.Mathematics;
+
+        /// <summary>同値類の色（類の番号順）。</summary>
+        public static readonly Color[] ClassColors =
+        {
+            new Color(0.25f, 0.55f, 0.95f), new Color(0.95f, 0.55f, 0.25f), new Color(0.35f, 0.80f, 0.45f),
+            new Color(0.80f, 0.40f, 0.85f), new Color(0.95f, 0.80f, 0.25f), new Color(0.30f, 0.80f, 0.85f),
+            new Color(0.90f, 0.40f, 0.50f), new Color(0.65f, 0.65f, 0.70f),
+        };
+
+        public static RelationGraph Map(BinaryRelationResult r, RelationViewState state)
+        {
+            if (r == null) throw new ArgumentNullException(nameof(r));
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            switch (state.Mode)
+            {
+                case RelationViewMode.Relation: return MapRelation(r, state.Focus);
+                case RelationViewMode.Closure: return MapClosure(r, state);
+                case RelationViewMode.Equivalence: return MapEquivalence(r);
+                case RelationViewMode.Hasse: return MapHasse(r);
+                default: throw new ArgumentOutOfRangeException(nameof(state));
+            }
+        }
+
+        private static RelationGraph MapRelation(BinaryRelationResult r, RelationProperty? focus)
+        {
+            var check = focus.HasValue ? r.Properties.Single(p => p.Property == focus.Value) : null;
+            var ce = check?.Counterexample;
+            var present = new HashSet<OrderedPair>(ce?.Present ?? Array.Empty<OrderedPair>());
+            var missing = ce?.Missing ?? Array.Empty<OrderedPair>();
+            var involved = new HashSet<int>(present.Concat(missing).SelectMany(p => new[] { p.First, p.Second }));
+
+            var model = Nodes(r, GraphLayouts.Circle(r.Set.Size, CircleRadius), i => NodeColor, involved);
+            foreach (var p in r.Relation.Pairs)
+                model.AddEdge(new GraphEdge(p.First, p.Second, present.Contains(p) ? EdgeStyle.Violation : EdgeStyle.Normal));
+            foreach (var p in missing)
+                model.AddEdge(new GraphEdge(p.First, p.Second, EdgeStyle.Missing));
+
+            string caption = null;
+            if (check != null)
+                caption = check.Holds ? "この性質は成り立つ（反例は無い）" : "赤：反例になっている対／赤い点線：足りない対";
+            return new RelationGraph(model, caption);
+        }
+
+        private static RelationGraph MapClosure(BinaryRelationResult r, RelationViewState state)
+        {
+            BinaryRelation shown;
+            HashSet<OrderedPair> fresh = new HashSet<OrderedPair>();
+            var highlight = new HashSet<int>();
+            string caption;
+            if (state.Closure == ClosureKind.Transitive && state.Step.HasValue && r.TransitiveSteps.Count > 0)
+            {
+                var k = Mathf.Clamp(state.Step.Value, 0, r.TransitiveSteps.Count - 1);
+                var step = r.TransitiveSteps[k];
+                shown = step.After;
+                fresh = new HashSet<OrderedPair>(step.Added);
+                highlight.Add(step.Via);
+                caption = "中継点は" + r.Set.LabelOf(step.Via) + "。黄＝このステップで加わった対／緑＝それまでに加わった対";
+            }
+            else
+            {
+                shown = ClosureOf(r, state.Closure);
+                caption = "緑：閉包で加わった対";
+            }
+
+            var model = Nodes(r, GraphLayouts.Circle(r.Set.Size, CircleRadius), i => NodeColor, highlight);
+            foreach (var p in shown.Pairs)
+            {
+                var style = r.Relation.Contains(p) ? EdgeStyle.Normal : fresh.Contains(p) ? EdgeStyle.NewlyAdded : EdgeStyle.Added;
+                model.AddEdge(new GraphEdge(p.First, p.Second, style));
+            }
+            return new RelationGraph(model, caption);
+        }
+
+        public static BinaryRelation ClosureOf(BinaryRelationResult r, ClosureKind kind)
+        {
+            switch (kind)
+            {
+                case ClosureKind.Reflexive: return r.ReflexiveClosure;
+                case ClosureKind.Symmetric: return r.SymmetricClosure;
+                case ClosureKind.Transitive: return r.TransitiveClosure;
+                case ClosureKind.Equivalence: return r.EquivalenceClosure;
+                default: throw new ArgumentOutOfRangeException(nameof(kind));
+            }
+        }
+
+        private static RelationGraph MapEquivalence(BinaryRelationResult r)
+        {
+            var eq = r.Equivalence;
+            if (!eq.IsEquivalence)
+            {
+                // 同値関係でなければ、足りない性質の反例を見せる
+                var failed = eq.FailedProperties[0];
+                var g = MapRelation(r, failed.Property);
+                return new RelationGraph(g.Model, "同値関係ではないので同値類は無い（" + Names.Of(failed.Property) + "が成り立たない）");
+            }
+            var groups = eq.Classes.Select(c => (IReadOnlyList<int>)c.Elements.ToList()).ToList();
+            var classOf = new int[r.Set.Size];
+            for (var c = 0; c < groups.Count; c++) foreach (var i in groups[c]) classOf[i] = c;
+            // 島どうしの中心の円。背景の板（高さ 4.4 m）からはみ出さない大きさにする
+            var radius = groups.Count == 1 ? 0f : 1.25f;
+            var positions = GraphLayouts.Clusters(r.Set.Size, groups, radius, 0.75f);
+            var model = Nodes(r, positions, i => ClassColors[classOf[i] % ClassColors.Length], null);
+            foreach (var p in r.Relation.Pairs) model.AddEdge(new GraphEdge(p.First, p.Second, EdgeStyle.Normal));
+            return new RelationGraph(model, "同値類 " + groups.Count + " 個（同じ色の島が1つの類）");
+        }
+
+        private static RelationGraph MapHasse(BinaryRelationResult r)
+        {
+            var po = r.PartialOrder;
+            if (!po.IsPartialOrder)
+            {
+                var failed = po.FailedProperties[0];
+                var g = MapRelation(r, failed.Property);
+                return new RelationGraph(g.Model, "半順序ではないのでハッセ図は描けない（" + Names.Of(failed.Property) + "が成り立たない）");
+            }
+            var positions = GraphLayouts.Layered(po.Heights, 0.9f, 0.9f);
+            var model = Nodes(r, positions, i => NodeColor, null);
+            foreach (var p in po.CoverRelation.Pairs) model.AddEdge(new GraphEdge(p.First, p.Second, EdgeStyle.Normal, directed: false));
+            return new RelationGraph(model, "下の要素 ≤ 上の要素。反射の輪と推移で決まる線は省いている");
+        }
+
+        private static GraphModel Nodes(BinaryRelationResult r, Vector3[] positions, Func<int, Color> color, ICollection<int> highlighted)
+        {
+            var model = new GraphModel();
+            for (var i = 0; i < r.Set.Size; i++)
+            {
+                var style = highlighted != null && highlighted.Contains(i) ? NodeStyle.Highlight : NodeStyle.Normal;
+                model.AddNode(new GraphNode(r.Set.LabelOf(i), positions[i], color(i), style));
+            }
+            return model;
+        }
+    }
+
+    /// <summary>性質の名前（教材データの用語名と同じ文字列）。</summary>
+    public static class Names
+    {
+        public static string Of(RelationProperty p)
+        {
+            switch (p)
+            {
+                case RelationProperty.Reflexive: return "反射律";
+                case RelationProperty.Irreflexive: return "非反射律";
+                case RelationProperty.Symmetric: return "対称律";
+                case RelationProperty.Antisymmetric: return "反対称律";
+                case RelationProperty.Asymmetric: return "非対称律";
+                case RelationProperty.Transitive: return "推移律";
+                default: throw new ArgumentOutOfRangeException(nameof(p));
+            }
+        }
+    }
+}

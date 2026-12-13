@@ -20,6 +20,8 @@ namespace ILW.Game
         private readonly InputAction interact;
         private readonly InputAction toggleView;
         private readonly InputAction back;
+        private readonly InputAction orbitHold;
+        private readonly InputAction zoom;
 
         public GameInput()
         {
@@ -36,6 +38,8 @@ namespace ILW.Game
             interact = map.AddAction("Interact", InputActionType.Button, "<Keyboard>/e");
             toggleView = map.AddAction("ToggleView", InputActionType.Button, "<Keyboard>/v");
             back = map.AddAction("Back", InputActionType.Button, "<Keyboard>/escape");
+            orbitHold = map.AddAction("OrbitHold", InputActionType.Button, "<Mouse>/rightButton");
+            zoom = map.AddAction("Zoom", InputActionType.Value, "<Mouse>/scroll/y");
             map.Enable();
         }
 
@@ -46,6 +50,10 @@ namespace ILW.Game
         public bool InteractPressed => interact.WasPressedThisFrame();
         public bool ToggleViewPressed => toggleView.WasPressedThisFrame();
         public bool BackPressed => back.WasPressedThisFrame();
+        /// <summary>右ボタンを押している間だけ、観察の視点を回す。</summary>
+        public bool OrbitHeld => orbitHold.IsPressed();
+        /// <summary>ホイール1目盛りで 0.5 m（目盛りの値の大きさは環境で違う（±1 か ±120）ので向きだけ使う）。</summary>
+        public float ZoomAmount => Mathf.Clamp(zoom.ReadValue<float>(), -1f, 1f) * 0.5f;
 
         public void Dispose()
         {
