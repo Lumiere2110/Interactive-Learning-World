@@ -21,6 +21,8 @@ namespace ILW.Tests.Pure.Architecture
             public bool IsPure => Path.StartsWith("Assets/ILW/Pure/", StringComparison.Ordinal);
             public bool IsRuntime => Path.StartsWith("Assets/ILW/Runtime/", StringComparison.Ordinal);
             public bool IsTest => Path.StartsWith("Assets/ILW/Tests/", StringComparison.Ordinal);
+            /// <summary>エディタ専用の道具（ビルドには入らない）。</summary>
+            public bool IsEditorTool => Path.StartsWith("Assets/ILW/Editor/", StringComparison.Ordinal);
         }
 
         /// <summary>Assets/ILW を含むディレクトリ（= Unity プロジェクトのルート）を探す。</summary>

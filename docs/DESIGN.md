@@ -275,6 +275,9 @@ public sealed class BinaryRelationLesson : ILessonModule, IParameterizable, IExp
 | D4 数式表示 | TextMeshPro＋Unicode（推奨案のまま。微積分教材で再検討） |
 | D5 リポジトリ | **Interactive-Learning-World（public）** |
 | D6 対象 | Windows PC・キーボード＋マウス（推奨案のまま） |
+| D7 入力 | **Input System パッケージ（1.20.0）**（2026-12-14 S5 開始時にユーザー確認）。入力装置を参照するのは Game Core だけ |
+
+補足（S5）：S5 の画面の文字は uGUI の Text と空間の TextMesh（OS フォント）で作った。数式を出す S6 で D4（TextMeshPro）を実際に導入するか決める。
 
 ### 当初の選択肢（記録）
 

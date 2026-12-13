@@ -1,0 +1,8 @@
+{
+    "name": "ILW.Editor",
+    "rootNamespace": "ILW.EditorTools",
+    "references": ["ILW.Game", "ILW.Visualization"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "noEngineReferences": false
+}

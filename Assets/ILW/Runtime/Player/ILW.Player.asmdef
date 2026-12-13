@@ -1,7 +1,9 @@
 {
     "name": "ILW.Player",
     "rootNamespace": "ILW.Player",
-    "references": [],
+    "references": [
+        "ILW.Visualization"
+    ],
     "autoReferenced": true,
     "noEngineReferences": false
 }

@@ -8,12 +8,19 @@
 
 ## 状態
 
-S4（教材の共通基盤と「集合と二項関係」の教材クラス・教材データ）まで。画面はまだ無い。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+S5（研究施設を歩いて教材ブースを開ける最初の版）まで。教材の操作画面・3D 表示は S6 で作ります。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+
+![研究施設](docs/screenshots/02_running.png)
+
+## 遊び方（Windows）
+
+1. Unity 6000.6.3f1 でプロジェクトを開き、メニュー **ILW → Build Windows**（`Builds/Windows/InteractiveLearningWorld.exe` ができる）。エディタで遊ぶときは **ILW → Setup Project** のあと `Assets/Scenes/Main.unity` を再生
+2. 操作：WASD 移動／Shift 走る／マウス 視点／V 一人称・三人称／E 調べる／Esc 教材を閉じる
 
 ## テスト
 
 ```powershell
-.\tools\run-tests.ps1             # dotnet test（純C#層）＋ Unity EditMode
+.\tools\run-tests.ps1             # dotnet test（純C#層）＋ Unity EditMode ＋ PlayMode
 .\tools\run-tests.ps1 -DotNetOnly # Unity を起動せず純C#層だけ
 ```
 

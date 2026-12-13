@@ -23,3 +23,5 @@ crashlytics-build.properties
 Tests.DotNet/bin/
 Tests.DotNet/obj/
 Tests.DotNet/TestResults/
+# テスト実行が途中で止まったときに残る一時シーン
+/Assets/InitTestScene*

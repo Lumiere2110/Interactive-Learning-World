@@ -1,0 +1,20 @@
+{
+    "name": "ILW.Tests.Play",
+    "rootNamespace": "ILW.Tests.Play",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Camera",
+        "ILW.Player",
+        "ILW.World",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "ILW.Game",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "noEngineReferences": false
+}

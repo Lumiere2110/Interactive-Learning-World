@@ -68,8 +68,8 @@ namespace ILW.Tests.Pure.Architecture
         [Test]
         public void GameCoreは他のどのシステムからも参照されない()
         {
-            var bad = all.Where(a => a.References.Contains("ILW.Game")).Select(a => a.Name).ToList();
-            CollectionAssert.IsEmpty(bad, "ILW.Game は最上位。下位からの参照は循環・密結合の原因になる");
+            var bad = all.Where(a => !a.IsTest && !a.IsEditorTool && a.References.Contains("ILW.Game")).Select(a => a.Name).ToList();
+            CollectionAssert.IsEmpty(bad, "ILW.Game は最上位。下位からの参照は循環・密結合の原因になる（テストとエディタの道具は除く）");
         }
 
         [Test]
@@ -80,6 +80,20 @@ namespace ILW.Tests.Pure.Architecture
                 .SelectMany(a => a.References.Where(testNames.Contains).Select(r => a.Name + " -> " + r))
                 .ToList();
             CollectionAssert.IsEmpty(bad);
+        }
+
+        [Test]
+        public void 入力装置を知るのはGameCoreだけ()
+        {
+            var bad = all.Where(a => a.Name != "ILW.Game" && !a.IsTest && a.References.Contains("Unity.InputSystem")).Select(a => a.Name).ToList();
+            CollectionAssert.IsEmpty(bad, "Player・Camera などは入力装置に依存せず、Game Core から値を受け取る");
+        }
+
+        [Test]
+        public void エディタの道具はエディタ専用()
+        {
+            foreach (var a in all.Where(x => x.IsEditorTool))
+                StringAssert.Contains("\"includePlatforms\": [\"Editor\"]", System.IO.File.ReadAllText(System.IO.Path.Combine(AsmdefCatalog.FindProjectRoot(), a.Path)), a.Name);
         }
 
         [Test]

@@ -1,7 +1,11 @@
 {
     "name": "ILW.World",
     "rootNamespace": "ILW.World",
-    "references": ["ILW.Learning.Core"],
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Visualization",
+        "ILW.Player"
+    ],
     "autoReferenced": true,
     "noEngineReferences": false
 }
