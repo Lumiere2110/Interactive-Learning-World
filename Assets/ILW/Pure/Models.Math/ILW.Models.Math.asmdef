@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Models.Math",
+    "rootNamespace": "ILW.Models.Math",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

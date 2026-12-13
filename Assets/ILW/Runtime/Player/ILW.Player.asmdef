@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Player",
+    "rootNamespace": "ILW.Player",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

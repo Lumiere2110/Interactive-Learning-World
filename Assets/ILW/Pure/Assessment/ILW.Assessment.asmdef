@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Assessment",
+    "rootNamespace": "ILW.Assessment",
+    "references": ["ILW.Learning.Core"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

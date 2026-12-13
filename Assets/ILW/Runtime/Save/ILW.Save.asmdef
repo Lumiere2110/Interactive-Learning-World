@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Save",
+    "rootNamespace": "ILW.Save",
+    "references": ["ILW.Learning.Core"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

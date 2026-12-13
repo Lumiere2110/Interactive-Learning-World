@@ -1,0 +1,7 @@
+{
+    "name": "ILW.World",
+    "rootNamespace": "ILW.World",
+    "references": ["ILW.Learning.Core"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

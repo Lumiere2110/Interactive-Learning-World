@@ -8,4 +8,13 @@
 
 ## 状態
 
-設計段階です。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+S1（プロジェクト骨組み・テスト基盤）まで。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+
+## テスト
+
+```powershell
+.\tools\run-tests.ps1             # dotnet test（純C#層）＋ Unity EditMode
+.\tools\run-tests.ps1 -DotNetOnly # Unity を起動せず純C#層だけ
+```
+
+開発状況と未解決の問題は [docs/STATUS.md](docs/STATUS.md)。

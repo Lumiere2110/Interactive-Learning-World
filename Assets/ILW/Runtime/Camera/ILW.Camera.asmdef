@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Camera",
+    "rootNamespace": "ILW.Camera",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Game",
+    "rootNamespace": "ILW.Game",
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Camera", "ILW.Player", "ILW.World", "ILW.Save", "ILW.Visualization", "ILW.LearningUI"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

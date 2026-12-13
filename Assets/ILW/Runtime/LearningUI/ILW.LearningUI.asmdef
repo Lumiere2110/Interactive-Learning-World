@@ -1,0 +1,7 @@
+{
+    "name": "ILW.LearningUI",
+    "rootNamespace": "ILW.LearningUI",
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Visualization"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
