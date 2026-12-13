@@ -6,9 +6,9 @@
 
 | # | 内容 | 状態 |
 |---|---|---|
-| S1 | Unity プロジェクト・asmdef 骨組み・テスト基盤 | **一部完了**（dotnet 側は通過、Unity 側は未実行 — 下記） |
-| S2 | 集合・二項関係・性質判定（Model Engine） | **完了**（dotnet test 59/59。Unity 側は S1 と同じ理由で未実行） |
-| S3 | 閉包・同値類・半順序（Model Engine） | **完了**（dotnet test 94/94。Unity 側は未実行） |
+| S1 | Unity プロジェクト・asmdef 骨組み・テスト基盤 | **完了**（2026-12-14 Unity EditMode でも通過） |
+| S2 | 集合・二項関係・性質判定（Model Engine） | **完了**（dotnet test 59/59） |
+| S3 | 閉包・同値類・半順序（Model Engine） | **完了**（dotnet test・Unity EditMode とも 94/94） |
 | S4〜S8 | | 未着手 |
 
 ## S3 の内容（2026-12-14）
@@ -81,12 +81,11 @@
 
 ### テスト結果
 - `dotnet test`：**8/8 合格**
-- Unity EditMode：**未実行**
+- Unity EditMode：2026-12-14 ライセンス有効化後に実行し、**94/94 合格**（S1〜S3 の全テスト）。同じソースが Unity 6 のコンパイラ（C# 9）でも通ることを確認
+- Unity が初回に生成した `.meta`・`ProjectSettings/*.asset`・`Packages/packages-lock.json` をコミット。productName は「Interactive Learning World」
 
 ## 未解決の問題
 
-1. **Unity ライセンスが未アクティベート**：batchmode でプロジェクトを開くと「No valid Unity Editor license found」（exit 198）。
-   Unity Hub にサインインして Personal ライセンスを有効化すれば解消する。これが済むまで次ができない：
-   - Unity でのテスト実行（S1 の完了条件の残り）
-   - `.meta` ファイル・`ProjectSettings` の残りのファイルの生成とコミット（Unity が初回に作る）
+1. ~~Unity ライセンスが未アクティベート~~ → 2026-12-14 解消。
 2. 入力方式（旧 Input Manager か Input System パッケージか）は S5 で決める。
+3. 中身の無い asmdef（Assessment・LearningCore・Runtime の7つ）について Unity が「スクリプトが無いのでコンパイルしない」と警告を出す（計9件）。想定どおりで、S4・S5 でコードが入れば消える。
