@@ -28,8 +28,6 @@ namespace ILW.LessonViews.Info.Graph
         private static readonly Color CellOff = new Color(0.14f, 0.18f, 0.24f);
         private static readonly Color CellDisabled = new Color(0.10f, 0.12f, 0.16f);
         private static readonly Color CellMarked = new Color(0.22f, 0.65f, 0.35f);
-        private static readonly Color CorrectColor = new Color(0.49f, 0.89f, 0.55f);
-        private static readonly Color WrongColor = new Color(1f, 0.42f, 0.37f);
 
         private LessonViewContext context;
         private ShortestPathTexts texts;
@@ -51,26 +49,9 @@ namespace ILW.LessonViews.Info.Graph
         private Text info;
         private float playTimer;
 
-        // タブ
-        private Button observeTab, exerciseTab;
-        private readonly List<GameObject> observeParts = new List<GameObject>();
-        private readonly List<GameObject> exerciseParts = new List<GameObject>();
-
-        // 練習問題
-        private IAssessable assessable;
-        private readonly Dictionary<string, Button> kindButtons = new Dictionary<string, Button>();
-        private Text exScore, exPrompt, exLegend, exFeedback, exMatrixHeading, exNumberText;
-        private GridLayoutGroup exChoiceGrid, exMatrixGrid;
-        private RectTransform exNumberRow;
-        private Button exUnreachable;
-        private readonly Dictionary<string, Button> choiceButtons = new Dictionary<string, Button>();
-        private Button[,] exCells;
-        private bool[,] marks;
-        private string chosen;
-        private int number;
-        private bool unreachable;
-        private bool recorded;
-        private int seedCounter;
+        // タブと練習問題（共通部品）
+        private LessonTabs tabs;
+        private ExercisePanel exercises;
 
         /// <summary>見ているステップ：null＝最後まで、-1＝最初の状態、k＝k 番目（0 始まり）のステップの後。</summary>
         public int? Step { get; private set; }
@@ -83,48 +64,35 @@ namespace ILW.LessonViews.Info.Graph
         public string CaptionText => UiKit.Plain(caption);
         public Button WeightCell(int a, int b) => weightCells[a, b];
 
-        public bool ExerciseMode { get; private set; }
-        public IExercise CurrentExercise { get; private set; }
-        public GradeResult LastGrade { get; private set; }
-        public string PromptText => UiKit.Plain(exPrompt);
-        public string FeedbackText => UiKit.Plain(exFeedback);
-        public string ScoreText => UiKit.Plain(exScore);
-        public int NumberAnswer => number;
-        public bool UnreachableAnswer => unreachable;
-        public string ChosenVertex => chosen;
-        public bool[,] Marks => marks == null ? null : (bool[,])marks.Clone();
+        public bool ExerciseMode => tabs != null && tabs.ExerciseSelected;
+        public ExercisePanel Exercises => exercises;
+        public IExercise CurrentExercise => exercises?.Current;
+        public GradeResult LastGrade => exercises?.LastGrade;
+        public string PromptText => exercises.PromptText;
+        public string FeedbackText => exercises.FeedbackText;
+        public string ScoreText => exercises.ScoreText;
+        public int NumberAnswer => exercises.Number;
+        public bool UnreachableAnswer => exercises.NoNumber;
+        public string ChosenVertex => exercises.Selected.FirstOrDefault();
+        public bool[,] Marks => exercises.Marks;
 
         public void Build(LessonViewContext ctx)
         {
             context = ctx ?? throw new ArgumentNullException(nameof(ctx));
             texts = new ShortestPathTexts(ctx.Definition);
-            assessable = ctx.Session.Feature<IAssessable>();
-            BuildTabs(ctx.Right);
-            Collect(ctx.Left, observeParts, () => BuildLeft(ctx.Left, ctx.Definition));
-            Collect(ctx.Right, observeParts, () => BuildRight(ctx.Right));
+            var assessable = ctx.Session.Feature<IAssessable>();
+            tabs = LessonTabs.Build(ctx.Right, assessable != null, SetExerciseMode);
+            tabs.Observe(ctx.Left, () => BuildLeft(ctx.Left, ctx.Definition));
+            tabs.Observe(ctx.Right, () => BuildRight(ctx.Right));
             if (assessable != null)
             {
-                Collect(ctx.Left, exerciseParts, () => BuildExerciseLeft(ctx.Left));
-                Collect(ctx.Right, exerciseParts, () => BuildExerciseRight(ctx.Right));
+                exercises = new ExercisePanel(ctx, assessable, ExerciseHooks());
+                tabs.Exercise(ctx.Left, () => exercises.BuildLeft(ctx.Left));
+                tabs.Exercise(ctx.Right, () => exercises.BuildRight(ctx.Right));
             }
             Graph = GraphView.Create(ctx.Stage);
             Graph.gameObject.AddComponent<FrameTicker>().Tick += TickPlayback;
-            ApplyTab();
-        }
-
-        private static void Collect(Transform parent, List<GameObject> list, Action build)
-        {
-            var before = parent.childCount;
-            build();
-            for (var i = before; i < parent.childCount; i++) list.Add(parent.GetChild(i).gameObject);
-        }
-
-        private void BuildTabs(Transform right)
-        {
-            var tabs = UiKit.Row(right, "ViewTabs", 44);
-            observeTab = UiKit.Button(tabs, "ViewTab_Observe", "観察する", () => SetExerciseMode(false), 22);
-            exerciseTab = UiKit.Button(tabs, "ViewTab_Exercise", "練習問題", () => SetExerciseMode(true), 22);
-            exerciseTab.interactable = assessable != null;
+            tabs.Select(false);
         }
 
         // ---------------- 左の列（観察） ----------------
@@ -307,137 +275,68 @@ namespace ILW.LessonViews.Info.Graph
             Refresh();
         }
 
-        // ---------------- 練習問題の部品 ----------------
+        // ---------------- 練習問題（共通部品に、この教材の表と図の描き方を渡す） ----------------
 
-        private void BuildExerciseLeft(Transform left)
-        {
-            exMatrixHeading = UiKit.Heading(left, "");
-            exMatrixHeading.name = "ExerciseMatrixHeading";
-            exMatrixGrid = UiKit.Grid(left, "ExerciseMatrix", new Vector2(44, 40), 1, 3);
-        }
+        private static ShortestPathExerciseData DataOf(IExercise e) => (ShortestPathExerciseData)e.Data;
 
-        private void BuildExerciseRight(Transform right)
+        private ExerciseHooks ExerciseHooks() => new ExerciseHooks
         {
-            UiKit.Heading(right, "問題の種類");
-            var kinds = UiKit.Row(right, "ExerciseKinds", 40);
-            foreach (var k in assessable.ExerciseKinds)
+            MatrixLabels = e => DataOf(e).Graph.Labels,
+            NoNumberLabel = "到達できない",
+            MatrixHeading = e => e.Format == AnswerFormat.Matrix ? "解答：最短経路の辺に印（a 行 b 列 ＝ a→b）" : "辺の重み（問題）",
+            Legend = e =>
+                e.KindId == ShortestPathExercises.Next ? "図：緑の頂点＝確定、頂点の横の数＝いまの距離、辺の数＝重み"
+                : e.Format == AnswerFormat.Matrix ? "図：辺の数＝重み、太い緑＝印を付けた辺"
+                : "図：辺の数＝重み（" + (DataOf(e).Graph.Directed ? "有向：矢印の向きにだけ通れる" : "無向：どちら向きにも通れる") + "）",
+            // 自分自身への辺は置けない
+            CellEnabled = (e, a, b) => a != b,
+            // 無向グラフでは (a,b) と (b,a) は同じ辺なので、両方のマスをそろえる
+            Toggle = (e, m, a, b) =>
             {
-                var id = k.Id;
-                kindButtons[id] = UiKit.Button(kinds, "ExKind_" + id, k.Title, () => StartExercise(id, NewSeed()), 17);
-            }
-            exScore = UiKit.Label(right, "ExerciseScore", "", 16, UiKit.SubTextColor);
-            exPrompt = UiKit.Label(right, "ExercisePrompt", "", 19, UiKit.TextColor);
-            exPrompt.lineSpacing = 1.1f;
-            exLegend = UiKit.Label(right, "ExerciseLegend", "", 16, UiKit.WarningColor);
-            exChoiceGrid = UiKit.Grid(right, "ExerciseChoices", new Vector2(58, 36), 8);
-            Fit(exChoiceGrid, 1, 36);
-            exNumberRow = UiKit.Row(right, "ExerciseNumber", 40);
-            UiKit.Button(exNumberRow, "ExNumMinus", "−", () => SetNumber(number - 1), 24);
-            exNumberText = UiKit.Label(exNumberRow, "ExNumText", "", 24, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Button(exNumberRow, "ExNumPlus", "+", () => SetNumber(number + 1), 24);
-            exUnreachable = UiKit.Button(exNumberRow, "ExUnreachable", "到達できない", () => { unreachable = !unreachable; LastGrade = null; Refresh(); }, 17);
-            var actions = UiKit.Row(right, "ExerciseActions", 40);
-            UiKit.Button(actions, "ExCheck", "答え合わせ", CheckAnswer, 20);
-            UiKit.Button(actions, "ExRetry", "解答を戻す", ResetAnswer, 18);
-            UiKit.Button(actions, "ExNext", "次の問題 ▶", () => StartExercise(CurrentExercise.KindId, NewSeed()), 20);
-            exFeedback = UiKit.Label(right, "ExerciseFeedback", "", 17, UiKit.TextColor);
-            exFeedback.lineSpacing = 1.1f;
-        }
-
-        private int NewSeed() => unchecked(Environment.TickCount * 31 + ++seedCounter * 7919) & int.MaxValue;
+                var on = !m[a, b];
+                m[a, b] = on;
+                if (!DataOf(e).Graph.Directed) m[b, a] = on;
+            },
+            PaintCell = (e, marks, cell, a, b) =>
+            {
+                var w = DataOf(e).Graph.Weight(a, b);
+                if (e.Format == AnswerFormat.Matrix)
+                {
+                    UiKit.SetButtonColor(cell, a == b ? CellDisabled : marks[a, b] ? CellMarked : w.HasValue ? CellOff : CellDisabled);
+                    UiKit.SetButtonText(cell, a == b ? "－" : w.HasValue ? w.Value.ToString() : "");
+                }
+                else
+                {
+                    UiKit.SetButtonColor(cell, a == b ? CellDisabled : w.HasValue ? CellOn : CellOff);
+                    UiKit.SetButtonText(cell, a == b ? "－" : w.HasValue ? w.Value.ToString() : "0");
+                }
+            },
+            Draw = (e, marks) =>
+            {
+                CurrentGraph = ShortestPathGraphMapper.MapExercise(DataOf(e), e.KindId == ShortestPathExercises.Next, marks);
+                Graph.Show(CurrentGraph);
+            },
+            Graded = g => { if (g.Correct) Graph.PlayCorrect(); else Graph.PlayWrong(); },
+        };
 
         public void SetExerciseMode(bool on)
         {
             StopPlaying();
-            if (on && assessable == null) { context.ShowMessage("この教材には練習問題が無い。"); return; }
-            ExerciseMode = on;
-            if (on && CurrentExercise == null) StartExercise(assessable.ExerciseKinds[0].Id, NewSeed());
-            ApplyTab();
+            if (on && exercises == null) { context.ShowMessage("この教材には練習問題が無い。"); return; }
+            tabs.Select(on);
+            if (on) exercises.EnsureStarted();
             Refresh();
         }
 
-        private void ApplyTab()
-        {
-            foreach (var g in observeParts) g.SetActive(!ExerciseMode);
-            foreach (var g in exerciseParts) g.SetActive(ExerciseMode);
-            UiKit.SetSelected(observeTab, !ExerciseMode);
-            UiKit.SetSelected(exerciseTab, ExerciseMode);
-        }
+        public void StartExercise(string kindId, int seed) => exercises.Start(kindId, seed);
 
-        public void StartExercise(string kindId, int seed)
-        {
-            CurrentExercise = assessable.CreateExercise(kindId, seed);
-            LastGrade = null;
-            recorded = false;
-            var d = (ShortestPathExerciseData)CurrentExercise.Data;
-            Clear(exChoiceGrid.transform);
-            choiceButtons.Clear();
-            foreach (var c in CurrentExercise.Choices)
-            {
-                var id = c.Id;
-                choiceButtons[id] = UiKit.Button(exChoiceGrid.transform, "ExChoice_" + id, c.Label, () => { chosen = chosen == id ? null : id; LastGrade = null; Refresh(); }, 20);
-            }
-            exCells = BuildMatrix(exMatrixGrid, d.Graph.Labels, "ExCell_",
-                CurrentExercise.Format == AnswerFormat.Matrix ? ToggleMark : (Action<int, int>)null);
-            ResetAnswer();
-        }
+        public void CheckAnswer() => exercises.Check();
 
-        private void SetNumber(int value)
-        {
-            number = Mathf.Clamp(value, 0, 99);
-            unreachable = false;
-            LastGrade = null;
-            Refresh();
-        }
-
-        /// <summary>辺の印を付け外しする。無向なら反対側のマスも同じにする（同じ辺なので）。</summary>
-        public void ToggleMark(int a, int b)
-        {
-            var d = (ShortestPathExerciseData)CurrentExercise.Data;
-            var on = !marks[a, b];
-            marks[a, b] = on;
-            if (!d.Graph.Directed) marks[b, a] = on;
-            LastGrade = null;
-            Refresh();
-        }
-
-        private void ResetAnswer()
-        {
-            marks = CurrentExercise.InitialMatrix;
-            chosen = null;
-            number = 0;
-            unreachable = false;
-            LastGrade = null;
-            Refresh();
-        }
-
-        /// <summary>採点は問題（教材）が行う。成績に数えるのは1問につき最初の答え合わせだけ。</summary>
-        public void CheckAnswer()
-        {
-            if (CurrentExercise == null) return;
-            Answer a;
-            switch (CurrentExercise.Format)
-            {
-                case AnswerFormat.Integer: a = Answer.Integer(unreachable ? (int?)null : number); break;
-                case AnswerFormat.SingleChoice: a = chosen == null ? Answer.Choices(new string[0]) : Answer.Single(chosen); break;
-                default: a = Answer.Matrix(marks); break;
-            }
-            LastGrade = CurrentExercise.Grade(a);
-            if (LastGrade.Correct) Graph.PlayCorrect(); else Graph.PlayWrong();
-            Sfx.Play(LastGrade.Correct ? Sfx.Kind.Correct : Sfx.Kind.Wrong);
-            if (!recorded)
-            {
-                context.Progress.Record(CurrentExercise.KindId, LastGrade.Correct);
-                recorded = true;
-            }
-            Refresh();
-        }
-
-        /// <summary>数の答えを直接入れる（テスト用）。</summary>
+        /// <summary>数の答えを直接入れる（テスト用）。null は「到達できない」。</summary>
         public void SetNumberAnswer(int? value)
         {
-            if (value.HasValue) SetNumber(value.Value);
-            else { unreachable = true; LastGrade = null; Refresh(); }
+            if (value.HasValue) exercises.SetNumber(value.Value);
+            else exercises.SetNoNumber(true);
         }
 
         // ---------------- 描画 ----------------
@@ -460,7 +359,7 @@ namespace ILW.LessonViews.Info.Graph
 
         private void Refresh()
         {
-            if (ExerciseMode) RefreshExercise();
+            if (ExerciseMode) exercises.Refresh();
             else RefreshObserve();
         }
 
@@ -535,61 +434,6 @@ namespace ILW.LessonViews.Info.Graph
             {
                 sb.AppendLine("<color=#9CC8FF>" + f.Expression + "</color>");
                 sb.AppendLine("<color=#9AA8BA>" + f.Meaning + "</color>");
-            }
-        }
-
-        private void RefreshExercise()
-        {
-            if (CurrentExercise == null) return;
-            var e = CurrentExercise;
-            var d = (ShortestPathExerciseData)e.Data;
-            foreach (var kv in kindButtons) UiKit.SetSelected(kv.Value, kv.Key == e.KindId);
-            var score = context.Progress.Score(e.KindId);
-            UiKit.SetWrapped(exScore, "成績：1回目の答え合わせで正解 " + score.Correct + " / " + score.Attempts + " 問\n問題番号 " + e.Seed + "（同じ番号なら同じ問題）");
-            UiKit.SetWrapped(exPrompt, e.Prompt);
-
-            exChoiceGrid.gameObject.SetActive(e.Format == AnswerFormat.SingleChoice);
-            exNumberRow.gameObject.SetActive(e.Format == AnswerFormat.Integer);
-            foreach (var kv in choiceButtons) UiKit.SetSelected(kv.Value, kv.Key == chosen);
-            exNumberText.text = unreachable ? "－" : number.ToString();
-            UiKit.SetSelected(exUnreachable, unreachable);
-
-            var showState = e.KindId == ShortestPathExercises.Next;
-            exMatrixHeading.text = e.Format == AnswerFormat.Matrix ? "解答：最短経路の辺に印（a 行 b 列 ＝ a→b）" : "辺の重み（問題）";
-            UiKit.SetWrapped(exLegend, showState
-                ? "図：緑の頂点＝確定、頂点の横の数＝いまの距離、辺の数＝重み"
-                : e.Format == AnswerFormat.Matrix ? "図：辺の数＝重み、太い緑＝印を付けた辺" : "図：辺の数＝重み（" + (d.Graph.Directed ? "有向：矢印の向きにだけ通れる" : "無向：どちら向きにも通れる") + "）");
-            var n = d.Graph.VertexCount;
-            for (var a = 0; a < n; a++)
-                for (var b = 0; b < n; b++)
-                {
-                    var wv = d.Graph.Weight(a, b);
-                    if (e.Format == AnswerFormat.Matrix)
-                    {
-                        UiKit.SetButtonColor(exCells[a, b], a == b ? CellDisabled : marks[a, b] ? CellMarked : wv.HasValue ? CellOff : CellDisabled);
-                        UiKit.SetButtonText(exCells[a, b], a == b ? "－" : wv.HasValue ? wv.Value.ToString() : "");
-                    }
-                    else
-                    {
-                        UiKit.SetButtonColor(exCells[a, b], a == b ? CellDisabled : wv.HasValue ? CellOn : CellOff);
-                        UiKit.SetButtonText(exCells[a, b], a == b ? "－" : wv.HasValue ? wv.Value.ToString() : "0");
-                    }
-                }
-
-            CurrentGraph = ShortestPathGraphMapper.MapExercise(d, showState, e.Format == AnswerFormat.Matrix ? marks : null);
-            Graph.Show(CurrentGraph);
-
-            if (LastGrade == null)
-            {
-                UiKit.SetWrapped(exFeedback, "<color=#9AA8BA>答えたら「答え合わせ」。成績に数えるのは1問につき最初の答え合わせだけ。</color>");
-            }
-            else
-            {
-                var sb = new StringBuilder();
-                var color = LastGrade.Correct ? CorrectColor : WrongColor;
-                sb.AppendLine("<color=#" + ColorUtility.ToHtmlStringRGB(color) + "><b>" + LastGrade.Summary + "</b></color>");
-                foreach (var line in LastGrade.Details) sb.AppendLine("・" + line);
-                UiKit.SetWrapped(exFeedback, sb.ToString().TrimEnd());
             }
         }
 

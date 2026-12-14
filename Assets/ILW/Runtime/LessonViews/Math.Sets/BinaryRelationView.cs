@@ -29,8 +29,6 @@ namespace ILW.LessonViews.Math.Sets
         private static readonly Color CellMissing = new Color(0.45f, 0.12f, 0.12f);
         private static readonly Color CellAdded = new Color(0.22f, 0.65f, 0.35f);
         private static readonly Color CellNew = new Color(0.85f, 0.68f, 0.15f);
-        private static readonly Color CorrectColor = new Color(0.49f, 0.89f, 0.55f);
-        private static readonly Color WrongColor = new Color(1f, 0.42f, 0.37f);
 
         private LessonViewContext context;
         private LessonSnapshot snapshot;
@@ -56,28 +54,9 @@ namespace ILW.LessonViews.Math.Sets
         private Text info;
         private Text caption;
 
-        // タブと、それぞれのタブで見せる部品
-        private Button observeTab;
-        private Button exerciseTab;
-        private readonly List<GameObject> observeParts = new List<GameObject>();
-        private readonly List<GameObject> exerciseParts = new List<GameObject>();
-
-        // 練習問題
-        private IAssessable assessable;
-        private readonly Dictionary<string, Button> kindButtons = new Dictionary<string, Button>();
-        private Text exScore;
-        private Text exPrompt;
-        private Text exLegend;
-        private GridLayoutGroup exChoiceGrid;
-        private readonly Dictionary<string, Button> choiceButtons = new Dictionary<string, Button>();
-        private Text exFeedback;
-        private Text exMatrixHeading;
-        private GridLayoutGroup exMatrixGrid;
-        private Button[,] exCells;
-        private bool[,] answer;
-        private readonly HashSet<string> selected = new HashSet<string>(StringComparer.Ordinal);
-        private bool recorded;
-        private int seedCounter;
+        // タブと練習問題（共通部品）
+        private LessonTabs tabs;
+        private ExercisePanel exercises;
 
         public RelationViewState State { get; } = new RelationViewState();
         public BinaryRelationResult Result { get; private set; }
@@ -89,51 +68,36 @@ namespace ILW.LessonViews.Math.Sets
         public Button Cell(int row, int column) => cells[row, column];
         public int MatrixSize => cells?.GetLength(0) ?? 0;
 
-        public bool ExerciseMode { get; private set; }
-        public IExercise CurrentExercise { get; private set; }
-        public GradeResult LastGrade { get; private set; }
-        public string PromptText => UiKit.Plain(exPrompt);
-        public string FeedbackText => UiKit.Plain(exFeedback);
-        public string ScoreText => UiKit.Plain(exScore);
-        public IReadOnlyCollection<string> SelectedChoices => selected;
+        public bool ExerciseMode => tabs != null && tabs.ExerciseSelected;
+        public ExercisePanel Exercises => exercises;
+        public IExercise CurrentExercise => exercises?.Current;
+        public GradeResult LastGrade => exercises?.LastGrade;
+        public string PromptText => exercises.PromptText;
+        public string FeedbackText => exercises.FeedbackText;
+        public string ScoreText => exercises.ScoreText;
+        public IReadOnlyCollection<string> SelectedChoices => exercises.Selected;
         /// <summary>解答の関係行列（複製）。</summary>
-        public bool[,] AnswerMatrix => answer == null ? null : (bool[,])answer.Clone();
-        public Button ExerciseCell(int row, int column) => exCells[row, column];
+        public bool[,] AnswerMatrix => exercises.Marks;
+        public Button ExerciseCell(int row, int column) => exercises.Cell(row, column);
 
         public void Build(LessonViewContext ctx)
         {
             context = ctx ?? throw new ArgumentNullException(nameof(ctx));
-            assessable = ctx.Session.Feature<IAssessable>();
+            var assessable = ctx.Session.Feature<IAssessable>();
             var def = ctx.Definition;
 
-            BuildTabs(ctx.Right);
-            Collect(ctx.Left, observeParts, () => BuildLeft(ctx.Left, def));
-            Collect(ctx.Right, observeParts, () => BuildRight(ctx.Right));
+            tabs = LessonTabs.Build(ctx.Right, assessable != null, SetExerciseMode);
+            tabs.Observe(ctx.Left, () => BuildLeft(ctx.Left, def));
+            tabs.Observe(ctx.Right, () => BuildRight(ctx.Right));
             if (assessable != null)
             {
-                Collect(ctx.Left, exerciseParts, () => BuildExerciseLeft(ctx.Left));
-                Collect(ctx.Right, exerciseParts, () => BuildExerciseRight(ctx.Right));
+                exercises = new ExercisePanel(ctx, assessable, ExerciseHooks());
+                tabs.Exercise(ctx.Left, () => exercises.BuildLeft(ctx.Left));
+                tabs.Exercise(ctx.Right, () => exercises.BuildRight(ctx.Right));
             }
             Graph = GraphView.Create(ctx.Stage);
             Graph.gameObject.AddComponent<FrameTicker>().Tick += TickPlayback;
-            ApplyTab();
-        }
-
-        /// <summary>build の間に parent に増えた子を list に集める（タブの切り替えで出し入れするため）。</summary>
-        private static void Collect(Transform parent, List<GameObject> list, Action build)
-        {
-            var before = parent.childCount;
-            build();
-            for (var i = before; i < parent.childCount; i++) list.Add(parent.GetChild(i).gameObject);
-        }
-
-        private void BuildTabs(Transform right)
-        {
-            var tabs = UiKit.Row(right, "ViewTabs", 44);
-            observeTab = UiKit.Button(tabs, "ViewTab_Observe", "観察する", () => SetExerciseMode(false), 22);
-            exerciseTab = UiKit.Button(tabs, "ViewTab_Exercise", assessable != null ? "練習問題" : "練習問題（この教材には無い）",
-                () => SetExerciseMode(true), 22);
-            exerciseTab.interactable = assessable != null;
+            tabs.Select(false);
         }
 
         // ---------------- 左の列（観察） ----------------
@@ -336,135 +300,61 @@ namespace ILW.LessonViews.Math.Sets
             Refresh();
         }
 
-        // ---------------- 練習問題の部品 ----------------
+        // ---------------- 練習問題（共通部品に、この教材の表と図の描き方を渡す） ----------------
 
-        private void BuildExerciseLeft(Transform left)
+        private ExerciseHooks ExerciseHooks() => new ExerciseHooks
         {
-            exMatrixHeading = UiKit.Heading(left, "");
-            exMatrixHeading.name = "ExerciseMatrixHeading";
-            exMatrixGrid = UiKit.Grid(left, "ExerciseMatrix", new Vector2(44, 44), 1);
-        }
-
-        private void BuildExerciseRight(Transform right)
-        {
-            UiKit.Heading(right, "問題の種類");
-            var kinds = UiKit.Row(right, "ExerciseKinds", 42);
-            foreach (var k in assessable.ExerciseKinds)
+            MatrixLabels = e => ((RelationExerciseData)e.Data).Set.Labels,
+            MatrixCorner = e => e.Format == AnswerFormat.Matrix ? "答" : "R",
+            MatrixHeading = e =>
+                e.KindId == RelationExercises.Hasse ? "解答：≤ の関係行列（マスを押して 0／1）"
+                : e.KindId == RelationExercises.Equivalence ? "解答：加えたあとの関係行列（マスを押して 0／1）"
+                : "問題の関係 R の関係行列",
+            Legend = e =>
+                e.KindId == RelationExercises.Hasse ? "図：ハッセ図。下にあるほど小さい。線は「間に何も挟まない上下関係」だけ"
+                : e.KindId == RelationExercises.Equivalence ? "図と表：白＝もとの R の対／緑＝加えた対／赤い点線＝消してしまったもとの対"
+                : "図：問題の関係 R の矢印の図",
+            PaintCell = (e, marks, cell, a, b) =>
             {
-                var id = k.Id;
-                kindButtons[id] = UiKit.Button(kinds, "ExKind_" + id, k.Title, () => StartExercise(id, NewSeed()), 18);
-            }
-            exScore = UiKit.Label(right, "ExerciseScore", "", 17, UiKit.SubTextColor);
-            exPrompt = UiKit.Label(right, "ExercisePrompt", "", 20, UiKit.TextColor);
-            exPrompt.lineSpacing = 1.1f;
-            exLegend = UiKit.Label(right, "ExerciseLegend", "", 17, UiKit.WarningColor);
-            exChoiceGrid = UiKit.Grid(right, "ExerciseChoices", new Vector2(236, 36), 2);
-            Fit(exChoiceGrid, 3, 36);
-            var actions = UiKit.Row(right, "ExerciseActions", 42);
-            UiKit.Button(actions, "ExCheck", "答え合わせ", CheckAnswer, 20);
-            UiKit.Button(actions, "ExRetry", "解答を戻す", ResetAnswer, 18);
-            UiKit.Button(actions, "ExNext", "次の問題 ▶", () => StartExercise(CurrentExercise.KindId, NewSeed()), 20);
-            exFeedback = UiKit.Label(right, "ExerciseFeedback", "", 18, UiKit.TextColor);
-            exFeedback.lineSpacing = 1.1f;
-        }
-
-        /// <summary>種（問題番号）。同じ番号なら同じ問題になる。</summary>
-        private int NewSeed() => unchecked(Environment.TickCount * 31 + ++seedCounter * 7919) & int.MaxValue;
+                // ハッセ図の問題は答えを見せないよう、もとの関係と比べた色は付けない
+                var original = e.KindId == RelationExercises.Hasse ? null : ((RelationExerciseData)e.Data).Relation;
+                var on = marks[a, b];
+                var style = EdgeStyle.Normal;
+                if (original != null && on && !original.Contains(a, b)) style = EdgeStyle.Added;
+                if (original != null && !on && original.Contains(a, b)) style = EdgeStyle.Missing;
+                PaintCell(cell, on, style);
+            },
+            Draw = (e, marks) =>
+            {
+                var data = (RelationExerciseData)e.Data;
+                if (e.KindId == RelationExercises.Hasse) CurrentGraph = RelationGraphMapper.Hasse(data.Order, data.Set);
+                else if (e.KindId == RelationExercises.Equivalence)
+                    CurrentGraph = RelationGraphMapper.Answer(BinaryRelation.FromPredicate(data.Set, (a, b) => marks[a, b]), data.Relation);
+                else CurrentGraph = RelationGraphMapper.Answer(data.Relation, data.Relation);
+                Graph.Show(CurrentGraph.Model);
+            },
+            // 演出：正解なら頂点が跳ね、不正解なら図が揺れる（採点結果を見せるだけ）
+            Graded = g => { if (g.Correct) Graph.PlayCorrect(); else Graph.PlayWrong(); },
+        };
 
         public void SetExerciseMode(bool on)
         {
             StopPlaying();
-            if (on && assessable == null)
+            if (on && exercises == null)
             {
                 context.ShowMessage("この教材には練習問題が無い。");
                 return;
             }
-            ExerciseMode = on;
-            if (on && CurrentExercise == null) StartExercise(assessable.ExerciseKinds[0].Id, NewSeed());
-            ApplyTab();
+            tabs.Select(on);
+            if (on) exercises.EnsureStarted();
             Refresh();
-        }
-
-        private void ApplyTab()
-        {
-            foreach (var g in observeParts) g.SetActive(!ExerciseMode);
-            foreach (var g in exerciseParts) g.SetActive(ExerciseMode);
-            UiKit.SetSelected(observeTab, !ExerciseMode);
-            UiKit.SetSelected(exerciseTab, ExerciseMode);
-            if (!ExerciseMode) RefreshObserveOnly();
         }
 
         /// <summary>問題を出す（同じ種類・同じ種なら同じ問題）。</summary>
-        public void StartExercise(string kindId, int seed)
-        {
-            CurrentExercise = assessable.CreateExercise(kindId, seed);
-            LastGrade = null;
-            recorded = false;
-            selected.Clear();
-            answer = CurrentExercise.Format == AnswerFormat.Matrix || CurrentExercise.InitialMatrix != null
-                ? CurrentExercise.InitialMatrix
-                : null;
+        public void StartExercise(string kindId, int seed) => exercises.Start(kindId, seed);
 
-            // 選択肢
-            for (var i = exChoiceGrid.transform.childCount - 1; i >= 0; i--)
-            {
-                var c = exChoiceGrid.transform.GetChild(i).gameObject;
-                c.SetActive(false);
-                UnityEngine.Object.Destroy(c);
-            }
-            choiceButtons.Clear();
-            foreach (var choice in CurrentExercise.Choices)
-            {
-                var id = choice.Id;
-                choiceButtons[id] = UiKit.Button(exChoiceGrid.transform, "ExChoice_" + id, choice.Label, () => ToggleChoice(id), 20);
-            }
-            exChoiceGrid.gameObject.SetActive(ExerciseMode && CurrentExercise.Format == AnswerFormat.MultipleChoice);
-
-            // 解答の表（性質の問題では問題の関係を見せるだけで押せない）
-            var data = (RelationExerciseData)CurrentExercise.Data;
-            var editable = CurrentExercise.Format == AnswerFormat.Matrix;
-            exCells = BuildMatrix(exMatrixGrid, data.Set, editable ? "答" : "R", "ExCell_", editable ? ToggleAnswerCell : (Action<int, int>)null);
-            Refresh();
-        }
-
-        private void ToggleChoice(string id)
-        {
-            if (!selected.Remove(id)) selected.Add(id);
-            LastGrade = null; // 解答を変えたら前の答え合わせは消す（古い結果を残さない）
-            Refresh();
-        }
-
-        private void ToggleAnswerCell(int a, int b)
-        {
-            answer[a, b] = !answer[a, b];
-            LastGrade = null;
-            Refresh();
-        }
-
-        private void ResetAnswer()
-        {
-            selected.Clear();
-            answer = CurrentExercise.InitialMatrix;
-            LastGrade = null;
-            Refresh();
-        }
-
-        /// <summary>採点は問題（教材）が行う。成績に数えるのは1問につき最初の答え合わせだけ。</summary>
-        public void CheckAnswer()
-        {
-            if (CurrentExercise == null) return;
-            var a = CurrentExercise.Format == AnswerFormat.MultipleChoice ? Answer.Choices(selected) : Answer.Matrix(answer);
-            LastGrade = CurrentExercise.Grade(a);
-            // 演出：正解なら頂点が跳ね、不正解なら図が揺れる（採点結果を見せるだけ）
-            if (LastGrade.Correct) Graph.PlayCorrect(); else Graph.PlayWrong();
-            Sfx.Play(LastGrade.Correct ? Sfx.Kind.Correct : Sfx.Kind.Wrong);
-            if (!recorded)
-            {
-                context.Progress.Record(CurrentExercise.KindId, LastGrade.Correct);
-                recorded = true;
-            }
-            Refresh();
-        }
+        /// <summary>答え合わせ（採点は問題が行う）。</summary>
+        public void CheckAnswer() => exercises.Check();
 
         // ---------------- 描画 ----------------
 
@@ -485,7 +375,7 @@ namespace ILW.LessonViews.Math.Sets
 
         private void Refresh()
         {
-            if (ExerciseMode) RefreshExercise();
+            if (ExerciseMode) exercises.Refresh();
             else RefreshObserveOnly();
         }
 
@@ -611,75 +501,6 @@ namespace ILW.LessonViews.Math.Sets
                 sb.AppendLine("<color=#9AA8BA>" + f.Meaning + "</color>");
             }
             sb.AppendLine();
-        }
-
-        private void RefreshExercise()
-        {
-            if (CurrentExercise == null) return;
-            var e = CurrentExercise;
-            var data = (RelationExerciseData)e.Data;
-            foreach (var kv in kindButtons) UiKit.SetSelected(kv.Value, kv.Key == e.KindId);
-            var score = context.Progress.Score(e.KindId);
-            UiKit.SetWrapped(exScore, "成績：1回目の答え合わせで正解 " + score.Correct + " / " + score.Attempts + " 問\n問題番号 " + e.Seed + "（同じ番号なら同じ問題）");
-            UiKit.SetWrapped(exPrompt, e.Prompt);
-
-            exChoiceGrid.gameObject.SetActive(e.Format == AnswerFormat.MultipleChoice);
-            foreach (var c in e.Choices)
-                UiKit.SetSelected(choiceButtons[c.Id], selected.Contains(c.Id));
-
-            // 3D の図と解答の表
-            var original = data.Relation;
-            switch (e.KindId)
-            {
-                case RelationExercises.Hasse:
-                    exMatrixHeading.text = "解答：≤ の関係行列（マスを押して 0／1）";
-                    UiKit.SetWrapped(exLegend, "図：ハッセ図。下にあるほど小さい。線は「間に何も挟まない上下関係」だけ");
-                    CurrentGraph = RelationGraphMapper.Hasse(data.Order, data.Set);
-                    PaintAnswer(null);
-                    break;
-                case RelationExercises.Equivalence:
-                    exMatrixHeading.text = "解答：加えたあとの関係行列（マスを押して 0／1）";
-                    UiKit.SetWrapped(exLegend, "図と表：白＝もとの R の対／緑＝加えた対／赤い点線＝消してしまったもとの対");
-                    var shown = BinaryRelation.FromPredicate(data.Set, (a, b) => answer[a, b]);
-                    CurrentGraph = RelationGraphMapper.Answer(shown, original);
-                    PaintAnswer(original);
-                    break;
-                default:
-                    exMatrixHeading.text = "問題の関係 R の関係行列";
-                    UiKit.SetWrapped(exLegend, "図：問題の関係 R の矢印の図");
-                    CurrentGraph = RelationGraphMapper.Answer(original, original);
-                    PaintAnswer(original);
-                    break;
-            }
-            Graph.Show(CurrentGraph.Model);
-
-            if (LastGrade == null)
-            {
-                UiKit.SetWrapped(exFeedback, "<color=#9AA8BA>答えたら「答え合わせ」。成績に数えるのは1問につき最初の答え合わせだけ。</color>");
-            }
-            else
-            {
-                var sb = new StringBuilder();
-                var color = LastGrade.Correct ? CorrectColor : WrongColor;
-                sb.AppendLine("<color=#" + ColorUtility.ToHtmlStringRGB(color) + "><b>" + LastGrade.Summary + "</b></color>");
-                foreach (var d in LastGrade.Details) sb.AppendLine("・" + d);
-                UiKit.SetWrapped(exFeedback, sb.ToString().TrimEnd());
-            }
-        }
-
-        /// <summary>解答の表を塗る。original があれば、それに無い対を「加えた」、消した対を「消した」として塗る。</summary>
-        private void PaintAnswer(BinaryRelation original)
-        {
-            var n = exCells.GetLength(0);
-            for (var a = 0; a < n; a++)
-                for (var b = 0; b < n; b++)
-                {
-                    var on = answer[a, b];
-                    var style = EdgeStyle.Normal;
-                    if (original != null && on && !original.Contains(a, b)) style = EdgeStyle.Added;
-                    if (original != null && !on && original.Contains(a, b)) style = EdgeStyle.Missing;
-                    PaintCell(exCells[a, b], on, style);
-                }
         }
 
         private static string ParamLabel(LessonDefinition def, string id) =>

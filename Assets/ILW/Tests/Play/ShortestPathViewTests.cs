@@ -167,7 +167,7 @@ namespace ILW.Tests.Play
             var d = (ShortestPathExerciseData)View.CurrentExercise.Data;
             var truth = Dijkstra.Run(d.Graph, d.Source).Distances[d.Target];
             if (truth.HasValue) for (var i = 0; i < truth.Value; i++) Click("ExNumPlus");
-            else Click("ExUnreachable");
+            else Click("ExNoNumber");
             Click("ExCheck");
             Assert.IsTrue(View.LastGrade.Correct, View.FeedbackText);
             StringAssert.Contains("正解 1 / 1", View.ScoreText);
