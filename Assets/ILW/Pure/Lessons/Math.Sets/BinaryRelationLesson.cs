@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ILW.Assessment;
 using ILW.Learning.Core;
 using ILW.Models.Math.Sets;
 
@@ -14,9 +15,12 @@ namespace ILW.Lessons.Math.Sets
     ///   手で編集した関係（custom）なら新しい範囲に入る対だけを残す。
     /// - preset：代表的な関係を選ぶ。custom を選んでも関係は変わらない（ラベルだけ変わる）。
     /// - relation：関係行列（n×n）。手で変えると preset は custom になる。
+    ///
+    /// 機能：解説（IExplainable）・保存からの復元（IRestorable）・練習問題（IAssessable）。
+    /// 文章はすべて教材データの texts から組み立てる（<see cref="RelationTexts"/>）。
     /// </summary>
     [Lesson(IdText)]
-    public sealed class BinaryRelationLesson : ILessonModule, IParameterizable
+    public sealed class BinaryRelationLesson : ILessonModule, IParameterizable, IExplainable, IRestorable, IAssessable
     {
         public const string IdText = "math.sets.binary-relation";
         public const string SizeParameter = "size";
@@ -46,6 +50,7 @@ namespace ILW.Lessons.Math.Sets
         private BinaryRelation relation;
         private LessonSnapshot snapshot;
         private int version;
+        private RelationTexts texts;
 
         public LessonId Id => LessonIdValue;
         public IReadOnlyList<ParameterSpec> Parameters => Specs;
@@ -64,7 +69,9 @@ namespace ILW.Lessons.Math.Sets
             var problems = new List<string>();
             if (definition.Id != Id) problems.Add("教材データのID \"" + definition.Id + "\" がこの教材 \"" + Id + "\" と違う。");
             problems.AddRange(definition.FindMissingTexts(Specs));
+            problems.AddRange(TextRequirement.Check(definition.Texts, RelationTexts.Requirements()));
             if (problems.Count > 0) throw new LessonDataException(definition.Id.Value, problems);
+            texts = new RelationTexts(definition);
             phase = Phase.Loaded;
             ResetToInitial();
         }
@@ -163,38 +170,72 @@ namespace ILW.Lessons.Math.Sets
                 { RelationParameter, ParameterValue.Matrix(matrix) },
             };
 
-            snapshot = new LessonSnapshot(++version, parameters, result, DescribeSteps(result), Diagnostics);
+            snapshot = new LessonSnapshot(++version, parameters, result, texts.WarshallSteps(result), Diagnostics);
         }
 
-        // 推移閉包（Warshall 法）の各ステップを文章にする。
-        // TODO(S7)：文言を教材データ（JSON）側のテンプレートへ移す。
-        private static IEnumerable<CalculationStep> DescribeSteps(BinaryRelationResult r)
+        // ---------------- 解説 ----------------
+
+        public IReadOnlyList<Explanation> Explain()
         {
-            var set = r.Set;
-            foreach (var s in r.TransitiveSteps)
-            {
-                var k = set.LabelOf(s.Via);
-                var title = "推移閉包 ステップ " + (s.Via + 1) + "：" + k + " を中継点にする";
-                string detail;
-                if (s.Added.Count == 0)
-                {
-                    detail = "新しく加わる対は無い。";
-                }
-                else
-                {
-                    var parts = s.Added.Select(p =>
-                        p.ToString(set) + "（" + new OrderedPair(p.First, s.Via).ToString(set) + " と " +
-                        new OrderedPair(s.Via, p.Second).ToString(set) + " があるため）");
-                    detail = "追加：" + string.Join("、", parts);
-                }
-                yield return new CalculationStep(title, detail);
-            }
+            Require(Phase.Loaded, "Explain");
+            return texts.Explain(snapshot.ResultAs<BinaryRelationResult>());
+        }
+
+        // ---------------- 保存からの復元 ----------------
+
+        /// <summary>
+        /// size・preset・relation の3つがそろい、どれも正しいときだけ戻す。
+        /// 関係行列を正とし、preset の関係と食い違うとき（例の定義が変わった等）は custom として戻す。
+        /// </summary>
+        public ParameterChangeResult Restore(IReadOnlyDictionary<string, ParameterValue> saved)
+        {
+            Require(Phase.Loaded, "Restore");
+            if (saved == null) return ParameterChangeResult.Reject("保存された状態が空。");
+            var problems = new List<string>();
+            foreach (var key in saved.Keys)
+                if (Specs.All(sp => sp.Id != key)) problems.Add("知らないパラメータ \"" + key + "\"。");
+            saved.TryGetValue(SizeParameter, out var sizeValue);
+            saved.TryGetValue(PresetParameter, out var presetValue);
+            saved.TryGetValue(RelationParameter, out var relationValue);
+            if (sizeValue == null || sizeValue.Kind != ParameterKind.Integer) problems.Add("要素数（整数）が無い。");
+            else if (sizeValue.AsInteger < MinSize || sizeValue.AsInteger > MaxSize) problems.Add("要素数 " + sizeValue.AsInteger + " は範囲外（" + MinSize + "〜" + MaxSize + "）。");
+            if (presetValue == null || presetValue.Kind != ParameterKind.Choice) problems.Add("関係の例（選択肢）が無い。");
+            else if (!RelationPresets.AllChoices.Contains(presetValue.AsChoice)) problems.Add("関係の例 \"" + presetValue.AsChoice + "\" は無い。");
+            if (relationValue == null || relationValue.Kind != ParameterKind.BooleanMatrix) problems.Add("関係行列が無い。");
+            else if (sizeValue != null && sizeValue.Kind == ParameterKind.Integer && relationValue.MatrixSize != sizeValue.AsInteger)
+                problems.Add("関係行列の大きさ " + relationValue.MatrixSize + " が要素数 " + sizeValue.AsInteger + " と合わない。");
+            if (problems.Count > 0) return ParameterChangeResult.Reject(string.Join(" ", problems));
+
+            var n = sizeValue.AsInteger;
+            var set = RelationPresets.NumberSet(n);
+            var cells = relationValue.ToMatrix();
+            var restored = BinaryRelation.FromPredicate(set, (a, b) => cells[a, b]);
+            var restoredPreset = presetValue.AsChoice;
+            if (restoredPreset != RelationPresets.Custom && !RelationPresets.Build(restoredPreset, set).Equals(restored))
+                restoredPreset = RelationPresets.Custom;
+            size = n;
+            preset = restoredPreset;
+            relation = restored;
+            Recompute();
+            return ParameterChangeResult.Accept();
+        }
+
+        // ---------------- 練習問題 ----------------
+
+        public IReadOnlyList<ExerciseKind> ExerciseKinds
+        {
+            get { Require(Phase.Loaded, "ExerciseKinds"); return RelationExercises.KindsOf(texts); }
+        }
+
+        public IExercise CreateExercise(string kindId, int seed)
+        {
+            Require(Phase.Loaded, "CreateExercise");
+            return RelationExercises.Create(texts, kindId, seed);
         }
 
         private static readonly Diagnostic[] Diagnostics =
         {
             new Diagnostic(DiagnosticLevel.Info, "要素数は 3D 表示と関係行列の見やすさのため 1〜8 にしている（計算上の制限ではない）。"),
-            new Diagnostic(DiagnosticLevel.NotImplemented, "いまの関係に合わせた解説の連動と練習問題はまだ無い（開発中：S7）。"),
         };
 
         private void Require(Phase expected, string operation)

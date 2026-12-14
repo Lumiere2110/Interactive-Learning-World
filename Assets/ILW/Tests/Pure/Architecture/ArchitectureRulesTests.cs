@@ -13,13 +13,13 @@ namespace ILW.Tests.Pure.Architecture
     {
         private static readonly string[] PureSystems =
         {
-            "ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math",
+            "ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math", "ILW.Save",
         };
 
         private static readonly string[] RuntimeSystems =
         {
             "ILW.Game", "ILW.Player", "ILW.Camera", "ILW.World",
-            "ILW.Visualization", "ILW.LearningUI", "ILW.Save",
+            "ILW.Visualization", "ILW.LearningUI",
         };
 
         private static IReadOnlyList<AsmdefCatalog.Asmdef> all;

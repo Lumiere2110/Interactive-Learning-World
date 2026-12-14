@@ -91,7 +91,7 @@ namespace ILW.LearningUI
         }
 
         /// <summary>教材を開く。stage は 3D 表示を置く場所。</summary>
-        public void Open(LessonSession lessonSession, Transform stage)
+        public void Open(LessonSession lessonSession, Transform stage, IExerciseProgress progress = null)
         {
             session = lessonSession ?? throw new ArgumentNullException(nameof(lessonSession));
             message = null;
@@ -105,7 +105,7 @@ namespace ILW.LearningUI
             left.gameObject.SetActive(hasView);
             right.gameObject.SetActive(hasView);
             fallback.gameObject.SetActive(!hasView);
-            if (hasView) View.Build(new LessonViewContext(session, left, right, stage, ShowMessage));
+            if (hasView) View.Build(new LessonViewContext(session, left, right, stage, ShowMessage, progress));
 
             session.SnapshotChanged += Render;
             canvas.enabled = true;

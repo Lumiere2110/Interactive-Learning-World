@@ -3,6 +3,8 @@
     "rootNamespace": "ILW.LessonViews.Math.Sets",
     "references": [
         "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
         "ILW.Models.Math",
         "ILW.Lessons.Math.Sets",
         "ILW.Visualization",

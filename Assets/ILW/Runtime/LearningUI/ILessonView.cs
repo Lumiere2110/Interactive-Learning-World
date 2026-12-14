@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using ILW.Learning.Core;
+using ILW.Save;
 using UnityEngine;
 
 namespace ILW.LearningUI
@@ -24,8 +25,10 @@ namespace ILW.LearningUI
     /// <summary>教材画面が使える場所と道具。</summary>
     public sealed class LessonViewContext
     {
-        public LessonViewContext(LessonSession session, RectTransform left, RectTransform right, Transform stage, Action<string> showMessage)
+        public LessonViewContext(LessonSession session, RectTransform left, RectTransform right, Transform stage, Action<string> showMessage,
+            IExerciseProgress progress = null)
         {
+            Progress = progress ?? new UnsavedExerciseProgress();
             Session = session ?? throw new ArgumentNullException(nameof(session));
             Left = left;
             Right = right;
@@ -43,6 +46,8 @@ namespace ILW.LearningUI
         public Transform Stage { get; }
         /// <summary>画面下にお知らせを出す（拒否された操作の理由など）。</summary>
         public Action<string> ShowMessage { get; }
+        /// <summary>練習問題の成績（記録すると保存される）。</summary>
+        public IExerciseProgress Progress { get; }
 
         /// <summary>
         /// パラメータを変更する。拒否されたら理由を画面に出す（黙って無視しない）。受理されたかを返す。
@@ -53,6 +58,22 @@ namespace ILW.LearningUI
             if (!result.Accepted) ShowMessage("変更できなかった：" + result.Reason);
             return result.Accepted;
         }
+    }
+
+    /// <summary>教材画面から見た練習問題の成績。保存のしかたは Game Core が決める。</summary>
+    public interface IExerciseProgress
+    {
+        ExerciseScore Score(string kindId);
+        /// <summary>1問の結果を記録する（1問につき1回。答え直しは記録しない）。</summary>
+        void Record(string kindId, bool correct);
+    }
+
+    /// <summary>保存しない成績（教材画面を単独で使うとき用）。</summary>
+    public sealed class UnsavedExerciseProgress : IExerciseProgress
+    {
+        private readonly LessonProgress progress = new LessonProgress();
+        public ExerciseScore Score(string kindId) => progress.Score(kindId);
+        public void Record(string kindId, bool correct) => progress.Record(kindId, correct);
     }
 
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]

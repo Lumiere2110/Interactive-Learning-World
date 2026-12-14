@@ -63,6 +63,39 @@ namespace ILW.Learning.Core
             return result;
         }
 
+        /// <summary>現在の状態の解説。解説を持たない教材なら空。</summary>
+        public IReadOnlyList<Explanation> Explanations
+        {
+            get
+            {
+                ThrowIfEnded();
+                return module is IExplainable e ? e.Explain() : (IReadOnlyList<Explanation>)new Explanation[0];
+            }
+        }
+
+        /// <summary>
+        /// 機能別インターフェースを取り出す（持っていなければ null）。練習問題（IAssessable）のように
+        /// 教材の状態を変えない機能に使う。状態を変える操作は SetParameter / Restore を通す（変更通知のため）。
+        /// </summary>
+        public T Feature<T>() where T : class
+        {
+            ThrowIfEnded();
+            if (typeof(T) == typeof(IParameterizable) || typeof(T) == typeof(IRestorable))
+                throw new InvalidOperationException("状態を変える機能は SetParameter / Restore を使う（" + typeof(T).Name + "）。");
+            return module as T;
+        }
+
+        /// <summary>保存しておいた状態に戻す。戻せなければ何も変えずに理由を返す。</summary>
+        public ParameterChangeResult Restore(IReadOnlyDictionary<string, ParameterValue> saved)
+        {
+            ThrowIfEnded();
+            if (saved == null) return ParameterChangeResult.Reject("保存された状態が空。");
+            if (!(module is IRestorable r)) return ParameterChangeResult.Reject("この教材は状態を保存・復元できない。");
+            var result = r.Restore(saved);
+            if (result.Accepted) SnapshotChanged?.Invoke(module.CurrentSnapshot);
+            return result;
+        }
+
         public void Reset()
         {
             ThrowIfEnded();

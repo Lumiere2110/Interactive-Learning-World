@@ -41,7 +41,7 @@
  │   ├─ ILW.World        World System（研究施設・教材ブース配置）     │
  │   ├─ ILW.LearningUI   Learning UI（数式・解説・パラメータ入力）     │
  │   ├─ ILW.Visualization 3Dモデル・グラフ・表・アニメーション         │
- │   └─ ILW.Save         Save System（JSON 永続化の Unity 側アダプタ）│
+ │   （ILW.Save は S7 で純C#層へ移動。保存場所だけ Game が渡す）     │
  │                                                                │
  │ ILW.Lessons.<分野>.<単元>.View   教材ごとの表示クラス（任意）      │
  └────────────────────────────┬───────────────────────────────────┘
@@ -49,6 +49,7 @@
  ┌──────────────── 純C#（noEngineReferences: true）─────────────────┐
  │ ILW.Learning.Core   Learning Core（教材の契約・レジストリ・状態）   │
  │ ILW.Assessment      Assessment System（問題・正誤判定）            │
+ │ ILW.Save            Save System（進捗の JSON 化・保存。S7 で移動）   │
  │ ILW.Models.Math     Model Engine：数学（集合・関係・線形代数…）     │
  │ ILW.Models.Physics  Model Engine：物理（後日）                      │
  │ ILW.Models.Info     Model Engine：情報（後日）                      │
@@ -278,6 +279,7 @@ public sealed class BinaryRelationLesson : ILessonModule, IParameterizable, IExp
 | D7 入力 | **Input System パッケージ（1.20.0）**（2026-12-14 S5 開始時にユーザー確認）。入力装置を参照するのは Game Core だけ |
 
 補足（S5・S6）：D4 は S6 で実施。空間の文字は TextMeshPro（OS フォントから実行時に作る。日本語フォントは同梱しない。TMP 付属の英字フォント LiberationSans（OFL）だけ入っている）、画面の文字は uGUI の Text（OS フォント）。どちらも Unicode の記号で数式を書く。
+補足（S7）：ILW.Save（進捗の JSON 化・ファイルへの保存）は Unity の機能を使わないため純C#層に置く（S7 で変更）。解説・問題文・採点の文は教材データ JSON の "texts" に置き、コードは {名前} に計算結果を入れるだけ。教材の読み込み時にコードが使う文章と照らし合わせる。
 補足（S6）：教材ごとの画面は ILW.LessonViews.<分野>.<単元> アセンブリに置き、[LessonView("教材ID")] で名前から探す（Game Core は個々の教材も教材画面も参照しない）。
 
 ### 当初の選択肢（記録）

@@ -116,7 +116,7 @@ namespace ILW.Tests.Play
             Assert.IsTrue(game.LessonPanel.IsOpen);
             Assert.AreEqual("集合と二項関係", game.LessonPanel.TitleText);
             Assert.IsNotNull(game.LessonPanel.View, "この教材には専用の画面がある");
-            StringAssert.Contains("開発中", game.LessonPanel.NoticeText, "未実装を隠さない");
+            StringAssert.DoesNotContain("開発中", game.LessonPanel.NoticeText, "この教材に未実装の項目は無い（S7 で解説と練習問題を実装）");
             Assert.IsNotNull(game.Stage, "3D 表示の場所がある");
             Assert.IsTrue(game.CameraRig.IsObserving, "カメラは観察に切り替わる");
             Assert.IsTrue(MathBooth.IsPresenting);
@@ -142,14 +142,17 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
-        public IEnumerator 教材を開き直すと初期状態から始まる()
+        public IEnumerator 教材を開き直すと前回の続きから始まり_最初に戻すで初期状態になる()
         {
+            // S5 では「開き直すと初期状態」だったが、S7 で進捗を保存し続きから始めるようにした
             PlaceInFrontOf(MathBooth);
             yield return null;
             game.Interactor.TryInteract();
             game.Session.SetParameter("size", ILW.Learning.Core.ParameterValue.Integer(7));
             game.CloseLesson();
             game.Interactor.TryInteract();
+            Assert.AreEqual(7, game.Session.Snapshot.Parameters["size"].AsInteger);
+            game.LessonPanel.FindButton("ResetButton").onClick.Invoke();
             Assert.AreEqual(4, game.Session.Snapshot.Parameters["size"].AsInteger);
             game.CloseLesson();
         }

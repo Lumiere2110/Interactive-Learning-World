@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -5,6 +6,7 @@ using ILW.Camera;
 using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Player;
+using ILW.Save;
 using ILW.World;
 using ILW.Visualization.LowPoly;
 using UnityEngine;
@@ -38,6 +40,18 @@ namespace ILW.Game
         /// <summary>教材の 3D 表示を置いている場所（教材中だけ）。</summary>
         public Transform Stage { get; private set; }
 
+        /// <summary>
+        /// 進捗の置き場所を差し替える（テスト用。null なら通常どおり）。Awake の前に設定する。
+        /// 自動撮影（-ilw-autoshot）のときはファイルを汚さないようメモリに置く。
+        /// </summary>
+        public static Func<ISaveStore> SaveStoreFactory { get; set; }
+        public const string SaveFileName = "progress.json";
+        public ISaveStore SaveStore { get; private set; }
+        public ProgressRecord Progress { get; private set; }
+        /// <summary>保存・読み込みで起きた問題（画面左上にも出す）。</summary>
+        public IReadOnlyList<string> SaveProblems => saveProblems;
+        private readonly List<string> saveProblems = new List<string>();
+
         /// <summary>教材の 3D 表示の大きさの目安（m）。観察の距離と背景の板の大きさに使う。</summary>
         public const float StageWidth = 5.8f;
         public const float StageHeight = 4.4f;
@@ -59,8 +73,13 @@ namespace ILW.Game
             BuildPlayer();
             BuildCamera();
 
+            SaveStore = SaveStoreFactory?.Invoke() ?? DefaultSaveStore();
+            Progress = SaveStore.Load(out var loadProblems);
+            saveProblems.AddRange(loadProblems);
+            foreach (var p in loadProblems) Debug.LogWarning("[ILW] 保存データ：" + p);
+
             Hud = GameHud.Create();
-            Hud.SetWarnings(Catalog.Problems);
+            ShowWarnings();
             foreach (var p in Catalog.Problems) Debug.LogWarning("[ILW] " + p);
             LessonPanel = LessonPanel.Create();
             LessonPanel.CloseRequested += CloseLesson;
@@ -72,6 +91,58 @@ namespace ILW.Game
             ApplyState(States.State);
 
             input = new GameInput();
+        }
+
+        private static ISaveStore DefaultSaveStore()
+        {
+            if (AutoShot.ArgumentValue(Environment.GetCommandLineArgs(), AutoShot.Argument) != null) return new MemorySaveStore();
+            return new FileSaveStore(Path.Combine(Application.persistentDataPath, SaveFileName));
+        }
+
+        private void ShowWarnings() => Hud.SetWarnings(Catalog.Problems.Concat(saveProblems).ToList());
+
+        /// <summary>進捗を保存する。失敗したら隠さずに知らせる（ゲームは続ける）。</summary>
+        public bool SaveProgress()
+        {
+            try
+            {
+                SaveStore.Save(Progress);
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                var text = "進捗を保存できなかった：" + e.Message;
+                Debug.LogError("[ILW] " + text);
+                if (!saveProblems.Contains(text)) saveProblems.Add(text);
+                if (Hud != null) ShowWarnings();
+                if (LessonPanel != null && LessonPanel.IsOpen) LessonPanel.ShowMessage(text);
+                return false;
+            }
+        }
+
+        /// <summary>開いている教材の状態を進捗に書き写す。</summary>
+        private void RememberLessonState()
+        {
+            if (session == null || session.IsEnded || !session.Supports<IRestorable>()) return;
+            Progress.Lesson(session.Id).SetState(session.Snapshot.Parameters);
+        }
+
+        /// <summary>教材画面に渡す成績（記録したらすぐ保存する）。</summary>
+        private sealed class LessonExerciseProgress : IExerciseProgress
+        {
+            private readonly GameBootstrap game;
+            private readonly LessonId id;
+
+            public LessonExerciseProgress(GameBootstrap game, LessonId id) { this.game = game; this.id = id; }
+
+            public ExerciseScore Score(string kindId) => game.Progress.Lesson(id).Score(kindId);
+
+            public void Record(string kindId, bool correct)
+            {
+                game.Progress.Lesson(id).Record(kindId, correct);
+                game.RememberLessonState();
+                game.SaveProgress();
+            }
         }
 
         private List<LessonBooth> BuildBooths(IReadOnlyList<LessonDefinition> lessons)
@@ -145,6 +216,20 @@ namespace ILW.Game
             if (!States.CanEnterLesson) return;
             session = LessonSession.Start(Catalog.Registry, Catalog.Definition(id), new LessonContext());
 
+            // 前回の続きから（戻せなければ理由を出して最初から）
+            string restoreMessage = null;
+            var saved = Progress.Has(id) ? Progress.Lesson(id).State : null;
+            if (saved != null)
+            {
+                var restored = session.Restore(saved);
+                if (!restored.Accepted)
+                {
+                    restoreMessage = "保存されていた状態に戻せなかったので最初から始める：" + restored.Reason;
+                    Debug.LogWarning("[ILW] " + restoreMessage);
+                    Progress.Lesson(id).ClearState();
+                }
+            }
+
             // ブースの上に 3D 表示の場所を作り、カメラはそれを正面から観察する
             presentingBooth = Booths.FirstOrDefault(b => b.LessonId.Equals(id));
             var yaw = CameraRig.Yaw;
@@ -156,7 +241,8 @@ namespace ILW.Game
             SetPlayerVisible(false);
             CameraRig.BeginObserve(center, yaw, ObserveDistance, Vector3.zero);
 
-            LessonPanel.Open(session, Stage);
+            LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
+            if (restoreMessage != null) LessonPanel.ShowMessage(restoreMessage);
             States.EnterLesson();
         }
 
@@ -164,6 +250,8 @@ namespace ILW.Game
         public void CloseLesson()
         {
             if (States.State != GameState.InLesson) return;
+            RememberLessonState();
+            SaveProgress();
             LessonPanel.Close();
             session.End();
             session = null;
@@ -216,7 +304,13 @@ namespace ILW.Game
 
         private void OnDestroy()
         {
-            if (session != null && !session.IsEnded) session.End();
+            if (session != null && !session.IsEnded)
+            {
+                // 教材を開いたまま終了したときも続きを残す
+                RememberLessonState();
+                if (SaveStore != null) SaveProgress();
+                session.End();
+            }
             input?.Dispose();
         }
     }

@@ -173,19 +173,46 @@ namespace ILW.LessonViews.Math.Sets
                 var g = MapRelation(r, failed.Property);
                 return new RelationGraph(g.Model, "半順序ではないのでハッセ図は描けない（" + Names.Of(failed.Property) + "が成り立たない）");
             }
+            return Hasse(po, r.Set);
+        }
+
+        /// <summary>半順序の分析結果からハッセ図を描く（線は被覆関係だけ、下から上へ）。</summary>
+        public static RelationGraph Hasse(PartialOrderResult po, Universe u)
+        {
+            if (po == null) throw new ArgumentNullException(nameof(po));
+            if (!po.IsPartialOrder) throw new ArgumentException("半順序でなければハッセ図は描けない。", nameof(po));
             var positions = GraphLayouts.Layered(po.Heights, 0.9f, 0.9f);
-            var model = Nodes(r, positions, i => NodeColor, null);
+            var model = Nodes(u, positions, i => NodeColor, null);
             foreach (var p in po.CoverRelation.Pairs) model.AddEdge(new GraphEdge(p.First, p.Second, EdgeStyle.Normal, directed: false));
             return new RelationGraph(model, "下の要素 ≤ 上の要素。反射の輪と推移で決まる線は省いている");
         }
 
-        private static GraphModel Nodes(BinaryRelationResult r, Vector3[] positions, Func<int, Color> color, ICollection<int> highlighted)
+        /// <summary>
+        /// 練習問題の解答の図。もとの関係の対は白、加えた対は緑、もとの関係から消した対は赤い点線。
+        /// </summary>
+        public static RelationGraph Answer(BinaryRelation shown, BinaryRelation original)
+        {
+            if (shown == null) throw new ArgumentNullException(nameof(shown));
+            if (original == null) throw new ArgumentNullException(nameof(original));
+            var u = shown.Carrier;
+            var model = Nodes(u, GraphLayouts.Circle(u.Size, CircleRadius), i => NodeColor, null);
+            foreach (var p in shown.Pairs)
+                model.AddEdge(new GraphEdge(p.First, p.Second, original.Contains(p) ? EdgeStyle.Normal : EdgeStyle.Added));
+            foreach (var p in original.Pairs.Where(p => !shown.Contains(p)))
+                model.AddEdge(new GraphEdge(p.First, p.Second, EdgeStyle.Missing));
+            return new RelationGraph(model, null);
+        }
+
+        private static GraphModel Nodes(BinaryRelationResult r, Vector3[] positions, Func<int, Color> color, ICollection<int> highlighted) =>
+            Nodes(r.Set, positions, color, highlighted);
+
+        private static GraphModel Nodes(Universe u, Vector3[] positions, Func<int, Color> color, ICollection<int> highlighted)
         {
             var model = new GraphModel();
-            for (var i = 0; i < r.Set.Size; i++)
+            for (var i = 0; i < u.Size; i++)
             {
                 var style = highlighted != null && highlighted.Contains(i) ? NodeStyle.Highlight : NodeStyle.Normal;
-                model.AddNode(new GraphNode(r.Set.LabelOf(i), positions[i], color(i), style));
+                model.AddNode(new GraphNode(u.LabelOf(i), positions[i], color(i), style));
             }
             return model;
         }

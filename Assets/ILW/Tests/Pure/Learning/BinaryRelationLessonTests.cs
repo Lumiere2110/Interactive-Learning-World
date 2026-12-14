@@ -240,10 +240,10 @@ namespace ILW.Tests.Pure.Learning
         }
 
         [Test]
-        public void 未実装の機能はDiagnosticsで明示する()
+        public void 制限の理由はDiagnosticsで示しS7で未実装の項目は無くなった()
         {
             var d = NewLesson().CurrentSnapshot.Diagnostics;
-            Assert.IsTrue(d.Any(x => x.Level == DiagnosticLevel.NotImplemented));
+            Assert.IsFalse(d.Any(x => x.Level == DiagnosticLevel.NotImplemented), "解説の連動と練習問題は S7 で実装した");
             Assert.IsTrue(d.Any(x => x.Message.Contains("計算上の制限ではない")));
         }
 
@@ -274,7 +274,7 @@ namespace ILW.Tests.Pure.Learning
                 .Select(t => new ParameterText(t.ParameterId, t.Label, t.Help,
                     t.ChoiceLabels.Where(c => c.Key != RelationPresets.Mod3).ToDictionary(c => c.Key, c => c.Value)));
             var broken = new LessonDefinition(good.Id, good.Unit, good.Title, good.Summary, good.Goals, good.Terms,
-                good.Formulas, good.Sections, p);
+                good.Formulas, good.Sections, p, good.Texts.ToDictionary(kv => kv.Key, kv => kv.Value));
             var l = new BinaryRelationLesson();
             l.Initialize(new LessonContext());
             var e = Assert.Throws<LessonDataException>(() => l.Load(broken));

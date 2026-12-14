@@ -15,12 +15,13 @@ namespace ILW.Learning.Core.Data
     ///   "terms": [{"term": "...", "definition": "..."}],
     ///   "formulas": [{"name": "...", "expression": "...", "meaning": "..."}],
     ///   "sections": [{"heading": "...", "body": "..."}],
-    ///   "parameters": {"size": {"label": "...", "help": "...", "choices": {"id": "表示名"}}}
+    ///   "parameters": {"size": {"label": "...", "help": "...", "choices": {"id": "表示名"}}},
+    ///   "texts": {"キー": "文章テンプレート（{名前} に値が入る）"}   … 省略可
     /// }
     /// </summary>
     public static class LessonDefinitionParser
     {
-        private static readonly string[] TopKeys = { "id", "unit", "title", "summary", "goals", "terms", "formulas", "sections", "parameters" };
+        private static readonly string[] TopKeys = { "id", "unit", "title", "summary", "goals", "terms", "formulas", "sections", "parameters", "texts" };
 
         public static LessonDefinition Parse(string json, string sourceName)
         {
@@ -112,8 +113,27 @@ namespace ILW.Learning.Core.Data
                     if (label != null) parameters.Add(new ParameterText(m.Key, label, help, choices));
                 }
 
+            var texts = new Dictionary<string, string>(StringComparer.Ordinal);
+            var textsValue = root["texts"];
+            if (textsValue != null)
+            {
+                if (textsValue.Kind != JsonKind.Object) p.Add("\"texts\" はオブジェクトであること。");
+                else
+                    foreach (var m in textsValue.Members)
+                    {
+                        if (m.Value.Kind != JsonKind.String || m.Value.AsString.Trim().Length == 0)
+                        {
+                            p.Add("texts." + m.Key + " は空でない文字列であること。");
+                            continue;
+                        }
+                        try { TextTemplate.Placeholders(m.Value.AsString); }
+                        catch (FormatException e) { p.Add("texts." + m.Key + "：" + e.Message); continue; }
+                        texts.Add(m.Key, m.Value.AsString);
+                    }
+            }
+
             if (p.Count > 0) throw new LessonDataException(sourceName, p);
-            return new LessonDefinition(id, unit, title, summary, goals, terms, formulas, sections, parameters);
+            return new LessonDefinition(id, unit, title, summary, goals, terms, formulas, sections, parameters, texts);
         }
 
         private static string String(JsonValue obj, string key, string path, List<string> p)

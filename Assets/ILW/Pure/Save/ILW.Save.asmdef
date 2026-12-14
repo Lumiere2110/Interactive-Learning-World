@@ -3,5 +3,5 @@
     "rootNamespace": "ILW.Save",
     "references": ["ILW.Learning.Core"],
     "autoReferenced": true,
-    "noEngineReferences": false
+    "noEngineReferences": true
 }

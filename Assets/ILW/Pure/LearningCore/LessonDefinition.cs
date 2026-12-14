@@ -13,7 +13,8 @@ namespace ILW.Learning.Core
         public LessonDefinition(
             LessonId id, string unit, string title, string summary,
             IEnumerable<string> goals, IEnumerable<LessonTerm> terms, IEnumerable<LessonFormula> formulas,
-            IEnumerable<LessonSection> sections, IEnumerable<ParameterText> parameters)
+            IEnumerable<LessonSection> sections, IEnumerable<ParameterText> parameters,
+            IDictionary<string, string> texts = null)
         {
             Id = id;
             Unit = unit ?? throw new ArgumentNullException(nameof(unit));
@@ -26,6 +27,7 @@ namespace ILW.Learning.Core
             var dict = new Dictionary<string, ParameterText>(StringComparer.Ordinal);
             foreach (var p in parameters ?? throw new ArgumentNullException(nameof(parameters))) dict.Add(p.ParameterId, p);
             Parameters = dict;
+            Texts = new Dictionary<string, string>(texts ?? new Dictionary<string, string>(), StringComparer.Ordinal);
         }
 
         public LessonId Id { get; }
@@ -44,6 +46,18 @@ namespace ILW.Learning.Core
         public IReadOnlyList<LessonSection> Sections { get; }
         /// <summary>パラメータの表示名・説明（キーはパラメータID）。</summary>
         public IReadOnlyDictionary<string, ParameterText> Parameters { get; }
+        /// <summary>
+        /// 教材のコードが組み立てる文（解説・練習問題の文面）のテンプレート。キーはコード側が決め、
+        /// 読み込み時に <see cref="TextRequirement.Check"/> で欠けと打ち間違いを調べる。
+        /// </summary>
+        public IReadOnlyDictionary<string, string> Texts { get; }
+
+        /// <summary>文章テンプレートを取り出す。無ければ KeyNotFoundException（読み込み時に調べてあるので通常は起きない）。</summary>
+        public string Text(string key)
+        {
+            if (Texts.TryGetValue(key, out var t)) return t;
+            throw new KeyNotFoundException("教材データ \"" + Id + "\" に文章 \"" + key + "\" が無い。");
+        }
 
         /// <summary>
         /// コード側のパラメータ仕様と照らし合わせ、表示用の文章が欠けていないかを調べる。

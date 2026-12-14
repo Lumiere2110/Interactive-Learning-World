@@ -1,7 +1,7 @@
 {
     "name": "ILW.Lessons.Math.Sets",
     "rootNamespace": "ILW.Lessons.Math.Sets",
-    "references": ["ILW.Learning.Core", "ILW.Models.Math"],
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math"],
     "autoReferenced": true,
     "noEngineReferences": true
 }

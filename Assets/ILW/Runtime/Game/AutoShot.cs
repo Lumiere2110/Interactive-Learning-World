@@ -85,6 +85,9 @@ namespace ILW.Game
                     ("07_closure_step", new[] { "Prop_Symmetric", "Preset_empty", "Cell_0_1", "Cell_1_2", "Cell_2_3", "Mode_Closure", "Closure_Transitive", "StepPrev", "StepPrev" }),
                     ("08_equivalence", new[] { "Preset_mod3", "SizePlus", "SizePlus", "SizePlus", "SizePlus", "Mode_Equivalence" }),
                     ("09_hasse", new[] { "Preset_divides", "Mode_Hasse" }),
+                    ("10_exercise_properties", new[] { "Mode_Relation", "ViewTab_Exercise", "ExKind_properties", "ExChoice_Reflexive", "ExChoice_Symmetric", "ExCheck" }),
+                    ("11_exercise_equivalence", new[] { "ExKind_equivalence", "ExCell_0_0", "ExCell_1_1", "ExCheck" }),
+                    ("12_exercise_hasse", new[] { "ExKind_hasse", "ExCell_0_0", "ExCell_1_1", "ExCell_2_2" }),
                 };
                 foreach (var (name, buttons) in steps)
                 {

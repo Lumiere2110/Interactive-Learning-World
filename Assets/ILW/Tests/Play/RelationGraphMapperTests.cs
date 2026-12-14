@@ -223,15 +223,11 @@ namespace ILW.Tests.Play
         }
 
         [Test]
-        public void 反例の文は計算結果の対を書く()
+        public void 画面の性質の名前は教材データの文章の名前とも一致する()
         {
-            var r = Custom(3, (0, 1), (1, 2));
-            var check = r.Properties.Single(p => p.Property == RelationProperty.Transitive);
-            Assert.AreEqual("成り立たない。反例：(1,2)、(2,3) はあるのに (1,3) が無い。", BinaryRelationView.Counterexample(check, r.Set));
-            var refl = r.Properties.Single(p => p.Property == RelationProperty.Reflexive);
-            Assert.AreEqual("成り立たない。反例：(1,1) が R に無い。", BinaryRelationView.Counterexample(refl, r.Set));
-            var irr = r.Properties.Single(p => p.Property == RelationProperty.Irreflexive);
-            Assert.AreEqual("成り立つ。", BinaryRelationView.Counterexample(irr, r.Set));
+            // 反例の文は S7 で教材の解説（教材データの texts）に移した。画面のボタン名と食い違わないことを確かめる
+            foreach (RelationProperty p in Enum.GetValues(typeof(RelationProperty)))
+                Assert.AreEqual(Definition.Text("name." + p), Names.Of(p));
         }
     }
 

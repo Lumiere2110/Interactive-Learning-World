@@ -52,11 +52,20 @@ namespace ILW.Game
             warnings = UiKit.CreateText("Warnings", t, "", 22, UiKit.WarningColor, TextAnchor.UpperLeft,
                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -400), new Vector2(1100, -20));
 
-            // どのアプリ・サイトにも左下に小さくリポジトリ名を出す（作品の共通ルール）
-            var badge = UiKit.CreatePanel("RepoNameBadge", t, Vector2.zero, Vector2.zero, new Vector2(8, 8), new Vector2(256, 34),
+            // どのアプリ・サイトにも左下に小さくリポジトリ名を出す（作品の共通ルール）。
+            // 教材の画面（並び順 20）より手前に出すため、専用の画面（並び順 30）に置く
+            badgeCanvas = UiKit.CreateCanvas("RepoNameBadgeCanvas", 30);
+            var badge = UiKit.CreatePanel("RepoNameBadge", badgeCanvas.transform, Vector2.zero, Vector2.zero, new Vector2(8, 8), new Vector2(256, 34),
                 new Color(0f, 0f, 0f, 0.45f));
             UiKit.CreateText("Text", badge.transform, RepositoryName, 16, new Color(1, 1, 1, 0.8f), TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        }
+
+        private Canvas badgeCanvas;
+
+        private void OnDestroy()
+        {
+            if (badgeCanvas != null) Destroy(badgeCanvas.gameObject);
         }
 
         /// <summary>調べられるものの案内。null で隠す。</summary>

@@ -149,7 +149,7 @@ namespace ILW.Tests.Play
             var miss = check.Counterexample.Missing[0];
             Assert.IsTrue(View.Graph.Model.HasEdge(miss.First, miss.Second), "足りない対を点線で描く");
             StringAssert.Contains("対称律", View.InfoText);
-            StringAssert.Contains("(1,2) はあるのに (2,1) が無い", View.InfoText);
+            StringAssert.Contains("(1,2) は R に入っているのに、逆向きの (2,1) が入っていない", View.InfoText);
             StringAssert.Contains("aRb ⇒ bRa", View.InfoText, "教材データの数式を出す");
             var missingCell = View.Cell(miss.First, miss.Second);
             Assert.AreNotEqual(View.Cell(0, 0).GetComponent<Image>().color, missingCell.GetComponent<Image>().color, "行列でも足りない対の色が違う");
@@ -172,8 +172,8 @@ namespace ILW.Tests.Play
             Assert.AreEqual(po.CoverRelation.Count, Rendered(EdgeStyle.Normal));
             foreach (var e in View.Graph.Model.Edges)
                 Assert.Less(View.Graph.NodePosition(e.From).y, View.Graph.NodePosition(e.To).y, "描かれた位置でも下→上");
-            StringAssert.Contains("極小元：{1}", View.InfoText);
-            StringAssert.Contains("最小元：1", View.InfoText);
+            StringAssert.Contains("極小元 {1}", View.InfoText);
+            StringAssert.Contains("最小元 1", View.InfoText);
         }
 
         [UnityTest]

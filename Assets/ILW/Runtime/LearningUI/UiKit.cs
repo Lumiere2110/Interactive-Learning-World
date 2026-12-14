@@ -95,6 +95,15 @@ namespace ILW.LearningUI
             return t;
         }
 
+        /// <summary>
+        /// 日本語の文を折り返して表示する。uGUI の Text は半角スペースでしか折り返さず、
+        /// 日本語の続く部分を1語とみなして早めに改行してしまうため、半角スペースを改行しない空白（U+00A0）に置き換える。
+        /// </summary>
+        public static void SetWrapped(Text t, string text) => t.text = (text ?? "").Replace(' ', '\u00A0');
+
+        /// <summary>SetWrapped で表示した文を元の文字に戻して返す（テスト・比較用）。</summary>
+        public static string Plain(Text t) => t.text.Replace('\u00A0', ' ');
+
         /// <summary>見出し。</summary>
         public static Text Heading(Transform parent, string text) => Label(parent, "Heading", text, 24, SectionColor);
 

@@ -13,6 +13,8 @@
         "UnityEditor.TestRunner",
         "ILW.Models.Math",
         "ILW.Lessons.Math.Sets",
+        "ILW.Save",
+        "ILW.Assessment",
         "ILW.LessonViews.Math.Sets",
         "UnityEngine.UI"
     ],
