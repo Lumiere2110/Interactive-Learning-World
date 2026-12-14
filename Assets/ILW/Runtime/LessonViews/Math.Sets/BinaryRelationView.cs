@@ -7,6 +7,7 @@ using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Lessons.Math.Sets;
 using ILW.Models.Math.Sets;
+using ILW.Visualization.Audio;
 using ILW.Visualization.Graph;
 using UnityEngine;
 using UnityEngine.UI;
@@ -44,6 +45,13 @@ namespace ILW.LessonViews.Math.Sets
         private RectTransform stepRow;
         private readonly Dictionary<ClosureKind, Button> closureButtons = new Dictionary<ClosureKind, Button>();
         private Text stepText;
+        private Button playButton;
+        private float playTimer;
+
+        /// <summary>推移閉包のステップを自動で進める間隔（秒）。</summary>
+        public const float PlayInterval = 1.4f;
+        /// <summary>推移閉包のステップを自動で進めているか。</summary>
+        public bool IsPlaying { get; private set; }
         private readonly Dictionary<RelationProperty, Button> propertyButtons = new Dictionary<RelationProperty, Button>();
         private Text info;
         private Text caption;
@@ -107,6 +115,7 @@ namespace ILW.LessonViews.Math.Sets
                 Collect(ctx.Right, exerciseParts, () => BuildExerciseRight(ctx.Right));
             }
             Graph = GraphView.Create(ctx.Stage);
+            Graph.gameObject.AddComponent<FrameTicker>().Tick += TickPlayback;
             ApplyTab();
         }
 
@@ -229,10 +238,11 @@ namespace ILW.LessonViews.Math.Sets
             AddClosure(ClosureKind.Equivalence, "同値閉包");
 
             stepRow = UiKit.Row(right, "Steps", 38);
-            UiKit.Button(stepRow, "StepPrev", "◀ 前", () => MoveStep(-1), 18);
+            playButton = UiKit.Button(stepRow, "StepPlay", "▶ 再生", TogglePlay, 18);
+            UiKit.Button(stepRow, "StepPrev", "◀ 前", () => { StopPlaying(); MoveStep(-1); }, 18);
             stepText = UiKit.Label(stepRow, "StepText", "", 18, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Button(stepRow, "StepNext", "次 ▶", () => MoveStep(+1), 18);
-            UiKit.Button(stepRow, "StepAll", "最後まで", () => { State.Step = null; Refresh(); }, 18);
+            UiKit.Button(stepRow, "StepNext", "次 ▶", () => { StopPlaying(); MoveStep(+1); }, 18);
+            UiKit.Button(stepRow, "StepAll", "最後まで", () => { StopPlaying(); State.Step = null; Refresh(); }, 18);
 
             UiKit.Heading(right, "性質（押すと理由と反例を出す）");
             var props = UiKit.Grid(right, "Properties", new Vector2(236, 36), 2);
@@ -257,6 +267,7 @@ namespace ILW.LessonViews.Math.Sets
         {
             closureButtons[kind] = UiKit.Button(closureRow, "Closure_" + kind, label, () =>
             {
+                StopPlaying();
                 State.Closure = kind;
                 State.Step = null;
                 Refresh();
@@ -265,6 +276,7 @@ namespace ILW.LessonViews.Math.Sets
 
         public void SetMode(RelationViewMode mode)
         {
+            StopPlaying();
             State.Mode = mode;
             if (mode != RelationViewMode.Relation) State.Focus = null;
             Refresh();
@@ -283,6 +295,44 @@ namespace ILW.LessonViews.Math.Sets
             if (count == 0) return;
             var current = State.Step ?? count; // 「最後まで」の次は無い／前は最後のステップ
             State.Step = Mathf.Clamp(current + delta, 0, count - 1);
+            Refresh();
+        }
+
+        // ---------------- 推移閉包の自動再生（設計書 §4.3：Warshall の k ループを順に見せる） ----------------
+
+        /// <summary>再生／停止。最後まで見ていたら最初のステップから再生する。</summary>
+        public void TogglePlay()
+        {
+            if (IsPlaying) { StopPlaying(); return; }
+            var count = Result?.TransitiveSteps.Count ?? 0;
+            if (count == 0) { context.ShowMessage("要素が無いので、推移閉包のステップは無い。"); return; }
+            IsPlaying = true;
+            playTimer = 0f;
+            if (!State.Step.HasValue || State.Step.Value >= count - 1) State.Step = 0;
+            Sfx.Play(Sfx.Kind.Step);
+            Refresh();
+        }
+
+        private void StopPlaying()
+        {
+            if (!IsPlaying) return;
+            IsPlaying = false;
+            if (playButton != null) UiKit.SetButtonText(playButton, "▶ 再生");
+        }
+
+        /// <summary>時間を dt 秒進める（再生中なら一定の間隔で次のステップへ。最後のステップで止まる）。</summary>
+        public void TickPlayback(float dt)
+        {
+            if (!IsPlaying || Result == null) return;
+            playTimer += dt;
+            if (playTimer < PlayInterval) return;
+            playTimer -= PlayInterval;
+            var count = Result.TransitiveSteps.Count;
+            var next = (State.Step ?? count - 1) + 1;
+            if (next >= count) { StopPlaying(); Refresh(); return; }
+            State.Step = next;
+            Sfx.Play(Sfx.Kind.Step);
+            if (next == count - 1) StopPlaying();
             Refresh();
         }
 
@@ -323,6 +373,7 @@ namespace ILW.LessonViews.Math.Sets
 
         public void SetExerciseMode(bool on)
         {
+            StopPlaying();
             if (on && assessable == null)
             {
                 context.ShowMessage("この教材には練習問題が無い。");
@@ -404,6 +455,9 @@ namespace ILW.LessonViews.Math.Sets
             if (CurrentExercise == null) return;
             var a = CurrentExercise.Format == AnswerFormat.MultipleChoice ? Answer.Choices(selected) : Answer.Matrix(answer);
             LastGrade = CurrentExercise.Grade(a);
+            // 演出：正解なら頂点が跳ね、不正解なら図が揺れる（採点結果を見せるだけ）
+            if (LastGrade.Correct) Graph.PlayCorrect(); else Graph.PlayWrong();
+            Sfx.Play(LastGrade.Correct ? Sfx.Kind.Correct : Sfx.Kind.Wrong);
             if (!recorded)
             {
                 context.Progress.Record(CurrentExercise.KindId, LastGrade.Correct);
@@ -417,6 +471,7 @@ namespace ILW.LessonViews.Math.Sets
         public void Render(LessonSnapshot s)
         {
             snapshot = s ?? throw new ArgumentNullException(nameof(s));
+            StopPlaying(); // 関係が変わったらステップの自動再生は止める（別の関係のステップになるため）
             var r = s.ResultAs<BinaryRelationResult>();
             var sizeChanged = Result == null || Result.Set.Size != r.Set.Size;
             Result = r;
@@ -453,6 +508,8 @@ namespace ILW.LessonViews.Math.Sets
             }
             var steps = r.TransitiveSteps.Count;
             stepText.text = State.Step.HasValue ? "ステップ " + (State.Step.Value + 1) + " / " + steps : "全 " + steps + " ステップ後";
+            UiKit.SetButtonText(playButton, IsPlaying ? "■ 停止" : "▶ 再生");
+            UiKit.SetSelected(playButton, IsPlaying);
 
             CurrentGraph = RelationGraphMapper.Map(r, State);
             Graph.Show(CurrentGraph.Model);

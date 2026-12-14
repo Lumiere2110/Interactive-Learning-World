@@ -279,6 +279,7 @@ public sealed class BinaryRelationLesson : ILessonModule, IParameterizable, IExp
 | D7 入力 | **Input System パッケージ（1.20.0）**（2026-12-14 S5 開始時にユーザー確認）。入力装置を参照するのは Game Core だけ |
 
 補足（S5・S6）：D4 は S6 で実施。空間の文字は TextMeshPro（OS フォントから実行時に作る。日本語フォントは同梱しない。TMP 付属の英字フォント LiberationSans（OFL）だけ入っている）、画面の文字は uGUI の Text（OS フォント）。どちらも Unicode の記号で数式を書く。
+補足（S8）：演出（図が現れる・伸びる・跳ねる・揺れる、効果音）は Visualization の中だけで行い、モデルと計算結果を変えない。家具の配置は FacilityProps（テストできる純粋な配置）と FacilityPropBuilder（形）に分けた。教材の追加手順は docs/ADDING_LESSONS.md。
 補足（S7）：ILW.Save（進捗の JSON 化・ファイルへの保存）は Unity の機能を使わないため純C#層に置く（S7 で変更）。解説・問題文・採点の文は教材データ JSON の "texts" に置き、コードは {名前} に計算結果を入れるだけ。教材の読み込み時にコードが使う文章と照らし合わせる。
 補足（S6）：教材ごとの画面は ILW.LessonViews.<分野>.<単元> アセンブリに置き、[LessonView("教材ID")] で名前から探す（Game Core は個々の教材も教材画面も参照しない）。
 

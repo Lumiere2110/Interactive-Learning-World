@@ -8,7 +8,7 @@
 
 ## 状態
 
-S7（教材画面・いまの関係に合わせた解説・練習問題3種類・進捗の保存）まで。S8 で演出とドキュメントを仕上げます。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+設計書の S1〜S8 が完了しました（研究施設・教材画面・3D 表示・解説・練習問題・保存・演出）。教材を足す手順は [docs/ADDING_LESSONS.md](docs/ADDING_LESSONS.md)。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
 
 ![研究施設](docs/screenshots/02_running.png)
 ![教材画面](docs/screenshots/06_counterexample.png)
@@ -18,7 +18,7 @@ S7（教材画面・いまの関係に合わせた解説・練習問題3種類�
 
 1. Unity 6000.6.3f1 でプロジェクトを開き、メニュー **ILW → Build Windows**（`Builds/Windows/InteractiveLearningWorld.exe` ができる）。エディタで遊ぶときは **ILW → Setup Project** のあと `Assets/Scenes/Main.unity` を再生
 2. 操作：WASD 移動／Shift 走る／マウス 視点／V 一人称・三人称／E 調べる／Esc 教材を閉じる
-3. 教材中：左の関係行列のマスや「関係の例」で関係を変える。右の性質を押すと理由と反例が出る。右ドラッグで図の周りを回り、ホイールで近づく
+3. 教材中：左の関係行列のマスや「関係の例」で関係を変える。右の性質を押すと理由と反例が出る。「閉包 → 推移閉包 → ▶ 再生」で Warshall 法のステップを順に見られる。右ドラッグで図の周りを回り、ホイールで近づく
 4. 右上のタブ「練習問題」で問題を解く（性質を選ぶ／同値関係にする／ハッセ図→関係行列）。成績と教材の状態は自動で保存され、次に開くと続きから
 
 ## テスト

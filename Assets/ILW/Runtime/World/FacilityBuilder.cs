@@ -28,6 +28,7 @@ namespace ILW.World
                 BuildZone(t, subject, subjectsWithLessons.Contains(subject));
 
             BuildEntrance(t);
+            FacilityPropBuilder.Build(t, subjectsWithLessons);
             return root;
         }
 

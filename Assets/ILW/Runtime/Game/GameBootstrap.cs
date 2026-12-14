@@ -8,6 +8,7 @@ using ILW.LearningUI;
 using ILW.Player;
 using ILW.Save;
 using ILW.World;
+using ILW.Visualization.Audio;
 using ILW.Visualization.LowPoly;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -242,6 +243,7 @@ namespace ILW.Game
             CameraRig.BeginObserve(center, yaw, ObserveDistance, Vector3.zero);
 
             LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
+            Sfx.Play(Sfx.Kind.Open);
             if (restoreMessage != null) LessonPanel.ShowMessage(restoreMessage);
             States.EnterLesson();
         }
@@ -276,7 +278,10 @@ namespace ILW.Game
             frame.Box(new Vector3(0f, StageHeight / 2f, 1.15f), new Vector3(StageWidth, 0.06f, 0.06f));
             var backdrop = Palette.CreateMeshObject("Backdrop", board.Build("Backdrop"), new Color(0.06f, 0.09f, 0.14f), stage);
             backdrop.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Palette.CreateMeshObject("Frame", frame.Build("Frame"), Palette.Mathematics, stage, 1.2f);
+            var frameObject = Palette.CreateMeshObject("Frame", frame.Build("Frame"), Palette.Mathematics, stage, 1.2f);
+            // 演出：板が上下に開き、縁の光る線が左右に伸びる
+            ScaleIn.Attach(backdrop, Vector3.up, 0.35f);
+            ScaleIn.Attach(frameObject, Vector3.right, 0.35f, 0.1f);
             return stage;
         }
 

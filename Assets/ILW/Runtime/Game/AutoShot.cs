@@ -82,7 +82,7 @@ namespace ILW.Game
                 var steps = new[]
                 {
                     ("06_counterexample", new[] { "Prop_Symmetric" }),
-                    ("07_closure_step", new[] { "Prop_Symmetric", "Preset_empty", "Cell_0_1", "Cell_1_2", "Cell_2_3", "Mode_Closure", "Closure_Transitive", "StepPrev", "StepPrev" }),
+                    ("07_closure_step", new[] { "Prop_Symmetric", "Preset_empty", "Cell_0_1", "Cell_1_2", "Cell_2_3", "Mode_Closure", "Closure_Transitive", "StepPlay" }),
                     ("08_equivalence", new[] { "Preset_mod3", "SizePlus", "SizePlus", "SizePlus", "SizePlus", "Mode_Equivalence" }),
                     ("09_hasse", new[] { "Preset_divides", "Mode_Hasse" }),
                     ("10_exercise_properties", new[] { "Mode_Relation", "ViewTab_Exercise", "ExKind_properties", "ExChoice_Reflexive", "ExChoice_Symmetric", "ExCheck" }),
@@ -101,6 +101,18 @@ namespace ILW.Game
                     yield return Shot(dir, name);
                 }
                 game.CloseLesson();
+
+                // 家具のある施設（物理の区画：準備中の木箱とホワイトボード）
+                yield return Frames(5);
+                game.Motor.Teleport(new Vector3(1.5f, 0f, 1.5f), 35f);
+                rig.SetYaw(35f);
+                yield return Frames(40);
+                yield return Shot(dir, "13_facility");
+                // 西の壁の本棚と情報のホワイトボード
+                game.Motor.Teleport(new Vector3(-8.5f, 0f, -12.5f), -60f);
+                rig.SetYaw(-60f);
+                yield return Frames(40);
+                yield return Shot(dir, "14_facility_west");
             }
 
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);

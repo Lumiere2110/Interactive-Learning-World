@@ -1,0 +1,111 @@
+# 教材の追加手順（開発者向け）
+
+Interactive Learning World は **教材提供型** です。教材（計算・解説・練習問題）は開発者がコードと教材データで用意し、
+ゲーム本体（Game Core）を変えずに追加できます。ここでは「集合と二項関係」と同じ作りで新しい教材を足す手順をまとめます。
+
+> 守ること（指示書より）：正確性 → 分かりやすさ → 拡張性 → 操作性 → 演出 → 性能 の順に優先する。
+> 計算は純C#に置いて単体テストを付ける。テストに合わせて計算結果を変えない。未実装は隠さず `Diagnostics` で知らせる。
+
+## 0. 全体の流れ
+
+| # | 置き場所 | 中身 | 必須 |
+|---|---|---|---|
+| 1 | `Assets/ILW/Pure/Models.<分野>/` | 計算（Model Engine） | ○ |
+| 2 | `Assets/ILW/Pure/Lessons/<分野>.<単元>/` | 教材クラス（パラメータ・解説・練習問題） | ○ |
+| 3 | `Assets/StreamingAssets/Lessons/<教材ID>.json` | 教材データ（名前・目標・用語・数式・解説の文章） | ○ |
+| 4 | `Assets/ILW/Runtime/LessonViews/<分野>.<単元>/` | 教材画面（操作部品と 3D 表示） | 任意 |
+| 5 | `Assets/ILW/Tests/Pure/…` ほか | テスト | ○ |
+
+ブース・区画・保存・カメラは自動で対応します（コードの変更は不要）。
+
+## 1. 教材ID を決める
+
+形式は `分野.単元.教材`（英小文字・数字・ハイフン）。分野は `math` / `physics` / `info` / `eng` のどれか。
+例：`physics.motion.projectile`。ID はファイル名・ブース・保存データのキーになるので、公開後は変えない。
+
+## 2. 計算（Model Engine）
+
+- `Assets/ILW/Pure/Models.<分野>/`（例：`Models.Physics`）。asmdef は `noEngineReferences: true`（UnityEngine を使えない）
+- 計算結果は不変オブジェクトにする。丸め・表示用の整形はしない
+- 計算過程（ステップ）が教材で要るなら、ここで作って返す（例：`RelationClosures.TransitiveSteps`）
+- 単体テストを `Assets/ILW/Tests/Pure/<分野>/` に置く。期待値は **手計算した例** と **別の素朴な計算**（定義どおり・総当たり）で確かめる
+
+## 3. 教材クラス
+
+`Assets/ILW/Pure/Lessons/<分野>.<単元>/ILW.Lessons.<分野>.<単元>.asmdef`（`noEngineReferences: true`、参照は `ILW.Learning.Core`・`ILW.Assessment`・`ILW.Models.<分野>`）。
+
+```csharp
+[Lesson("physics.motion.projectile")]
+public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必要な機能だけ足す
+{
+    // Initialize → Load（教材データの検査）→ 操作／ResetToInitial → Shutdown の順で呼ばれる
+}
+```
+
+| 機能 | インターフェース | すること |
+|---|---|---|
+| 必須 | `ILessonModule` | 初期化・教材データの読み込みと検査・現在の `LessonSnapshot`・リセット・終了 |
+| パラメータ | `IParameterizable` | 不正な値は例外ではなく **理由付きで拒否**（`ParameterChangeResult.Reject`）し、状態を変えない |
+| 解説 | `IExplainable` | いまの状態での「なぜそうなるか」の文を返す |
+| 保存・復元 | `IRestorable` | 保存したパラメータから戻す。1つでもおかしければ何も変えずに拒否 |
+| 練習問題 | `IAssessable`（ILW.Assessment） | 種から問題を作り（同じ種なら同じ問題）、正解は Model Engine で求め、採点と理由を返す |
+
+- 文章は **教材データの `texts` に置く**。コードは `TextTemplate.Fill(definition.Text("キー"), "名前", 値)` で計算結果を入れるだけ
+- コードが使う文章は `TextRequirement`（キーと使える `{名前}`）で列挙し、`Load` で `TextRequirement.Check` を呼んで欠け・打ち間違いを **すべて** 報告する
+- 乱数は `SeededRandom`（System.Random は .NET の版で結果が変わりうるため使わない）
+- 教材のアセンブリ名を `Assets/ILW/Tests/Pure/Learning/LessonRegistryAndSessionTests.cs` の `LessonAssemblies` に足す（足し忘れは構造テストが知らせる）
+
+ゲームは起動時に `ILW.Lessons.*` アセンブリの `[Lesson]` を探して登録し、教材データと突き合わせます。
+データだけ・コードだけの教材は、画面左上に警告が出ます（黙って無視しない）。
+
+## 4. 教材データ（JSON）
+
+`Assets/StreamingAssets/Lessons/<教材ID>.json`。知らないキーは誤りとして報告されます。
+
+```json
+{
+  "id": "physics.motion.projectile",
+  "unit": "運動",
+  "title": "放物運動",
+  "summary": "一行の説明",
+  "goals": ["学習目標"],
+  "terms": [{ "term": "用語", "definition": "定義" }],
+  "formulas": [{ "name": "用語と同じ名前", "expression": "x = v₀t cos θ", "meaning": "この式が言っていること" }],
+  "sections": [{ "heading": "見出し", "body": "本文" }],
+  "parameters": { "angle": { "label": "表示名", "help": "説明", "choices": { "id": "選択肢の表示名" } } },
+  "texts": { "キー": "文章（{名前} に計算結果が入る）" }
+}
+```
+
+- 数式は Unicode の記号で書く（∀ ∈ ⇒ ⊆ ₀ ² など）。画面は OS の日本語フォントと記号フォントで表示する
+- 解説の順番は「定義 → 数式 → 数式の意味 → いまの状態での理由」（設計書 §4.5）。用語の `term` と数式の `name` をそろえると、画面が定義と数式を並べて出す
+
+## 5. 教材画面（任意）
+
+画面が無い教材は、概要と学習目標だけの暫定画面で開きます（「開発中」と表示）。
+
+- `Assets/ILW/Runtime/LessonViews/<分野>.<単元>/ILW.LessonViews.<分野>.<単元>.asmdef`
+- `[LessonView("教材ID")]` を付けて `ILessonView` を実装する。`Build` で部品を作り、`Render(snapshot)` で描く
+- 画面は **計算も採点もしない**。操作は `context.Change(パラメータ, 値)`（拒否の理由は自動で画面下に出る）、
+  解説は `context.Session.Explanations`、練習問題は `context.Session.Feature<IAssessable>()`、成績は `context.Progress`
+- 部品は `UiKit`（列・ボタン・表）、日本語の長い文は `UiKit.SetWrapped`（禁則処理つき）
+- 3D は `ILW.Visualization` の部品を使う（例：`GraphView`、`GraphLayouts`）。表示は計算結果を写すだけにする
+- 教材画面どうし・Game Core は参照しない（構造テストが確かめる）
+
+## 6. テストと確認
+
+```powershell
+.\tools\run-tests.ps1             # dotnet test（純C#）＋ Unity EditMode ＋ PlayMode
+.\tools\run-tests.ps1 -DotNetOnly # Unity を起動せず純C#だけ
+```
+
+- 純C#：計算・教材の操作（拒否を含む）・解説の文が計算結果と一致・練習問題の正解（別の計算で照合）・復元
+- PlayMode：画面のボタンを押して「操作 → 計算 → 表示」が一致すること
+- できればテストがバグを見つけられるか、わざと計算を壊して失敗することを確かめる（変異チェック）
+- 見た目は Windows ビルドの自動撮影で確認する：`InteractiveLearningWorld.exe -ilw-autoshot <フォルダ>`
+
+## 7. 配置について
+
+- ブースは分野の区画に教材ID順で並ぶ（1区画に6個まで。超えると起動時に例外で知らせる）
+- 教材が1つでも入った区画からは「準備中」の木箱・コーンが消える
+- 家具は壁ぎわだけに置いてあり、ブースの場所はふさがない（`FacilityPropsTests` が確かめる）
