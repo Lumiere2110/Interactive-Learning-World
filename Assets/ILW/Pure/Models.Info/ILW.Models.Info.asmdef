@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Models.Info",
+    "rootNamespace": "ILW.Models.Info",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

@@ -279,7 +279,7 @@ namespace ILW.Tests.Play
         [UnityTest]
         public IEnumerator 教材を開くと背景の板が開き_音が鳴る()
         {
-            game.OpenLesson(game.Booths.Single().LessonId);
+            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
             Assert.AreEqual(Sfx.Kind.Open, Sfx.LastPlayed);
             var board = game.Stage.Find("Backdrop");
             Assert.Less(board.localScale.y, 0.5f, "開き始め");
@@ -291,7 +291,7 @@ namespace ILW.Tests.Play
         [UnityTest]
         public IEnumerator 推移閉包のステップを自動で再生し最後で止まる()
         {
-            game.OpenLesson(game.Booths.Single().LessonId);
+            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
             yield return null;
             View.SetMode(RelationViewMode.Closure);
             game.LessonPanel.FindButton("Closure_Transitive").onClick.Invoke();
@@ -321,7 +321,7 @@ namespace ILW.Tests.Play
         [UnityTest]
         public IEnumerator 答え合わせで正解なら頂点が跳ね_不正解なら図が揺れる()
         {
-            game.OpenLesson(game.Booths.Single().LessonId);
+            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
             yield return null;
             View.SetExerciseMode(true);
             View.StartExercise(RelationExercises.Hasse, 6);
@@ -346,7 +346,7 @@ namespace ILW.Tests.Play
             yield return null;
             var props = GameObject.Find("Props");
             Assert.IsNotNull(props);
-            var expected = FacilityProps.Spots(new[] { Subject.Mathematics });
+            var expected = FacilityProps.Spots(game.Catalog.Lessons.Select(l => l.Subject).Distinct().ToList());
             Assert.AreEqual(expected.Count, props.transform.childCount);
             Assert.AreEqual(expected.Count(s => s.OnFloor), props.GetComponentsInChildren<BoxCollider>().Length);
         }

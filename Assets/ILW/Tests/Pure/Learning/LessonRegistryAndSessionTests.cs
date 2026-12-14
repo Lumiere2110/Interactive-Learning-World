@@ -30,8 +30,11 @@ namespace ILW.Tests.Pure.Learning
         public void 属性の付いた教材をアセンブリから見つける()
         {
             var reg = new LessonRegistry();
-            Assert.AreEqual(1, reg.RegisterFromAssembly(typeof(BinaryRelationLesson).Assembly));
-            CollectionAssert.AreEqual(new[] { LessonId.Parse(BinaryRelationLesson.IdText) }, reg.Ids);
+            // Unity では教材ごとに別アセンブリ、dotnet test では1つにまとめてコンパイルされるので、数はアセンブリの中身から数える
+            var asm = typeof(BinaryRelationLesson).Assembly;
+            var expected = asm.GetTypes().Count(t => t.GetCustomAttributes(typeof(LessonAttribute), false).Length > 0);
+            Assert.AreEqual(expected, reg.RegisterFromAssembly(asm));
+            CollectionAssert.Contains(reg.Ids, LessonId.Parse(BinaryRelationLesson.IdText));
             Assert.IsInstanceOf<BinaryRelationLesson>(reg.Create(LessonId.Parse(BinaryRelationLesson.IdText)));
         }
 
@@ -140,12 +143,14 @@ namespace ILW.Tests.Pure.Learning
         private static LessonRegistry AllLessons()
         {
             var reg = new LessonRegistry();
-            reg.RegisterFromAssembly(typeof(BinaryRelationLesson).Assembly);
-            // 教材のアセンブリを追加したらここにも1行足す（ArchitectureRulesTests が ILW.Lessons.* の一覧と照合する）
+            // 教材のアセンブリを追加したらここにも足す（ArchitectureRulesTests が ILW.Lessons.* の一覧と照合する）。
+            // dotnet test では全教材が1つのアセンブリにまとまるので、同じアセンブリは1回だけ登録する
+            foreach (var asm in new[] { typeof(BinaryRelationLesson).Assembly, typeof(ILW.Lessons.Info.Graph.ShortestPathLesson).Assembly }.Distinct())
+                reg.RegisterFromAssembly(asm);
             return reg;
         }
 
-        internal static readonly string[] LessonAssemblies = { "ILW.Lessons.Math.Sets" };
+        internal static readonly string[] LessonAssemblies = { "ILW.Lessons.Info.Graph", "ILW.Lessons.Math.Sets" };
 
         [Test]
         public void すべての教材データが読めてファイル名とIDが一致する()
@@ -165,7 +170,7 @@ namespace ILW.Tests.Pure.Learning
             var reg = AllLessons();
             var dataIds = Directory.GetFiles(LessonTestData.LessonsDirectory, "*.json")
                 .Select(f => LessonId.Parse(Path.GetFileNameWithoutExtension(f))).OrderBy(i => i).ToList();
-            CollectionAssert.AreEqual(reg.Ids, dataIds, "教材クラスと教材データの組");
+            CollectionAssert.AreEqual(reg.Ids.OrderBy(i => i).ToList(), dataIds, "教材クラスと教材データの組（登録の順は問わない）");
 
             foreach (var id in reg.Ids)
             {

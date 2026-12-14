@@ -34,6 +34,10 @@ namespace ILW.Visualization.Graph
         public static readonly Color ViolationColor = new Color(1f, 0.25f, 0.22f);
         public static readonly Color AddedColor = new Color(0.30f, 0.90f, 0.45f);
         public static readonly Color NewColor = new Color(1f, 0.85f, 0.2f);
+        public static readonly Color PathColor = new Color(0.35f, 1f, 0.55f);
+        public static readonly Color CaptionColor = new Color(1f, 0.92f, 0.55f);
+        private const float PathThickness = 2.0f;
+        private const float LabelOffset = 0.16f;
 
         private static Mesh shaftMesh, headMesh, sphereMesh, loopMesh;
 
@@ -66,6 +70,7 @@ namespace ILW.Visualization.Graph
             public Transform Root;
             public Transform Sphere;
             public TextMeshPro Label;
+            public TextMeshPro Caption;
             public Vector3 Target;
             public float Appear;      // 0→1：現れる途中
             public float BaseScale = 1f;
@@ -78,6 +83,7 @@ namespace ILW.Visualization.Graph
             public readonly List<Transform> Shafts = new List<Transform>();
             public Transform Head;
             public Transform Loop;
+            public TextMeshPro Text;    // 辺の中ほどの文（重み）
             public float Grow;        // 0→1：根元から先へ伸びる途中
         }
 
@@ -174,7 +180,10 @@ namespace ILW.Visualization.Graph
                     var label = Fonts.CreateWorldText("Label", node.Label, root, new Vector3(0f, 0f, -NodeRadius * 1.3f - 0.03f), 0.05f, Color.white);
                     label.outlineWidth = 0.25f;
                     label.outlineColor = new Color32(10, 20, 40, 255);
-                    nodes.Add(new NodeVisual { Root = root, Sphere = sphere, Label = label, Target = node.Position, Appear = 0f });
+                    var caption = Fonts.CreateWorldText("Caption", "", root, new Vector3(0.3f, -0.26f, -0.1f), 0.04f, CaptionColor);
+                    caption.outlineWidth = 0.3f;
+                    caption.outlineColor = new Color32(10, 20, 40, 255);
+                    nodes.Add(new NodeVisual { Root = root, Sphere = sphere, Label = label, Caption = caption, Target = node.Position, Appear = 0f });
                 }
             }
             for (var i = 0; i < nodes.Count; i++)
@@ -184,6 +193,7 @@ namespace ILW.Visualization.Graph
                 var highlight = node.Style == NodeStyle.Highlight;
                 nodes[i].Sphere.GetComponent<MeshRenderer>().sharedMaterial = Palette.Get(node.Color, highlight ? 1.2f : 0.35f);
                 nodes[i].BaseScale = highlight ? 1.25f : 1f;
+                nodes[i].Caption.text = node.Caption ?? "";
             }
             ApplyNodeScales();
             return !same;
@@ -230,6 +240,12 @@ namespace ILW.Visualization.Graph
             var pieces = edge.Style == EdgeStyle.Missing ? 6 : 1;
             for (var i = 0; i < pieces; i++) v.Shafts.Add(Part(v.Root.transform, "Shaft", shaftMesh, material));
             if (edge.Directed) v.Head = Part(v.Root.transform, "Head", headMesh, material);
+            if (edge.Label != null)
+            {
+                v.Text = Fonts.CreateWorldText("Weight", edge.Label, v.Root.transform, Vector3.zero, 0.045f, Color.white);
+                v.Text.outlineWidth = 0.3f;
+                v.Text.outlineColor = new Color32(10, 20, 40, 255);
+            }
             return v;
         }
 
@@ -241,6 +257,8 @@ namespace ILW.Visualization.Graph
                 case EdgeStyle.Missing: return Palette.Get(ViolationColor, 0.6f);
                 case EdgeStyle.Added: return Palette.Get(AddedColor, 0.7f);
                 case EdgeStyle.NewlyAdded: return newMaterial;
+                case EdgeStyle.Checked: return Palette.Get(NewColor, 0.5f);
+                case EdgeStyle.Path: return Palette.Get(PathColor, 0.9f);
                 default: return Palette.Get(EdgeColor, 0.25f);
             }
         }
@@ -284,13 +302,17 @@ namespace ILW.Visualization.Graph
             // 名前は常にカメラの方を向ける
             var cam = UnityEngine.Camera.main;
             if (cam != null)
+            {
                 foreach (var n in nodes)
                 {
                     // 回り込んで見ても球に隠れないよう、名前は球のカメラ側に置く
                     n.Label.transform.SetPositionAndRotation(
                         n.Root.position - cam.transform.forward * (NodeRadius * 1.3f + 0.03f) * transform.lossyScale.x,
                         cam.transform.rotation);
+                    n.Caption.transform.rotation = cam.transform.rotation;
                 }
+                foreach (var e in edges) if (e.Text != null) e.Text.transform.rotation = cam.transform.rotation;
+            }
         }
 
         private void UpdateShake(float dt)
@@ -351,6 +373,11 @@ namespace ILW.Visualization.Graph
                 if (e.Shafts.Count == 1)
                 {
                     Place(e.Shafts[0], start, rot, span);
+                    if (edge.Style == EdgeStyle.Path)
+                    {
+                        var sc = e.Shafts[0].localScale;
+                        e.Shafts[0].localScale = new Vector3(PathThickness, sc.y, PathThickness);
+                    }
                 }
                 else
                 {
@@ -363,6 +390,15 @@ namespace ILW.Visualization.Graph
                     e.Head.localPosition = end;
                     e.Head.localRotation = rot;
                     e.Head.localScale = Vector3.one * Mathf.Clamp01(e.Grow * 3f); // 伸び始めに矢じりが急に出ないように
+                }
+                if (e.Text != null)
+                {
+                    // 重みは辺の中ほど、線から少し横にずらして置く（逆向きの辺が並ぶときはそれぞれの側へ）
+                    var normal = Vector3.Cross(dir, Vector3.forward).normalized;
+                    if (side == Vector3.zero && normal.y < 0f) normal = -normal; // 無向の線は上側に
+                    var mid = (p + q) / 2f + side + normal * LabelOffset + Vector3.back * 0.05f;
+                    e.Text.transform.localPosition = mid;
+                    e.Text.transform.localScale = Vector3.one * Mathf.Clamp01(e.Grow * 1.5f);
                 }
             }
         }

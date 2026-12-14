@@ -37,6 +37,10 @@ namespace ILW.Assessment
         MultipleChoice,
         /// <summary>n×n の 0/1 の表（関係行列など）で答える。</summary>
         Matrix,
+        /// <summary>選択肢から1つだけ選ぶ。</summary>
+        SingleChoice,
+        /// <summary>整数で答える（「無い・到達できない」のように数で答えられない答えも選べる：null）。</summary>
+        Integer,
     }
 
     /// <summary>問題1つ。採点は <see cref="Grade"/> だけが行う（表示側で正誤を判断しない）。</summary>
@@ -74,9 +78,10 @@ namespace ILW.Assessment
     {
         private readonly bool[,] matrix;
 
-        private Answer(AnswerFormat format, IEnumerable<string> choices, bool[,] matrix)
+        private Answer(AnswerFormat format, IEnumerable<string> choices, bool[,] matrix, int? number = null)
         {
             Format = format;
+            Number = number;
             ChoiceIds = choices == null ? new string[0] : choices.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToArray();
             this.matrix = matrix;
         }
@@ -89,6 +94,19 @@ namespace ILW.Assessment
             if (ids == null) throw new ArgumentNullException(nameof(ids));
             return new Answer(AnswerFormat.MultipleChoice, ids, null);
         }
+
+        /// <summary>1つだけ選んだ答え。</summary>
+        public static Answer Single(string id)
+        {
+            if (id == null) throw new ArgumentNullException(nameof(id));
+            return new Answer(AnswerFormat.SingleChoice, new[] { id }, null);
+        }
+
+        /// <summary>整数の答え。null は「数で答えられない（例：到達できない）」。</summary>
+        public static Answer Integer(int? value) => new Answer(AnswerFormat.Integer, null, null, value);
+
+        /// <summary>整数の答え（Integer のとき）。</summary>
+        public int? Number { get; }
 
         public static Answer Matrix(bool[,] cells)
         {

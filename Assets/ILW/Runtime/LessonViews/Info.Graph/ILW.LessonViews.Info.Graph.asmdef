@@ -1,0 +1,16 @@
+{
+    "name": "ILW.LessonViews.Info.Graph",
+    "rootNamespace": "ILW.LessonViews.Info.Graph",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
+        "ILW.Models.Info",
+        "ILW.Lessons.Info.Graph",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

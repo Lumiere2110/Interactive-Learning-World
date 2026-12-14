@@ -53,7 +53,9 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 - 文章は **教材データの `texts` に置く**。コードは `TextTemplate.Fill(definition.Text("キー"), "名前", 値)` で計算結果を入れるだけ
 - コードが使う文章は `TextRequirement`（キーと使える `{名前}`）で列挙し、`Load` で `TextRequirement.Check` を呼んで欠け・打ち間違いを **すべて** 報告する
 - 乱数は `SeededRandom`（System.Random は .NET の版で結果が変わりうるため使わない）
-- 教材のアセンブリ名を `Assets/ILW/Tests/Pure/Learning/LessonRegistryAndSessionTests.cs` の `LessonAssemblies` に足す（足し忘れは構造テストが知らせる）
+- 教材のアセンブリ名を `Assets/ILW/Tests/Pure/Learning/LessonRegistryAndSessionTests.cs` の `LessonAssemblies` に足し、同じファイルの `AllLessons()` にも教材クラスの型を1つ足す（足し忘れは構造テスト・データとコードの対応テストが知らせる）
+- テストの asmdef（`ILW.Tests.Pure`・`ILW.Tests.Play`）の参照にも、新しい Model Engine・教材・教材画面のアセンブリを足す
+- 名前空間 `ILW.Lessons.<分野>` の中では `Math.Min` が `ILW.Lessons.Math` と解釈されることがあるので、`System.Math.Min` と書く
 
 ゲームは起動時に `ILW.Lessons.*` アセンブリの `[Lesson]` を探して登録し、教材データと突き合わせます。
 データだけ・コードだけの教材は、画面左上に警告が出ます（黙って無視しない）。

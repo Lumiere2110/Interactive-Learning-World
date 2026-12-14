@@ -45,7 +45,7 @@ namespace ILW.Game
             yield return Shot(dir, "01_spawn_third_person");
 
             // 数学の区画へ向かって歩く（歩行アニメーションの途中を撮る）
-            var booth = game.Booths.FirstOrDefault();
+            var booth = game.Booths.FirstOrDefault(b => b.LessonId.Value == "math.sets.binary-relation") ?? game.Booths.FirstOrDefault();
             var target = booth != null ? booth.transform.position : Vector3.forward * 5f;
             for (var i = 0; i < 70; i++)
             {
@@ -75,7 +75,7 @@ namespace ILW.Game
                 rig.SetYaw(0f);
                 game.Interactor.TryInteract();
                 game.Animator.PlayReach();
-                yield return Frames(60);
+                yield return Seconds(1.2f);
                 yield return Shot(dir, "05_lesson_open");
 
                 // 教材画面の操作（ボタンの名前で押す。その教材に無いボタンは飛ばす）
@@ -97,7 +97,7 @@ namespace ILW.Game
                         if (button != null) button.onClick.Invoke();
                         yield return null;
                     }
-                    yield return Frames(70);
+                    yield return Seconds(1.2f);
                     yield return Shot(dir, name);
                 }
                 game.CloseLesson();
@@ -113,11 +113,51 @@ namespace ILW.Game
                 rig.SetYaw(-60f);
                 yield return Frames(40);
                 yield return Shot(dir, "14_facility_west");
+
+                // 2つ目の教材（情報：最短経路）。ブースの前に立って開く
+                var info = game.Booths.FirstOrDefault(b => b.LessonId.Value == "info.graph.shortest-path");
+                if (info != null)
+                {
+                    game.Motor.Teleport(info.transform.position + new Vector3(0f, 0f, -1.9f), 0f);
+                    rig.SetYaw(0f);
+                    yield return Frames(20);
+                    game.Interactor.Refresh();
+                    yield return Shot(dir, "15_info_booth");
+                    game.OpenLesson(info.LessonId);
+                    yield return Seconds(1.2f);
+                    yield return Shot(dir, "16_shortest_path");
+                    var infoSteps = new[]
+                    {
+                        ("17_dijkstra_step", new[] { "StepPrev", "StepPrev", "StepPrev", "StepPrev" }),
+                        ("18_exercise_next", new[] { "ViewTab_Exercise", "ExKind_next" }),
+                        ("19_exercise_path", new[] { "ExKind_path", "ExCheck" }),
+                        ("20_exercise_distance", new[] { "ExKind_distance", "ExNumPlus", "ExNumPlus", "ExNumPlus", "ExCheck" }),
+                    };
+                    foreach (var (name, buttons) in infoSteps)
+                    {
+                        foreach (var b in buttons)
+                        {
+                            var button = game.LessonPanel.FindButton(b);
+                            if (button != null) button.onClick.Invoke();
+                            yield return null;
+                        }
+                        yield return Seconds(1.2f);
+                        yield return Shot(dir, name);
+                    }
+                    game.CloseLesson();
+                }
             }
 
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
             yield return Frames(2);
             Application.Quit(0);
+        }
+
+        /// <summary>実時間で待つ（フレーム数だと、速い環境では演出の途中で撮ってしまう）。</summary>
+        private static IEnumerator Seconds(float s)
+        {
+            var end = Time.realtimeSinceStartup + s;
+            while (Time.realtimeSinceStartup < end) yield return null;
         }
 
         private static IEnumerator Frames(int n)

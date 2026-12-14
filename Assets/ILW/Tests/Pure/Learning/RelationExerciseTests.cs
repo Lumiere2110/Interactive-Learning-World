@@ -143,8 +143,8 @@ namespace ILW.Tests.Pure.Learning
                     StringAssert.DoesNotContain("{" + "set}", a.Prompt);
                     prompts.Add(Data(a).Relation.ToString()); // ハッセ図の問題文は集合しか書かないので、出題した関係で数える
                 }
-                // 要素数 3 では閉包を取ると同じ関係に行き着くことがあり、ある程度の重複は起きる
-                Assert.Greater(prompts.Count, Seeds * 0.6, kind + "：問題が大きく偏らない");
+                // 性質の問題は、要素数 3 で閉包を取ると同じ関係に行き着くことがあり、77% 程度になる（乱数の不具合を直した後の値）
+                Assert.Greater(prompts.Count, Seeds * (kind == RelationExercises.Properties ? 0.7 : 0.8), kind + "：問題が大きく偏らない");
             }
         }
 
@@ -362,7 +362,22 @@ namespace ILW.Tests.Pure.Learning
             // 期待値は SplitMix64 を別の言語（JavaScript の BigInt）で計算した値。
             // 実装を変えて同じ種から違う問題が出るようになったら、ここで気づける。
             var r = new SeededRandom(0);
-            CollectionAssert.AreEqual(new[] { 78, 79, 36, 45, 28 }, Enumerable.Range(0, 5).Select(_ => r.Next(0, 100)).ToArray());
+            CollectionAssert.AreEqual(new[] { 50, 69, 34, 69, 79 }, Enumerable.Range(0, 5).Select(_ => r.Next(0, 100)).ToArray());
+        }
+
+        [Test]
+        public void 隣の種の列は1つずらした同じ列にならない()
+        {
+            // 以前の実装では種 s+1 の列が種 s の列を1つずらしたものになり、隣の問題番号で同じ問題が出ていた
+            for (var seed = 0; seed < 200; seed++)
+            {
+                var a = new SeededRandom(seed);
+                var b = new SeededRandom(seed + 1);
+                var xs = Enumerable.Range(0, 21).Select(_ => a.Next(0, 1000000)).ToArray();
+                var ys = Enumerable.Range(0, 20).Select(_ => b.Next(0, 1000000)).ToArray();
+                CollectionAssert.AreNotEqual(xs.Skip(1).ToArray(), ys, "seed=" + seed);
+                CollectionAssert.AreNotEqual(xs.Take(20).ToArray(), ys, "seed=" + seed);
+            }
         }
     }
 }

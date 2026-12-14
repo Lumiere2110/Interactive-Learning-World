@@ -16,6 +16,9 @@
         "ILW.Save",
         "ILW.Assessment",
         "ILW.LessonViews.Math.Sets",
+        "ILW.Models.Info",
+        "ILW.Lessons.Info.Graph",
+        "ILW.LessonViews.Info.Graph",
         "UnityEngine.UI"
     ],
     "overrideReferences": true,

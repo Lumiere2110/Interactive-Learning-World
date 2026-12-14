@@ -10,7 +10,18 @@ namespace ILW.Assessment
     {
         private ulong state;
 
-        public SeededRandom(int seed) { state = unchecked((ulong)(uint)seed * 0x9E3779B97F4A7C15UL + 0x632BE59BD9B4E019UL); }
+        public SeededRandom(int seed)
+        {
+            // 種をかき混ぜてから使う。種 × 定数 をそのまま初期値にすると、1回引くたびに同じ定数を足すため
+            // 種 s+1 の列が種 s の列を1つずらしただけになり、隣の番号どうしで同じ問題が出ていた（L2 のテストで発見）。
+            unchecked
+            {
+                var z = (ulong)(uint)seed + 0x632BE59BD9B4E019UL;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                state = z ^ (z >> 31);
+            }
+        }
 
         private ulong NextBits()
         {

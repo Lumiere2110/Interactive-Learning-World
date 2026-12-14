@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Lessons.Info.Graph",
+    "rootNamespace": "ILW.Lessons.Info.Graph",
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Info"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

@@ -64,6 +64,15 @@ namespace ILW.Save
                         rows.Add(Quote(row.ToString()));
                     }
                     return "{\"matrix\": [" + string.Join(", ", rows) + "]}";
+                case ParameterKind.IntegerMatrix:
+                    var intRows = new List<string>();
+                    for (var a = 0; a < v.MatrixSize; a++)
+                    {
+                        var cells = new List<string>();
+                        for (var b = 0; b < v.MatrixSize; b++) cells.Add(v.IntCell(a, b).ToString(CultureInfo.InvariantCulture));
+                        intRows.Add("[" + string.Join(", ", cells) + "]");
+                    }
+                    return "{\"intMatrix\": [" + string.Join(", ", intRows) + "]}";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(v), v.Kind, "保存できない種類の値。");
             }
@@ -163,7 +172,7 @@ namespace ILW.Save
 
         private static ParameterValue ReadValue(JsonValue v, string path, List<string> p)
         {
-            if (v.Kind != JsonKind.Object || v.Members.Count != 1) { p.Add(path + " は {\"integer\"|\"choice\"|\"matrix\": 値} の形であること。"); return null; }
+            if (v.Kind != JsonKind.Object || v.Members.Count != 1) { p.Add(path + " は {\"integer\"|\"choice\"|\"matrix\"|\"intMatrix\": 値} の形であること。"); return null; }
             var m = v.Members[0];
             switch (m.Key)
             {
@@ -189,8 +198,32 @@ namespace ILW.Save
                         for (var b = 0; b < n; b++) cells[a, b] = rows[a].AsString[b] == '1';
                     }
                     return ParameterValue.Matrix(cells);
+                case "intMatrix":
+                    if (m.Value.Kind != JsonKind.Array) { p.Add(path + ".intMatrix は配列であること。"); return null; }
+                    var intRows = m.Value.Items;
+                    var size = intRows.Count;
+                    var ints = new int[size, size];
+                    for (var a = 0; a < size; a++)
+                    {
+                        if (intRows[a].Kind != JsonKind.Array || intRows[a].Items.Count != size)
+                        {
+                            p.Add(path + ".intMatrix[" + a + "] は長さ " + size + " の配列であること。");
+                            return null;
+                        }
+                        for (var b = 0; b < size; b++)
+                        {
+                            var cell = intRows[a].Items[b];
+                            if (cell.Kind != JsonKind.Number || Math.Floor(cell.AsNumber) != cell.AsNumber || cell.AsNumber < int.MinValue || cell.AsNumber > int.MaxValue)
+                            {
+                                p.Add(path + ".intMatrix[" + a + "][" + b + "] は整数であること。");
+                                return null;
+                            }
+                            ints[a, b] = (int)cell.AsNumber;
+                        }
+                    }
+                    return ParameterValue.IntMatrix(ints);
                 default:
-                    p.Add(path + "." + m.Key + " は知らない種類（integer / choice / matrix）。");
+                    p.Add(path + "." + m.Key + " は知らない種類（integer / choice / matrix / intMatrix）。");
                     return null;
             }
         }

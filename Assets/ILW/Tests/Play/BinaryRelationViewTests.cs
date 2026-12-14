@@ -32,7 +32,7 @@ namespace ILW.Tests.Play
             game = new GameObject("Game").AddComponent<GameBootstrap>();
             game.ReadDeviceInput = false;
             yield return null;
-            game.OpenLesson(game.Booths.Single().LessonId);
+            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
             yield return null;
         }
 

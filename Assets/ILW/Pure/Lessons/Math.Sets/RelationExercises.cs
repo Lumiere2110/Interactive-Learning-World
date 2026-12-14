@@ -95,15 +95,15 @@ namespace ILW.Lessons.Math.Sets
             return r;
         }
 
-        /// <summary>同値関係にする問題の関係。もとから同値関係ではなく、加える対が 2〜14 個になるもの。</summary>
+        /// <summary>同値関係にする問題の関係。もとから同値関係ではなく、対が2個以上あり、加える対が 3〜14 個になるもの。</summary>
         internal static BinaryRelation GenerateEquivalenceProblem(SeededRandom rng)
         {
             for (var i = 0; i < MaxTries; i++)
             {
                 var u = RelationPresets.NumberSet(rng.Next(4, 6));
-                var r = BinaryRelation.FromPredicate(u, (a, b) => a != b && rng.Chance(0.18));
+                var r = BinaryRelation.FromPredicate(u, (a, b) => a != b && rng.Chance(0.22));
                 var added = RelationClosures.Equivalence(r).Count - r.Count;
-                if (added >= 2 && added <= 14 && !EquivalenceAnalysis.Analyze(r).IsEquivalence) return r;
+                if (r.Count >= 2 && added >= 3 && added <= 14 && !EquivalenceAnalysis.Analyze(r).IsEquivalence) return r;
             }
             var fallback = RelationPresets.NumberSet(4);
             return BinaryRelation.FromPairs(fallback, new[] { new OrderedPair(0, 1), new OrderedPair(2, 3) });

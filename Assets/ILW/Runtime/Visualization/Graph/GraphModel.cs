@@ -17,6 +17,10 @@ namespace ILW.Visualization.Graph
         Added,
         /// <summary>いまのステップで加わった対（黄色く点滅）。</summary>
         NewlyAdded,
+        /// <summary>いま調べている辺（黄色、点滅しない）。</summary>
+        Checked,
+        /// <summary>答えの道（太い緑：最短経路など）。</summary>
+        Path,
     }
 
     public enum NodeStyle { Normal, Highlight }
@@ -24,8 +28,9 @@ namespace ILW.Visualization.Graph
     /// <summary>描く頂点。位置はグラフの中心を原点とするローカル座標（m）。</summary>
     public sealed class GraphNode
     {
-        public GraphNode(string label, Vector3 position, Color color, NodeStyle style = NodeStyle.Normal)
+        public GraphNode(string label, Vector3 position, Color color, NodeStyle style = NodeStyle.Normal, string caption = null)
         {
+            Caption = caption;
             Label = label ?? throw new ArgumentNullException(nameof(label));
             Position = position;
             Color = color;
@@ -36,13 +41,16 @@ namespace ILW.Visualization.Graph
         public Vector3 Position { get; }
         public Color Color { get; }
         public NodeStyle Style { get; }
+        /// <summary>頂点の横に添える短い文（例：いまの距離）。無ければ null。</summary>
+        public string Caption { get; }
     }
 
     /// <summary>描く辺。From == To はループ。Directed が false なら矢じりの無い線（ハッセ図）。</summary>
     public sealed class GraphEdge
     {
-        public GraphEdge(int from, int to, EdgeStyle style, bool directed = true)
+        public GraphEdge(int from, int to, EdgeStyle style, bool directed = true, string label = null)
         {
+            Label = label;
             From = from;
             To = to;
             Style = style;
@@ -53,6 +61,8 @@ namespace ILW.Visualization.Graph
         public int To { get; }
         public EdgeStyle Style { get; }
         public bool Directed { get; }
+        /// <summary>辺の中ほどに添える文（例：重み）。無ければ null。</summary>
+        public string Label { get; }
         public bool IsLoop => From == To;
         public override string ToString() => "(" + From + "→" + To + ", " + Style + (Directed ? "" : ", 無向") + ")";
     }

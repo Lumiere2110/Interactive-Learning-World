@@ -1,0 +1,183 @@
+{
+  "id": "info.graph.shortest-path",
+  "unit": "グラフ",
+  "title": "最短経路（ダイクストラ法）",
+  "summary": "重み付きグラフで、出発点から各頂点への最短距離をダイクストラ法で1ステップずつ求め、最短経路をたどる。",
+  "goals": [
+    "重み付きグラフ（頂点・辺・重み）と、経路の長さ（通る辺の重みの和）を説明できる",
+    "ダイクストラ法の手順（未確定の中で距離が最小の頂点を確定し、そこから出る辺で距離を更新する）を1ステップずつ追える",
+    "距離の更新が起きる理由を式で説明できる：d(v) > d(u) + w(u, v) なら d(v) を d(u) + w(u, v) にする",
+    "前の頂点をたどって最短経路を復元できる",
+    "重みが負の辺があるとダイクストラ法は使えないこと、到達できない頂点の距離は ∞ であることを説明できる"
+  ],
+  "terms": [
+    {
+      "term": "グラフ",
+      "definition": "頂点（点）と、頂点どうしを結ぶ辺（線）の集まり。駅と路線、交差点と道のように「つながり方」を表す。"
+    },
+    {
+      "term": "重み",
+      "definition": "辺に付いた数。この教材では「その辺を通るのにかかる長さ（時間・距離）」で、0〜9 の整数。"
+    },
+    {
+      "term": "有向グラフ",
+      "definition": "辺に向きがあるグラフ。A→B の辺があっても B→A へは通れない（一方通行）。"
+    },
+    {
+      "term": "無向グラフ",
+      "definition": "辺に向きが無いグラフ。A–B の辺はどちら向きにも同じ重みで通れる。"
+    },
+    {
+      "term": "経路",
+      "definition": "辺をたどって頂点から頂点へ進む道。同じ頂点を2回通らないものを考える。"
+    },
+    {
+      "term": "経路の長さ",
+      "definition": "経路が通る辺の重みをすべて足した数。"
+    },
+    {
+      "term": "最短距離",
+      "definition": "出発点からある頂点へ行く経路のうち、長さが最小のものの長さ。d(v) と書く。行けない頂点は ∞（無限大）とする。"
+    },
+    {
+      "term": "ダイクストラ法",
+      "definition": "重みが 0 以上のグラフで、1つの出発点から全頂点への最短距離を求める方法。未確定の頂点のうち今の距離が最小のものを確定し、そこから出る辺で距離を更新する、を繰り返す。"
+    },
+    {
+      "term": "確定",
+      "definition": "その頂点の距離がもう小さくならない（最短距離が決まった）と分かった状態。重みが 0 以上なので、未確定の中で最小の距離は、ほかの頂点を経由してもそれより短くならない。"
+    },
+    {
+      "term": "距離の更新",
+      "definition": "確定した頂点 u から出る辺 u→v について、u を経由した長さ d(u) + w(u, v) が今の d(v) より小さければ、d(v) をその値に書き換え、v の前の頂点を u にすること。緩和ともいう。"
+    },
+    {
+      "term": "前の頂点",
+      "definition": "最短経路でその頂点の直前に通る頂点。目的地から前の頂点を順にたどると、出発点までの最短経路が逆向きに分かる。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "距離の更新",
+      "expression": "d(v) ← min( d(v), d(u) + w(u, v) )",
+      "meaning": "u を経由して v へ行く長さが今の d(v) より短ければ、そちらに書き換える。同じか長ければそのまま。"
+    },
+    {
+      "name": "経路の長さ",
+      "expression": "L = w(v₀, v₁) + w(v₁, v₂) + … + w(vₖ₋₁, vₖ)",
+      "meaning": "経路 v₀ → v₁ → … → vₖ の長さは、通る辺の重みの和。"
+    },
+    {
+      "name": "最短距離",
+      "expression": "d(v) = min { L(P) | P は出発点から v への経路 }",
+      "meaning": "出発点から v への経路をすべて考えたときの、長さの最小値。経路が1本も無ければ ∞。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "ダイクストラ法の手順",
+      "body": "① 出発点の距離を 0、ほかを ∞ にする。② 未確定の頂点のうち距離が最小のもの u を確定する。③ u から出る辺 u→v（v が未確定）ごとに、d(u) + w(u, v) が d(v) より小さければ d(v) を更新する。④ 未確定で距離が有限の頂点が無くなるまで ②③ をくり返す。"
+    },
+    {
+      "heading": "なぜ最小の頂点を確定してよいか",
+      "body": "重みが 0 以上なので、まだ確定していないほかの頂点を経由すると、そこまでで既に今の最小値以上かかる。だから、未確定の中で距離が最小の頂点には、これより短く行く道が無い。"
+    },
+    {
+      "heading": "負の重みがあるとき",
+      "body": "負の重みの辺があると、遠回りした方が短くなることがあり、「確定」した距離が後から小さくなりうる。このためダイクストラ法は使えない（ベルマン–フォード法などを使う）。この教材の重みは 0〜9 にしている。"
+    },
+    {
+      "heading": "同じ距離の頂点があるとき",
+      "body": "未確定の中で最小の距離の頂点が複数あるときは、どれを先に確定しても最短距離は同じになる。この教材では番号（A, B, C …）の小さい方から確定する。"
+    }
+  ],
+  "parameters": {
+    "size": {
+      "label": "頂点の数",
+      "help": "2〜8 個。頂点は A, B, C … と呼ぶ。"
+    },
+    "preset": {
+      "label": "例のグラフ",
+      "help": "選ぶとグラフ・出発点・目的地がその例になる。",
+      "choices": {
+        "custom": "自由編集",
+        "basic": "6駅の路線図",
+        "detour": "遠回りが近い",
+        "oneway": "一方通行の道（有向）",
+        "unreachable": "行けない頂点がある"
+      }
+    },
+    "directed": {
+      "label": "辺の向き",
+      "help": "無向ではどちら向きにも通れる。有向では矢印の向きにだけ通れる。",
+      "choices": {
+        "undirected": "無向",
+        "directed": "有向"
+      }
+    },
+    "weights": {
+      "label": "辺の重み",
+      "help": "a 行 b 列のマス ＝ a→b の重み。押すたびに 0→1→…→9→0（0 は辺なし）。無向では b 行 a 列も同じになる。"
+    },
+    "source": {
+      "label": "出発点",
+      "help": "距離 0 から始める頂点。"
+    },
+    "target": {
+      "label": "目的地",
+      "help": "最短経路を表示する頂点。"
+    }
+  },
+  "texts": {
+    "word.infinity": "∞",
+    "word.none": "－",
+    "step.initial.title": "最初の状態",
+    "step.initial": "出発点 {source} だけ距離 0、ほかの頂点は ∞（まだ行き方が分からない）。まだどの頂点も確定していない。",
+    "step.title": "ステップ {step}：{vertex} を確定（距離 {distance}）",
+    "step.settle": "未確定の頂点のうち、いまの距離が最小なのは {vertex}（{distance}）。ほかの未確定の頂点を経由すると、そこまでで既に {distance} 以上かかり、辺の重みは 0 以上なので、これより短く {vertex} へ行く道は無い。だから {vertex} を確定する。",
+    "step.tie": "（同じ距離 {distance} の頂点 {others} もある。番号の小さい {vertex} を先に確定する。どれを先にしても最短距離は変わらない）",
+    "step.relax.updated": "・{from} 経由で {to} へ：d({from}) + w({from},{to}) = {du} + {w} = {candidate} < {before} なので、d({to}) を {before} → {candidate} に更新（前の頂点は {from}）。",
+    "step.relax.kept": "・{from} 経由で {to} へ：{du} + {w} = {candidate} ≥ {before} なので更新しない。",
+    "step.relax.none": "・{vertex} から出る辺の行き先は、すべて確定済みか辺が無いので、更新は無い。",
+    "result.title": "最短経路",
+    "result.path": "{source} から {target} への最短経路は {path}。長さは {sum} = {length}。",
+    "result.same": "出発点と目的地が同じ（{source}）なので、距離は 0。",
+    "result.unreachable": "{target} へは {source} から辺をたどって行けないので、距離は ∞（到達できない）。",
+    "table.title": "距離の表",
+    "table.row": "{vertex}：距離 {distance}　前の頂点 {previous}　{state}",
+    "table.settled": "確定",
+    "table.open": "未確定",
+    "exercise.distance.title": "最短距離",
+    "exercise.distance.description": "出発点から目的地への最短距離を数で答える。",
+    "exercise.next.title": "次に確定する頂点",
+    "exercise.next.description": "途中の状態から、ダイクストラ法が次に確定する頂点を選ぶ。",
+    "exercise.path.title": "最短経路の辺",
+    "exercise.path.description": "最短経路が通る辺に印を付ける。",
+    "exercise.size-mismatch": "解答の表の大きさ（{actual}）が問題（{expected}）と合わない。",
+    "exercise.route": "{path}（{sum} = {length}）",
+    "exercise.unreachable-word": "到達できない",
+    "exercise.distance.prompt": "{source} から {target} への最短距離を答えよ（辺をたどって行けなければ「到達できない」）。",
+    "exercise.distance.correct": "正解。最短距離は {answer}。",
+    "exercise.distance.wrong": "不正解。最短距離は {answer}。",
+    "exercise.distance.too-long": "{value} より短い経路がある：{route}",
+    "exercise.distance.too-short": "長さ {value} で行ける経路は無い。最短でも {answer}。",
+    "exercise.distance.reachable": "{target} へは行ける：{route}",
+    "exercise.distance.unreachable": "{target} へは {source} から辺をたどって行けない（向きに注意）。",
+    "exercise.distance.no-answer": "数か「到達できない」で答える。",
+    "exercise.next.prompt": "{source} を出発点としてダイクストラ法を {done} ステップ進めた（緑は確定した頂点、数はいまの距離）。次に確定する頂点を1つ選べ。",
+    "exercise.next.correct": "正解。未確定の中でいまの距離が最小なのは {vertices}（{distance}）。",
+    "exercise.next.wrong": "不正解。未確定の中でいまの距離が最小なのは {vertices}（{distance}）。",
+    "exercise.next.settled": "{vertex} はもう確定している（確定した頂点は選び直さない）。",
+    "exercise.next.larger": "{vertex} のいまの距離は {value} で、{best}（{distance}）より大きい。",
+    "exercise.next.infinite": "{vertex} のいまの距離は ∞（まだ行き方が分からない）なので、まだ確定できない。",
+    "exercise.next.tie-note": "同じ距離の頂点はどれを先に確定してもよい（最短距離は変わらない）。",
+    "exercise.next.no-answer": "頂点を1つ選んで答える。",
+    "exercise.path.prompt": "{source} から {target} への最短経路が通る辺に印を付けよ（a→b の辺なら a 行 b 列。無向グラフではどちらでもよい）。",
+    "exercise.path.correct": "正解。{route} は最短経路。",
+    "exercise.path.wrong": "不正解。最短経路の例：{route}",
+    "exercise.path.empty": "辺に印が無い。",
+    "exercise.path.no-edge": "{pairs} には辺が無い。",
+    "exercise.path.not-path": "印を付けた辺が {source} から {target} への1本の道になっていない（途切れている・分かれている・余分な辺がある）。",
+    "exercise.path.longer": "印を付けた経路 {mine} は、最短の {length} より長い。"
+  }
+}
