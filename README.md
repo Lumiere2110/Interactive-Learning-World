@@ -8,7 +8,7 @@
 
 ## 状態
 
-設計書の S1〜S8 が完了しました（研究施設・教材画面・3D 表示・解説・練習問題・保存・演出）。教材を足す手順は [docs/ADDING_LESSONS.md](docs/ADDING_LESSONS.md)。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+設計書の S1〜S8 が完了しました（研究施設・教材画面・3D 表示・解説・練習問題・保存・演出）。教材を足す手順は [docs/ADDING_LESSONS.md](docs/ADDING_LESSONS.md)。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。2つ目の教材「最短経路（ダイクストラ法）」の設計案は [docs/LESSON2_DESIGN.md](docs/LESSON2_DESIGN.md)（承認待ち）。
 
 ![研究施設](docs/screenshots/02_running.png)
 ![教材画面](docs/screenshots/06_counterexample.png)
