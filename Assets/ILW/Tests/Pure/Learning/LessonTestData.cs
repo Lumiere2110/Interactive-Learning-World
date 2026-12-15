@@ -5,11 +5,11 @@ using ILW.Tests.Pure.Architecture;
 
 namespace ILW.Tests.Pure.Learning
 {
-    /// <summary>テストから本物の教材データ（StreamingAssets/Lessons/*.json）を読む。</summary>
+    /// <summary>テストから本物の教材データ（Assets/ILW/Resources/Lessons/*.json）を読む。</summary>
     internal static class LessonTestData
     {
         public static string LessonsDirectory =>
-            Path.Combine(AsmdefCatalog.FindProjectRoot(), "Assets", "StreamingAssets", "Lessons");
+            Path.Combine(AsmdefCatalog.FindProjectRoot(), "Assets", "ILW", "Resources", "Lessons");
 
         public static LessonDefinition Load(string id)
         {

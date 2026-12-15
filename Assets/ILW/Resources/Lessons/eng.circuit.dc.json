@@ -84,7 +84,7 @@
     },
     {
       "name": "合成抵抗",
-      "expression": "直列：R = R₁ + R₂ + …　並列：1/R = 1/R₁ + 1/R₂ + …",
+      "expression": "直列：R = R1 + R2 + …　並列：1/R = 1/R1 + 1/R2 + …",
       "meaning": "直列はそのまま足す。並列は逆数を足して、最後に逆数に戻す（並列にすると元のどの抵抗よりも小さくなる）。"
     },
     {
@@ -104,7 +104,7 @@
     },
     {
       "name": "ホイートストンブリッジ",
-      "expression": "R₁ R₄ = R₂ R₃",
+      "expression": "R1 R4 = R2 R3",
       "meaning": "この式が成り立つと、真ん中の両端の電位が等しくなり、真ん中の抵抗に電流が流れない。"
     }
   ],
@@ -212,7 +212,7 @@
     "exercise.equivalent.prompt": "図の回路で、電源から見た合成抵抗は何 Ω か。",
     "exercise.equivalent.correct": "正解。合成抵抗は {answer} Ω。",
     "exercise.equivalent.wrong": "不正解。合成抵抗は {answer} Ω。",
-    "exercise.equivalent.added-parallel": "並列の抵抗まで足している。並列は 1 / (1/R₁ + 1/R₂ + …) でまとめる。",
+    "exercise.equivalent.added-parallel": "並列の抵抗まで足している。並列は 1 / (1/R1 + 1/R2 + …) でまとめる。",
     "exercise.equivalent.parallel-series": "直列の抵抗まで並列の式でまとめている。直列はそのまま足す。",
     "exercise.element.prompt.current": "図の回路で、{name} を流れる電流は何 A か。",
     "exercise.element.prompt.voltage": "図の回路で、{name} にかかる電圧は何 V か。",

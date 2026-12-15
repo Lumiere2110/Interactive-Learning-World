@@ -20,6 +20,27 @@
 | 3つ目の教材 | 工学「直流回路（オームの法則とキルヒホッフの法則）」（[設計](LESSON3_DESIGN.md)） | **完了**（dotnet 251・EditMode 251・PlayMode 84 合格、Windows ビルド成功） |
 | 2つ目の教材 | 情報「最短経路（ダイクストラ法）」（[設計](LESSON2_DESIGN.md)） | **完了**（dotnet 228・EditMode 228・PlayMode 71 合格（共通化の後は PlayMode 76）、Windows ビルド成功） |
 
+## Web 版と Windows 版の配布（2026-12-15）
+
+- **Web 版**：https://lumiere2110.github.io/Interactive-Learning-World/ （GitHub Pages、`gh-pages` ブランチ。PC のブラウザ向け）
+- **Windows 版**：GitHub の Release（https://github.com/Lumiere2110/Interactive-Learning-World/releases/latest）から zip をダウンロードして展開し、`InteractiveLearningWorld.exe` を開く
+- 作品一覧（my_web の works.html）のカードから、Web 版・Windows 版を選べる
+
+### Web 版のために変えたこと
+| 問題 | 対応 |
+|---|---|
+| ブラウザでは PC のフォント（Yu Gothic）が使えず、日本語が出ない | 日本語フォント **Noto Sans JP**（SIL OFL 1.1、約 4.5 MB）を同梱し、PC 版も同じフォントにした（`Assets/ILW/Resources/Fonts`、ライセンス文も同じ場所）。教材データの下付き数字（R₁・v₀）はフォントに無いので「R1」「v0」に書き換えた |
+| ブラウザでは StreamingAssets をファイルとして読めない | 教材データを `Assets/ILW/Resources/Lessons` に移した（形式は JSON のまま） |
+| 進捗の保存が再読み込みで消える | index.html の `autoSyncPersistentDataPath` を有効にする処理をビルドに入れた（保存先はブラウザの IndexedDB）。保存の置き換え（File.Replace）が使えない場合は「消してから移す」 |
+| マウスを画面に閉じ込める（ポインターロック）失敗で「エラーが起きた」という警告が出る | ポインターロックの失敗だけは警告を出さずコンソールに記録する（ほかのエラーは今までどおり表示） |
+| GitHub Pages は圧縮ファイル用の見出しを付けられない | gzip で圧縮し、ブラウザ側で展開する（decompressionFallback） |
+
+### 確かめたこと
+- テスト：純C# 253・EditMode 253・PlayMode 86 合格。足したテスト：**画面に出す文字（教材データとコードの文字列）がすべて同梱フォントにある**（フォントの文字表を読んで照合。無い文字を入れると失敗することを確認）、同梱フォントを使っている、教材データを Resources から読める
+- 公開した Web 版をブラウザで開き、日本語の表示、歩いてブースを調べて直流回路の教材を開く、ボタン操作、閉じて保存 → ページを読み込み直して開くと続きから、を確かめた
+- 確かめられなかったこと：確認に使ったブラウザ（アプリ内の表示）ではポインターロック自体が使えないため、マウスで視点を回す操作は確かめていない。ふつうのブラウザでは画面をクリックするとマウスが閉じ込められ、Esc で外れる
+- Web 版のビルドは1回目に Unity の内部の通信切れで失敗し、2回目で成功した（コードの問題ではなかった）
+
 ## 3つ目の教材「直流回路（オームの法則とキルヒホッフの法則）」（2026-12-15）
 
 設計案（[LESSON3_DESIGN.md](LESSON3_DESIGN.md)）をユーザーが承認（例の回路を選んで値を変える・分数で正確に計算・電位を高さ／電流を粒で表す・答えが整数の練習問題3種類）してから実装した。工学の区画にブースが立ち、「準備中」の木箱は消えた。これで4分野のうち3分野に教材がある（物理はまだ）。

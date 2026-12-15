@@ -26,8 +26,7 @@ namespace ILW.Tests.Play
             get
             {
                 if (definition != null) return definition;
-                var path = Path.Combine(Application.streamingAssetsPath, "Lessons", BinaryRelationLesson.IdText + ".json");
-                definition = LessonDefinitionParser.Parse(File.ReadAllText(path), path);
+                definition = LessonDefinitionParser.Parse(Resources.Load<TextAsset>("Lessons/" + BinaryRelationLesson.IdText).text, BinaryRelationLesson.IdText);
                 return definition;
             }
         }

@@ -60,8 +60,17 @@ namespace ILW.Save
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             var temp = Path + ".tmp";
             File.WriteAllText(temp, json);
-            if (File.Exists(Path)) File.Replace(temp, Path, null);
-            else File.Move(temp, Path);
+            if (!File.Exists(Path)) { File.Move(temp, Path); return; }
+            try
+            {
+                File.Replace(temp, Path, null);
+            }
+            catch (PlatformNotSupportedException)
+            {
+                // Web 版（ブラウザの中のファイル）では置き換えが使えないことがある：消してから移す
+                File.Delete(Path);
+                File.Move(temp, Path);
+            }
         }
     }
 

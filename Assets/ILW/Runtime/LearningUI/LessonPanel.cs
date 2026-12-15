@@ -104,7 +104,8 @@ namespace ILW.LearningUI
             session = lessonSession ?? throw new ArgumentNullException(nameof(lessonSession));
             message = null;
             title.text = session.Definition.Title;
-            summary.text = session.Definition.Summary;
+            // 半角スペースで早く改行しないよう、改行しない空白にして表示する（日本語の文の折り返し）
+            summary.text = session.Definition.Summary.Replace(' ', '\u00A0');
             Clear(left);
             Clear(right);
 

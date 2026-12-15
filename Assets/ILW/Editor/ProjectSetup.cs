@@ -49,6 +49,59 @@ namespace ILW.EditorTools
         [MenuItem("ILW/Build Windows")]
         public static void BuildWindowsMenu() => SetupAndBuildWindows();
 
+        public const string WebGLBuildPath = "Builds/WebGL";
+
+        /// <summary>
+        /// コマンドライン用：Setup のあと Web 版（WebGL）をビルドする。失敗したら終了コード 1。
+        /// GitHub Pages は圧縮ファイル用の見出し（Content-Encoding）を付けられないので、gzip で圧縮し、
+        /// ブラウザ側で展開する仕組み（decompressionFallback）を入れる。
+        /// </summary>
+        public static void SetupAndBuildWebGL()
+        {
+            Setup();
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.template = "APPLICATION:Default";
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = WebGLBuildPath,
+                target = BuildTarget.WebGL,
+                options = BuildOptions.None,
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result == BuildResult.Succeeded) PatchIndexHtml(WebGLBuildPath + "/index.html");
+            Debug.Log("[ILW] Build WebGL: " + report.summary.result + " / " + report.summary.totalSize + " bytes / " + report.summary.totalErrors + " errors");
+            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        /// <summary>
+        /// Web 版の index.html を直す（Unity の既定のテンプレートから2か所）。
+        /// (1) 進捗の保存をブラウザに残す設定を有効にする。既定ではコメントで、保存がブラウザの保存場所（IndexedDB）に書き出されず再読み込みで消える。
+        /// (2) マウスを画面に閉じ込める機能（ポインターロック）の失敗を、遊びを止める警告にしない。
+        ///     ブラウザは Esc で外した直後などに失敗を返すことがあり、Unity は既定でそれを「エラーが起きた」という警告にしてしまう。
+        /// </summary>
+        public static void PatchIndexHtml(string indexHtml)
+        {
+            var html = System.IO.File.ReadAllText(indexHtml);
+            const string sync = "// config.autoSyncPersistentDataPath = true;";
+            const string banner = "        showBanner: unityShowBanner,\n";
+            if (!html.Contains(sync) || !html.Contains(banner))
+                throw new System.InvalidOperationException(indexHtml + " に直す場所が無い（Unity のテンプレートが変わった？）。");
+            html = html.Replace(sync, "config.autoSyncPersistentDataPath = true; // 進捗をブラウザに残す（ILW）");
+            html = html.Replace(banner, banner +
+                "        // ILW：ポインターロックの失敗は遊びに影響しないので、警告を出さずにコンソールへ記録する（ほかのエラーは今までどおり）\n" +
+                "        errorHandler: function(err, url, line) {\n" +
+                "          if (/pointer ?lock|WrongDocumentError/i.test(String(err))) { console.warn(\"[ILW] pointer lock: \" + err); return true; }\n" +
+                "          return false;\n" +
+                "        },\n");
+            System.IO.File.WriteAllText(indexHtml, html);
+        }
+
+        [MenuItem("ILW/Build WebGL")]
+        public static void BuildWebGLMenu() => SetupAndBuildWebGL();
+
         /// <summary>
         /// TextMeshPro の必須リソース（シェーダー・設定）。リポジトリに入れてあるので通常は何もしない。
         /// 無い場合、エディタでは取り込む。バッチ実行では取り込みが終わる前に終了してしまうので、エラーにする。

@@ -61,11 +61,10 @@ namespace ILW.Game
         /// <summary>false にすると入力装置を読まない（テストで直接操作するため）。</summary>
         public bool ReadDeviceInput { get; set; } = true;
 
-        public static string LessonsDirectory => Path.Combine(Application.streamingAssetsPath, "Lessons");
 
         private void Awake()
         {
-            Catalog = LessonCatalog.Load(LessonsDirectory);
+            Catalog = LessonCatalog.FromResources();
 
             var lessons = Catalog.Lessons;
             FacilityBuilder.Build(lessons.Select(l => l.Subject).Distinct().ToList());

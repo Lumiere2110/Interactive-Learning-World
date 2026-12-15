@@ -22,7 +22,8 @@
         "ILW.Models.Eng",
         "ILW.Lessons.Eng.Circuit",
         "ILW.LessonViews.Eng.Circuit",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
     ],
     "overrideReferences": true,
     "precompiledReferences": [

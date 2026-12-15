@@ -64,8 +64,8 @@
     },
     {
       "name": "経路の長さ",
-      "expression": "L = w(v₀, v₁) + w(v₁, v₂) + … + w(vₖ₋₁, vₖ)",
-      "meaning": "経路 v₀ → v₁ → … → vₖ の長さは、通る辺の重みの和。"
+      "expression": "L = w(v0, v1) + w(v1, v2) + … + w(v(k−1), vk)",
+      "meaning": "経路 v0 → v1 → … → vk の長さは、通る辺の重みの和。"
     },
     {
       "name": "最短距離",

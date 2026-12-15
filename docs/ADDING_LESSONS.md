@@ -12,7 +12,7 @@ Interactive Learning World は **教材提供型** です。教材（計算・�
 |---|---|---|---|
 | 1 | `Assets/ILW/Pure/Models.<分野>/` | 計算（Model Engine） | ○ |
 | 2 | `Assets/ILW/Pure/Lessons/<分野>.<単元>/` | 教材クラス（パラメータ・解説・練習問題） | ○ |
-| 3 | `Assets/StreamingAssets/Lessons/<教材ID>.json` | 教材データ（名前・目標・用語・数式・解説の文章） | ○ |
+| 3 | `Assets/ILW/Resources/Lessons/<教材ID>.json` | 教材データ（名前・目標・用語・数式・解説の文章） | ○ |
 | 4 | `Assets/ILW/Runtime/LessonViews/<分野>.<単元>/` | 教材画面（操作部品と 3D 表示） | 任意 |
 | 5 | `Assets/ILW/Tests/Pure/…` ほか | テスト | ○ |
 
@@ -62,7 +62,7 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 
 ## 4. 教材データ（JSON）
 
-`Assets/StreamingAssets/Lessons/<教材ID>.json`。知らないキーは誤りとして報告されます。
+`Assets/ILW/Resources/Lessons/<教材ID>.json`。知らないキーは誤りとして報告されます。
 
 ```json
 {
@@ -79,7 +79,7 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 }
 ```
 
-- 数式は Unicode の記号で書く（∀ ∈ ⇒ ⊆ ₀ ² など）。画面は OS の日本語フォントと記号フォントで表示する
+- 数式は Unicode の記号で書く（∀ ∈ ⇒ ⊆ ² など）。画面は同梱の日本語フォント Noto Sans JP で表示するので、**このフォントに無い文字（下付き数字 ₀₁₂ など）は Web 版で表示されない**。`FontCoverageTests` が教材データとコードの文字列を調べて知らせる
 - 解説の順番は「定義 → 数式 → 数式の意味 → いまの状態での理由」（設計書 §4.5）。用語の `term` と数式の `name` をそろえると、画面が定義と数式を並べて出す
 
 ## 5. 教材画面（任意）

@@ -1,0 +1,29 @@
+using System.Linq;
+using ILW.Game;
+using ILW.Visualization.Text;
+using NUnit.Framework;
+
+namespace ILW.Tests.Play
+{
+    /// <summary>Web 版（WebGL）でも動くための前提：同梱フォントを使い、教材データを Resources から読む。</summary>
+    public class WebReadinessTests
+    {
+        [Test]
+        public void 画面と空間の文字は同梱の日本語フォントを使う()
+        {
+            Assert.IsNotNull(Fonts.Bundled, "Resources/" + Fonts.BundledFontPath + " が読める");
+            Assert.AreSame(Fonts.Bundled, Fonts.Default, "PC のフォントではなく同梱フォント");
+            Assert.AreSame(Fonts.Bundled, Fonts.World.sourceFontFile, "空間の文字も同梱フォントから作る");
+        }
+
+        [Test]
+        public void 教材データはResourcesから読めて問題が無い()
+        {
+            var c = LessonCatalog.FromResources();
+            CollectionAssert.IsEmpty(c.Problems, string.Join("\n", c.Problems));
+            CollectionAssert.AreEquivalent(
+                new[] { "math.sets.binary-relation", "info.graph.shortest-path", "eng.circuit.dc" },
+                c.Lessons.Select(l => l.Id.Value));
+        }
+    }
+}

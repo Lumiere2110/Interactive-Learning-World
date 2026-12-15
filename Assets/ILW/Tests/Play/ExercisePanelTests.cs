@@ -71,7 +71,7 @@ namespace ILW.Tests.Play
             var right = UiKit.CreateRect("Right", canvas.transform, new Vector2(0.5f, 0f), Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.MakeColumn(left);
             UiKit.MakeColumn(right);
-            var session = new LessonSession(new BinaryRelationLesson(), ILW.Learning.Core.Data.LessonDefinitionParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Lessons", BinaryRelationLesson.IdText + ".json")), BinaryRelationLesson.IdText), new LessonContext());
+            var session = new LessonSession(new BinaryRelationLesson(), ILW.Learning.Core.Data.LessonDefinitionParser.Parse(Resources.Load<TextAsset>("Lessons/" + BinaryRelationLesson.IdText).text, BinaryRelationLesson.IdText), new LessonContext());
             progress = new UnsavedExerciseProgress();
             var ctx = new LessonViewContext(session, left, right, root.transform, _ => { }, progress);
             assessable = new FakeAssessable();
