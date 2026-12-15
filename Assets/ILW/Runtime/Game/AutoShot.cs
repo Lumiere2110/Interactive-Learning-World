@@ -146,6 +146,41 @@ namespace ILW.Game
                     }
                     game.CloseLesson();
                 }
+
+                // 3つ目の教材（工学：直流回路）
+                var eng = game.Booths.FirstOrDefault(b => b.LessonId.Value == "eng.circuit.dc");
+                if (eng != null)
+                {
+                    game.Motor.Teleport(eng.transform.position + new Vector3(0f, 0f, -1.9f), 0f);
+                    rig.SetYaw(0f);
+                    yield return Seconds(0.6f);
+                    game.Interactor.Refresh();
+                    yield return Shot(dir, "21_eng_booth");
+                    game.OpenLesson(eng.LessonId);
+                    yield return Seconds(3f); // カメラが見下ろす角度に移り終わるまで待つ
+                    yield return Shot(dir, "22_circuit_mixed");
+                    var engSteps = new[]
+                    {
+                        ("23_circuit_select", new[] { "Sel_R1" }),
+                        ("24_circuit_parallel_open", new[] { "Sel_R1", "Preset_parallel", "Switch" }),
+                        ("25_circuit_bridge", new[] { "Preset_bridge", "Val_r1_plus" }),
+                        ("26_circuit_twosources", new[] { "Preset_twosources" }),
+                        ("27_exercise_kcl", new[] { "ViewTab_Exercise", "ExKind_kcl" }),
+                        ("28_exercise_element", new[] { "ExKind_element", "ExNumPlus", "ExCheck" }),
+                    };
+                    foreach (var (name, buttons) in engSteps)
+                    {
+                        foreach (var b in buttons)
+                        {
+                            var button = game.LessonPanel.FindButton(b);
+                            if (button != null) button.onClick.Invoke();
+                            yield return null;
+                        }
+                        yield return Seconds(1.2f);
+                        yield return Shot(dir, name);
+                    }
+                    game.CloseLesson();
+                }
             }
 
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);

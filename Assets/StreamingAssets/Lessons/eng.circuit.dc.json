@@ -1,0 +1,227 @@
+{
+  "id": "eng.circuit.dc",
+  "unit": "回路",
+  "title": "直流回路（オームの法則とキルヒホッフの法則）",
+  "summary": "電源と抵抗でできた直流回路の電流・電圧・電位・電力を、オームの法則とキルヒホッフの法則で求める。電位を高さ、電流を流れる光の粒で見る。",
+  "goals": [
+    "オームの法則 V = RI を使って、電圧・電流・抵抗のうち2つから残りを求められる",
+    "直列・並列の合成抵抗を求められる（直列は和、並列は逆数の和の逆数）",
+    "キルヒホッフの電流則（節点に入る電流の和 ＝ 出る電流の和）と電圧則（1周すると電位の上がり下がりの和は 0）を、回路の数で確かめられる",
+    "分圧（直列では電圧が抵抗の比に分かれる）と分流（並列では電流が抵抗の逆比に分かれる）を説明できる",
+    "消費電力 P = VI を求め、電源が出す電力と抵抗が使う電力が等しいことを確かめられる"
+  ],
+  "terms": [
+    {
+      "term": "電流",
+      "definition": "導線を流れる電気の量の速さ。単位は A（アンペア）。この教材では矢印の向き（光の粒が進む向き）が電流の向き。"
+    },
+    {
+      "term": "電位",
+      "definition": "回路の各点の電気的な「高さ」。基準の点（G）を 0 V とする。この教材の 3D では電位を高さで表す。"
+    },
+    {
+      "term": "電圧",
+      "definition": "2点の電位の差。単位は V（ボルト）。抵抗の電圧は、両端の高さの差。"
+    },
+    {
+      "term": "抵抗",
+      "definition": "電流の流れにくさ。単位は Ω（オーム）。電流が流れると、流れる向きに電位が下がる（坂を下る）。"
+    },
+    {
+      "term": "起電力",
+      "definition": "電源が −極から ＋極へ電位を持ち上げる量。単位は V。3D では電源のところで段差のように高さが上がる。"
+    },
+    {
+      "term": "オームの法則",
+      "definition": "抵抗の電圧 V は、抵抗値 R と電流 I の積に等しい（V = RI）。"
+    },
+    {
+      "term": "直列",
+      "definition": "抵抗が1本の道に並んでつながっていること。どの抵抗にも同じ電流が流れる。"
+    },
+    {
+      "term": "並列",
+      "definition": "抵抗が同じ2点の間に枝分かれしてつながっていること。どの抵抗にも同じ電圧がかかる。"
+    },
+    {
+      "term": "合成抵抗",
+      "definition": "いくつかの抵抗を、同じ働きをする1つの抵抗に置き換えたときの値。"
+    },
+    {
+      "term": "節点",
+      "definition": "導線が分かれたり合わさったりする点（G・A・B …）。同じ節点の導線はどこも同じ電位。"
+    },
+    {
+      "term": "キルヒホッフの電流則",
+      "definition": "どの節点でも、入ってくる電流の和と出ていく電流の和は等しい（電気はたまらない）。"
+    },
+    {
+      "term": "キルヒホッフの電圧則",
+      "definition": "回路の中の輪（閉路）を1周すると、電位の上がりと下がりの和は 0 になる（元の高さに戻る）。"
+    },
+    {
+      "term": "分圧",
+      "definition": "直列の抵抗では、電源の電圧が抵抗の大きさの比で分かれる。"
+    },
+    {
+      "term": "分流",
+      "definition": "並列の抵抗では、電流が抵抗の大きさの逆の比で分かれる（抵抗の小さい方に多く流れる）。"
+    },
+    {
+      "term": "電力",
+      "definition": "1秒あたりに使う（出す）電気のエネルギー。単位は W（ワット）。P = VI。"
+    },
+    {
+      "term": "ホイートストンブリッジ",
+      "definition": "4つの抵抗をひし形に並べ、真ん中にもう1つ抵抗をつないだ回路。R1 × R4 = R2 × R3 のとき真ん中の電流が 0 になる（釣り合い）。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "オームの法則",
+      "expression": "V = R I",
+      "meaning": "抵抗にかかる電圧は、抵抗値と電流の積。I = V / R、R = V / I とも書ける。"
+    },
+    {
+      "name": "合成抵抗",
+      "expression": "直列：R = R₁ + R₂ + …　並列：1/R = 1/R₁ + 1/R₂ + …",
+      "meaning": "直列はそのまま足す。並列は逆数を足して、最後に逆数に戻す（並列にすると元のどの抵抗よりも小さくなる）。"
+    },
+    {
+      "name": "キルヒホッフの電流則",
+      "expression": "Σ I（入る）＝ Σ I（出る）",
+      "meaning": "節点に入る電流をすべて足したものと、出る電流をすべて足したものは等しい。"
+    },
+    {
+      "name": "キルヒホッフの電圧則",
+      "expression": "Σ（電位の上がり）− Σ（電位の下がり）＝ 0",
+      "meaning": "輪を1周すると、電源で上がった分と抵抗で下がった分がちょうど打ち消し合う。"
+    },
+    {
+      "name": "電力",
+      "expression": "P = V I = R I² = V² / R",
+      "meaning": "抵抗が使う電力。どの形で計算しても同じ値になる。"
+    },
+    {
+      "name": "ホイートストンブリッジ",
+      "expression": "R₁ R₄ = R₂ R₃",
+      "meaning": "この式が成り立つと、真ん中の両端の電位が等しくなり、真ん中の抵抗に電流が流れない。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "電位を高さで見る",
+      "body": "電源の ＋極で電位が上がり、抵抗を電流の向きに通るたびに下がる。1周すると元の高さに戻る（電圧則）。3D では節点の高さが電位、抵抗の坂の高さの差が電圧。"
+    },
+    {
+      "heading": "分数で正確に",
+      "body": "電流や電圧は割り切れないことがある。この教材は分数で正確に計算し、整数でないときは「4/3（≈ 1.33）」のように分数と小数を並べる。"
+    },
+    {
+      "heading": "電源が2つのとき",
+      "body": "電源が2つ以上あると、直列・並列でまとめる方法は使えない。各節点の電流則と、各輪の電圧則を連立して解く（この教材は節点の電位を未知数にして解いている）。"
+    }
+  ],
+  "parameters": {
+    "preset": {
+      "label": "例の回路",
+      "help": "選ぶと、その回路の初期値になる。",
+      "choices": {
+        "series": "直列",
+        "parallel": "並列（スイッチつき）",
+        "mixed": "直並列",
+        "bridge": "ブリッジ（スイッチつき）",
+        "twosources": "電源が2つ"
+      }
+    },
+    "switch": {
+      "label": "スイッチ",
+      "help": "開くと、スイッチのある枝に電流が流れなくなる。",
+      "choices": {
+        "closed": "閉じる",
+        "open": "開く"
+      }
+    },
+    "e1": {
+      "label": "E1（V）",
+      "help": "電源 E1 の起電力。"
+    },
+    "e2": {
+      "label": "E2（V）",
+      "help": "電源 E2 の起電力。"
+    },
+    "r1": {
+      "label": "R1（Ω）",
+      "help": "抵抗 R1。"
+    },
+    "r2": {
+      "label": "R2（Ω）",
+      "help": "抵抗 R2。"
+    },
+    "r3": {
+      "label": "R3（Ω）",
+      "help": "抵抗 R3。"
+    },
+    "r4": {
+      "label": "R4（Ω）",
+      "help": "抵抗 R4。"
+    },
+    "r5": {
+      "label": "R5（Ω）",
+      "help": "抵抗 R5。"
+    }
+  },
+  "texts": {
+    "value.fraction": "{fraction}（≈ {decimal}）",
+    "element.resistor": "{name}：V = RI → {v} V = {r} Ω × {i} A",
+    "element.resistor.zero": "{name}：両端の電位が同じ（{p} V）なので電圧は 0 V、電流も 0 A。",
+    "element.resistor.off": "{name}：スイッチが開いているので、この枝には電流が流れない。",
+    "element.source": "{name}：起電力 {e} V、＋極から流れ出す電流 {i} A、出す電力 {p} W。",
+    "element.source.charging": "{name}：起電力 {e} V だが、電流は逆向きに {i} A 流れ込み、電力 {p} W を受け取っている（ほかの電源に押し返されている）。",
+    "element.power": "{name} が使う電力：P = VI = {v} × {i} = {p} W",
+    "node.kcl": "節点 {node}（電位 {v} V）：入る {in} ＝ 出る {out}",
+    "node.term": "{i} A（{name}）",
+    "loop.kvl": "輪 {loop}：{terms} ＝ 0",
+    "loop.term": "{sign}{v}（{name}）",
+    "power.balance": "電源が出す電力 {supplied} W ＝ 抵抗が使う電力の和 {used} W（{list}）",
+    "combine.title": "まとめる {step}",
+    "combine.series": "{a}（{av} Ω）と {b}（{bv} Ω）は直列：{av} + {bv} = {v} Ω（{name}）",
+    "combine.parallel": "{a}（{av} Ω）と {b}（{bv} Ω）は並列：1 / (1/{av} + 1/{bv}) = {v} Ω（{name}）",
+    "combine.dangling": "{a} は片側がどこにもつながらないので電流が流れない（取り除く）。",
+    "combine.result.title": "合成抵抗",
+    "combine.result": "電源から見た合成抵抗は {r} Ω。電源の電流は I = E / R = {e} / {r} = {i} A。",
+    "combine.none.title": "直列・並列でまとめられない",
+    "bridge.balanced": "R1 × R4 = {a}、R2 × R3 = {b} で等しいので釣り合い、R5 の電流は 0 A（R5 の両端が同じ電位）。",
+    "bridge.unbalanced": "R1 × R4 = {a}、R2 × R3 = {b} で等しくないので、R5 にも電流が流れる（{i} A）。",
+    "bridge.open": "スイッチが開いていて R5 が外れているので、ふつうの直並列（(R1 + R2) と (R3 + R4) の並列）になる。",
+    "unsolved": "この回路は解けない：{reason}",
+    "title.element": "{name}",
+    "title.node": "節点 {node}",
+    "title.loops": "キルヒホッフの電圧則",
+    "title.power": "電力の釣り合い",
+    "title.bridge": "ブリッジの釣り合い",
+    "title.unsolved": "解けない回路",
+    "word.none": "無し",
+    "exercise.equivalent.title": "合成抵抗",
+    "exercise.equivalent.description": "電源から見た合成抵抗を答える。",
+    "exercise.element.title": "電流・電圧",
+    "exercise.element.description": "1つの抵抗の電流か電圧を答える。",
+    "exercise.kcl.title": "電流則の空欄",
+    "exercise.kcl.description": "節点に出入りする電流のうち、隠れている1つを答える。",
+    "exercise.no-number": "数で答える。",
+    "exercise.equivalent.prompt": "図の回路で、電源から見た合成抵抗は何 Ω か。",
+    "exercise.equivalent.correct": "正解。合成抵抗は {answer} Ω。",
+    "exercise.equivalent.wrong": "不正解。合成抵抗は {answer} Ω。",
+    "exercise.equivalent.added-parallel": "並列の抵抗まで足している。並列は 1 / (1/R₁ + 1/R₂ + …) でまとめる。",
+    "exercise.equivalent.parallel-series": "直列の抵抗まで並列の式でまとめている。直列はそのまま足す。",
+    "exercise.element.prompt.current": "図の回路で、{name} を流れる電流は何 A か。",
+    "exercise.element.prompt.voltage": "図の回路で、{name} にかかる電圧は何 V か。",
+    "exercise.element.correct": "正解。{answer} {unit}。",
+    "exercise.element.wrong": "不正解。{answer} {unit}。",
+    "exercise.element.full-voltage": "{name} に電源の電圧 {e} V がそのままかかるわけではない（ほかの抵抗と電圧を分け合う）。",
+    "exercise.element.route": "合成抵抗は {r} Ω なので、電源の電流は {e} ÷ {r} = {i} A。",
+    "exercise.kcl.prompt": "図の回路の節点 {node} で、{name} の電流（隠してある）は何 A か。ほかの電流は図に出している。",
+    "exercise.kcl.correct": "正解。{answer} A。",
+    "exercise.kcl.wrong": "不正解。{answer} A。"
+  }
+}

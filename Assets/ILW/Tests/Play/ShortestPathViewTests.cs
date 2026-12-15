@@ -63,7 +63,7 @@ namespace ILW.Tests.Play
             Assert.Less(Mathf.Abs(booth.transform.position.z - c.z), FacilityLayout.ZoneSize / 2f);
             Assert.IsFalse(FacilityProps.Spots(game.Catalog.Lessons.Select(l => l.Subject).Distinct().ToList())
                 .Any(s => s.Kind == PropKind.Crate && s.Subject == Subject.Information));
-            Assert.AreEqual(2, game.Booths.Count);
+            Assert.AreEqual(game.Catalog.Lessons.Count, game.Booths.Count, "教材の数だけブースがある");
         }
 
         [Test]

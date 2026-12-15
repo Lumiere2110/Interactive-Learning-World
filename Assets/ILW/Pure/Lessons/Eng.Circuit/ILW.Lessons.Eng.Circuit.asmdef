@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Lessons.Eng.Circuit",
+    "rootNamespace": "ILW.Lessons.Eng.Circuit",
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Eng"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

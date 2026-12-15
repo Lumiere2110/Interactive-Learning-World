@@ -60,6 +60,16 @@ namespace ILW.LearningUI
         }
     }
 
+    /// <summary>
+    /// 教材画面が観察のカメラに望むこと（任意）。例：机の上の回路は少し上から見下ろした方が分かる。
+    /// Game Core はこれを見てカメラを合わせる（個々の教材画面は知らない）。
+    /// </summary>
+    public interface IObservePreference
+    {
+        /// <summary>見下ろす角度（度）。</summary>
+        float ObservePitch { get; }
+    }
+
     /// <summary>教材画面から見た練習問題の成績。保存のしかたは Game Core が決める。</summary>
     public interface IExerciseProgress
     {

@@ -6,8 +6,10 @@
         "ILW.Assessment",
         "ILW.Models.Math",
         "ILW.Models.Info",
+        "ILW.Models.Eng",
         "ILW.Lessons.Math.Sets",
         "ILW.Lessons.Info.Graph",
+        "ILW.Lessons.Eng.Circuit",
         "ILW.Save",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

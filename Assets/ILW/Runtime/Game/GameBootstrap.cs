@@ -243,6 +243,7 @@ namespace ILW.Game
             CameraRig.BeginObserve(center, yaw, ObserveDistance, Vector3.zero);
 
             LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
+            if (LessonPanel.View is IObservePreference pref) CameraRig.SetObservePitch(pref.ObservePitch);
             Sfx.Play(Sfx.Kind.Open);
             if (restoreMessage != null) LessonPanel.ShowMessage(restoreMessage);
             States.EnterLesson();

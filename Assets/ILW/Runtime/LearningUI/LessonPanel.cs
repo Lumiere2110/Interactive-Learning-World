@@ -57,10 +57,18 @@ namespace ILW.LearningUI
             // 上の帯
             var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -92), Vector2.zero, UiKit.PanelColor).transform;
             UiKit.CreatePanel("Accent", top, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 4), UiKit.AccentColor);
-            title = UiKit.CreateText("Title", top, "", 38, UiKit.TextColor, TextAnchor.UpperLeft,
-                new Vector2(0, 0), new Vector2(0.45f, 1), new Vector2(28, 8), new Vector2(0, -10));
+            // 題名と概要は重ならない幅に分け、長い題名は枠に収まるよう文字を小さくする
+            title = UiKit.CreateText("Title", top, "", 38, UiKit.TextColor, TextAnchor.MiddleLeft,
+                new Vector2(0, 0), new Vector2(0.4f, 1), new Vector2(28, 8), new Vector2(-12, -8));
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 20;
+            title.resizeTextMaxSize = 38;
             summary = UiKit.CreateText("Summary", top, "", 20, UiKit.SubTextColor, TextAnchor.MiddleLeft,
-                new Vector2(0.3f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-330, -8));
+                new Vector2(0.4f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-330, -8));
+            summary.resizeTextForBestFit = true;
+            summary.resizeTextMinSize = 16;
+            summary.lineSpacing = 0.9f;
+            summary.resizeTextMaxSize = 20;
             var buttons = UiKit.CreateRect("Buttons", top, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-310, 20), new Vector2(-24, -20));
             var row = buttons.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.spacing = 10;

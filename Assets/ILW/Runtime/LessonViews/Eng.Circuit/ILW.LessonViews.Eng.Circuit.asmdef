@@ -1,0 +1,17 @@
+{
+    "name": "ILW.LessonViews.Eng.Circuit",
+    "rootNamespace": "ILW.LessonViews.Eng.Circuit",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
+        "ILW.Models.Eng",
+        "ILW.Lessons.Eng.Circuit",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

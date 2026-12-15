@@ -30,6 +30,8 @@ namespace ILW.LearningUI
         public Action<IExercise, bool[,], int, int> Toggle = (e, m, a, b) => m[a, b] = !m[a, b];
         /// <summary>数で答える問題の「数で答えられない」ボタンの文字。</summary>
         public string NoNumberLabel = "答えが無い";
+        /// <summary>「数で答えられない」ボタンを出すか（答えがいつも数の教材では出さない）。</summary>
+        public bool ShowNoNumber = true;
         /// <summary>答え合わせの結果を見せる演出（例：図を跳ねさせる・揺らす）。</summary>
         public Action<GradeResult> Graded = _ => { };
     }
@@ -37,7 +39,7 @@ namespace ILW.LearningUI
     /// <summary>
     /// 練習問題の画面（共通部品）。問題の種類・成績・問題文・答える部品（選択肢／1つ選ぶ／数／表）・答え合わせ・結果を持つ。
     /// 採点は問題（教材）が行い、ここは答えを集めて渡し、結果を表示するだけ。成績に数えるのは1問につき最初の答え合わせだけ。
-    /// ボタンの名前：ExKind_種類・ExChoice_選択肢・ExNumMinus／ExNumPlus／ExNoNumber・ExCell_a_b・ExCheck・ExRetry・ExNext。
+    /// ボタンの名前：ExKind_種類・ExChoice_選択肢・ExNumMinus10／ExNumMinus／ExNumPlus／ExNumPlus10／ExNoNumber・ExCell_a_b・ExCheck・ExRetry・ExNext。
     /// </summary>
     public sealed class ExercisePanel
     {
@@ -107,10 +109,13 @@ namespace ILW.LearningUI
             legend = UiKit.Label(right, "ExerciseLegend", "", 16, UiKit.WarningColor);
             choiceGrid = UiKit.Grid(right, "ExerciseChoices", new Vector2(236, 36), 2);
             numberRow = UiKit.Row(right, "ExerciseNumber", 40);
+            UiKit.Button(numberRow, "ExNumMinus10", "−10", () => SetNumber(Number - 10), 20);
             UiKit.Button(numberRow, "ExNumMinus", "−", () => SetNumber(Number - 1), 24);
             numberText = UiKit.Label(numberRow, "ExNumText", "", 24, UiKit.TextColor, TextAnchor.MiddleCenter);
             UiKit.Button(numberRow, "ExNumPlus", "+", () => SetNumber(Number + 1), 24);
+            UiKit.Button(numberRow, "ExNumPlus10", "+10", () => SetNumber(Number + 10), 20);
             noNumber = UiKit.Button(numberRow, "ExNoNumber", hooks.NoNumberLabel, () => SetNoNumber(!NoNumber), 17);
+            noNumber.gameObject.SetActive(hooks.ShowNoNumber);
             var actions = UiKit.Row(right, "ExerciseActions", 42);
             UiKit.Button(actions, "ExCheck", "答え合わせ", Check, 20);
             UiKit.Button(actions, "ExRetry", "解答を戻す", ResetAnswer, 18);

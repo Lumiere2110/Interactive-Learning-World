@@ -93,6 +93,8 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 - タブは `LessonTabs`、練習問題の画面は `ExercisePanel` をそのまま使う。教材ごとに書くのは `ExerciseHooks`（表の名前・マスの塗り方・押せるマス・図の描き方・見方の一言・演出）だけ。例は `BinaryRelationView`・`ShortestPathView`
 - 部品は `UiKit`（列・ボタン・表）、日本語の長い文は `UiKit.SetWrapped`（禁則処理つき）
 - 3D は `ILW.Visualization` の部品を使う（例：`GraphView`、`GraphLayouts`）。表示は計算結果を写すだけにする
+- カメラを上から見下ろしたいとき（机の上のものなど）は、画面に `IObservePreference` を実装して角度を返す（例：`CircuitView`）
+- 練習問題の図には、答えになるもの（例：電位・電流）を出さない。`ExerciseHooks.Draw` で見せ方を変える。答えがいつも数なら `ShowNoNumber = false`
 - 教材画面どうし・Game Core は参照しない（構造テストが確かめる）
 
 ## 6. テストと確認

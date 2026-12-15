@@ -4,16 +4,17 @@
 
 - エンジン：Unity 6（6000.6.3f1）
 - 方針：教材提供型（教材の内容・計算・解説は開発者が設計し、プレイヤーはパラメータを操作して学ぶ）
-- 教材：数学「集合と二項関係」、情報「最短経路（ダイクストラ法）」
+- 教材：数学「集合と二項関係」、情報「最短経路（ダイクストラ法）」、工学「直流回路（オームの法則とキルヒホッフの法則）」
 
 ## 状態
 
-設計書の S1〜S8 が完了しました（研究施設・教材画面・3D 表示・解説・練習問題・保存・演出）。教材を足す手順は [docs/ADDING_LESSONS.md](docs/ADDING_LESSONS.md)。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。2つ目の教材「最短経路（ダイクストラ法）」の設計は [docs/LESSON2_DESIGN.md](docs/LESSON2_DESIGN.md)。3つ目の教材「直流回路」の設計案は [docs/LESSON3_DESIGN.md](docs/LESSON3_DESIGN.md)（承認待ち）。
+設計書の S1〜S8 が完了しました（研究施設・教材画面・3D 表示・解説・練習問題・保存・演出）。教材を足す手順は [docs/ADDING_LESSONS.md](docs/ADDING_LESSONS.md)。設計書は [docs/DESIGN.md](docs/DESIGN.md) を参照してください。2つ目の教材「最短経路（ダイクストラ法）」の設計は [docs/LESSON2_DESIGN.md](docs/LESSON2_DESIGN.md)。3つ目の教材「直流回路」の設計は [docs/LESSON3_DESIGN.md](docs/LESSON3_DESIGN.md)。
 
 ![研究施設](docs/screenshots/02_running.png)
 ![教材画面](docs/screenshots/06_counterexample.png)
 ![練習問題](docs/screenshots/11_exercise_equivalence.png)
 ![最短経路](docs/screenshots/17_dijkstra_step.png)
+![直流回路](docs/screenshots/22_circuit_mixed.png)
 
 ## 遊び方（Windows）
 

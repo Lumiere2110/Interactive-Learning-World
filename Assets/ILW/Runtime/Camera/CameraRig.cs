@@ -86,6 +86,11 @@ namespace ILW.Camera
             observeDistance = Mathf.Clamp(distance, MinObserveDistance, MaxObserveDistance);
         }
 
+        /// <summary>観察の見下ろす角度を変える（-60〜60 度）。教材が「上から見た方が分かる」ときに使う。</summary>
+        public void SetObservePitch(float degrees) => observePitch = Mathf.Clamp(degrees, -60f, 60f);
+
+        public float ObservePitch => observePitch;
+
         public void EndObserve()
         {
             if (!IsObserving) return;

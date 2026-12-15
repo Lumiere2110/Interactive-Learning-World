@@ -19,6 +19,9 @@
         "ILW.Models.Info",
         "ILW.Lessons.Info.Graph",
         "ILW.LessonViews.Info.Graph",
+        "ILW.Models.Eng",
+        "ILW.Lessons.Eng.Circuit",
+        "ILW.LessonViews.Eng.Circuit",
         "UnityEngine.UI"
     ],
     "overrideReferences": true,
