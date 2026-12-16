@@ -87,13 +87,27 @@ namespace ILW.EditorTools
             var html = System.IO.File.ReadAllText(indexHtml);
             const string sync = "// config.autoSyncPersistentDataPath = true;";
             const string banner = "        showBanner: unityShowBanner,\n";
-            if (!html.Contains(sync) || !html.Contains(banner))
+            const string loader = "      var loaderUrl = buildUrl";
+            if (!html.Contains(sync) || !html.Contains(banner) || !html.Contains(loader))
                 throw new System.InvalidOperationException(indexHtml + " に直す場所が無い（Unity のテンプレートが変わった？）。");
             html = html.Replace(sync, "config.autoSyncPersistentDataPath = true; // 進捗をブラウザに残す（ILW）");
+            // ブラウザの requestPointerLock は失敗を Promise で返す。受け取る人がいないと Unity が「エラーが起きた」と警告するので、
+            // 文言（ブラウザごとに違う）に頼らず、呼び出しそのものを包んで失敗をここで受け取る
+            html = html.Replace(loader,
+                "      // ILW：ポインターロックの失敗（Esc で外した直後の再要求など）をここで受け取り、コンソールへ記録する\n" +
+                "      (function () {\n" +
+                "        var original = Element.prototype.requestPointerLock;\n" +
+                "        if (!original) return;\n" +
+                "        Element.prototype.requestPointerLock = function () {\n" +
+                "          var result = original.apply(this, arguments);\n" +
+                "          if (result && typeof result.catch === \"function\") result.catch(function (e) { console.warn(\"[ILW] pointer lock: \" + e); });\n" +
+                "          return result;\n" +
+                "        };\n" +
+                "      })();\n" + loader);
             html = html.Replace(banner, banner +
                 "        // ILW：ポインターロックの失敗は遊びに影響しないので、警告を出さずにコンソールへ記録する（ほかのエラーは今までどおり）\n" +
                 "        errorHandler: function(err, url, line) {\n" +
-                "          if (/pointer ?lock|WrongDocumentError/i.test(String(err))) { console.warn(\"[ILW] pointer lock: \" + err); return true; }\n" +
+                "          if (/pointer ?lock|exited the lock|WrongDocumentError/i.test(String(err))) { console.warn(\"[ILW] pointer lock: \" + err); return true; }\n" +
                 "          return false;\n" +
                 "        },\n");
             System.IO.File.WriteAllText(indexHtml, html);
