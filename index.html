@@ -57,6 +57,16 @@
       }
 
       var buildUrl = "Build";
+      // ILW：ポインターロックの失敗（Esc で外した直後の再要求など）をここで受け取り、コンソールへ記録する
+      (function () {
+        var original = Element.prototype.requestPointerLock;
+        if (!original) return;
+        Element.prototype.requestPointerLock = function () {
+          var result = original.apply(this, arguments);
+          if (result && typeof result.catch === "function") result.catch(function (e) { console.warn("[ILW] pointer lock: " + e); });
+          return result;
+        };
+      })();
       var loaderUrl = buildUrl + "/WebGL.loader.js";
       var config = {
         arguments: [],
@@ -76,7 +86,7 @@
         showBanner: unityShowBanner,
         // ILW：ポインターロックの失敗は遊びに影響しないので、警告を出さずにコンソールへ記録する（ほかのエラーは今までどおり）
         errorHandler: function(err, url, line) {
-          if (/pointer ?lock|WrongDocumentError/i.test(String(err))) { console.warn("[ILW] pointer lock: " + err); return true; }
+          if (/pointer ?lock|exited the lock|WrongDocumentError/i.test(String(err))) { console.warn("[ILW] pointer lock: " + err); return true; }
           return false;
         },
         // errorHandler: function(err, url, line) {
