@@ -8,7 +8,6 @@ using ILW.LessonViews.Info.Graph;
 using ILW.Lessons.Info.Graph;
 using ILW.Models.Info.Graph;
 using ILW.Visualization.Graph;
-using ILW.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -29,6 +28,7 @@ namespace ILW.Tests.Play
             Time.captureDeltaTime = 1f / 60f;
             before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
             game = new GameObject("Game").AddComponent<GameBootstrap>();
+            game.StartGame();
             game.ReadDeviceInput = false;
             yield return null;
             game.OpenLesson(LessonId.Parse(ShortestPathLesson.IdText));
@@ -55,15 +55,12 @@ namespace ILW.Tests.Play
         }
 
         [Test]
-        public void 情報の区画にブースが立ち_準備中の木箱は消える()
+        public void 情報棟のグラフ室の端末の上に開く()
         {
-            var booth = game.Booths.Single(b => b.LessonId.Value == ShortestPathLesson.IdText);
-            var c = FacilityLayout.ZoneCenter(Subject.Information);
-            Assert.Less(Mathf.Abs(booth.transform.position.x - c.x), FacilityLayout.ZoneSize / 2f);
-            Assert.Less(Mathf.Abs(booth.transform.position.z - c.z), FacilityLayout.ZoneSize / 2f);
-            Assert.IsFalse(FacilityProps.Spots(game.Catalog.Lessons.Select(l => l.Subject).Distinct().ToList())
-                .Any(s => s.Kind == PropKind.Crate && s.Subject == Subject.Information));
-            Assert.AreEqual(game.Catalog.Lessons.Count, game.Booths.Count, "教材の数だけブースがある");
+            var room = game.Plan.RoomOf(ILW.Learning.Core.LessonId.Parse(ShortestPathLesson.IdText));
+            Assert.AreEqual(Subject.Information, room.Subject);
+            Assert.AreEqual("グラフ室", room.Name);
+            Assert.AreSame(game.Campus.TerminalOf(room), game.PresentingTerminal, "教材は自分の部屋の端末の上に開く");
         }
 
         [Test]

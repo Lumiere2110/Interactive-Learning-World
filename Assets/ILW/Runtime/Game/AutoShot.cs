@@ -3,6 +3,8 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using ILW.Camera;
+using ILW.Campus;
+using ILW.Learning.Core;
 using ILW.World;
 using UnityEngine;
 
@@ -11,7 +13,7 @@ namespace ILW.Game
     /// <summary>
     /// 動作確認用：起動引数 <c>-ilw-autoshot &lt;フォルダ&gt;</c> を付けて起動すると、
     /// 決まった場面を順に撮影して終了する（見た目の確認・記録用。通常のプレイでは何もしない）。
-    /// 場面：スタート地点（三人称）→ 歩いている途中 → 一人称 → ブースの前（案内表示）→ 教材を開いた画面。
+    /// 場面：タイトル画面・設定 → ロビー → 棟の入口 → 廊下 → ドアを開ける → 部屋 → 教材を選ぶ → 3つの教材 → 出口の確認 → タイトル画面。
     /// </summary>
     public sealed class AutoShot : MonoBehaviour
     {
@@ -39,153 +41,168 @@ namespace ILW.Game
             Directory.CreateDirectory(dir);
             game.ReadDeviceInput = false;
             var rig = game.CameraRig;
+            var plan = game.Plan;
 
-            yield return Frames(30);
-            rig.ApplyLook(new Vector2(0f, 0f));
-            yield return Shot(dir, "01_spawn_third_person");
+            // タイトル画面と設定
+            yield return Seconds(1.5f);
+            yield return Shot(dir, "01_title");
+            Press(game, "Title_Settings");
+            yield return Frames(3);
+            yield return Shot(dir, "02_settings");
+            game.Menus.HideSettings();
 
-            // 数学の区画へ向かって歩く（歩行アニメーションの途中を撮る）
-            var booth = game.Booths.FirstOrDefault(b => b.LessonId.Value == "math.sets.binary-relation") ?? game.Booths.FirstOrDefault();
-            var target = booth != null ? booth.transform.position : Vector3.forward * 5f;
-            for (var i = 0; i < 70; i++)
-            {
-                var to = target - game.Motor.transform.position;
-                to.y = 0f;
-                rig.SetYaw(Quaternion.LookRotation(to).eulerAngles.y + 25f);
-                var local = Quaternion.Inverse(Quaternion.Euler(0f, rig.Yaw, 0f)) * to.normalized;
-                game.Motor.Step(new Vector2(local.x, local.z), rig.FlatForward, true, false, Time.deltaTime);
-                yield return null;
-            }
-            yield return Shot(dir, "02_running");
-
+            // ロビー（スタート地点・三人称）
+            game.StartGame();
+            yield return Frames(20);
+            yield return Shot(dir, "03_lobby");
             rig.SetMode(ViewMode.FirstPerson);
+            rig.ApplyLook(new Vector2(0f, -6f));
             yield return Frames(5);
-            yield return Shot(dir, "03_first_person");
+            yield return Shot(dir, "04_lobby_guide_first_person");
             rig.SetMode(ViewMode.ThirdPerson);
 
-            if (booth != null)
+            // 数学棟の入口へ歩く（歩く動きの途中を撮る）
+            var wing = plan.Wings.First();
+            var room = wing.Rooms.First();
+            var outward = CampusBuilder.V(Directions.Unit(wing.Outward));
+            var into = CampusBuilder.V(Directions.Unit(room.Into));
+            yield return Walk(game, CampusBuilder.V(wing.Entrance) - outward * 3f, 70);
+            yield return Shot(dir, "05_walk_to_wing");
+
+            // 廊下（部屋の札とドア）
+            var door = CampusBuilder.V(room.Door);
+            game.Motor.Teleport(door - into * 1.3f - outward * 3.5f, wing.Outward == Direction.North ? 0f : rig.Yaw);
+            rig.SetYaw(CampusBuilder.YawOf(outward) + 15f);
+            yield return Frames(20);
+            yield return Shot(dir, "06_corridor");
+
+            // ドアの前（案内）→ 開ける
+            game.Motor.Teleport(door - into * 1.3f, room.StageYaw);
+            rig.SetYaw(room.StageYaw + 10f);
+            yield return Frames(10);
+            game.Interactor.Refresh();
+            yield return Shot(dir, "07_door_prompt");
+            game.Interactor.TryInteract();
+            yield return Seconds(1f);
+            yield return Shot(dir, "08_door_open");
+
+            // 部屋の中（端末の前）
+            game.Motor.Teleport(CampusBuilder.V(room.StandPoint) - into * 2.5f, room.StageYaw);
+            rig.SetYaw(room.StageYaw);
+            yield return Frames(20);
+            game.Interactor.Refresh();
+            yield return Shot(dir, "09_room");
+            game.UseTerminal(game.Campus.TerminalOf(room));
+            yield return Frames(3);
+            yield return Shot(dir, "10_room_menu");
+
+            // 教材（数学）。ボタンの名前で押す（その教材に無いボタンは飛ばす）
+            Press(game, "Pick_" + room.Lessons[0].Value);
+            yield return Seconds(1.2f);
+            yield return Shot(dir, "11_lesson_open");
+            yield return Steps(game, dir, new[]
             {
-                var front = booth.transform.position + new Vector3(0f, 0f, -1.9f);
-                game.Motor.Teleport(front, 0f);
-                rig.SetYaw(20f);
-                yield return Frames(20);
-                game.Interactor.Refresh();
-                yield return Shot(dir, "04_booth_prompt");
+                ("12_counterexample", new[] { "Prop_Symmetric" }),
+                ("13_closure_step", new[] { "Prop_Symmetric", "Preset_empty", "Cell_0_1", "Cell_1_2", "Cell_2_3", "Mode_Closure", "Closure_Transitive", "StepPlay" }),
+                ("14_hasse", new[] { "Preset_divides", "Mode_Hasse" }),
+                ("15_exercise_properties", new[] { "Mode_Relation", "ViewTab_Exercise", "ExKind_properties", "ExChoice_Reflexive", "ExChoice_Symmetric", "ExCheck" }),
+            });
+            game.Pause();
+            yield return Frames(3);
+            yield return Shot(dir, "16_pause_menu_in_lesson");
+            game.Resume();
+            game.CloseLesson();
 
-                rig.SetYaw(0f);
-                game.Interactor.TryInteract();
-                game.Animator.PlayReach();
+            // 情報：最短経路
+            var info = plan.Rooms.FirstOrDefault(r => r.Subject == Subject.Information);
+            if (info != null)
+            {
+                game.OpenLesson(info.Lessons[0]);
                 yield return Seconds(1.2f);
-                yield return Shot(dir, "05_lesson_open");
-
-                // 教材画面の操作（ボタンの名前で押す。その教材に無いボタンは飛ばす）
-                var steps = new[]
+                yield return Shot(dir, "17_shortest_path");
+                yield return Steps(game, dir, new[]
                 {
-                    ("06_counterexample", new[] { "Prop_Symmetric" }),
-                    ("07_closure_step", new[] { "Prop_Symmetric", "Preset_empty", "Cell_0_1", "Cell_1_2", "Cell_2_3", "Mode_Closure", "Closure_Transitive", "StepPlay" }),
-                    ("08_equivalence", new[] { "Preset_mod3", "SizePlus", "SizePlus", "SizePlus", "SizePlus", "Mode_Equivalence" }),
-                    ("09_hasse", new[] { "Preset_divides", "Mode_Hasse" }),
-                    ("10_exercise_properties", new[] { "Mode_Relation", "ViewTab_Exercise", "ExKind_properties", "ExChoice_Reflexive", "ExChoice_Symmetric", "ExCheck" }),
-                    ("11_exercise_equivalence", new[] { "ExKind_equivalence", "ExCell_0_0", "ExCell_1_1", "ExCheck" }),
-                    ("12_exercise_hasse", new[] { "ExKind_hasse", "ExCell_0_0", "ExCell_1_1", "ExCell_2_2" }),
-                };
-                foreach (var (name, buttons) in steps)
-                {
-                    foreach (var b in buttons)
-                    {
-                        var button = game.LessonPanel.FindButton(b);
-                        if (button != null) button.onClick.Invoke();
-                        yield return null;
-                    }
-                    yield return Seconds(1.2f);
-                    yield return Shot(dir, name);
-                }
+                    ("18_dijkstra_step", new[] { "StepPrev", "StepPrev", "StepPrev", "StepPrev" }),
+                    ("19_exercise_distance", new[] { "ViewTab_Exercise", "ExKind_distance", "ExNumPlus", "ExNumPlus", "ExNumPlus", "ExCheck" }),
+                });
                 game.CloseLesson();
-
-                // 家具のある施設（物理の区画：準備中の木箱とホワイトボード）
-                yield return Frames(5);
-                game.Motor.Teleport(new Vector3(1.5f, 0f, 1.5f), 35f);
-                rig.SetYaw(35f);
-                yield return Frames(40);
-                yield return Shot(dir, "13_facility");
-                // 西の壁の本棚と情報のホワイトボード
-                game.Motor.Teleport(new Vector3(-8.5f, 0f, -12.5f), -60f);
-                rig.SetYaw(-60f);
-                yield return Frames(40);
-                yield return Shot(dir, "14_facility_west");
-
-                // 2つ目の教材（情報：最短経路）。ブースの前に立って開く
-                var info = game.Booths.FirstOrDefault(b => b.LessonId.Value == "info.graph.shortest-path");
-                if (info != null)
-                {
-                    game.Motor.Teleport(info.transform.position + new Vector3(0f, 0f, -1.9f), 0f);
-                    rig.SetYaw(0f);
-                    yield return Frames(20);
-                    game.Interactor.Refresh();
-                    yield return Shot(dir, "15_info_booth");
-                    game.OpenLesson(info.LessonId);
-                    yield return Seconds(1.2f);
-                    yield return Shot(dir, "16_shortest_path");
-                    var infoSteps = new[]
-                    {
-                        ("17_dijkstra_step", new[] { "StepPrev", "StepPrev", "StepPrev", "StepPrev" }),
-                        ("18_exercise_next", new[] { "ViewTab_Exercise", "ExKind_next" }),
-                        ("19_exercise_path", new[] { "ExKind_path", "ExCheck" }),
-                        ("20_exercise_distance", new[] { "ExKind_distance", "ExNumPlus", "ExNumPlus", "ExNumPlus", "ExCheck" }),
-                    };
-                    foreach (var (name, buttons) in infoSteps)
-                    {
-                        foreach (var b in buttons)
-                        {
-                            var button = game.LessonPanel.FindButton(b);
-                            if (button != null) button.onClick.Invoke();
-                            yield return null;
-                        }
-                        yield return Seconds(1.2f);
-                        yield return Shot(dir, name);
-                    }
-                    game.CloseLesson();
-                }
-
-                // 3つ目の教材（工学：直流回路）
-                var eng = game.Booths.FirstOrDefault(b => b.LessonId.Value == "eng.circuit.dc");
-                if (eng != null)
-                {
-                    game.Motor.Teleport(eng.transform.position + new Vector3(0f, 0f, -1.9f), 0f);
-                    rig.SetYaw(0f);
-                    yield return Seconds(0.6f);
-                    game.Interactor.Refresh();
-                    yield return Shot(dir, "21_eng_booth");
-                    game.OpenLesson(eng.LessonId);
-                    yield return Seconds(3f); // カメラが見下ろす角度に移り終わるまで待つ
-                    yield return Shot(dir, "22_circuit_mixed");
-                    var engSteps = new[]
-                    {
-                        ("23_circuit_select", new[] { "Sel_R1" }),
-                        ("24_circuit_parallel_open", new[] { "Sel_R1", "Preset_parallel", "Switch" }),
-                        ("25_circuit_bridge", new[] { "Preset_bridge", "Val_r1_plus" }),
-                        ("26_circuit_twosources", new[] { "Preset_twosources" }),
-                        ("27_exercise_kcl", new[] { "ViewTab_Exercise", "ExKind_kcl" }),
-                        ("28_exercise_element", new[] { "ExKind_element", "ExNumPlus", "ExCheck" }),
-                    };
-                    foreach (var (name, buttons) in engSteps)
-                    {
-                        foreach (var b in buttons)
-                        {
-                            var button = game.LessonPanel.FindButton(b);
-                            if (button != null) button.onClick.Invoke();
-                            yield return null;
-                        }
-                        yield return Seconds(1.2f);
-                        yield return Shot(dir, name);
-                    }
-                    game.CloseLesson();
-                }
             }
+
+            // 工学：直流回路
+            var eng = plan.Rooms.FirstOrDefault(r => r.Subject == Subject.Engineering);
+            if (eng != null)
+            {
+                game.OpenLesson(eng.Lessons[0]);
+                yield return Seconds(3f); // カメラが見下ろす角度に移り終わるまで待つ
+                yield return Shot(dir, "20_circuit_mixed");
+                yield return Steps(game, dir, new[]
+                {
+                    ("21_circuit_bridge", new[] { "Preset_bridge", "Val_r1_plus" }),
+                    ("22_exercise_element", new[] { "ViewTab_Exercise", "ExKind_element", "ExNumPlus", "ExCheck" }),
+                });
+                game.CloseLesson();
+                // 工学棟の廊下（ロビーから見た入口）
+                var engWing = plan.Wings.First(w => w.Subject == Subject.Engineering);
+                var o = CampusBuilder.V(Directions.Unit(engWing.Outward));
+                game.Motor.Teleport(CampusBuilder.V(engWing.Entrance) - o * 6f, CampusBuilder.YawOf(o));
+                rig.SetYaw(CampusBuilder.YawOf(o));
+                yield return Frames(20);
+                yield return Shot(dir, "23_lobby_to_eng_wing");
+            }
+
+            // 出口の確認 → タイトル画面
+            game.Motor.Teleport(CampusBuilder.V(plan.ExitTrigger.Center) + Vector3.forward * 3f, 180f);
+            rig.SetYaw(180f);
+            yield return Frames(10);
+            yield return Shot(dir, "24_exit");
+            game.Motor.Teleport(CampusBuilder.V(plan.ExitTrigger.Center), 180f);
+            yield return Frames(5);
+            yield return Shot(dir, "25_exit_confirm");
+            Press(game, "Exit_Yes");
+            yield return Seconds(1f);
+            yield return Shot(dir, "26_back_to_title");
 
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
             yield return Frames(2);
             Application.Quit(0);
+        }
+
+        private static void Press(GameBootstrap game, string name)
+        {
+            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name);
+            if (b != null) b.onClick.Invoke();
+            else Debug.LogWarning("[ILW] AutoShot: ボタン " + name + " が無い");
+        }
+
+        private static IEnumerator Steps(GameBootstrap game, string dir, (string name, string[] buttons)[] steps)
+        {
+            foreach (var (name, buttons) in steps)
+            {
+                foreach (var b in buttons)
+                {
+                    var button = game.LessonPanel.FindButton(b);
+                    if (button != null) button.onClick.Invoke();
+                    yield return null;
+                }
+                yield return Seconds(1.2f);
+                yield return Shot(dir, name);
+            }
+        }
+
+        /// <summary>target へ向かって frames フレーム歩く（少し斜めから映す）。</summary>
+        private static IEnumerator Walk(GameBootstrap game, Vector3 target, int frames)
+        {
+            var rig = game.CameraRig;
+            for (var i = 0; i < frames; i++)
+            {
+                var to = target - game.Motor.transform.position;
+                to.y = 0f;
+                if (to.magnitude < 0.5f) break;
+                rig.SetYaw(Quaternion.LookRotation(to).eulerAngles.y + 20f);
+                var local = Quaternion.Inverse(Quaternion.Euler(0f, rig.Yaw, 0f)) * to.normalized;
+                game.Motor.Step(new Vector2(local.x, local.z), rig.FlatForward, true, false, Time.deltaTime);
+                yield return null;
+            }
         }
 
         /// <summary>実時間で待つ（フレーム数だと、速い環境では演出の途中で撮ってしまう）。</summary>

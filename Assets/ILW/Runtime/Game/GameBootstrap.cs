@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ILW.Campus;
 using ILW.Camera;
 using ILW.Learning.Core;
 using ILW.LearningUI;
@@ -17,17 +18,22 @@ using UnityEngine.InputSystem.UI;
 namespace ILW.Game
 {
     /// <summary>
-    /// Game Core。起動時に施設・プレイヤー・カメラ・画面を組み立て、
-    /// 入力を状態（探索中／教材中）に応じて各システムへ渡す。各システムどうしは直接つながらない。
+    /// Game Core。起動時にキャンパス・プレイヤー・カメラ・画面を組み立て、
+    /// 入力を状態（タイトル／探索中／教材選び／教材中／メニュー／出口の確認）に応じて各システムへ渡す。
+    /// 各システムどうしは直接つながらない。
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
         private GameInput input;
         private LessonSession session;
-        private LessonBooth presentingBooth;
+        private RoomTerminal presenting;
+        private RoomTerminal choosingAt;
+        private bool hadPointerLock;
 
         public GameStateMachine States { get; } = new GameStateMachine();
         public LessonCatalog Catalog { get; private set; }
+        public CampusPlan Plan { get; private set; }
+        public CampusWorld Campus { get; private set; }
         public PlayerMotor Motor { get; private set; }
         public PlayerAnimator Animator { get; private set; }
         public PlayerAvatar Avatar { get; private set; }
@@ -35,40 +41,55 @@ namespace ILW.Game
         public CameraRig CameraRig { get; private set; }
         public GameHud Hud { get; private set; }
         public LessonPanel LessonPanel { get; private set; }
-        public IReadOnlyList<LessonBooth> Booths { get; private set; }
+        public MenuScreens Menus { get; private set; }
         /// <summary>開いている教材（無ければ null）。</summary>
         public LessonSession Session => session;
         /// <summary>教材の 3D 表示を置いている場所（教材中だけ）。</summary>
         public Transform Stage { get; private set; }
+        /// <summary>教材を開いている端末（教材中だけ）。</summary>
+        public RoomTerminal PresentingTerminal => presenting;
 
         /// <summary>
         /// 進捗の置き場所を差し替える（テスト用。null なら通常どおり）。Awake の前に設定する。
         /// 自動撮影（-ilw-autoshot）のときはファイルを汚さないようメモリに置く。
         /// </summary>
         public static Func<ISaveStore> SaveStoreFactory { get; set; }
+        /// <summary>設定の置き場所を差し替える（テスト用）。</summary>
+        public static Func<ISettingsStore> SettingsStoreFactory { get; set; }
         public const string SaveFileName = "progress.json";
+        public const string SettingsFileName = "settings.json";
         public ISaveStore SaveStore { get; private set; }
         public ProgressRecord Progress { get; private set; }
+        public ISettingsStore SettingsStore { get; private set; }
+        public GameSettings Settings { get; private set; }
         /// <summary>保存・読み込みで起きた問題（画面左上にも出す）。</summary>
         public IReadOnlyList<string> SaveProblems => saveProblems;
         private readonly List<string> saveProblems = new List<string>();
+
+        /// <summary>「ゲームを終了」のときに呼ぶ（テスト用に差し替えられる。null ならアプリを終了する）。</summary>
+        public Action QuitHandler { get; set; }
 
         /// <summary>教材の 3D 表示の大きさの目安（m）。観察の距離と背景の板の大きさに使う。</summary>
         public const float StageWidth = 5.8f;
         public const float StageHeight = 4.4f;
         public const float ObserveDistance = 5.8f;
+        /// <summary>タイトル画面でキャンパスを回る速さ（度/秒）。</summary>
+        public const float TitleOrbitSpeed = 3f;
 
         /// <summary>false にすると入力装置を読まない（テストで直接操作するため）。</summary>
         public bool ReadDeviceInput { get; set; } = true;
 
+        private bool autoShot;
 
         private void Awake()
         {
+            autoShot = AutoShot.ArgumentValue(Environment.GetCommandLineArgs(), AutoShot.Argument) != null;
             Catalog = LessonCatalog.FromResources();
-
             var lessons = Catalog.Lessons;
-            FacilityBuilder.Build(lessons.Select(l => l.Subject).Distinct().ToList());
-            Booths = BuildBooths(lessons);
+            Plan = CampusLayout.Plan(lessons.Select(l => new CampusLesson(l.Id, l.Unit)));
+            Campus = CampusBuilder.Build(Plan);
+            foreach (var t in Campus.Terminals) t.Used += UseTerminal;
+            foreach (var d in Campus.Doors) d.Opened += _ => Sfx.Play(Sfx.Kind.Door);
 
             BuildPlayer();
             BuildCamera();
@@ -77,41 +98,72 @@ namespace ILW.Game
             Progress = SaveStore.Load(out var loadProblems);
             saveProblems.AddRange(loadProblems);
             foreach (var p in loadProblems) Debug.LogWarning("[ILW] 保存データ：" + p);
+            SettingsStore = SettingsStoreFactory?.Invoke() ?? DefaultSettingsStore();
+            Settings = SettingsStore.Load(out var settingsProblems);
+            saveProblems.AddRange(settingsProblems);
+            foreach (var p in settingsProblems) Debug.LogWarning("[ILW] 設定：" + p);
 
             Hud = GameHud.Create();
             ShowWarnings();
             foreach (var p in Catalog.Problems) Debug.LogWarning("[ILW] " + p);
             LessonPanel = LessonPanel.Create();
             LessonPanel.CloseRequested += CloseLesson;
+            Menus = MenuScreens.Create(!BrowserBridge.IsWeb, BrowserBridge.IsWeb);
+            WireMenus();
             if (EventSystem.current == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             Interactor.CurrentChanged += c => Hud.SetPrompt(c != null ? c.Prompt : null);
-            States.Changed += (_, to) => ApplyState(to);
-            ApplyState(States.State);
+            States.Changed += (from, to) => ApplyState(from, to);
 
             input = new GameInput();
+            ApplySettings(false);
+            ApplyState(States.State, States.State);
         }
 
-        private static ISaveStore DefaultSaveStore()
-        {
-            if (AutoShot.ArgumentValue(Environment.GetCommandLineArgs(), AutoShot.Argument) != null) return new MemorySaveStore();
-            return new FileSaveStore(Path.Combine(Application.persistentDataPath, SaveFileName));
-        }
+        private bool UseMemoryStores => autoShot;
+
+        private ISaveStore DefaultSaveStore() =>
+            UseMemoryStores ? (ISaveStore)new MemorySaveStore() : new FileSaveStore(Path.Combine(Application.persistentDataPath, SaveFileName));
+
+        private ISettingsStore DefaultSettingsStore() =>
+            UseMemoryStores ? (ISettingsStore)new MemorySettingsStore() : new FileSettingsStore(Path.Combine(Application.persistentDataPath, SettingsFileName));
 
         private void ShowWarnings() => Hud.SetWarnings(Catalog.Problems.Concat(saveProblems).ToList());
 
+        private void WireMenus()
+        {
+            Menus.StartRequested += StartGame;
+            Menus.QuitRequested += QuitGame;
+            Menus.ResumeRequested += Resume;
+            Menus.CloseLessonRequested += CloseLesson;
+            Menus.ExitConfirmed += ConfirmExit;
+            Menus.ExitDeclined += DeclineExit;
+            Menus.ChoosingCancelled += CancelChoosing;
+            Menus.LessonChosen += ChooseLesson;
+            Menus.SettingsRequested += () => Menus.ShowSettings(Settings);
+            Menus.SettingsChanged += _ => ApplySettings(true);
+            Menus.SettingsClosed += () => SaveSettings();
+        }
+
+        // ---------------------------------------------------------------- 保存
+
         /// <summary>進捗を保存する。失敗したら隠さずに知らせる（ゲームは続ける）。</summary>
-        public bool SaveProgress()
+        public bool SaveProgress() => TrySave(() => SaveStore.Save(Progress), "進捗");
+
+        /// <summary>設定を保存する。失敗したら隠さずに知らせる。</summary>
+        public bool SaveSettings() => TrySave(() => SettingsStore.Save(Settings), "設定");
+
+        private bool TrySave(Action save, string what)
         {
             try
             {
-                SaveStore.Save(Progress);
+                save();
                 return true;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                var text = "進捗を保存できなかった：" + e.Message;
+                var text = what + "を保存できなかった：" + e.Message;
                 Debug.LogError("[ILW] " + text);
                 if (!saveProblems.Contains(text)) saveProblems.Add(text);
                 if (Hud != null) ShowWarnings();
@@ -145,19 +197,42 @@ namespace ILW.Game
             }
         }
 
-        private List<LessonBooth> BuildBooths(IReadOnlyList<LessonDefinition> lessons)
+        // ---------------------------------------------------------------- 設定
+
+        /// <summary>設定を反映する。画面の大きさは、ユーザーが変えたときと起動時（Windows 版）だけ変える。</summary>
+        private void ApplySettings(bool fromUser)
         {
-            var root = new GameObject("Booths").transform;
-            var positions = FacilityLayout.BoothPositions(lessons.Select(l => l.Id));
-            var list = new List<LessonBooth>();
-            foreach (var def in lessons)
-            {
-                var booth = LessonBooth.Build(root, def.Id, def.Title, positions[def.Id], FacilityBuilder.SubjectColor(def.Subject));
-                booth.Opened += b => OpenLesson(b.LessonId);
-                list.Add(booth);
-            }
-            return list;
+            Sfx.Volume = Settings.Volume;
+            input.MouseSensitivity = Settings.MouseSensitivity;
+            CameraRig.SetMode(Settings.FirstPerson ? ViewMode.FirstPerson : ViewMode.ThirdPerson);
+            ApplyScreen(fromUser);
         }
+
+        private void ApplyScreen(bool fromUser)
+        {
+            if (Application.isEditor || autoShot) return; // エディタと自動撮影（起動引数で大きさを決める）では変えない
+            if (BrowserBridge.IsWeb)
+            {
+                // ブラウザの全画面は、ユーザーの操作のときにしか許されない（起動時は画面いっぱいのページで遊ぶ）
+                if (fromUser) Screen.fullScreen = Settings.FullScreen;
+                return;
+            }
+            var w = Display.main.systemWidth;
+            var h = Display.main.systemHeight;
+            if (Settings.FullScreen)
+            {
+                if (Screen.fullScreenMode != FullScreenMode.FullScreenWindow || Screen.width != w)
+                    Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+            }
+            else if (Screen.fullScreenMode != FullScreenMode.Windowed)
+            {
+                // ウィンドウは画面の 8 割の大きさ（16:9）
+                var ww = Mathf.Min(Mathf.RoundToInt(w * 0.8f), Mathf.RoundToInt(h * 0.8f * 16f / 9f));
+                Screen.SetResolution(ww, Mathf.RoundToInt(ww * 9f / 16f), FullScreenMode.Windowed);
+            }
+        }
+
+        // ---------------------------------------------------------------- 組み立て
 
         private void BuildPlayer()
         {
@@ -168,7 +243,7 @@ namespace ILW.Game
             Animator = go.AddComponent<PlayerAnimator>();
             Animator.Bind(Avatar, Motor);
             Interactor = go.AddComponent<PlayerInteractor>();
-            Motor.Teleport(FacilityLayout.SpawnPosition, FacilityLayout.SpawnYaw);
+            Motor.Teleport(CampusBuilder.V(Plan.Spawn), Plan.SpawnYaw);
         }
 
         private void BuildCamera()
@@ -177,43 +252,201 @@ namespace ILW.Game
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<UnityEngine.Camera>();
             cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 400f;
             cam.fieldOfView = 65f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.55f, 0.6f, 0.68f);
+            cam.backgroundColor = new Color(0.62f, 0.77f, 0.92f); // 空の色（屋外が見えるのはタイトル画面）
             camGo.AddComponent<AudioListener>();
             CameraRig = camGo.AddComponent<CameraRig>();
-            CameraRig.SetYaw(FacilityLayout.SpawnYaw);
+            CameraRig.SetYaw(Plan.SpawnYaw);
             CameraRig.Target = Motor.transform;
             CameraRig.ModeChanged += m => Avatar.SetHeadVisible(m == ViewMode.ThirdPerson);
             Interactor.ForwardProvider = () => CameraRig.FlatForward;
         }
 
+        // ---------------------------------------------------------------- 毎フレーム
+
         private void Update()
         {
             var dt = Time.deltaTime;
-            if (States.State == GameState.Exploring)
+            switch (States.State)
             {
-                if (ReadDeviceInput)
-                {
-                    CameraRig.ApplyLook(input.LookDegrees);
-                    if (input.ToggleViewPressed) CameraRig.ToggleMode();
-                    if (input.InteractPressed && Interactor.TryInteract()) Animator.PlayReach();
-                    Motor.Step(input.Move, CameraRig.FlatForward, input.Run, CameraRig.Mode == ViewMode.FirstPerson, dt);
-                }
-            }
-            else if (ReadDeviceInput)
-            {
-                if (input.BackPressed) { CloseLesson(); return; }
-                // 右ボタンを押しながら動かすと 3D 表示の周りを回る。ホイールで近づく・離れる
-                if (input.OrbitHeld) CameraRig.Orbit(input.LookDegrees);
-                CameraRig.Zoom(input.ZoomAmount);
+                case GameState.Title:
+                    CameraRig.SetObserveYaw(CameraRig.ObserveYaw + Time.unscaledDeltaTime * TitleOrbitSpeed);
+                    if (ReadDeviceInput && input.BackPressed && Menus.SettingsVisible) Menus.HideSettings();
+                    break;
+
+                case GameState.Exploring:
+                    if (ReadDeviceInput)
+                    {
+                        if (input.BackPressed) { Pause(); return; }
+                        if (BrowserBridge.IsWeb && WatchPointerLock()) return;
+                        CameraRig.ApplyLook(input.LookDegrees);
+                        if (input.ToggleViewPressed) ToggleView();
+                        if (input.InteractPressed && Interactor.TryInteract()) Animator.PlayReach();
+                        Motor.Step(input.Move, CameraRig.FlatForward, input.Run, CameraRig.Mode == ViewMode.FirstPerson, dt);
+                    }
+                    if (States.State == GameState.Exploring) CheckExit();
+                    break;
+
+                case GameState.ChoosingLesson:
+                    if (ReadDeviceInput && input.BackPressed) CancelChoosing();
+                    break;
+
+                case GameState.InLesson:
+                    if (!ReadDeviceInput) break;
+                    if (input.BackPressed) { Pause(); return; }
+                    // 右ボタンを押しながら動かすと 3D 表示の周りを回る。ホイールで近づく・離れる
+                    if (input.OrbitHeld) CameraRig.Orbit(input.LookDegrees);
+                    CameraRig.Zoom(input.ZoomAmount);
+                    break;
+
+                case GameState.Paused:
+                    if (ReadDeviceInput && input.BackPressed)
+                    {
+                        if (Menus.SettingsVisible) Menus.HideSettings();
+                        else Resume();
+                    }
+                    break;
+
+                case GameState.ConfirmingExit:
+                    if (ReadDeviceInput && input.BackPressed) DeclineExit();
+                    break;
             }
         }
 
-        /// <summary>教材を開く（ブースを調べたとき）。</summary>
+        /// <summary>
+        /// Web 版：マウスの閉じ込めが外れたら（ブラウザが Esc を受け取ったら）メニューを開く。
+        /// 閉じ込めていないときは、画面をクリックするよう案内する。メニューを開いたら true。
+        /// </summary>
+        private bool WatchPointerLock()
+        {
+            var locked = BrowserBridge.PointerLocked;
+            Hud.SetHint(locked ? null : "画面をクリックすると、マウスで視点を動かせます（Esc：メニュー）");
+            if (locked) { hadPointerLock = true; return false; }
+            if (!hadPointerLock) return false;
+            hadPointerLock = false;
+            Pause();
+            return true;
+        }
+
+        private void ToggleView()
+        {
+            CameraRig.ToggleMode();
+            Settings.FirstPerson = CameraRig.Mode == ViewMode.FirstPerson;
+            SaveSettings();
+        }
+
+        // ---------------------------------------------------------------- タイトル・メニュー
+
+        /// <summary>タイトル画面から始める（ロビーのスタート地点から）。</summary>
+        public void StartGame()
+        {
+            if (States.State != GameState.Title) return;
+            Menus.HideSettings();
+            CameraRig.EndObserve();
+            Motor.Teleport(CampusBuilder.V(Plan.Spawn), Plan.SpawnYaw);
+            CameraRig.SetYaw(Plan.SpawnYaw);
+            CameraRig.SnapNow();
+            States.Start();
+        }
+
+        public void Pause()
+        {
+            if (!States.CanPause) return;
+            States.Pause();
+        }
+
+        public void Resume()
+        {
+            if (States.State != GameState.Paused) return;
+            Menus.HideSettings();
+            States.Resume();
+        }
+
+        /// <summary>「ゲームを終了」：進捗と設定を保存して終わる（Windows 版だけ。Web 版にはボタンが無い）。</summary>
+        public void QuitGame()
+        {
+            RememberLessonState();
+            SaveProgress();
+            SaveSettings();
+            if (QuitHandler != null) QuitHandler();
+            else Application.Quit();
+        }
+
+        /// <summary>出口の手前に来たら「タイトル画面に戻りますか？」を出す。</summary>
+        public void CheckExit()
+        {
+            var p = Motor.transform.position;
+            if (Plan.ExitTrigger.Contains(new Vec2(p.x, p.z))) States.AskExit();
+        }
+
+        private void ConfirmExit()
+        {
+            if (States.State != GameState.ConfirmingExit) return;
+            SaveProgress();
+            States.ConfirmExit();
+        }
+
+        /// <summary>「いいえ」：出口から少し離れたところに戻す（続けて聞かれないように）。</summary>
+        private void DeclineExit()
+        {
+            if (States.State != GameState.ConfirmingExit) return;
+            var p = Motor.transform.position;
+            Motor.Teleport(new Vector3(p.x, 0f, Plan.ExitTrigger.MaxZ + 1.5f), 0f);
+            CameraRig.SetYaw(0f);
+            CameraRig.SnapNow();
+            States.DeclineExit();
+        }
+
+        // ---------------------------------------------------------------- 教材
+
+        /// <summary>部屋の端末を調べた：この部屋の教材の一覧を出す。</summary>
+        public void UseTerminal(RoomTerminal terminal)
+        {
+            if (States.State != GameState.Exploring) return;
+            choosingAt = terminal;
+            States.UseTerminal();
+            var choices = terminal.Room.Lessons.Select(id =>
+            {
+                var def = Catalog.Definition(id);
+                return new LessonChoice(id, def.Title, def.Summary, RecordText(id));
+            }).ToList();
+            Menus.ShowRoom(terminal.Room.Name, choices);
+        }
+
+        /// <summary>これまでの成績の説明（一覧に出す）。</summary>
+        public string RecordText(LessonId id)
+        {
+            if (!Progress.Has(id)) return "まだ開いていません";
+            var scores = Progress.Lesson(id).Exercises.Values.ToList();
+            var attempts = scores.Sum(s => s.Attempts);
+            if (attempts == 0) return "練習問題はまだ解いていません";
+            return "練習問題 " + attempts + "問中 " + scores.Sum(s => s.Correct) + "問正解";
+        }
+
+        public void ChooseLesson(LessonId id)
+        {
+            if (States.State != GameState.ChoosingLesson) return;
+            OpenLesson(id);
+        }
+
+        public void CancelChoosing()
+        {
+            if (States.State != GameState.ChoosingLesson) return;
+            choosingAt = null;
+            States.CancelChoosing();
+        }
+
+        /// <summary>
+        /// 教材を開く。教材の部屋の端末の上に 3D 表示を出し、キャラクターは端末の前に立つ
+        /// （閉じたときにその部屋にいるように。歩いて来ていれば、ほぼ同じ場所）。
+        /// </summary>
         public void OpenLesson(LessonId id)
         {
             if (!States.CanEnterLesson) return;
+            var room = Plan.RoomOf(id);
+            var terminal = Campus.TerminalOf(room);
             session = LessonSession.Start(Catalog.Registry, Catalog.Definition(id), new LessonContext());
 
             // 前回の続きから（戻せなければ理由を出して最初から）
@@ -230,16 +463,17 @@ namespace ILW.Game
                 }
             }
 
-            // ブースの上に 3D 表示の場所を作り、カメラはそれを正面から観察する
-            presentingBooth = Booths.FirstOrDefault(b => b.LessonId.Equals(id));
-            var yaw = CameraRig.Yaw;
-            var center = presentingBooth != null
-                ? presentingBooth.StagePosition
-                : Motor.transform.position + CameraRig.FlatForward * 3f + Vector3.up * 3.3f;
+            Motor.Teleport(CampusBuilder.V(room.StandPoint), room.StageYaw);
+            CameraRig.SetYaw(room.StageYaw);
+            presenting = terminal;
+            choosingAt = null;
+            var center = terminal.StagePosition;
+            var yaw = terminal.StageYaw;
             Stage = BuildStage(center, yaw);
-            presentingBooth?.SetPresenting(true);
+            terminal.SetPresenting(true);
             SetPlayerVisible(false);
-            CameraRig.BeginObserve(center, yaw, ObserveDistance, Vector3.zero);
+            // カメラは部屋の中に収まる距離まで（ドアの側の壁を越えない）
+            CameraRig.BeginObserve(center, yaw, ObserveDistance, Vector3.zero, CampusLayout.TerminalDepth - 0.6f);
 
             LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
             if (LessonPanel.View is IObservePreference pref) CameraRig.SetObservePitch(pref.ObservePitch);
@@ -248,10 +482,11 @@ namespace ILW.Game
             States.EnterLesson();
         }
 
-        /// <summary>教材を閉じて探索に戻る。</summary>
+        /// <summary>教材を閉じて探索に戻る（教材中、またはメニューの「教材を閉じる」から）。</summary>
         public void CloseLesson()
         {
-            if (States.State != GameState.InLesson) return;
+            var fromPause = States.State == GameState.Paused && States.ResumeTo == GameState.InLesson;
+            if (States.State != GameState.InLesson && !fromPause) return;
             RememberLessonState();
             SaveProgress();
             LessonPanel.Close();
@@ -259,11 +494,12 @@ namespace ILW.Game
             session = null;
             if (Stage != null) Destroy(Stage.gameObject);
             Stage = null;
-            presentingBooth?.SetPresenting(false);
-            presentingBooth = null;
+            presenting?.SetPresenting(false);
+            presenting = null;
             SetPlayerVisible(true);
             CameraRig.EndObserve();
-            States.ExitLesson();
+            if (fromPause) States.CloseLessonFromPause();
+            else States.ExitLesson();
         }
 
         /// <summary>3D 表示の場所と、見やすくするための暗い背景の板。</summary>
@@ -291,12 +527,16 @@ namespace ILW.Game
             if (visible) Avatar.SetHeadVisible(CameraRig.Mode == ViewMode.ThirdPerson);
         }
 
-        private void ApplyState(GameState state)
+        // ---------------------------------------------------------------- 状態が変わったとき
+
+        private void ApplyState(GameState from, GameState to)
         {
-            var exploring = state == GameState.Exploring;
+            var exploring = to == GameState.Exploring;
             Motor.InputEnabled = exploring;
             Interactor.enabled = exploring;
             Hud.SetExploringVisible(exploring);
+            Hud.SetHint(null);
+            hadPointerLock = false;
             if (exploring)
             {
                 // 対象が変わらないと CurrentChanged は来ないので、戻ったときに案内を出し直す
@@ -305,10 +545,47 @@ namespace ILW.Game
             }
             Cursor.lockState = exploring ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !exploring;
+            // メニューの間は時間を止める（教材の自動再生・歩く動きも止まる）
+            Time.timeScale = to == GameState.Paused ? 0f : 1f;
+
+            switch (to)
+            {
+                case GameState.Title:
+                    Menus.ShowTitle(Progress.LessonIds.Any(), TitleInfo());
+                    SetPlayerVisible(true);
+                    var b = Plan.Bounds;
+                    var size = Mathf.Max(b.Width, b.Depth);
+                    // 左の帯（タイトルとボタン）に隠れないよう、見る点を左へずらしてキャンパスを画面の右寄りに映す
+                    CameraRig.BeginObserve(CampusBuilder.V(b.Center, 2f), from == GameState.Title ? 200f : CameraRig.Yaw + 180f,
+                        size * 0.95f, new Vector3(-size * 0.22f, 0f, 0f), size * 1.2f, false);
+                    CameraRig.SetObservePitch(30f);
+                    CameraRig.SnapNow();
+                    break;
+                case GameState.Paused:
+                    Menus.ShowPause(States.ResumeTo == GameState.InLesson);
+                    break;
+                case GameState.ConfirmingExit:
+                    Menus.ShowConfirmExit();
+                    break;
+                case GameState.ChoosingLesson:
+                    break; // 一覧は UseTerminal で出す
+                default:
+                    Menus.HideSettings();
+                    Menus.HideAll();
+                    break;
+            }
+        }
+
+        private string TitleInfo()
+        {
+            var lessons = Plan.Rooms.Sum(r => r.Lessons.Count);
+            return Plan.Wings.Count + "つの棟・" + Plan.Rooms.Count + "つの部屋・" + lessons + "つの教材\n"
+                   + "操作：WASD 移動　マウス 視点　E 調べる　Esc メニュー";
         }
 
         private void OnDestroy()
         {
+            Time.timeScale = 1f;
             if (session != null && !session.IsEnded)
             {
                 // 教材を開いたまま終了したときも続きを残す

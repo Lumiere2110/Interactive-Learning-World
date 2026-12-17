@@ -29,9 +29,10 @@ namespace ILW.Tests.Play
             Time.captureDeltaTime = 1f / 60f;
             before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
             game = new GameObject("Game").AddComponent<GameBootstrap>();
+            game.StartGame();
             game.ReadDeviceInput = false;
             yield return null;
-            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
+            game.OpenLesson(ILW.Learning.Core.LessonId.Parse("math.sets.binary-relation"));
             yield return null;
         }
 
@@ -207,6 +208,7 @@ namespace ILW.Tests.Play
         private static IEnumerator StartGame(System.Action<GameBootstrap> got)
         {
             var g = new GameObject("Game").AddComponent<GameBootstrap>();
+            g.StartGame();
             g.ReadDeviceInput = false;
             yield return null;
             got(g);
@@ -219,7 +221,7 @@ namespace ILW.Tests.Play
         {
             GameBootstrap game = null;
             yield return StartGame(g => game = g);
-            var id = game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId;
+            var id = ILW.Learning.Core.LessonId.Parse("math.sets.binary-relation");
             game.OpenLesson(id);
             game.LessonPanel.FindButton("Preset_mod2").onClick.Invoke();
             game.LessonPanel.FindButton("Cell_0_1").onClick.Invoke(); // 手で1マス変える → custom
@@ -263,7 +265,7 @@ namespace ILW.Tests.Play
         {
             GameBootstrap game = null;
             yield return StartGame(g => game = g);
-            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
+            game.OpenLesson(ILW.Learning.Core.LessonId.Parse("math.sets.binary-relation"));
             game.LessonPanel.FindButton("Preset_divides").onClick.Invoke();
             Object.Destroy(game.gameObject);
             yield return null;
@@ -278,7 +280,7 @@ namespace ILW.Tests.Play
             GameBootstrap game = null;
             yield return StartGame(g => game = g);
             Assert.IsNotEmpty(game.SaveProblems, "黙って捨てない");
-            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
+            game.OpenLesson(ILW.Learning.Core.LessonId.Parse("math.sets.binary-relation"));
             Assert.AreEqual(BinaryRelationLesson.InitialPreset, game.Session.Snapshot.Parameters[BinaryRelationLesson.PresetParameter].AsChoice);
         }
 

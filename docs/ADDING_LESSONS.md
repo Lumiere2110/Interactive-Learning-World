@@ -64,6 +64,8 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 
 `Assets/ILW/Resources/Lessons/<教材ID>.json`。知らないキーは誤りとして報告されます。
 
+**部屋**：教材は分野の棟の、単元（`unit`）ごとの部屋に置かれます（部屋の名前は「単元名＋室」。例：`"unit": "運動"` → 物理棟の「運動室」）。同じ単元の教材は同じ部屋の端末の一覧に並び、新しい単元・分野なら部屋・棟が自動で増えます（配置：`Assets/ILW/Pure/Campus/CampusLayout.cs`）。
+
 ```json
 {
   "id": "physics.motion.projectile",

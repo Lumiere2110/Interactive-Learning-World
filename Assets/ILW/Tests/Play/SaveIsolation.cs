@@ -6,15 +6,23 @@ namespace ILW.Tests.Play
 {
     /// <summary>
     /// PlayMode テストは遊ぶ人の保存データ（persistentDataPath/progress.json）を読み書きしない。
-    /// ゲームを作るたびに空のメモリ上の置き場所を使う（テストどうしで進捗が混ざらない）。
+    /// 設定（settings.json）も同じ。ゲームを作るたびに空のメモリ上の置き場所を使う（テストどうしで進捗が混ざらない）。
     /// </summary>
     [SetUpFixture]
     public class SaveIsolation
     {
         [OneTimeSetUp]
-        public void UseMemory() => GameBootstrap.SaveStoreFactory = () => new MemorySaveStore();
+        public void UseMemory()
+        {
+            GameBootstrap.SaveStoreFactory = () => new MemorySaveStore();
+            GameBootstrap.SettingsStoreFactory = () => new MemorySettingsStore();
+        }
 
         [OneTimeTearDown]
-        public void Restore() => GameBootstrap.SaveStoreFactory = null;
+        public void Restore()
+        {
+            GameBootstrap.SaveStoreFactory = null;
+            GameBootstrap.SettingsStoreFactory = null;
+        }
     }
 }

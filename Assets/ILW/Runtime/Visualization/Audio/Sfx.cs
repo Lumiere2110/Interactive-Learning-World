@@ -8,11 +8,11 @@ namespace ILW.Visualization.Audio
     /// </summary>
     public static class Sfx
     {
-        public enum Kind { Correct, Wrong, Open, Step }
+        public enum Kind { Correct, Wrong, Open, Step, Door }
 
         private const int Rate = 44100;
         private static AudioSource source;
-        private static AudioClip correct, wrong, open, step;
+        private static AudioClip correct, wrong, open, step, door;
 
         /// <summary>音量（0〜1）。</summary>
         public static float Volume { get; set; } = 0.5f;
@@ -44,6 +44,8 @@ namespace ILW.Visualization.Audio
                 case Kind.Wrong: return wrong ? wrong : wrong = Notes("SfxWrong", 0.16f, 233.08f, 185.0f);
                 // ふわっと上がる音（教材を開いたとき）
                 case Kind.Open: return open ? open : open = Sweep("SfxOpen", 0.45f, 330f, 880f);
+                // ドアが開く：低い音から少し上がる
+                case Kind.Door: return door ? door : door = Sweep("SfxDoor", 0.35f, 180f, 260f);
                 // 短い合図（ステップ送り）
                 default: return step ? step : step = Notes("SfxStep", 0.06f, 880f);
             }

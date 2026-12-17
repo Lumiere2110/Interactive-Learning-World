@@ -88,6 +88,17 @@ namespace ILW.EditorTools
             const string sync = "// config.autoSyncPersistentDataPath = true;";
             const string banner = "        showBanner: unityShowBanner,\n";
             const string loader = "      var loaderUrl = buildUrl";
+            const string desktopSize = "        fullscreenContainer.style.width = \"960px\";\n        fullscreenContainer.style.height = \"600px\";";
+            const string pageTitle = "<title>Unity Web Player | ";
+            if (!html.Contains(desktopSize) || !html.Contains(pageTitle))
+                throw new System.InvalidOperationException(indexHtml + " に画面の大きさを直す場所が無い（Unity のテンプレートが変わった？）。");
+            // (3) PC でも、ブラウザの表示領域いっぱいに広げる（携帯向けの「いっぱいに広げる」見た目を使う。下の帯も出ない）
+            html = html.Replace(desktopSize,
+                "        // ILW：PC でもブラウザの表示領域いっぱいに広げる（下の帯は出さない）\n" +
+                "        document.querySelector(\"#unity-container\").className = \"unity-mobile\";\n" +
+                "        document.body.style.overflow = \"hidden\";\n" +
+                "        document.body.style.background = \"#1F1F20\";");
+            html = html.Replace(pageTitle, "<title>");
             if (!html.Contains(sync) || !html.Contains(banner) || !html.Contains(loader))
                 throw new System.InvalidOperationException(indexHtml + " に直す場所が無い（Unity のテンプレートが変わった？）。");
             html = html.Replace(sync, "config.autoSyncPersistentDataPath = true; // 進捗をブラウザに残す（ILW）");
@@ -175,7 +186,9 @@ namespace ILW.EditorTools
             PlayerSettings.productName = "Interactive Learning World";
             PlayerSettings.defaultScreenWidth = 1600;
             PlayerSettings.defaultScreenHeight = 900;
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            // 起動時は画面いっぱい（枠なし全画面）。設定でウィンドウに切り替えられる（そのときは 1600×900 前後）
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;
         }
     }

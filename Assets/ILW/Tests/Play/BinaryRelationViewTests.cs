@@ -30,9 +30,10 @@ namespace ILW.Tests.Play
             Time.captureDeltaTime = 1f / 60f;
             before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
             game = new GameObject("Game").AddComponent<GameBootstrap>();
+            game.StartGame();
             game.ReadDeviceInput = false;
             yield return null;
-            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
+            game.OpenLesson(ILW.Learning.Core.LessonId.Parse("math.sets.binary-relation"));
             yield return null;
         }
 

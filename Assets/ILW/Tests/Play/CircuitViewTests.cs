@@ -6,7 +6,6 @@ using ILW.Learning.Core;
 using ILW.LessonViews.Eng.Circuit;
 using ILW.Lessons.Eng.Circuit;
 using ILW.Models.Eng.Circuits;
-using ILW.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -27,6 +26,7 @@ namespace ILW.Tests.Play
             Time.captureDeltaTime = 1f / 60f;
             before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
             game = new GameObject("Game").AddComponent<GameBootstrap>();
+            game.StartGame();
             game.ReadDeviceInput = false;
             yield return null;
             game.OpenLesson(LessonId.Parse(CircuitLesson.IdText));
@@ -54,12 +54,12 @@ namespace ILW.Tests.Play
         }
 
         [Test]
-        public void 工学の区画にブースが立ち_机の回路は上から見下ろす()
+        public void 工学棟の回路室の端末の上に開き_机の回路は上から見下ろす()
         {
-            var booth = game.Booths.Single(b => b.LessonId.Value == CircuitLesson.IdText);
-            var c = FacilityLayout.ZoneCenter(Subject.Engineering);
-            Assert.Less(Mathf.Abs(booth.transform.position.x - c.x), FacilityLayout.ZoneSize / 2f);
-            Assert.AreEqual(game.Catalog.Lessons.Count, game.Booths.Count, "教材の数だけブースがある");
+            var room = game.Plan.RoomOf(ILW.Learning.Core.LessonId.Parse(CircuitLesson.IdText));
+            Assert.AreEqual(Subject.Engineering, room.Subject);
+            Assert.AreEqual("回路室", room.Name);
+            Assert.AreSame(game.Campus.TerminalOf(room), game.PresentingTerminal, "教材は自分の部屋の端末の上に開く");
             Assert.AreEqual(View.ObservePitch, game.CameraRig.ObservePitch, "教材の望む角度にカメラを合わせる");
         }
 

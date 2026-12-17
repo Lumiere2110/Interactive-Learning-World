@@ -1,8 +1,12 @@
 using System.Collections;
 using System.Linq;
+using ILW.Campus;
 using ILW.Camera;
 using ILW.Game;
+using ILW.Learning.Core;
 using ILW.Player;
+using ILW.Save;
+using ILW.Visualization.Audio;
 using ILW.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -12,13 +16,14 @@ using UnityEngine.TestTools;
 namespace ILW.Tests.Play
 {
     /// <summary>
-    /// 実際にゲームを組み立てて動かす（S5 の完了条件：歩いてブースへ行き、教材を開ける）。
-    /// 入力装置の代わりに、Game Core と同じ値を各システムへ直接渡す。
+    /// 実際にゲームを組み立てて動かす：タイトル画面 → ロビー → 棟の廊下 → ドアを開けて部屋へ → 端末で教材を選ぶ、
+    /// Esc のメニュー・設定・出口の確認。入力装置の代わりに、Game Core と同じ値を各システムへ直接渡す。
     /// </summary>
-    [Timeout(60000)]
+    [Timeout(90000)]
     public class GameFlowTests
     {
         private const float Dt = 1f / 60f;
+        private const string MathId = "math.sets.binary-relation";
         private GameBootstrap game;
         private System.Collections.Generic.HashSet<GameObject> before;
 
@@ -38,6 +43,7 @@ namespace ILW.Tests.Play
         public IEnumerator TearDown()
         {
             Time.captureDeltaTime = 0f;
+            Time.timeScale = 1f;
             // テストが作ったものだけ消す（テストランナー自身のオブジェクトを消すと実行が止まる）
             foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
                 if (!before.Contains(go)) Object.Destroy(go);
@@ -46,8 +52,7 @@ namespace ILW.Tests.Play
 
         /// <summary>
         /// 固定の時間刻み Dt で seconds 秒ぶん進める。物理の1歩（step）はフレームを待たずに数歩ずつ進め、
-        /// その間に1フレーム進めて Update も動かす（エディタのバッチ実行は1フレームが重いため）。
-        /// step が true を返したら止める。
+        /// その間に1フレーム進めて Update も動かす。step が true を返したら止める。
         /// </summary>
         private static IEnumerator Simulate(float seconds, System.Func<bool> step, int stepsPerFrame = 6)
         {
@@ -59,74 +64,159 @@ namespace ILW.Tests.Play
             }
         }
 
-        private LessonBooth MathBooth => game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation");
+        /// <summary>target へ向かってまっすぐ歩く（tolerance m 以内に着いたら止まる）。</summary>
+        private IEnumerator WalkTo(Vector3 target, float seconds = 8f, float tolerance = 0.35f)
+        {
+            yield return Simulate(seconds, () =>
+            {
+                var to = target - game.Motor.transform.position;
+                to.y = 0f;
+                if (to.magnitude <= tolerance) return true;
+                game.CameraRig.SetYaw(Quaternion.LookRotation(to).eulerAngles.y);
+                game.Motor.Step(Vector2.up, game.CameraRig.FlatForward, false, false, Dt);
+                return false;
+            });
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+        private static Vec2 Flat(Vector3 p) => new Vec2(p.x, p.z);
+        private CampusRoom MathRoom => game.Plan.RoomOf(LessonId.Parse(MathId));
+
+        private void Press(string name)
+        {
+            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name);
+            Assert.IsNotNull(b, "ボタン " + name + " が画面にある");
+            b.onClick.Invoke();
+        }
 
         [Test]
-        public void 教材ごとにブースができ問題は無い()
+        public void タイトル画面から始まり_はじめるでロビーのスタート地点に立つ()
+        {
+            Assert.AreEqual(GameState.Title, game.States.State);
+            Assert.IsTrue(game.Menus.TitleVisible);
+            Assert.IsTrue(game.CameraRig.IsObserving, "タイトル画面ではキャンパスを外から映す");
+            Assert.IsNotNull(game.Menus.FindButton("Title_Settings"));
+            Assert.IsNotNull(game.Menus.FindButton("Title_Quit"), "Windows 版（とエディタ）には終了ボタンがある");
+            Assert.IsFalse(game.Motor.InputEnabled);
+
+            Press("Title_Start");
+            Assert.AreEqual(GameState.Exploring, game.States.State);
+            Assert.IsFalse(game.Menus.TitleVisible);
+            Assert.IsFalse(game.CameraRig.IsObserving);
+            Assert.IsTrue(game.Motor.InputEnabled);
+            Assert.Less(FlatDistance(game.Motor.transform.position, CampusBuilder.V(game.Plan.Spawn)), 0.2f);
+        }
+
+        [Test]
+        public void 教材ごとに部屋があり_部屋ごとにドアと端末がある()
         {
             CollectionAssert.IsEmpty(game.Catalog.Problems, string.Join("\n", game.Catalog.Problems));
-            Assert.AreEqual(game.Catalog.Lessons.Count, game.Booths.Count);
-            Assert.AreEqual("集合と二項関係", MathBooth.Title);
-            var zone = FacilityLayout.ZoneCenter(ILW.Learning.Core.Subject.Mathematics);
-            Assert.Less(Vector3.Distance(MathBooth.transform.position, zone), FacilityLayout.ZoneSize / 2f);
+            Assert.AreEqual(game.Catalog.Lessons.Count, game.Plan.Rooms.Sum(r => r.Lessons.Count));
+            Assert.AreEqual(game.Plan.Rooms.Count, game.Campus.Doors.Count);
+            Assert.AreEqual(game.Plan.Rooms.Count, game.Campus.Terminals.Count);
+            Assert.AreEqual("集合と関係室", MathRoom.Name);
+            Assert.IsFalse(game.Plan.Wings.Any(w => w.Subject == Subject.Physics), "教材の無い物理棟は作らない");
+            Assert.IsNotNull(GameObject.Find("NamePlate"), "ドアの横に部屋の札がある");
         }
 
         [UnityTest]
-        public IEnumerator スタート地点から歩いてブースに着くと案内が出る()
+        public IEnumerator ロビーから歩いて廊下へ行き_ドアを開けて部屋に入り_端末で教材を選ぶ()
         {
-            var motor = game.Motor;
-            var start = motor.transform.position;
-            Assert.AreEqual(0f, Vector3.Distance(start, FacilityLayout.SpawnPosition), 0.2f);
-            Assert.IsFalse(game.Hud.PromptVisible);
+            game.StartGame();
+            var wing = game.Plan.Wings.Single(w => w.Subject == Subject.Mathematics);
+            var room = MathRoom;
+            var outward = CampusBuilder.V(Directions.Unit(wing.Outward));
+            var into = CampusBuilder.V(Directions.Unit(room.Into));
+            var door = CampusBuilder.V(room.Door);
 
-            // ブースへ向かって歩く（最大 12 秒）
-            var reached = false;
-            var realStart = Time.realtimeSinceStartup;
-            var frameStart = Time.frameCount;
-            yield return Simulate(12f, () =>
+            // ロビー → 棟の入口 → ドアの前
+            yield return WalkTo(CampusBuilder.V(wing.Entrance) - outward * 1.5f, 12f);
+            yield return WalkTo(CampusBuilder.V(wing.Entrance) + outward * 2f);
+            yield return WalkTo(door - into * 1.2f);
+            Assert.Less(FlatDistance(game.Motor.transform.position, door - into * 1.2f), 0.5f, "ドアの前に着いた");
+
+            // 閉じたドアは通れない
+            var front = game.Motor.transform.position;
+            yield return Simulate(1.2f, () =>
             {
-                var to = MathBooth.transform.position - motor.transform.position;
-                to.y = 0f;
-                game.CameraRig.SetYaw(Quaternion.LookRotation(to).eulerAngles.y);
-                motor.Step(to.magnitude > 1.8f ? Vector2.up : Vector2.zero, game.CameraRig.FlatForward, false, false, Dt);
-                game.Interactor.Refresh();
-                reached = game.Interactor.Current == MathBooth.Interactable;
-                return reached;
+                game.CameraRig.SetYaw(room.StageYaw);
+                game.Motor.Step(Vector2.up, game.CameraRig.FlatForward, false, false, Dt);
+                return false;
             });
-            var frames = Time.frameCount - frameStart;
-            Debug.Log("[ILW.Tests] 歩行: " + frames + " フレーム / 実時間 " + (Time.realtimeSinceStartup - realStart).ToString("F2") + " 秒");
+            Assert.Less(Vector3.Dot(game.Motor.transform.position - door, into), 0.1f, "閉じたドアの向こうへは行けない");
 
-            Assert.IsTrue(reached, "ブースに着いて調べられる状態になる");
-            Assert.IsTrue(game.Hud.PromptVisible);
-            StringAssert.Contains("集合と二項関係", game.Hud.PromptText);
-            Assert.IsTrue(MathBooth.IsFocused, "注目されたブースは光る");
-            Assert.Greater(Vector3.Distance(start, motor.transform.position), 5f, "実際に移動している");
+            // ドアを調べると開く
+            game.Motor.Teleport(front, room.StageYaw);
+            game.CameraRig.SetYaw(room.StageYaw);
+            game.Interactor.Refresh();
+            StringAssert.Contains("集合と関係室", game.Hud.PromptText);
+            Assert.IsTrue(game.Interactor.TryInteract());
+            var doorObj = game.Campus.DoorOf(room);
+            Assert.IsTrue(doorObj.IsOpen);
+            Assert.AreEqual(Sfx.Kind.Door, Sfx.LastPlayed);
+            yield return Simulate(1f, () => doorObj.IsFullyOpen, 1); // 1歩ごとに1フレーム（板は Update で回る）
+            Assert.IsTrue(doorObj.IsFullyOpen);
+
+            // 部屋に入り、端末の前へ
+            yield return WalkTo(CampusBuilder.V(room.StandPoint), 8f, 0.3f);
+            Assert.IsTrue(room.Area.Contains(Flat(game.Motor.transform.position)), "部屋の中にいる");
+            game.CameraRig.SetYaw(room.StageYaw);
+            game.Interactor.Refresh();
+            var terminal = game.Campus.TerminalOf(room);
+            Assert.AreSame(terminal.Interactable, game.Interactor.Current);
+            Assert.IsTrue(terminal.IsFocused);
+
+            // 端末を調べると、この部屋の教材の一覧が出る
+            Assert.IsTrue(game.Interactor.TryInteract());
+            Assert.AreEqual(GameState.ChoosingLesson, game.States.State);
+            Assert.IsTrue(game.Menus.RoomVisible);
+            Assert.AreEqual("集合と関係室", game.Menus.RoomTitleText);
+            Assert.IsFalse(game.Motor.InputEnabled, "選んでいる間は歩かない");
+
+            Press("Pick_" + MathId);
+            Assert.AreEqual(GameState.InLesson, game.States.State);
+            Assert.AreEqual(MathId, game.Session.Id.Value);
+            Assert.IsFalse(game.Menus.RoomVisible);
+            Assert.AreSame(terminal, game.PresentingTerminal);
+            Assert.IsTrue(terminal.IsPresenting);
+            Assert.Less(Vector3.Distance(game.Stage.position, terminal.StagePosition), 0.01f, "3D 表示は端末の上");
         }
 
         [UnityTest]
-        public IEnumerator 調べると教材が開き閉じると探索に戻る()
+        public IEnumerator 教材の一覧で戻るを押すと歩ける状態に戻る()
         {
-            PlaceInFrontOf(MathBooth);
+            game.StartGame();
             yield return null;
-            Assert.IsTrue(game.Interactor.TryInteract());
+            game.UseTerminal(game.Campus.TerminalOf(MathRoom));
+            Assert.AreEqual(GameState.ChoosingLesson, game.States.State);
+            Press("Pick_Cancel");
+            Assert.AreEqual(GameState.Exploring, game.States.State);
+            Assert.IsFalse(game.Menus.RoomVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator 教材を開くと部屋の中で観察し_閉じると探索に戻る()
+        {
+            game.StartGame();
+            yield return null;
+            game.OpenLesson(LessonId.Parse(MathId));
+            var room = MathRoom;
 
             Assert.AreEqual(GameState.InLesson, game.States.State);
             Assert.IsNotNull(game.Session);
-            Assert.AreEqual("math.sets.binary-relation", game.Session.Id.Value);
             Assert.IsTrue(game.LessonPanel.IsOpen);
             Assert.AreEqual("集合と二項関係", game.LessonPanel.TitleText);
             Assert.IsNotNull(game.LessonPanel.View, "この教材には専用の画面がある");
-            StringAssert.DoesNotContain("開発中", game.LessonPanel.NoticeText, "この教材に未実装の項目は無い（S7 で解説と練習問題を実装）");
-            Assert.IsNotNull(game.Stage, "3D 表示の場所がある");
-            Assert.IsTrue(game.CameraRig.IsObserving, "カメラは観察に切り替わる");
-            Assert.IsTrue(MathBooth.IsPresenting);
+            StringAssert.DoesNotContain("開発中", game.LessonPanel.NoticeText);
+            Assert.IsTrue(game.CameraRig.IsObserving);
             Assert.IsFalse(game.Motor.InputEnabled, "教材中はキャラクターが動かない");
-            Assert.IsFalse(game.Hud.PromptVisible);
+            Assert.IsTrue(room.Area.Contains(Flat(game.Motor.transform.position)), "キャラクターは教材の部屋の端末の前にいる");
 
-            // 教材中に移動を指示しても動かない
-            var p = game.Motor.transform.position;
-            yield return Simulate(0.4f, () => { game.Motor.Step(Vector2.up, Vector3.forward, true, false, Dt); return false; });
-            Assert.Less(Vector3.Distance(p, game.Motor.transform.position), 0.05f);
+            // 離れても、カメラは部屋の中に収まる（ドアの側の壁を越えない）
+            for (var i = 0; i < 40; i++) game.CameraRig.Zoom(-1f);
+            Assert.LessOrEqual(game.CameraRig.ObserveDistance, CampusLayout.TerminalDepth - 0.6f + 1e-4f);
+            yield return Simulate(1.5f, () => false, 1);
+            Assert.IsTrue(room.Area.Contains(Flat(game.CameraRig.transform.position)), "カメラは部屋の中");
 
             var session = game.Session;
             game.CloseLesson();
@@ -136,21 +226,20 @@ namespace ILW.Tests.Play
             Assert.IsFalse(game.LessonPanel.IsOpen);
             Assert.IsNull(game.Stage, "3D 表示は片付く");
             Assert.IsFalse(game.CameraRig.IsObserving);
-            Assert.IsFalse(MathBooth.IsPresenting);
+            Assert.IsFalse(game.Campus.TerminalOf(room).IsPresenting);
             Assert.IsTrue(game.Motor.InputEnabled);
-            Assert.IsTrue(game.Hud.PromptVisible, "戻るとまたブースの案内が出る");
+            Assert.IsTrue(game.Hud.PromptVisible, "戻ると端末の案内が出る");
         }
 
         [UnityTest]
         public IEnumerator 教材を開き直すと前回の続きから始まり_最初に戻すで初期状態になる()
         {
-            // S5 では「開き直すと初期状態」だったが、S7 で進捗を保存し続きから始めるようにした
-            PlaceInFrontOf(MathBooth);
+            game.StartGame();
             yield return null;
-            game.Interactor.TryInteract();
-            game.Session.SetParameter("size", ILW.Learning.Core.ParameterValue.Integer(7));
+            game.OpenLesson(LessonId.Parse(MathId));
+            game.Session.SetParameter("size", ParameterValue.Integer(7));
             game.CloseLesson();
-            game.Interactor.TryInteract();
+            game.OpenLesson(LessonId.Parse(MathId));
             Assert.AreEqual(7, game.Session.Snapshot.Parameters["size"].AsInteger);
             game.LessonPanel.FindButton("ResetButton").onClick.Invoke();
             Assert.AreEqual(4, game.Session.Snapshot.Parameters["size"].AsInteger);
@@ -158,8 +247,134 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator Escのメニュー_再開で戻り_教材中は教材を閉じるがある()
+        {
+            game.StartGame();
+            yield return null;
+            game.Pause();
+            Assert.AreEqual(GameState.Paused, game.States.State);
+            Assert.IsTrue(game.Menus.PauseVisible);
+            Assert.AreEqual(0f, Time.timeScale, "メニューの間は止まる");
+            Assert.IsFalse(game.Motor.InputEnabled);
+            Assert.IsNotNull(game.Menus.FindButton("Pause_Resume"));
+            Assert.IsNotNull(game.Menus.FindButton("Pause_Settings"));
+            Assert.IsNotNull(game.Menus.FindButton("Pause_Quit"));
+            Assert.IsNull(game.Menus.FindButton("Pause_CloseLesson"), "教材を開いていなければ出さない");
+            Press("Pause_Resume");
+            Assert.AreEqual(GameState.Exploring, game.States.State);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsFalse(game.Menus.PauseVisible);
+
+            game.OpenLesson(LessonId.Parse(MathId));
+            game.Pause();
+            Assert.AreEqual(GameState.InLesson, game.States.ResumeTo);
+            Press("Pause_Resume");
+            Assert.AreEqual(GameState.InLesson, game.States.State, "再開すると教材に戻る");
+            Assert.IsNotNull(game.Session);
+
+            game.Pause();
+            Press("Pause_CloseLesson");
+            Assert.AreEqual(GameState.Exploring, game.States.State);
+            Assert.IsNull(game.Session);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator 設定を変えるとすぐ反映され_閉じると保存される()
+        {
+            game.StartGame();
+            yield return null;
+            game.Pause();
+            Press("Pause_Settings");
+            Assert.IsTrue(game.Menus.SettingsVisible);
+            var store = (MemorySettingsStore)game.SettingsStore;
+            var saves = store.SaveCount;
+
+            Press("Settings_VolumePlus");
+            Assert.AreEqual(0.6f, game.Settings.Volume, 1e-5f);
+            Assert.AreEqual(0.6f, Sfx.Volume, 1e-5f, "音量はすぐ変わる");
+            Press("Settings_SensitivityMinus");
+            Assert.AreEqual(0.10f, game.Settings.MouseSensitivity, 1e-5f);
+            Press("Settings_View");
+            Assert.IsTrue(game.Settings.FirstPerson);
+            Assert.AreEqual(ViewMode.FirstPerson, game.CameraRig.Mode, "視点もすぐ変わる");
+
+            Press("Settings_Close");
+            Assert.IsFalse(game.Menus.SettingsVisible);
+            Assert.Greater(store.SaveCount, saves, "閉じると保存する");
+            var saved = SettingsSerializer.FromJson(store.Json, out var problems);
+            CollectionAssert.IsEmpty(problems);
+            Assert.AreEqual(0.6f, saved.Volume, 1e-5f);
+            Assert.IsTrue(saved.FirstPerson);
+            Assert.AreEqual(GameState.Paused, game.States.State, "メニューには残る");
+        }
+
+        [UnityTest]
+        public IEnumerator 出口に近づくと確認が出て_いいえで戻り_はいでタイトル画面に戻る()
+        {
+            game.StartGame();
+            yield return null;
+            var exit = game.Plan.ExitTrigger;
+            yield return WalkTo(CampusBuilder.V(exit.Center), 6f, 0.3f);
+            yield return null;
+            Assert.AreEqual(GameState.ConfirmingExit, game.States.State);
+            Assert.IsTrue(game.Menus.ConfirmVisible);
+            Assert.IsFalse(game.Motor.InputEnabled);
+
+            Press("Exit_No");
+            Assert.AreEqual(GameState.Exploring, game.States.State);
+            Assert.IsFalse(exit.Contains(Flat(game.Motor.transform.position)), "出口から離れたところに戻る（続けて聞かれない）");
+            yield return null;
+            Assert.AreEqual(GameState.Exploring, game.States.State);
+
+            game.Motor.Teleport(CampusBuilder.V(exit.Center), 180f);
+            yield return null;
+            Assert.AreEqual(GameState.ConfirmingExit, game.States.State);
+            Press("Exit_Yes");
+            Assert.AreEqual(GameState.Title, game.States.State);
+            Assert.IsTrue(game.Menus.TitleVisible);
+            Assert.IsTrue(game.CameraRig.IsObserving, "タイトル画面の景色に戻る");
+        }
+
+        [UnityTest]
+        public IEnumerator 出口のガラス戸の外へは出られない()
+        {
+            game.StartGame();
+            yield return null;
+            // 確認を「いいえ」にしても、歩いて外へは出られない
+            game.Motor.Teleport(CampusBuilder.V(game.Plan.Exit) + Vector3.forward * 0.8f, 180f);
+            yield return null;
+            Press("Exit_No");
+            game.Motor.Teleport(CampusBuilder.V(game.Plan.Exit) + Vector3.forward * 0.5f, 180f);
+            yield return Simulate(1.5f, () =>
+            {
+                game.CameraRig.SetYaw(180f);
+                game.Motor.Step(Vector2.up, game.CameraRig.FlatForward, false, false, Dt);
+                return false;
+            }, 60);
+            Assert.Greater(game.Motor.transform.position.z, game.Plan.Exit.Z, "ガラス戸を通り抜けない");
+        }
+
+        [UnityTest]
+        public IEnumerator ゲームを終了は進捗と設定を保存してから終わる()
+        {
+            game.StartGame();
+            yield return null;
+            var quit = 0;
+            game.QuitHandler = () => quit++;
+            var saves = ((MemorySaveStore)game.SaveStore).SaveCount;
+            var settingSaves = ((MemorySettingsStore)game.SettingsStore).SaveCount;
+            game.Pause();
+            Press("Pause_Quit");
+            Assert.AreEqual(1, quit);
+            Assert.Greater(((MemorySaveStore)game.SaveStore).SaveCount, saves);
+            Assert.Greater(((MemorySettingsStore)game.SettingsStore).SaveCount, settingSaves);
+        }
+
+        [UnityTest]
         public IEnumerator 歩くと手足が動き止まると戻る()
         {
+            game.StartGame();
             var anim = game.Animator;
             yield return Simulate(1f, () =>
             {
@@ -183,16 +398,18 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
-        public IEnumerator 壁を通り抜けない()
+        public IEnumerator ロビーの壁を通り抜けない()
         {
-            game.Motor.Teleport(new Vector3(0f, 0f, FacilityLayout.HallHalfSize - 2f), 0f);
+            game.StartGame();
+            game.Motor.Teleport(new Vector3(0f, 0f, game.Plan.Lobby.MaxZ - 2f), 0f);
             yield return Simulate(3f, () => { game.Motor.Step(Vector2.up, Vector3.forward, true, false, Dt); return false; });
-            Assert.Less(game.Motor.transform.position.z, FacilityLayout.HallHalfSize);
+            Assert.Less(game.Motor.transform.position.z, game.Plan.Lobby.MaxZ);
         }
 
         [UnityTest]
         public IEnumerator 一人称と三人称を切り替えられる()
         {
+            game.StartGame();
             var rig = game.CameraRig;
             Assert.AreEqual(ViewMode.ThirdPerson, rig.Mode);
             yield return null;
@@ -227,19 +444,46 @@ namespace ILW.Tests.Play
         [Test]
         public void 調べる対象は前方の範囲内だけ()
         {
-            var booth = MathBooth.Interactable;
-            var bp = booth.FocusPoint;
-            var single = new[] { booth };
-            Assert.AreSame(booth, PlayerInteractor.FindBest(bp + new Vector3(0, 0, -2f), Vector3.forward, single), "正面・範囲内");
-            Assert.IsNull(PlayerInteractor.FindBest(bp + new Vector3(0, 0, -2f), Vector3.back, single), "背を向けている");
-            Assert.IsNull(PlayerInteractor.FindBest(bp + new Vector3(0, 0, -4f), Vector3.forward, single), "遠すぎる");
+            var terminal = game.Campus.TerminalOf(MathRoom).Interactable;
+            var tp = terminal.FocusPoint;
+            var into = CampusBuilder.V(Directions.Unit(MathRoom.Into));
+            var single = new[] { terminal };
+            Assert.AreSame(terminal, PlayerInteractor.FindBest(tp - into * 1.5f, into, single), "正面・範囲内");
+            Assert.IsNull(PlayerInteractor.FindBest(tp - into * 1.5f, -into, single), "背を向けている");
+            Assert.IsNull(PlayerInteractor.FindBest(tp - into * 4f, into, single), "遠すぎる");
         }
+    }
 
-        private void PlaceInFrontOf(LessonBooth booth)
+    /// <summary>ゲームの状態の移り方（許されない移り方は例外）。</summary>
+    public class GameStateMachineTests
+    {
+        [Test]
+        public void タイトルから始まり_決まった移り方だけができる()
         {
-            game.Motor.Teleport(booth.transform.position + new Vector3(0f, 0f, -1.9f), 0f);
-            game.CameraRig.SetYaw(0f);
-            game.Interactor.Refresh();
+            var s = new GameStateMachine();
+            Assert.AreEqual(GameState.Title, s.State);
+            Assert.Throws<System.InvalidOperationException>(() => s.EnterLesson());
+            Assert.Throws<System.InvalidOperationException>(() => s.Pause());
+            s.Start();
+            s.UseTerminal();
+            Assert.Throws<System.InvalidOperationException>(() => s.Pause(), "教材選びの間はメニューを開かない");
+            s.EnterLesson();
+            s.Pause();
+            Assert.AreEqual(GameState.InLesson, s.ResumeTo);
+            s.Resume();
+            Assert.AreEqual(GameState.InLesson, s.State);
+            s.Pause();
+            s.CloseLessonFromPause();
+            Assert.AreEqual(GameState.Exploring, s.State);
+            s.Pause();
+            Assert.Throws<System.InvalidOperationException>(() => s.CloseLessonFromPause(), "教材を開いていない");
+            s.Resume();
+            s.AskExit();
+            s.DeclineExit();
+            s.AskExit();
+            s.ConfirmExit();
+            Assert.AreEqual(GameState.Title, s.State);
+            Assert.Throws<System.InvalidOperationException>(() => s.ConfirmExit());
         }
     }
 }

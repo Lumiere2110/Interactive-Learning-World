@@ -11,6 +11,7 @@
         "ILW.Lessons.Info.Graph",
         "ILW.Lessons.Eng.Circuit",
         "ILW.Save",
+        "ILW.Campus",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

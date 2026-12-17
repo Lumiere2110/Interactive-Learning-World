@@ -5,6 +5,7 @@
         "ILW.Learning.Core",
         "ILW.Visualization",
         "ILW.Player",
+        "ILW.Campus",
         "Unity.TextMeshPro"
     ],
     "autoReferenced": true,

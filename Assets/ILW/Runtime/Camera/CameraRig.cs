@@ -31,6 +31,8 @@ namespace ILW.Camera
         private Vector3 observeFocus;
         private Vector3 observeOffset;
         private float observeYaw, observePitch, observeDistance;
+        private float observeMax = MaxObserveDistance;
+        private bool observeCollision = true;
 
         /// <summary>教材の 3D 表示を観察している。</summary>
         public bool IsObserving { get; private set; }
@@ -76,15 +78,24 @@ namespace ILW.Camera
         /// 観察を始める。focus を中心に、yaw の向きから distance 離れて見る。
         /// screenOffset は見る点を横にずらす量（m、画面の端の操作パネルを避けるため）。
         /// </summary>
-        public void BeginObserve(Vector3 focus, float yaw, float distance, Vector3 screenOffset)
+        /// <param name="maxDistance">離れられる最大の距離（部屋の中なら部屋に収まる距離）。null なら <see cref="MaxObserveDistance"/>。</param>
+        /// <param name="collide">true なら、見る点とカメラの間に壁があるとき手前に寄せる（タイトル画面の遠景では false）。</param>
+        public void BeginObserve(Vector3 focus, float yaw, float distance, Vector3 screenOffset, float? maxDistance = null, bool collide = true)
         {
             IsObserving = true;
+            observeMax = Mathf.Max(MinObserveDistance, maxDistance ?? MaxObserveDistance);
+            observeCollision = collide;
             observeFocus = focus;
             observeOffset = screenOffset;
             observeYaw = yaw;
             observePitch = 4f;
-            observeDistance = Mathf.Clamp(distance, MinObserveDistance, MaxObserveDistance);
+            observeDistance = Mathf.Clamp(distance, MinObserveDistance, observeMax);
         }
+
+        /// <summary>観察の中心のまわりを回る向き（度）を直接決める（タイトル画面でゆっくり回すため）。</summary>
+        public void SetObserveYaw(float yaw) => observeYaw = Mathf.Repeat(yaw, 360f);
+        public float ObserveYaw => observeYaw;
+        public float ObserveMaxDistance => observeMax;
 
         /// <summary>観察の見下ろす角度を変える（-60〜60 度）。教材が「上から見た方が分かる」ときに使う。</summary>
         public void SetObservePitch(float degrees) => observePitch = Mathf.Clamp(degrees, -60f, 60f);
@@ -108,7 +119,7 @@ namespace ILW.Camera
         /// <summary>観察中に近づく（正）／離れる（負）。</summary>
         public void Zoom(float amount)
         {
-            observeDistance = Mathf.Clamp(observeDistance - amount, MinObserveDistance, MaxObserveDistance);
+            observeDistance = Mathf.Clamp(observeDistance - amount, MinObserveDistance, observeMax);
         }
 
         /// <summary>観察中のカメラの目標の位置と向き。</summary>
@@ -135,6 +146,15 @@ namespace ILW.Camera
             if (IsObserving)
             {
                 var goal = ObservePose;
+                if (observeCollision)
+                {
+                    // 見る点からカメラへ向かって壁があれば、その手前に寄せる（部屋の壁の外に出ない）
+                    var look = goal.position + goal.rotation * Vector3.forward * observeDistance;
+                    var toCamera = goal.position - look;
+                    if (Physics.SphereCast(look, collisionRadius, toCamera.normalized, out var wall, toCamera.magnitude, ~0, QueryTriggerInteraction.Ignore)
+                        && (target == null || !wall.transform.IsChildOf(target)))
+                        goal = new Pose(look + toCamera.normalized * Mathf.Max(0.5f, wall.distance - 0.1f), goal.rotation);
+                }
                 var k = snap ? 1f : 1f - Mathf.Exp(-8f * dt);
                 transform.SetPositionAndRotation(Vector3.Lerp(transform.position, goal.position, k),
                     Quaternion.Slerp(transform.rotation, goal.rotation, k));

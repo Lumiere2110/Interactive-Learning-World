@@ -6,6 +6,7 @@
         "ILW.Camera",
         "ILW.Player",
         "ILW.World",
+        "ILW.Campus",
         "ILW.Visualization",
         "ILW.LearningUI",
         "ILW.Game",

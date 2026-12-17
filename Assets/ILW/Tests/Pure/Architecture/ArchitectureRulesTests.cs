@@ -13,7 +13,7 @@ namespace ILW.Tests.Pure.Architecture
     {
         private static readonly string[] PureSystems =
         {
-            "ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math", "ILW.Save",
+            "ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math", "ILW.Save", "ILW.Campus",
         };
 
         private static readonly string[] RuntimeSystems =

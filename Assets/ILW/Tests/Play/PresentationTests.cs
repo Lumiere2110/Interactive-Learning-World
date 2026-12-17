@@ -158,94 +158,14 @@ namespace ILW.Tests.Play
         }
     }
 
-    public class FacilityPropsTests
+    public class BlackboardTests
     {
-        private static readonly Subject[] OnlyMath = { Subject.Mathematics };
-
-        private static Rect Area(PropSpot s)
-        {
-            var h = s.HalfExtents;
-            return new Rect(s.Position.x - h.x, s.Position.z - h.y, h.x * 2f, h.y * 2f);
-        }
-
         [Test]
-        public void 家具は大広間の中で_柱にも互いにも重ならない()
+        public void 黒板の式は分野ごとにあり正しい式だけ()
         {
-            var spots = FacilityProps.Spots(OnlyMath);
-            var floor = spots.Where(s => s.OnFloor).ToList();
-            var hall = FacilityLayout.HallHalfSize;
-            foreach (var s in spots)
-            {
-                var a = Area(s);
-                Assert.That(a.xMin, Is.GreaterThanOrEqualTo(-hall - 1e-3f), s.Kind.ToString());
-                Assert.That(a.xMax, Is.LessThanOrEqualTo(hall + 1e-3f), s.Kind.ToString());
-                Assert.That(a.yMin, Is.GreaterThanOrEqualTo(-hall - 1e-3f), s.Kind.ToString());
-                Assert.That(a.yMax, Is.LessThanOrEqualTo(hall + 1e-3f), s.Kind.ToString());
-            }
-            for (var i = 0; i < floor.Count; i++)
-            {
-                for (var j = i + 1; j < floor.Count; j++)
-                    Assert.IsFalse(Area(floor[i]).Overlaps(Area(floor[j])), floor[i].Kind + " と " + floor[j].Kind + " が重なる");
-                foreach (var p in FacilityProps.PillarCenters())
-                {
-                    var a = Area(floor[i]);
-                    var nearest = new Vector2(Mathf.Clamp(p.x, a.xMin, a.xMax), Mathf.Clamp(p.z, a.yMin, a.yMax));
-                    Assert.Greater(Vector2.Distance(nearest, new Vector2(p.x, p.z)), FacilityProps.PillarRadius, floor[i].Kind + " が柱に重なる");
-                }
-            }
-            // ホワイトボードどうし・柱とも重ならない（壁に掛ける幅で調べる）
-            var boards = spots.Where(s => s.Kind == PropKind.Whiteboard).ToList();
-            Assert.AreEqual(4, boards.Count, "分野ごとに1枚");
-            foreach (var b in boards)
-                foreach (var p in FacilityProps.PillarCenters())
-                {
-                    var a = Area(b);
-                    var nearest = new Vector2(Mathf.Clamp(p.x, a.xMin, a.xMax), Mathf.Clamp(p.z, a.yMin, a.yMax));
-                    Assert.Greater(Vector2.Distance(nearest, new Vector2(p.x, p.z)), FacilityProps.PillarRadius, "ホワイトボードが柱に重なる");
-                }
-        }
-
-        [Test]
-        public void 家具はブースの場所_スタート地点_中央の通路をふさがない()
-        {
-            // どの区画にも6個までブースが置かれうるので、すべての候補の場所を調べる
-            var allSlots = new List<Vector3>();
-            foreach (var subject in FacilityLayout.Subjects)
-            {
-                var ids = Enumerable.Range(0, FacilityLayout.MaxBoothsPerZone)
-                    .Select(i => LessonId.Parse(SubjectPrefix(subject) + ".unit.l" + i));
-                allSlots.AddRange(FacilityLayout.BoothPositions(ids).Values);
-            }
-            foreach (var s in FacilityProps.Spots(new Subject[0]).Where(s => s.OnFloor))
-            {
-                // 教材が無い区画の木箱・コーンは、ブースがまだ無いので候補の場所に置いてよい（教材が入れば消える）
-                if (s.Kind == PropKind.Crate || s.Kind == PropKind.Cone) continue;
-                foreach (var slot in allSlots)
-                    Assert.Greater(Vector2.Distance(new Vector2(s.Position.x, s.Position.z), new Vector2(slot.x, slot.z)), 2.5f, s.Kind + " がブースの場所に近い");
-                var spawn = FacilityLayout.SpawnPosition;
-                Assert.Greater(Vector2.Distance(new Vector2(s.Position.x, s.Position.z), new Vector2(spawn.x, spawn.z)), 3f, s.Kind + " がスタート地点に近い");
-                Assert.Greater(Mathf.Abs(s.Position.x), 1.6f, s.Kind + " が中央の通路にある");
-            }
-        }
-
-        private static string SubjectPrefix(Subject s) =>
-            s == Subject.Mathematics ? "math" : s == Subject.Physics ? "physics" : s == Subject.Information ? "info" : "eng";
-
-        [Test]
-        public void 準備中の木箱は教材の無い区画にだけ置く()
-        {
-            var spots = FacilityProps.Spots(OnlyMath);
-            var crateZones = spots.Where(s => s.Kind == PropKind.Crate).Select(s => s.Subject.Value).Distinct().ToList();
-            CollectionAssert.AreEquivalent(new[] { Subject.Physics, Subject.Information, Subject.Engineering }, crateZones);
-            Assert.IsFalse(FacilityProps.Spots(FacilityLayout.Subjects.ToList()).Any(s => s.Kind == PropKind.Crate || s.Kind == PropKind.Cone),
-                "全分野に教材があれば準備中の物は無い");
-        }
-
-        [Test]
-        public void ホワイトボードの式は分野ごとにある()
-        {
-            foreach (var s in FacilityLayout.Subjects) Assert.IsNotEmpty(FacilityProps.WhiteboardText(s));
-            StringAssert.Contains("aRb ∧ bRc ⇒ aRc", FacilityProps.WhiteboardText(Subject.Mathematics));
+            foreach (Subject s in System.Enum.GetValues(typeof(Subject))) Assert.IsNotEmpty(CampusBuilder.BlackboardFormula(s));
+            StringAssert.Contains("aRb ∧ bRc ⇒ aRc", CampusBuilder.BlackboardFormula(Subject.Mathematics));
+            StringAssert.Contains("V = RI", CampusBuilder.BlackboardFormula(Subject.Engineering));
         }
     }
 
@@ -261,6 +181,7 @@ namespace ILW.Tests.Play
             Time.captureDeltaTime = 1f / 60f;
             before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
             game = new GameObject("Game").AddComponent<GameBootstrap>();
+            game.StartGame();
             game.ReadDeviceInput = false;
             yield return null;
         }
@@ -279,7 +200,7 @@ namespace ILW.Tests.Play
         [UnityTest]
         public IEnumerator 教材を開くと背景の板が開き_音が鳴る()
         {
-            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
+            game.OpenLesson(ILW.Learning.Core.LessonId.Parse("math.sets.binary-relation"));
             Assert.AreEqual(Sfx.Kind.Open, Sfx.LastPlayed);
             var board = game.Stage.Find("Backdrop");
             Assert.Less(board.localScale.y, 0.5f, "開き始め");
@@ -291,7 +212,7 @@ namespace ILW.Tests.Play
         [UnityTest]
         public IEnumerator 推移閉包のステップを自動で再生し最後で止まる()
         {
-            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
+            game.OpenLesson(ILW.Learning.Core.LessonId.Parse("math.sets.binary-relation"));
             yield return null;
             View.SetMode(RelationViewMode.Closure);
             game.LessonPanel.FindButton("Closure_Transitive").onClick.Invoke();
@@ -321,7 +242,7 @@ namespace ILW.Tests.Play
         [UnityTest]
         public IEnumerator 答え合わせで正解なら頂点が跳ね_不正解なら図が揺れる()
         {
-            game.OpenLesson(game.Booths.Single(b => b.LessonId.Value == "math.sets.binary-relation").LessonId);
+            game.OpenLesson(ILW.Learning.Core.LessonId.Parse("math.sets.binary-relation"));
             yield return null;
             View.SetExerciseMode(true);
             View.StartExercise(RelationExercises.Hasse, 6);
@@ -341,14 +262,19 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
-        public IEnumerator 施設に家具があり_床の家具は通り抜けられない()
+        public IEnumerator 部屋ごとに机と黒板と本棚があり_床の家具は通り抜けられない()
         {
             yield return null;
-            var props = GameObject.Find("Props");
-            Assert.IsNotNull(props);
-            var expected = FacilityProps.Spots(game.Catalog.Lessons.Select(l => l.Subject).Distinct().ToList());
-            Assert.AreEqual(expected.Count, props.transform.childCount);
-            Assert.AreEqual(expected.Count(s => s.OnFloor), props.GetComponentsInChildren<BoxCollider>().Length);
+            foreach (var room in game.Plan.Rooms)
+            {
+                var r = GameObject.Find("Room_" + room.Name);
+                Assert.IsNotNull(r, room.Name);
+                var desks = r.GetComponentsInChildren<Transform>().Where(x => x.name == "Desk").ToList();
+                Assert.AreEqual(4, desks.Count, room.Name + " の机");
+                Assert.IsTrue(desks.All(d => d.GetComponent<BoxCollider>() != null), "机には当たり判定");
+                Assert.AreEqual(2, r.GetComponentsInChildren<Transform>().Count(x => x.name == "Shelf"), room.Name + " の本棚");
+                Assert.IsTrue(r.GetComponentsInChildren<Transform>().Any(x => x.name == "Blackboard"), room.Name + " の黒板");
+            }
         }
     }
 }

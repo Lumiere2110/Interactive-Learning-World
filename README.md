@@ -1,6 +1,6 @@
 # Interactive Learning World
 
-数学・物理・情報・工学の教材を、3D の研究施設を歩き回りながら **操作・観察して学ぶ** Unity 製の学習シミュレーターです。
+数学・物理・情報・工学の教材を、3D の大学のキャンパスを歩き回りながら **操作・観察して学ぶ** Unity 製の学習シミュレーターです。
 
 - エンジン：Unity 6（6000.6.3f1）
 - 方針：教材提供型（教材の内容・計算・解説は開発者が設計し、プレイヤーはパラメータを操作して学ぶ）
@@ -22,7 +22,9 @@
 - **Windows**：[Release](https://github.com/Lumiere2110/Interactive-Learning-World/releases/latest) から `InteractiveLearningWorld-Windows.zip` をダウンロードして展開し、`InteractiveLearningWorld.exe` を開く（自分でビルドするときは下の手順）
 
 1. Unity 6000.6.3f1 でプロジェクトを開き、メニュー **ILW → Build Windows**（`Builds/Windows/InteractiveLearningWorld.exe` ができる）。Web 版は **ILW → Build WebGL**（`Builds/WebGL`）。エディタで遊ぶときは **ILW → Setup Project** のあと `Assets/Scenes/Main.unity` を再生
-2. 操作：WASD 移動／Shift 走る／マウス 視点／V 一人称・三人称／E 調べる／Esc 教材を閉じる
+2. タイトル画面で「はじめる」→ ロビーから各棟（数学棟・情報棟・工学棟）の廊下へ行き、「〇〇室」のドアを E で開けて部屋に入り、端末を E で調べて教材を選ぶ。ロビーの出口に近づくと「タイトル画面に戻りますか？」
+   操作：WASD 移動／Shift 走る／マウス 視点／V 一人称・三人称／E 調べる／Esc メニュー（再開・設定・ゲームを終了。教材中は「教材を閉じる」も）
+   設定：音量・マウスの感度・全画面／ウィンドウ・視点（保存される）。Windows 版は画面いっぱいで起動し、Web 版はブラウザの表示領域いっぱいに広がる
 3. 教材中：左の関係行列のマスや「関係の例」で関係を変える。右の性質を押すと理由と反例が出る。「閉包 → 推移閉包 → ▶ 再生」で Warshall 法のステップを順に見られる。右ドラッグで図の周りを回り、ホイールで近づく
 4. 右上のタブ「練習問題」で問題を解く（性質を選ぶ／同値関係にする／ハッセ図→関係行列）。成績と教材の状態は自動で保存され、次に開くと続きから
 
