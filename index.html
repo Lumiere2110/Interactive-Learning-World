@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | Interactive Learning World</title>
+    <title>Interactive Learning World</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
   </head>
@@ -130,8 +130,10 @@
 
       } else {
         // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
-        fullscreenContainer.style.width = "960px";
-        fullscreenContainer.style.height = "600px";
+        // ILW：PC でもブラウザの表示領域いっぱいに広げる（下の帯は出さない）
+        document.querySelector("#unity-container").className = "unity-mobile";
+        document.body.style.overflow = "hidden";
+        document.body.style.background = "#1F1F20";
       }
 
 
