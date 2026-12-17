@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.IO;
 using ILW.Game;
 using ILW.Visualization.LowPoly;
@@ -16,6 +17,9 @@ namespace ILW.EditorTools
     public static class ProjectSetup
     {
         public const string ScenePath = "Assets/Scenes/Main.unity";
+        /// <summary>ALGORITHM LAB のシーン（キャンパスの情報棟の連絡通路から入る）。</summary>
+        public const string LabScenePath = "Assets/Scenes/AlgorithmLab.unity";
+        public static readonly string[] AllScenes = { ScenePath, LabScenePath };
         public const string MaterialPath = "Assets/ILW/Art/Resources/" + Palette.BaseMaterialPath + ".mat";
         public const string BuildPath = "Builds/Windows/InteractiveLearningWorld.exe";
 
@@ -36,7 +40,7 @@ namespace ILW.EditorTools
             Setup();
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = AllScenes,
                 locationPathName = BuildPath,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,
@@ -65,7 +69,7 @@ namespace ILW.EditorTools
             PlayerSettings.WebGL.template = "APPLICATION:Default";
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = AllScenes,
                 locationPathName = WebGLBuildPath,
                 target = BuildTarget.WebGL,
                 options = BuildOptions.None,
@@ -181,7 +185,12 @@ namespace ILW.EditorTools
             new GameObject("Game").AddComponent<GameBootstrap>();
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath) ?? throw new InvalidOperationException());
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+
+            // ALGORITHM LAB：同じ Game Core を、施設の設定だけ変えて置く
+            var lab = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject("Game").AddComponent<GameBootstrap>().SetFacilityForScene(GameBootstrap.Facility.AlgorithmLab);
+            EditorSceneManager.SaveScene(lab, LabScenePath);
+            EditorBuildSettings.scenes = AllScenes.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
 
             PlayerSettings.productName = "Interactive Learning World";
             PlayerSettings.defaultScreenWidth = 1600;

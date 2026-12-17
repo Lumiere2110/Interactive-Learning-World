@@ -166,6 +166,20 @@ namespace ILW.Tests.Pure.Campus
         }
 
         [Test]
+        public void LABへの連絡通路は情報棟の廊下の突き当たりで_歩いて行ける()
+        {
+            var plan = CampusLayout.Plan(Current);
+            var wing = plan.Wings.Single(w => w.Subject == Subject.Information);
+            Assert.AreSame(wing, plan.LabGateWing);
+            Assert.IsTrue(wing.Corridor.Contains(plan.LabGate.Value), "廊下の端の壁の上");
+            Assert.AreEqual(wing.Corridor.MinX, plan.LabGate.Value.X, "情報棟は西へ延びるので、西の端");
+            Assert.IsTrue(CampusReachability.CanReach(plan, plan.Spawn, plan.LabGateArrival.Value), "ロビーから歩いて行ける");
+            Assert.AreEqual(2f, Vec2.Distance(plan.LabGate.Value, plan.LabGateArrival.Value), 1e-4f);
+            var noInfo = CampusLayout.Plan(new[] { Current[0] });
+            Assert.IsNull(noInfo.LabGate, "情報棟が無ければ連絡通路も無い");
+        }
+
+        [Test]
         public void 向きの計算()
         {
             Assert.AreEqual(Direction.West, Directions.Left(Direction.North));

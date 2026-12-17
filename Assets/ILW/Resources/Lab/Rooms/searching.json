@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "searching",
+  "name": "探索研究室",
+  "order": 3,
+  "summary": "データの中から目的の値を探すアルゴリズムを扱う。前から順に調べる線形探索と、整列済みの配列で探す範囲を半分ずつ狭める二分探索を比べる。文字列の中から決まった並び（パターン）を探す KMP 法もここで扱う。",
+  "topics": [
+    {
+      "title": "線形探索",
+      "stage": 1,
+      "status": "planned"
+    },
+    {
+      "title": "二分探索",
+      "stage": 1,
+      "status": "planned"
+    },
+    {
+      "title": "KMP法",
+      "stage": 6,
+      "status": "planned"
+    }
+  ]
+}

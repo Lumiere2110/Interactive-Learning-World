@@ -26,7 +26,10 @@ namespace ILW.Game
             if (dir == null) return;
             var game = FindAnyObjectByType<GameBootstrap>();
             if (game == null) { Debug.LogError("[ILW] AutoShot: GameBootstrap が無い"); Application.Quit(1); return; }
-            var shot = game.gameObject.AddComponent<AutoShot>();
+            // シーンを切り替えても撮影を続けるよう、自分の GameObject に置いて残す
+            var go = new GameObject("AutoShot");
+            DontDestroyOnLoad(go);
+            var shot = go.AddComponent<AutoShot>();
             shot.StartCoroutine(shot.Run(game, dir));
         }
 
@@ -162,6 +165,73 @@ namespace ILW.Game
             yield return Seconds(1f);
             yield return Shot(dir, "26_back_to_title");
 
+            // ALGORITHM LAB：情報棟の連絡通路からシーンを切り替えて入り、出口からキャンパスへ戻る（本当にシーンを切り替える）
+            game.StartGame();
+            yield return Frames(5);
+            if (plan.LabGateArrival.HasValue)
+            {
+                var gateWing = plan.LabGateWing;
+                var o = CampusBuilder.V(Directions.Unit(gateWing.Outward));
+                game.Motor.Teleport(CampusBuilder.V(plan.LabGateArrival.Value), CampusBuilder.YawOf(o));
+                rig.SetYaw(CampusBuilder.YawOf(o));
+                yield return Frames(20);
+                game.Interactor.Refresh();
+                yield return Shot(dir, "27_lab_gate");
+                game.Interactor.TryInteract();
+                GameBootstrap lab = null;
+                yield return WaitFor(GameBootstrap.Facility.AlgorithmLab, g => lab = g);
+                if (lab == null) { Debug.LogError("[ILW] AutoShot: LAB のシーンに切り替わらなかった"); Application.Quit(1); yield break; }
+                lab.ReadDeviceInput = false;
+                var lrig = lab.CameraRig;
+                yield return Frames(20);
+                yield return Shot(dir, "28_lab_lobby");
+                lrig.SetMode(ViewMode.FirstPerson);
+                lab.Motor.Teleport(new Vector3(0f, 0f, -7.5f), 0f);
+                lrig.SetYaw(0f);
+                lrig.ApplyLook(new Vector2(0f, 4f));
+                yield return Frames(5);
+                yield return Shot(dir, "29_lab_guide");
+                lrig.SetMode(ViewMode.ThirdPerson);
+                lrig.ApplyLook(new Vector2(0f, -4f));
+
+                var sorting = lab.LabPlan.Room("sorting");
+                var sin = CampusBuilder.V(Directions.Unit(sorting.Into));
+                lab.Motor.Teleport(CampusBuilder.V(sorting.Door) - sin * 2.2f, sorting.StageYaw);
+                lrig.SetYaw(sorting.StageYaw - 15f);
+                yield return Frames(15);
+                lab.Interactor.Refresh();
+                yield return Shot(dir, "30_lab_room_door");
+                lab.Lab.DoorOf("sorting").Open();
+                lab.Motor.Teleport(CampusBuilder.V(sorting.StandPoint) - sin * 2.5f, sorting.StageYaw);
+                lrig.SetYaw(sorting.StageYaw);
+                yield return Seconds(1f);
+                yield return Shot(dir, "31_lab_room");
+                lab.UseTerminal(lab.Lab.TerminalOf("sorting"));
+                yield return Frames(3);
+                yield return Shot(dir, "32_lab_room_info");
+                Press(lab, "Pick_Cancel");
+
+                var library = lab.LabPlan.Room("library");
+                var lin = CampusBuilder.V(Directions.Unit(library.Into));
+                lab.Lab.DoorOf("library").Open();
+                lab.Motor.Teleport(CampusBuilder.V(library.Door) + lin * 1.5f, library.StageYaw);
+                lrig.SetYaw(library.StageYaw);
+                yield return Seconds(1f);
+                yield return Shot(dir, "33_lab_library");
+
+                lab.Motor.Teleport(CampusBuilder.V(lab.LabPlan.ExitTrigger.Center), 180f);
+                lrig.SetYaw(180f);
+                yield return Frames(5);
+                yield return Shot(dir, "34_lab_exit_confirm");
+                Press(lab, "Exit_Yes");
+                GameBootstrap back = null;
+                yield return WaitFor(GameBootstrap.Facility.Campus, g => back = g);
+                if (back == null) { Debug.LogError("[ILW] AutoShot: キャンパスに戻らなかった"); Application.Quit(1); yield break; }
+                back.ReadDeviceInput = false;
+                yield return Frames(20);
+                yield return Shot(dir, "35_back_from_lab");
+            }
+
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
             yield return Frames(2);
             Application.Quit(0);
@@ -201,6 +271,22 @@ namespace ILW.Game
                 rig.SetYaw(Quaternion.LookRotation(to).eulerAngles.y + 20f);
                 var local = Quaternion.Inverse(Quaternion.Euler(0f, rig.Yaw, 0f)) * to.normalized;
                 game.Motor.Step(new Vector2(local.x, local.z), rig.FlatForward, true, false, Time.deltaTime);
+                yield return null;
+            }
+        }
+
+        /// <summary>シーンが切り替わり、その施設の Game Core ができるまで待つ（10 秒で諦めて null）。</summary>
+        private static IEnumerator WaitFor(GameBootstrap.Facility facility, Action<GameBootstrap> got)
+        {
+            var end = Time.realtimeSinceStartup + 10f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                var g = FindAnyObjectByType<GameBootstrap>();
+                if (g != null && g.CurrentFacility == facility && g.LeavingTo == null && g.States != null)
+                {
+                    got(g);
+                    yield break;
+                }
                 yield return null;
             }
         }

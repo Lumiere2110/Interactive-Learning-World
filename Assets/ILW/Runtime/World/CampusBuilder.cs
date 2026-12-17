@@ -16,6 +16,8 @@ namespace ILW.World
         public CampusPlan Plan { get; internal set; }
         public IReadOnlyList<CampusDoor> Doors { get; internal set; }
         public IReadOnlyList<RoomTerminal> Terminals { get; internal set; }
+        /// <summary>ALGORITHM LAB への連絡通路のドア（情報棟が無ければ null）。</summary>
+        public Player.Interactable LabGate { get; internal set; }
 
         public RoomTerminal TerminalOf(CampusRoom room) => Terminals.Single(t => t.Room == room);
         public CampusDoor DoorOf(CampusRoom room) => Doors.Single(d => d.Room == room);
@@ -41,8 +43,8 @@ namespace ILW.World
         private static readonly Color RoofColor = new Color(0.36f, 0.40f, 0.46f);
         private static readonly Color Grass = new Color(0.46f, 0.66f, 0.38f);
         private static readonly Color Paving = new Color(0.74f, 0.72f, 0.68f);
-        private static readonly Color Glass = new Color(0.62f, 0.80f, 0.92f);
-        private static readonly Color ExitGreen = new Color(0.20f, 0.72f, 0.40f);
+        internal static readonly Color Glass = new Color(0.62f, 0.80f, 0.92f);
+        internal static readonly Color ExitGreen = new Color(0.20f, 0.72f, 0.40f);
 
         public static CampusWorld Build(CampusPlan plan)
         {
@@ -58,7 +60,7 @@ namespace ILW.World
             var doors = new List<CampusDoor>();
             var terminals = new List<RoomTerminal>();
             foreach (var wing in plan.Wings)
-                BuildWing(t, plan, wing, doors, terminals);
+                BuildWing(t, plan, wing, doors, terminals, world);
             world.Doors = doors;
             world.Terminals = terminals;
             return world;
@@ -98,7 +100,7 @@ namespace ILW.World
 
         // ------------------------------------------------------------ 共通の部品
 
-        private static void Floor(Transform parent, string name, Box2 box, Color a, Color b, float tile)
+        internal static void Floor(Transform parent, string name, Box2 box, Color a, Color b, float tile)
         {
             var ma = new MeshBuilder();
             var mb = new MeshBuilder();
@@ -120,7 +122,7 @@ namespace ILW.World
         }
 
         /// <summary>屋根（天井を兼ねる厚い板）。影は落とさない（中を暗くしない）。</summary>
-        private static Renderer Roof(Transform parent, string name, Box2 box, float height)
+        internal static Renderer Roof(Transform parent, string name, Box2 box, float height)
         {
             var b = new MeshBuilder();
             var c = box.Center;
@@ -132,7 +134,7 @@ namespace ILW.World
         }
 
         /// <summary>壁の穴（at：壁の始点からの距離、width：幅、height：穴の高さ）。</summary>
-        private readonly struct Gap
+        internal readonly struct Gap
         {
             public Gap(float at, float width, float height) { At = at; Width = width; Height = height; }
             public float At { get; }
@@ -144,7 +146,7 @@ namespace ILW.World
         /// from から to まで（軸に沿った）まっすぐな壁。穴の上はまぐさ（横の板）でふさぐ。
         /// 当たり判定は穴のない部分だけ。壁は両端を厚みの半分だけ延ばし、角にすき間を作らない。
         /// </summary>
-        private static void WallLine(MeshBuilder mesh, Transform colliders, Vec2 from, Vec2 to, float height, IEnumerable<Gap> gaps = null)
+        internal static void WallLine(MeshBuilder mesh, Transform colliders, Vec2 from, Vec2 to, float height, IEnumerable<Gap> gaps = null)
         {
             var length = Vec2.Distance(from, to);
             if (length < 1e-3f) return;
@@ -179,7 +181,7 @@ namespace ILW.World
             Solid(cursor, length + ext, 0f, height, true);
         }
 
-        private static Transform Group(Transform parent, string name)
+        internal static Transform Group(Transform parent, string name)
         {
             var t = new GameObject(name).transform;
             t.SetParent(parent, false);
@@ -187,7 +189,7 @@ namespace ILW.World
         }
 
         /// <summary>看板の文字。reader は看板から見て読む人のいる向き。</summary>
-        private static TMPro.TextMeshPro SignText(Transform parent, string name, string text, Vector3 position, Vector3 reader, float size, Color color)
+        internal static TMPro.TextMeshPro SignText(Transform parent, string name, string text, Vector3 position, Vector3 reader, float size, Color color)
         {
             var holder = Group(parent, name);
             holder.localPosition = position;
@@ -196,7 +198,7 @@ namespace ILW.World
         }
 
         /// <summary>壁に付ける看板の板と文字。</summary>
-        private static void SignBoard(Transform parent, string name, string text, Vector3 position, Vector3 reader, Vector2 size, Color accent, float textSize)
+        internal static void SignBoard(Transform parent, string name, string text, Vector3 position, Vector3 reader, Vector2 size, Color accent, float textSize)
         {
             var holder = Group(parent, name);
             holder.localPosition = position;
@@ -214,7 +216,7 @@ namespace ILW.World
             tm.fontSizeMin = 0.3f;
         }
 
-        private static void PointLight(Transform parent, Vector3 position, float range, float intensity, Color? color = null)
+        internal static void PointLight(Transform parent, Vector3 position, float range, float intensity, Color? color = null)
         {
             var l = new GameObject("Light").AddComponent<Light>();
             l.transform.SetParent(parent, false);
@@ -227,7 +229,7 @@ namespace ILW.World
         }
 
         /// <summary>天井の光るパネル。</summary>
-        private static void LightPanels(Transform parent, string name, IEnumerable<Vector3> centers, Vector3 size)
+        internal static void LightPanels(Transform parent, string name, IEnumerable<Vector3> centers, Vector3 size)
         {
             var b = new MeshBuilder();
             foreach (var c in centers) b.Box(c, size);
@@ -238,7 +240,7 @@ namespace ILW.World
 
         // ------------------------------------------------------------ 光
 
-        private static void BuildLights(Transform parent)
+        internal static void BuildLights(Transform parent)
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.66f, 0.70f, 0.76f);
@@ -476,7 +478,7 @@ namespace ILW.World
 
         // ------------------------------------------------------------ 棟（廊下と部屋）
 
-        private static void BuildWing(Transform parent, CampusPlan plan, CampusWing wing, List<CampusDoor> doors, List<RoomTerminal> terminals)
+        private static void BuildWing(Transform parent, CampusPlan plan, CampusWing wing, List<CampusDoor> doors, List<RoomTerminal> terminals, CampusWorld world)
         {
             var t = Group(parent, "Wing_" + wing.Subject);
             var color = SubjectColor(wing.Subject);
@@ -513,9 +515,13 @@ namespace ILW.World
                 }
                 WallLine(walls, cols, P(cursor, side * half), P(length, side * half), CampusLayout.CorridorHeight);
             }
-            // 突き当たりの壁と窓
-            WallLine(walls, cols, P(length, half), P(length, -half), CampusLayout.CorridorHeight);
+            // 突き当たりの壁と窓（情報棟は ALGORITHM LAB への連絡通路のドア）
+            var isGate = plan.LabGateWing == wing;
+            WallLine(walls, cols, P(length, half), P(length, -half), CampusLayout.CorridorHeight,
+                isGate ? new[] { new Gap(half, LabGateWidth, LabGateHeight) } : null);
+            if (isGate) world.LabGate = BuildLabGate(t, V(P(length, 0f)), CampusBuilder.YawOf(V(wing.Outward)));
             var window = new MeshBuilder();
+            if (!isGate)
             window.Box(V(P(length - WallThickness / 2f - 0.02f, 0f), 2.0f),
                 new Vector3(Mathf.Abs(left.X) * 2.4f + Mathf.Abs(along.X) * 0.03f, 1.6f, Mathf.Abs(left.Z) * 2.4f + Mathf.Abs(along.Z) * 0.03f));
             Palette.CreateMeshObject("Window", window.Build("CorridorWindow"), Glass, t, 0.5f);
@@ -541,6 +547,41 @@ namespace ILW.World
                 terminals.Add(r);
             }
             Palette.CreateMeshObject("RoomWalls", roomWalls.Build("RoomWalls"), Palette.Wall, t);
+        }
+
+        public const float LabGateWidth = 2.4f;
+        public const float LabGateHeight = 2.8f;
+
+        /// <summary>
+        /// ALGORITHM LAB への連絡通路のドア（自動ドアのガラス戸と看板）。調べるとシーンを切り替える（切り替えは Game Core）。
+        /// position は壁の上のドアの中心、outward は廊下の先（LAB の方）の向き（度）。
+        /// </summary>
+        private static Player.Interactable BuildLabGate(Transform parent, Vector3 position, float outwardYaw)
+        {
+            var g = Group(parent, "LabGate");
+            g.localPosition = position;
+            g.localRotation = Quaternion.Euler(0f, outwardYaw, 0f); // ローカルの +z が LAB の方
+            var glass = new MeshBuilder();
+            glass.Box(new Vector3(-LabGateWidth / 4f, LabGateHeight / 2f, 0f), new Vector3(LabGateWidth / 2f - 0.05f, LabGateHeight - 0.08f, 0.05f));
+            glass.Box(new Vector3(LabGateWidth / 4f, LabGateHeight / 2f, 0f), new Vector3(LabGateWidth / 2f - 0.05f, LabGateHeight - 0.08f, 0.05f));
+            Palette.CreateMeshObject("Glass", glass.Build("LabGateGlass"), new Color(0.35f, 0.75f, 0.95f), g, 0.6f);
+            var frame = new MeshBuilder();
+            frame.Box(new Vector3(0f, LabGateHeight + 0.05f, 0f), new Vector3(LabGateWidth + 0.2f, 0.1f, 0.35f));
+            frame.Box(new Vector3(-LabGateWidth / 2f - 0.05f, LabGateHeight / 2f, 0f), new Vector3(0.1f, LabGateHeight, 0.35f));
+            frame.Box(new Vector3(LabGateWidth / 2f + 0.05f, LabGateHeight / 2f, 0f), new Vector3(0.1f, LabGateHeight, 0.35f));
+            Palette.CreateMeshObject("Frame", frame.Build("LabGateFrame"), Palette.Trim, g);
+            var col = g.gameObject.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, LabGateHeight / 2f, 0f);
+            col.size = new Vector3(LabGateWidth, LabGateHeight, WallThickness);
+            SignBoard(g, "LabGateSign", "ALGORITHM LAB 連絡通路", new Vector3(0f, LabGateHeight + 0.55f, -WallThickness / 2f - 0.05f),
+                Vector3.back, new Vector2(2.6f, 0.5f), Palette.Information, 0.05f); // 廊下の側（ローカルの -z）から読む
+            var focus = new GameObject("Focus");
+            focus.transform.SetParent(g, false);
+            focus.transform.localPosition = new Vector3(0f, 0f, -0.4f);
+            var it = focus.AddComponent<Player.Interactable>();
+            it.Prompt = "ALGORITHM LAB へ行く";
+            it.Range = 2.4f;
+            return it;
         }
 
         /// <summary>廊下の突き当たり（入口から一番遠い点）。</summary>

@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "data-structures",
+  "name": "データ構造研究室",
+  "order": 4,
+  "summary": "データをどう並べて持つかによって、追加・削除・検索の手間が変わることを扱う。配列・スタック（後に入れたものから取り出す）・キュー（先に入れたものから取り出す）・連結リスト・ハッシュテーブルの操作を観察する。",
+  "topics": [
+    {
+      "title": "配列",
+      "stage": 3,
+      "status": "planned"
+    },
+    {
+      "title": "スタック",
+      "stage": 3,
+      "status": "planned"
+    },
+    {
+      "title": "キュー",
+      "stage": 3,
+      "status": "planned"
+    },
+    {
+      "title": "連結リスト",
+      "stage": 3,
+      "status": "planned"
+    },
+    {
+      "title": "ハッシュテーブル",
+      "stage": 3,
+      "status": "planned"
+    }
+  ]
+}

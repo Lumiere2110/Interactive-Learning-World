@@ -203,6 +203,30 @@ namespace ILW.Campus
 
         /// <summary>全体を囲む長方形。</summary>
         public Box2 Bounds => Areas.Aggregate((a, b) => a.Union(b));
+
+        /// <summary>ALGORITHM LAB への連絡通路のドアがある棟（情報棟。無ければ null）。</summary>
+        public CampusWing LabGateWing => Wings.FirstOrDefault(w => w.Subject == CampusLayout.LabGateSubject);
+
+        /// <summary>連絡通路のドアの中心（その棟の廊下の突き当たりの壁の上）。棟が無ければ null。</summary>
+        public Vec2? LabGate
+        {
+            get
+            {
+                var w = LabGateWing;
+                if (w == null) return null;
+                var c = w.Corridor;
+                switch (w.Outward)
+                {
+                    case Direction.North: return new Vec2(w.Entrance.X, c.MaxZ);
+                    case Direction.South: return new Vec2(w.Entrance.X, c.MinZ);
+                    case Direction.East: return new Vec2(c.MaxX, w.Entrance.Z);
+                    default: return new Vec2(c.MinX, w.Entrance.Z);
+                }
+            }
+        }
+
+        /// <summary>LAB から戻ったときに立つ位置（連絡通路のドアの手前）。</summary>
+        public Vec2? LabGateArrival => LabGate.HasValue ? LabGate.Value - Directions.Unit(LabGateWing.Outward) * 2f : (Vec2?)null;
     }
 
     /// <summary>
@@ -229,6 +253,8 @@ namespace ILW.Campus
         public const float ExitWidth = 3.2f;
         /// <summary>ドアから端末までの距離。</summary>
         public const float TerminalDepth = 7f;
+        /// <summary>ALGORITHM LAB への連絡通路は情報棟の廊下の突き当たり（設計：docs/ALGORITHM_LAB_DESIGN.md、2026-12-18 決定）。</summary>
+        public const Subject LabGateSubject = Subject.Information;
 
         /// <summary>分野ごとの棟の入口の位置と向き（ほかの分野の教材が増えても、棟の場所は動かない）。</summary>
         public static (Vec2 entrance, Direction outward) WingAnchor(Subject subject)
@@ -313,11 +339,15 @@ namespace ILW.Campus
         public const float Cell = 0.5f;
 
         /// <summary>start から行ける格子の中心のどれかが target から tolerance 以内にあれば true。</summary>
-        public static bool CanReach(CampusPlan plan, Vec2 start, Vec2 target, float tolerance = 0.6f)
+        public static bool CanReach(CampusPlan plan, Vec2 start, Vec2 target, float tolerance = 0.6f) =>
+            CanReach(plan.Areas, plan.Openings, start, target, tolerance);
+
+        /// <summary>歩ける場所（areas）と、場所どうしを行き来できるところ（openings）を直接渡す形（ほかの施設でも使う）。</summary>
+        public static bool CanReach(IEnumerable<Box2> areaList, IEnumerable<Box2> openingList, Vec2 start, Vec2 target, float tolerance = 0.6f)
         {
-            var areas = plan.Areas.ToList();
-            var openings = plan.Openings.ToList();
-            var bounds = plan.Bounds;
+            var areas = areaList.ToList();
+            var openings = openingList.ToList();
+            var bounds = areas.Aggregate((a, b) => a.Union(b));
             var nx = (int)Math.Ceiling(bounds.Width / Cell);
             var nz = (int)Math.Ceiling(bounds.Depth / Cell);
             Vec2 Center(int i, int j) => new Vec2(bounds.MinX + (i + 0.5f) * Cell, bounds.MinZ + (j + 0.5f) * Cell);

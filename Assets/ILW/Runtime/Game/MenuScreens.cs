@@ -37,7 +37,7 @@ namespace ILW.Game
         private bool canQuit;
         private RectTransform title, pause, settings, confirm, room;
         private RectTransform pauseColumn, roomList;
-        private Text titleInfo, roomTitle, volumeText, sensitivityText;
+        private Text titleInfo, roomTitle, roomLead, confirmQuestion, confirmNote, volumeText, sensitivityText;
         private Button startButton, screenButton, viewButton;
         private GameSettings editing;
         private bool webScreenNote;
@@ -116,16 +116,30 @@ namespace ILW.Game
             pause.gameObject.SetActive(true);
         }
 
-        public void ShowConfirmExit()
+        public const string ReturnToTitleQuestion = "タイトル画面に戻りますか？";
+
+        /// <summary>出口の確認。question は聞く文、note はその下の補足。</summary>
+        public void ShowConfirmExit(string question = ReturnToTitleQuestion, string note = "進捗は保存されています。")
         {
             HideAll();
+            confirmQuestion.text = question;
+            confirmNote.text = note;
             confirm.gameObject.SetActive(true);
         }
 
-        public void ShowRoom(string roomName, IReadOnlyList<LessonChoice> choices)
+        public string ConfirmQuestionText => confirmQuestion.text;
+        public string RoomLeadText => roomLead.text;
+        /// <summary>一覧が空のときに出した文（無ければ空）。</summary>
+        public string RoomEmptyText { get; private set; } = "";
+
+        /// <param name="lead">題名の下の文（null なら「学ぶ教材を選んでください。」）。</param>
+        /// <param name="emptyText">一覧が空のときに出す文（null なら「この部屋にはまだ教材がありません。」）。</param>
+        public void ShowRoom(string roomName, IReadOnlyList<LessonChoice> choices, string lead = null, string emptyText = null)
         {
             HideAll();
             roomTitle.text = roomName;
+            roomLead.text = lead ?? "学ぶ教材を選んでください。";
+            RoomEmptyText = "";
             Clear(roomList);
             foreach (var c in choices)
             {
@@ -140,7 +154,10 @@ namespace ILW.Game
                 t.text = "<b><size=30>" + c.Title + "</size></b>\n<size=21>" + c.Summary + "</size>\n<size=20><color=#9FC6FF>" + c.Record + "</color></size>";
             }
             if (choices.Count == 0)
-                UiKit.Label(roomList, "Empty", "この部屋にはまだ教材がありません。", 24, UiKit.WarningColor);
+            {
+                RoomEmptyText = emptyText ?? "この部屋にはまだ教材がありません。";
+                UiKit.Label(roomList, "Empty", RoomEmptyText, 24, UiKit.WarningColor);
+            }
             room.gameObject.SetActive(true);
         }
 
@@ -201,8 +218,8 @@ namespace ILW.Game
             var confirmBox = UiKit.CreatePanel("Box", confirm, c, c, new Vector2(-380, -150), new Vector2(380, 150), UiKit.PanelColor);
             var cc = UiKit.CreateRect("Column", confirmBox.transform, Vector2.zero, Vector2.one, new Vector2(50, 36), new Vector2(-50, -36));
             UiKit.MakeColumn(cc, 20f);
-            UiKit.Label(cc, "Question", "タイトル画面に戻りますか？", 36, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Label(cc, "Note", "進捗は保存されています。", 22, UiKit.SubTextColor, TextAnchor.MiddleCenter);
+            confirmQuestion = UiKit.Label(cc, "Question", ReturnToTitleQuestion, 36, UiKit.TextColor, TextAnchor.MiddleCenter);
+            confirmNote = UiKit.Label(cc, "Note", "進捗は保存されています。", 22, UiKit.SubTextColor, TextAnchor.MiddleCenter);
             var row = UiKit.Row(cc, "Buttons", 72f, 24f);
             UiKit.Button(row, "Exit_Yes", "はい", () => ExitConfirmed?.Invoke(), 30);
             UiKit.Button(row, "Exit_No", "いいえ", () => ExitDeclined?.Invoke(), 30);
@@ -214,7 +231,7 @@ namespace ILW.Game
             var rc = UiKit.CreateRect("Column", roomBox.transform, Vector2.zero, Vector2.one, new Vector2(50, 40), new Vector2(-50, -40));
             UiKit.MakeColumn(rc, 16f);
             roomTitle = UiKit.Label(rc, "RoomName", "", 40, UiKit.TextColor);
-            UiKit.Label(rc, "Lead", "学ぶ教材を選んでください。", 24, UiKit.SubTextColor);
+            roomLead = UiKit.Label(rc, "Lead", "学ぶ教材を選んでください。", 24, UiKit.SubTextColor);
             roomList = UiKit.CreateRect("List", rc, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.MakeColumn(roomList, 12f);
             roomList.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;

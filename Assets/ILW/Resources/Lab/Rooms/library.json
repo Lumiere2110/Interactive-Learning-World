@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "library",
+  "name": "図書館",
+  "order": 9,
+  "slot": "North2",
+  "summary": "すべての研究室の用語と理論をまとめて調べる場所。用語集、各アルゴリズムの理論（定義・前提条件・計算量など）、計算量の一覧を置く。",
+  "topics": [
+    {
+      "title": "用語集",
+      "stage": 0,
+      "status": "planned"
+    },
+    {
+      "title": "理論の検索",
+      "stage": 0,
+      "status": "planned"
+    },
+    {
+      "title": "計算量の一覧",
+      "stage": 0,
+      "status": "planned"
+    }
+  ]
+}

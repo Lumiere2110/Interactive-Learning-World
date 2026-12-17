@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Lab.Layout",
+    "rootNamespace": "ILW.Lab.Layout",
+    "references": ["ILW.Campus"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

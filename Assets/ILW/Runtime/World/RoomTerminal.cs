@@ -24,7 +24,12 @@ namespace ILW.World
         private float time;
         private readonly List<Renderer> roof = new List<Renderer>();
 
+        /// <summary>キャンパスの部屋（LAB の研究室の端末では null）。</summary>
         public CampusRoom Room { get; private set; }
+        /// <summary>LAB の研究室の ID（キャンパスの端末では null）。</summary>
+        public string LabRoomId { get; private set; }
+        public string Label { get; private set; }
+        private float yaw;
         public Interactable Interactable { get; private set; }
         public bool IsFocused => focused;
         public bool IsPresenting { get; private set; }
@@ -35,22 +40,30 @@ namespace ILW.World
         /// <summary>教材の 3D 表示を置く位置（端末の上の空間、ワールド座標）。</summary>
         public Vector3 StagePosition => transform.position + Vector3.up * StageHeight;
         /// <summary>3D 表示を見る向き（部屋の奥＝黒板の方）。</summary>
-        public float StageYaw => Room.StageYaw;
+        public float StageYaw => yaw;
 
-        public static RoomTerminal Build(Transform parent, CampusRoom room, Vector3 position, Color accent)
+        public static RoomTerminal Build(Transform parent, CampusRoom room, Vector3 position, Color accent) =>
+            Build(parent, room.Name, room.StageYaw, position, accent, "教材を選ぶ（" + room.Name + "）", room, null);
+
+        /// <summary>名前・向き・案内の文を直接渡す形（LAB の研究室の端末など）。</summary>
+        public static RoomTerminal Build(Transform parent, string label, float stageYaw, Vector3 position, Color accent, string prompt,
+            CampusRoom room, string labRoomId)
         {
-            var go = new GameObject("Terminal_" + room.Name);
+            var go = new GameObject("Terminal_" + label);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = position;
-            go.transform.localRotation = Quaternion.Euler(0f, room.StageYaw, 0f);
+            go.transform.localRotation = Quaternion.Euler(0f, stageYaw, 0f);
             var t = go.AddComponent<RoomTerminal>();
-            t.Construct(room, accent);
+            t.Room = room;
+            t.LabRoomId = labRoomId;
+            t.Label = label;
+            t.yaw = stageYaw;
+            t.Construct(prompt, accent);
             return t;
         }
 
-        private void Construct(CampusRoom room, Color accent)
+        private void Construct(string prompt, Color accent)
         {
-            Room = room;
             // 教卓：台と、手前（-z、人が立つ側）へ傾いた画面
             var desk = new MeshBuilder();
             desk.Box(new Vector3(0f, 0.5f, 0f), new Vector3(1.2f, 1.0f, 0.6f));
@@ -95,7 +108,7 @@ namespace ILW.World
             focus.transform.SetParent(transform, false);
             focus.transform.localPosition = new Vector3(0f, 0f, -0.5f);
             Interactable = focus.AddComponent<Interactable>();
-            Interactable.Prompt = "教材を選ぶ（" + room.Name + "）";
+            Interactable.Prompt = prompt;
             Interactable.Range = 2.4f;
             Interactable.Interacted += () => Used?.Invoke(this);
             Interactable.FocusChanged += f => focused = f;

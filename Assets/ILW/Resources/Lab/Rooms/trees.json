@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "trees",
+  "name": "木構造研究室",
+  "order": 5,
+  "summary": "親と子のつながりでデータを持つ木構造を扱う。二分木の形、二分探索木での検索と追加、ヒープ（最小ヒープでは親の値が子の値以下）の操作、木のたどり方を観察する。",
+  "topics": [
+    {
+      "title": "二分木",
+      "stage": 4,
+      "status": "planned"
+    },
+    {
+      "title": "二分探索木",
+      "stage": 4,
+      "status": "planned"
+    },
+    {
+      "title": "ヒープ",
+      "stage": 4,
+      "status": "planned"
+    },
+    {
+      "title": "木の探索",
+      "stage": 4,
+      "status": "planned"
+    }
+  ]
+}

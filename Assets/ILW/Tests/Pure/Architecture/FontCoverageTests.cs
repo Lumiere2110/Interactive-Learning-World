@@ -59,7 +59,8 @@ namespace ILW.Tests.Pure.Architecture
 
         private static IEnumerable<(int ch, string where)> UsedCharacters()
         {
-            foreach (var f in Directory.GetFiles(Path.Combine(Root, "Assets", "ILW", "Resources", "Lessons"), "*.json"))
+            // 教材データ（キャンパスの教材と、ALGORITHM LAB の研究室・教材）
+            foreach (var f in Directory.GetFiles(Path.Combine(Root, "Assets", "ILW", "Resources"), "*.json", SearchOption.AllDirectories))
                 foreach (var (c, i) in Chars(File.ReadAllText(f)))
                     yield return (c, Path.GetFileName(f));
             var literal = new Regex("\"(?:[^\"\\\\]|\\\\.)*\"");

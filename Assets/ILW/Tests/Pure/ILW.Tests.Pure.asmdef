@@ -12,6 +12,8 @@
         "ILW.Lessons.Eng.Circuit",
         "ILW.Save",
         "ILW.Campus",
+        "ILW.Lab.Layout",
+        "ILW.Lab.Content",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

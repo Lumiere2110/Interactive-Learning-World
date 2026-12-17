@@ -20,7 +20,10 @@ namespace ILW.World
         private float angle;
         private float sign;
 
+        /// <summary>キャンパスの部屋（LAB の研究室のドアでは null）。</summary>
         public CampusRoom Room { get; private set; }
+        /// <summary>ドアの先の名前（「〇〇室」「ソート研究室」など）。</summary>
+        public string Label { get; private set; }
         public Interactable Interactable { get; private set; }
         public bool IsOpen { get; private set; }
         /// <summary>開き終わった（板が止まった）。</summary>
@@ -33,21 +36,26 @@ namespace ILW.World
         /// ドアを作る。position はドアの中心（壁の上）、into は部屋へ入る向き。
         /// 板の幅は <see cref="CampusLayout.DoorWidth"/> より少し狭い。
         /// </summary>
-        public static CampusDoor Build(Transform parent, CampusRoom room, Vector3 position, Color accent)
+        public static CampusDoor Build(Transform parent, CampusRoom room, Vector3 position, Color accent) =>
+            Build(parent, room.Name, room.StageYaw, position, accent, room);
+
+        /// <summary>名前と向き（部屋へ入る向き、度）を直接渡す形（LAB の研究室など）。</summary>
+        public static CampusDoor Build(Transform parent, string label, float intoYaw, Vector3 position, Color accent, CampusRoom room = null)
         {
-            var go = new GameObject("Door_" + room.Name);
+            var go = new GameObject("Door_" + label);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = position;
             // ローカルの +z が部屋の中（into）
-            go.transform.localRotation = Quaternion.Euler(0f, room.StageYaw, 0f);
+            go.transform.localRotation = Quaternion.Euler(0f, intoYaw, 0f);
             var door = go.AddComponent<CampusDoor>();
-            door.Construct(room, accent);
+            door.Construct(label, room, accent);
             return door;
         }
 
-        private void Construct(CampusRoom room, Color accent)
+        private void Construct(string label, CampusRoom room, Color accent)
         {
             Room = room;
+            Label = label;
             var w = CampusLayout.DoorWidth - 0.1f;
             // 枠（壁の穴の縁）
             var frame = new MeshBuilder();
@@ -85,7 +93,7 @@ namespace ILW.World
             focus.transform.SetParent(transform, false);
             focus.transform.localPosition = new Vector3(0f, 0f, -0.3f);
             Interactable = focus.AddComponent<Interactable>();
-            Interactable.Prompt = "ドアを開ける（" + room.Name + "）";
+            Interactable.Prompt = "ドアを開ける（" + label + "）";
             Interactable.Range = 2.2f;
             Interactable.Interacted += Open;
         }

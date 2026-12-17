@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Lab.Content",
+    "rootNamespace": "ILW.Lab.Content",
+    "references": ["ILW.Learning.Core", "ILW.Lab.Layout"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using ILW.Campus;
 using ILW.Camera;
+using ILW.Lab.Content;
+using ILW.Lab.Layout;
 using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Player;
@@ -14,6 +16,7 @@ using ILW.Visualization.LowPoly;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 
 namespace ILW.Game
 {
@@ -30,7 +33,55 @@ namespace ILW.Game
         private RoomTerminal choosingAt;
         private bool hadPointerLock;
 
-        public GameStateMachine States { get; } = new GameStateMachine();
+    /// <summary>このシーンで組み立てる施設。</summary>
+    public enum Facility
+    {
+        /// <summary>大学のキャンパス（タイトル画面から始まる）。</summary>
+        Campus,
+        /// <summary>ALGORITHM LAB（キャンパスの情報棟から来る）。</summary>
+        AlgorithmLab,
+    }
+
+    /// <summary>シーンを切り替えたあと、どこに立つか。</summary>
+    public enum Arrival
+    {
+        /// <summary>その施設の決まったスタート地点（キャンパスならタイトル画面から）。</summary>
+        Default,
+        /// <summary>LAB から戻った：情報棟の連絡通路のドアの前（タイトル画面は出さない）。</summary>
+        FromLab,
+    }
+
+        public GameStateMachine States { get; private set; }
+
+        // ---------------------------------------------------------------- 施設とシーンの切り替え
+
+        public const string CampusScene = "Main";
+        public const string LabScene = "AlgorithmLab";
+
+        /// <summary>シーンに置くときに決める施設（シーンのファイルに保存される）。</summary>
+        [SerializeField] private Facility facility = Facility.Campus;
+        public void SetFacilityForScene(Facility f) => facility = f;
+
+        /// <summary>施設を差し替える（テスト用。Awake の前に設定する。null ならシーンの設定どおり）。</summary>
+        public static Facility? FacilityOverride { get; set; }
+        /// <summary>次に読み込むシーンで、どこに立つか（シーンをまたいで残し、使ったら Default に戻す）。</summary>
+        public static Arrival NextArrival { get; set; }
+        /// <summary>シーンを読み込む方法（テストでは記録するだけに差し替える）。</summary>
+        public static Action<string> SceneLoader { get; set; } = name => SceneManager.LoadScene(name);
+
+        public Facility CurrentFacility { get; private set; }
+        /// <summary>このシーンに来たときの立つ場所。</summary>
+        public Arrival ArrivedAs { get; private set; }
+        /// <summary>シーンの切り替えを頼んだ先（切り替え中は他の操作を受けない）。</summary>
+        public string LeavingTo { get; private set; }
+
+        /// <summary>ALGORITHM LAB（LAB のシーンだけ）。</summary>
+        public LabWorld Lab { get; private set; }
+        public LabPlan LabPlan { get; private set; }
+        public IReadOnlyList<LabRoomData> LabRooms { get; private set; } = new LabRoomData[0];
+        private readonly List<string> labProblems = new List<string>();
+        private Vector3 spawnPosition;
+        private float spawnYaw;
         public LessonCatalog Catalog { get; private set; }
         public CampusPlan Plan { get; private set; }
         public CampusWorld Campus { get; private set; }
@@ -84,12 +135,13 @@ namespace ILW.Game
         private void Awake()
         {
             autoShot = AutoShot.ArgumentValue(Environment.GetCommandLineArgs(), AutoShot.Argument) != null;
+            CurrentFacility = FacilityOverride ?? facility;
+            ArrivedAs = NextArrival;
+            NextArrival = Arrival.Default;
             Catalog = LessonCatalog.FromResources();
-            var lessons = Catalog.Lessons;
-            Plan = CampusLayout.Plan(lessons.Select(l => new CampusLesson(l.Id, l.Unit)));
-            Campus = CampusBuilder.Build(Plan);
-            foreach (var t in Campus.Terminals) t.Used += UseTerminal;
-            foreach (var d in Campus.Doors) d.Opened += _ => Sfx.Play(Sfx.Kind.Door);
+            if (CurrentFacility == Facility.Campus) BuildCampus();
+            else BuildLab();
+            States = new GameStateMachine(CurrentFacility == Facility.Campus && ArrivedAs == Arrival.Default ? GameState.Title : GameState.Exploring);
 
             BuildPlayer();
             BuildCamera();
@@ -105,6 +157,7 @@ namespace ILW.Game
 
             Hud = GameHud.Create();
             ShowWarnings();
+            foreach (var p in labProblems) Debug.LogWarning("[ILW] " + p);
             foreach (var p in Catalog.Problems) Debug.LogWarning("[ILW] " + p);
             LessonPanel = LessonPanel.Create();
             LessonPanel.CloseRequested += CloseLesson;
@@ -121,6 +174,71 @@ namespace ILW.Game
             ApplyState(States.State, States.State);
         }
 
+        private void BuildCampus()
+        {
+            Plan = CampusLayout.Plan(Catalog.Lessons.Select(l => new CampusLesson(l.Id, l.Unit)));
+            Campus = CampusBuilder.Build(Plan);
+            foreach (var t in Campus.Terminals) t.Used += UseTerminal;
+            foreach (var d in Campus.Doors) d.Opened += _ => Sfx.Play(Sfx.Kind.Door);
+            if (Campus.LabGate != null) Campus.LabGate.Interacted += GoToLab;
+            if (ArrivedAs == Arrival.FromLab && Plan.LabGateArrival.HasValue)
+            {
+                // LAB から戻った：連絡通路のドアの前で、ロビーの方を向く
+                spawnPosition = CampusBuilder.V(Plan.LabGateArrival.Value);
+                spawnYaw = CampusBuilder.YawOf(-CampusBuilder.V(Directions.Unit(Plan.LabGateWing.Outward)));
+            }
+            else
+            {
+                spawnPosition = CampusBuilder.V(Plan.Spawn);
+                spawnYaw = Plan.SpawnYaw;
+            }
+        }
+
+        public const string LabRoomsFolder = "Lab/Rooms";
+
+        private void BuildLab()
+        {
+            try
+            {
+                LabRooms = LabRoomParser.ParseAll(Resources.LoadAll<TextAsset>(LabRoomsFolder).Select(a => (a.name, a.text)));
+            }
+            catch (LabContentException e)
+            {
+                // 読めない研究室データは隠さずに画面に出す（読めた分も使わない：並び順が決められないため）
+                labProblems.AddRange(e.Problems.Select(p => "研究室データ：" + p));
+                LabRooms = new LabRoomData[0];
+            }
+            if (LabRooms.Count == 0 && labProblems.Count == 0) labProblems.Add("研究室データ（Resources/" + LabRoomsFolder + "）が1つも無い。");
+            LabPlan = LabLayout.Plan(LabRooms.Select(r => r.ToSpec()));
+            Lab = LabBuilder.Build(LabPlan, LabRooms.ToDictionary(r => r.Id, r => r.IsPreparing));
+            foreach (var t in Lab.Terminals) t.Used += UseTerminal;
+            foreach (var d in Lab.Doors) d.Opened += _ => Sfx.Play(Sfx.Kind.Door);
+            spawnPosition = CampusBuilder.V(LabPlan.Spawn);
+            spawnYaw = LabPlan.SpawnYaw;
+        }
+
+        /// <summary>出口の確認を出す範囲（キャンパス：ロビーの出口、LAB：連絡通路の入口）。</summary>
+        public Box2 ExitTrigger => CurrentFacility == Facility.Campus ? Plan.ExitTrigger : LabPlan.ExitTrigger;
+
+        /// <summary>キャンパスの情報棟の連絡通路から ALGORITHM LAB へ。</summary>
+        public void GoToLab()
+        {
+            if (States.State != GameState.Exploring || LeavingTo != null) return;
+            Leave(LabScene, Arrival.Default);
+        }
+
+        /// <summary>進捗と設定を保存してからシーンを切り替える。</summary>
+        private void Leave(string scene, Arrival arrival)
+        {
+            SaveProgress();
+            SaveSettings();
+            LeavingTo = scene;
+            NextArrival = arrival;
+            Motor.InputEnabled = false;
+            Sfx.Play(Sfx.Kind.Door);
+            SceneLoader(scene);
+        }
+
         private bool UseMemoryStores => autoShot;
 
         private ISaveStore DefaultSaveStore() =>
@@ -129,7 +247,7 @@ namespace ILW.Game
         private ISettingsStore DefaultSettingsStore() =>
             UseMemoryStores ? (ISettingsStore)new MemorySettingsStore() : new FileSettingsStore(Path.Combine(Application.persistentDataPath, SettingsFileName));
 
-        private void ShowWarnings() => Hud.SetWarnings(Catalog.Problems.Concat(saveProblems).ToList());
+        private void ShowWarnings() => Hud.SetWarnings(Catalog.Problems.Concat(labProblems).Concat(saveProblems).ToList());
 
         private void WireMenus()
         {
@@ -243,7 +361,7 @@ namespace ILW.Game
             Animator = go.AddComponent<PlayerAnimator>();
             Animator.Bind(Avatar, Motor);
             Interactor = go.AddComponent<PlayerInteractor>();
-            Motor.Teleport(CampusBuilder.V(Plan.Spawn), Plan.SpawnYaw);
+            Motor.Teleport(spawnPosition, spawnYaw);
         }
 
         private void BuildCamera()
@@ -258,8 +376,10 @@ namespace ILW.Game
             cam.backgroundColor = new Color(0.62f, 0.77f, 0.92f); // 空の色（屋外が見えるのはタイトル画面）
             camGo.AddComponent<AudioListener>();
             CameraRig = camGo.AddComponent<CameraRig>();
-            CameraRig.SetYaw(Plan.SpawnYaw);
+            CameraRig.SetYaw(spawnYaw);
             CameraRig.Target = Motor.transform;
+            // LAB は屋内だけなので背景は暗い色
+            if (CurrentFacility == Facility.AlgorithmLab) cam.backgroundColor = new Color(0.08f, 0.10f, 0.14f);
             CameraRig.ModeChanged += m => Avatar.SetHeadVisible(m == ViewMode.ThirdPerson);
             Interactor.ForwardProvider = () => CameraRig.FlatForward;
         }
@@ -377,13 +497,21 @@ namespace ILW.Game
         /// <summary>出口の手前に来たら「タイトル画面に戻りますか？」を出す。</summary>
         public void CheckExit()
         {
+            if (LeavingTo != null) return;
             var p = Motor.transform.position;
-            if (Plan.ExitTrigger.Contains(new Vec2(p.x, p.z))) States.AskExit();
+            if (ExitTrigger.Contains(new Vec2(p.x, p.z))) States.AskExit();
         }
 
         private void ConfirmExit()
         {
-            if (States.State != GameState.ConfirmingExit) return;
+            if (States.State != GameState.ConfirmingExit || LeavingTo != null) return;
+            if (CurrentFacility == Facility.AlgorithmLab)
+            {
+                // LAB の出口：キャンパスの情報棟の連絡通路の前へ（タイトル画面は出さない）
+                Menus.HideAll();
+                Leave(CampusScene, Arrival.FromLab);
+                return;
+            }
             SaveProgress();
             States.ConfirmExit();
         }
@@ -393,7 +521,7 @@ namespace ILW.Game
         {
             if (States.State != GameState.ConfirmingExit) return;
             var p = Motor.transform.position;
-            Motor.Teleport(new Vector3(p.x, 0f, Plan.ExitTrigger.MaxZ + 1.5f), 0f);
+            Motor.Teleport(new Vector3(p.x, 0f, ExitTrigger.MaxZ + 1.5f), 0f);
             CameraRig.SetYaw(0f);
             CameraRig.SnapNow();
             States.DeclineExit();
@@ -405,6 +533,7 @@ namespace ILW.Game
         public void UseTerminal(RoomTerminal terminal)
         {
             if (States.State != GameState.Exploring) return;
+            if (terminal.LabRoomId != null) { UseLabTerminal(terminal); return; }
             choosingAt = terminal;
             States.UseTerminal();
             var choices = terminal.Room.Lessons.Select(id =>
@@ -413,6 +542,27 @@ namespace ILW.Game
                 return new LessonChoice(id, def.Title, def.Summary, RecordText(id));
             }).ToList();
             Menus.ShowRoom(terminal.Room.Name, choices);
+        }
+
+        /// <summary>LAB の研究室の端末：研究室の説明と、扱う題材の一覧・状態を出す（Phase 2 では教材はまだ無い）。</summary>
+        private void UseLabTerminal(RoomTerminal terminal)
+        {
+            var data = LabRooms.First(r => r.Id == terminal.LabRoomId);
+            choosingAt = terminal;
+            States.UseTerminal();
+            Menus.ShowRoom(data.Name, new LessonChoice[0], data.Summary, LabTopicsText(data));
+        }
+
+        /// <summary>研究室で扱う題材と、今の状態。</summary>
+        public static string LabTopicsText(LabRoomData data)
+        {
+            string Status(LabTopic t) => t.Status == TopicStatus.Verified ? "利用できます" : t.Status == TopicStatus.Draft ? "作成中" : "予定";
+            string Stage(LabTopic t) => t.Stage > 0 ? "（第" + t.Stage + "段階）" : "";
+            var lines = data.Topics.Select(t => "・" + t.Title + Stage(t) + "：" + Status(t));
+            var text = "扱う題材\n" + string.Join("\n", lines);
+            if (data.IsPreparing)
+                text += "\n\n準備中：教材は、アルゴリズムの実装とテスト、表示するC言語のコードの検証、内容の確認が終わったものから順に置きます。";
+            return text;
         }
 
         /// <summary>これまでの成績の説明（一覧に出す）。</summary>
@@ -444,7 +594,7 @@ namespace ILW.Game
         /// </summary>
         public void OpenLesson(LessonId id)
         {
-            if (!States.CanEnterLesson) return;
+            if (!States.CanEnterLesson || Campus == null) return; // LAB の教材は Phase 3 から（別の仕組み）
             var room = Plan.RoomOf(id);
             var terminal = Campus.TerminalOf(room);
             session = LessonSession.Start(Catalog.Registry, Catalog.Definition(id), new LessonContext());
@@ -565,7 +715,8 @@ namespace ILW.Game
                     Menus.ShowPause(States.ResumeTo == GameState.InLesson);
                     break;
                 case GameState.ConfirmingExit:
-                    Menus.ShowConfirmExit();
+                    if (CurrentFacility == Facility.AlgorithmLab) Menus.ShowConfirmExit("キャンパスに戻りますか？", "情報棟の連絡通路に出ます。");
+                    else Menus.ShowConfirmExit();
                     break;
                 case GameState.ChoosingLesson:
                     break; // 一覧は UseTerminal で出す

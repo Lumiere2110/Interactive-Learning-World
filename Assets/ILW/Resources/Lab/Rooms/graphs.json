@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "graphs",
+  "name": "グラフ理論研究室",
+  "order": 6,
+  "summary": "頂点と辺でつながりを表すグラフのアルゴリズムを扱う。幅優先探索と深さ優先探索のたどる順、ダイクストラ法による最短経路（辺の重みがすべて 0 以上のとき）、最小全域木を観察する。A* 探索もここで扱う。",
+  "topics": [
+    {
+      "title": "幅優先探索",
+      "stage": 5,
+      "status": "planned"
+    },
+    {
+      "title": "深さ優先探索",
+      "stage": 5,
+      "status": "planned"
+    },
+    {
+      "title": "ダイクストラ法",
+      "stage": 5,
+      "status": "planned"
+    },
+    {
+      "title": "最小全域木",
+      "stage": 5,
+      "status": "planned"
+    },
+    {
+      "title": "A*探索",
+      "stage": 6,
+      "status": "planned"
+    }
+  ]
+}
