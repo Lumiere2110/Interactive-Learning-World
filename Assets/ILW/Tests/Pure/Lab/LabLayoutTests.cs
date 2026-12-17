@@ -147,7 +147,11 @@ namespace ILW.Tests.Pure.Lab
             Assert.AreEqual(10, plan.Rooms.Count);
             Assert.AreEqual(LabSlot.North2, plan.Room("library").Slot, "図書館は奥（入口の正面）");
             Assert.AreEqual(LabSlot.SouthEast, plan.Room("free-lab").Slot, "自由実験室は右手前");
-            Assert.IsTrue(rooms.All(r => r.IsPreparing), "Phase 2 では検証済みの教材はまだ無い");
+            // Phase 3：ソート研究室のバブルソートだけが検証済み（ほかは準備中）
+            CollectionAssert.AreEqual(new[] { "sorting" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
+            var verified = rooms.SelectMany(r => r.Topics).Where(t => t.Status == TopicStatus.Verified).ToList();
+            Assert.AreEqual(1, verified.Count);
+            Assert.AreEqual("info.sort.bubble", verified[0].AlgorithmId);
         }
 
         [Test]

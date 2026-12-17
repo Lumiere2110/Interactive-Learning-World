@@ -162,6 +162,41 @@ namespace ILW.LearningUI
             return b;
         }
 
+        /// <summary>
+        /// 縦に流せる（ホイール・ドラッグで動かせる）列。中身は返す RectTransform に足す（高さは中身に合わせて伸びる）。
+        /// </summary>
+        public static RectTransform ScrollColumn(Transform parent, string name, float spacing = 10f)
+        {
+            var view = CreateRect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var le = view.gameObject.AddComponent<LayoutElement>();
+            le.flexibleHeight = 1f;
+            le.minHeight = 120f;
+            var mask = view.gameObject.AddComponent<Image>();
+            mask.color = new Color(0f, 0f, 0f, 0.01f); // 押せる範囲（ホイールを受ける）。見た目はほぼ透明
+            view.gameObject.AddComponent<RectMask2D>();
+            var content = CreateRect("Content", view, new Vector2(0, 1), new Vector2(1, 1), Vector2.zero, Vector2.zero);
+            content.pivot = new Vector2(0.5f, 1f);
+            MakeColumn(content, spacing, 4);
+            var fit = content.gameObject.AddComponent<ContentSizeFitter>();
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
+            return content;
+        }
+
+        /// <summary>列の中に置く固定の高さの部品にする。</summary>
+        public static T Height<T>(T c, float height) where T : Component
+        {
+            var le = c.GetComponent<LayoutElement>() ?? c.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = height;
+            le.flexibleHeight = 0f;
+            return c;
+        }
+
         public static void SetButtonColor(Button b, Color color) => ((Image)b.targetGraphic).color = color;
 
         public static void SetButtonText(Button b, string text) => b.GetComponentInChildren<Text>().text = text;

@@ -209,7 +209,41 @@ namespace ILW.Game
                 lab.UseTerminal(lab.Lab.TerminalOf("sorting"));
                 yield return Frames(3);
                 yield return Shot(dir, "32_lab_room_info");
-                Press(lab, "Pick_Cancel");
+
+                // 最初の教材：バブルソート（5 段階）
+                Press(lab, "Pick_info.sort.bubble");
+                var ap = lab.AlgoPanel;
+                yield return Seconds(1.5f);
+                yield return Shot(dir, "32a_bubble_theory");
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                ap.Player.JumpTo(2); // 最初の比較
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32b_bubble_compare");
+                ap.Player.StepForward(); // 入れ替え（弧の途中を撮る）
+                ap.Device.SwapSeconds = 2f;
+                yield return Seconds(0.9f);
+                yield return Shot(dir, "32c_bubble_swap_arc");
+                ap.Player.JumpTo(ap.Player.Trace.Length / 2);
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32d_bubble_midway");
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Experiment);
+                ap.Player.JumpTo(ap.Player.Trace.Length);
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32e_bubble_experiment");
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Code);
+                ap.Player.JumpTo(2);
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32f_bubble_code");
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Quiz);
+                yield return Seconds(0.3f);
+                ap.Answer(ap.Question.Choices.First(c => !c.Correct).Id);
+                yield return Frames(3);
+                yield return Shot(dir, "32g_bubble_quiz_wrong");
+                Press(lab, "QuizKind_bug");
+                yield return Frames(3);
+                yield return Shot(dir, "32h_bubble_quiz_bug");
+                lab.CloseLesson();
+                yield return Frames(3);
 
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
@@ -239,7 +273,7 @@ namespace ILW.Game
 
         private static void Press(GameBootstrap game, string name)
         {
-            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name);
+            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name) ?? game.AlgoPanel.FindButton(name);
             if (b != null) b.onClick.Invoke();
             else Debug.LogWarning("[ILW] AutoShot: ボタン " + name + " が無い");
         }

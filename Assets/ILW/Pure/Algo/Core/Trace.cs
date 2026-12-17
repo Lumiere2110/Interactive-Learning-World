@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ILW.Algo.Core
+{
+    /// <summary>
+    /// 処理の種類（設計書 §4.2）。表示に依存しない言葉で「何が起きたか」を表す。
+    /// 分野が増えたら種類を足す（既存の種類の意味は変えない）。
+    /// </summary>
+    public enum EventKind
+    {
+        /// <summary>外側の繰り返しの1回の始まり（A = 何回目か、0 から）。</summary>
+        Pass,
+        /// <summary>位置 A と B の値を比べた（Result：A の値が小さい -1、等しい 0、大きい 1）。</summary>
+        Compare,
+        /// <summary>位置 A と B の値を入れ替えた。</summary>
+        Swap,
+        /// <summary>位置 A の値が確定した（これ以後動かない）。</summary>
+        Fix,
+        /// <summary>この回に交換があったかを調べた（Result：あった 1、無かった 0）。</summary>
+        CheckSwapped,
+        /// <summary>処理の終わり（残りの位置もすべて確定）。</summary>
+        Done,
+    }
+
+    /// <summary>
+    /// 処理1つ。A・B は関係する位置（使わなければ -1）。LineId は表示する C のコードの行の印（コードに対応しなければ null）。
+    /// Vars は、その行を実行する時点の C の変数の値（コード表示と、C の実行との突き合わせに使う）。
+    /// </summary>
+    public sealed class AlgoEvent
+    {
+        public AlgoEvent(EventKind kind, int a = -1, int b = -1, int result = 0, string lineId = null,
+            IReadOnlyDictionary<string, int> vars = null)
+        {
+            Kind = kind;
+            A = a;
+            B = b;
+            Result = result;
+            LineId = lineId;
+            Vars = vars ?? new Dictionary<string, int>();
+        }
+
+        public EventKind Kind { get; }
+        public int A { get; }
+        public int B { get; }
+        public int Result { get; }
+        public string LineId { get; }
+        public IReadOnlyDictionary<string, int> Vars { get; }
+
+        public override string ToString() =>
+            Kind + "(" + A + "," + B + "," + Result + ")" + (LineId != null ? " @" + LineId : "") +
+            (Vars.Count > 0 ? " {" + string.Join(",", Vars.Select(kv => kv.Key + "=" + kv.Value)) + "}" : "");
+    }
+
+    /// <summary>
+    /// 回数（設計書 §4.3）。比較＝データの値どうしの比較（添字の比較は数えない）。交換＝入れ替えの回数。
+    /// 書き込み＝配列への代入（交換は含めない）。ステップ＝処理（イベント）の数。
+    /// </summary>
+    public readonly struct Counters : IEquatable<Counters>
+    {
+        public Counters(int comparisons, int swaps, int writes, int steps)
+        {
+            Comparisons = comparisons; Swaps = swaps; Writes = writes; Steps = steps;
+        }
+
+        public int Comparisons { get; }
+        public int Swaps { get; }
+        public int Writes { get; }
+        public int Steps { get; }
+
+        public Counters After(AlgoEvent e) => new Counters(
+            Comparisons + (e.Kind == EventKind.Compare ? 1 : 0),
+            Swaps + (e.Kind == EventKind.Swap ? 1 : 0),
+            Writes,
+            Steps + 1);
+
+        public bool Equals(Counters o) => Comparisons == o.Comparisons && Swaps == o.Swaps && Writes == o.Writes && Steps == o.Steps;
+        public override bool Equals(object obj) => obj is Counters o && Equals(o);
+        public override int GetHashCode() => ((Comparisons * 397 ^ Swaps) * 397 ^ Writes) * 397 ^ Steps;
+        public override string ToString() => "比較 " + Comparisons + "・交換 " + Swaps + "・書き込み " + Writes + "・ステップ " + Steps;
+    }
+
+    /// <summary>配列の状態（不変）：値と、確定した位置。</summary>
+    public sealed class ArrayState
+    {
+        private readonly int[] values;
+        private readonly bool[] fixedFlags;
+
+        public ArrayState(IReadOnlyList<int> values, IReadOnlyList<bool> fixedFlags = null)
+        {
+            if (values == null) throw new ArgumentNullException(nameof(values));
+            this.values = values.ToArray();
+            this.fixedFlags = fixedFlags?.ToArray() ?? new bool[this.values.Length];
+            if (this.fixedFlags.Length != this.values.Length) throw new ArgumentException("確定の印の数が値の数と違う。");
+        }
+
+        public int Count => values.Length;
+        public int this[int i] => values[i];
+        public IReadOnlyList<int> Values => values;
+        public bool IsFixed(int i) => fixedFlags[i];
+        public IReadOnlyList<bool> FixedFlags => fixedFlags;
+
+        /// <summary>イベントを当てた次の状態（イベントで状態を進める唯一の場所。巻き戻しは前の状態を使う）。</summary>
+        public ArrayState Apply(AlgoEvent e)
+        {
+            switch (e.Kind)
+            {
+                case EventKind.Swap:
+                {
+                    var v = values.ToArray();
+                    (v[e.A], v[e.B]) = (v[e.B], v[e.A]);
+                    return new ArrayState(v, fixedFlags);
+                }
+                case EventKind.Fix:
+                {
+                    var f = fixedFlags.ToArray();
+                    f[e.A] = true;
+                    return new ArrayState(values, f);
+                }
+                case EventKind.Done:
+                    return new ArrayState(values, Enumerable.Repeat(true, values.Length).ToArray());
+                default:
+                    return this; // 比較・繰り返しの始まり・調べるだけの処理は状態を変えない
+            }
+        }
+
+        public override string ToString() => "[" + string.Join(", ", values) + "]";
+    }
+
+    /// <summary>
+    /// 記録（トレース）：最初の状態・処理の列・各処理の後の状態と回数（設計書 §4.1）。不変。
+    /// 表示・コード・テスト・比較はすべてこれを読む。
+    /// </summary>
+    public sealed class Trace
+    {
+        public Trace(ArrayState initial, IReadOnlyList<AlgoEvent> events, IEnumerable<string> notes = null)
+        {
+            Initial = initial ?? throw new ArgumentNullException(nameof(initial));
+            Events = events?.ToList() ?? throw new ArgumentNullException(nameof(events));
+            var states = new List<ArrayState>(Events.Count);
+            var counters = new List<Counters>(Events.Count);
+            var s = initial;
+            var c = default(Counters);
+            foreach (var e in Events)
+            {
+                s = s.Apply(e);
+                c = c.After(e);
+                states.Add(s);
+                counters.Add(c);
+            }
+            StatesAfter = states;
+            CountersAfter = counters;
+            Notes = (notes ?? Enumerable.Empty<string>()).ToList();
+        }
+
+        public ArrayState Initial { get; }
+        public IReadOnlyList<AlgoEvent> Events { get; }
+        /// <summary>StatesAfter[k] は Events[k] の後の状態。</summary>
+        public IReadOnlyList<ArrayState> StatesAfter { get; }
+        public IReadOnlyList<Counters> CountersAfter { get; }
+        /// <summary>制限や打ち切りなどのお知らせ（隠さずに表示する）。</summary>
+        public IReadOnlyList<string> Notes { get; }
+
+        public int Length => Events.Count;
+        public ArrayState Final => Length == 0 ? Initial : StatesAfter[Length - 1];
+        public Counters Totals => Length == 0 ? default : CountersAfter[Length - 1];
+
+        /// <summary>再生位置 k（0〜Length）の状態：k 個の処理を終えた後。</summary>
+        public ArrayState StateAt(int k) => k <= 0 ? Initial : StatesAfter[Math.Min(k, Length) - 1];
+        public Counters CountersAt(int k) => k <= 0 ? default : CountersAfter[Math.Min(k, Length) - 1];
+        /// <summary>位置 k に来るときに起きた処理（k = 0 なら null）。</summary>
+        public AlgoEvent EventAt(int k) => k <= 0 || k > Length ? null : Events[k - 1];
+    }
+
+    /// <summary>
+    /// 再生の位置と速さ（設計書 §5）。位置 k は 0〜Length。進む・戻る・飛ぶ・再生・一時停止・速さ。
+    /// 時間は外から渡す（Tick）ので、テストで決まった時間で動かせる。
+    /// </summary>
+    public sealed class TracePlayer
+    {
+        public const float MinSpeed = 0.25f;
+        public const float MaxSpeed = 4f;
+        /// <summary>速さ 1 のときの、1 処理あたりの秒数。</summary>
+        public const float BaseInterval = 0.8f;
+
+        private float elapsed;
+
+        public TracePlayer(Trace trace) => Trace = trace ?? throw new ArgumentNullException(nameof(trace));
+
+        public Trace Trace { get; private set; }
+        public int Position { get; private set; }
+        public bool IsPlaying { get; private set; }
+        public float Speed { get; private set; } = 1f;
+        public bool AtEnd => Position >= Trace.Length;
+
+        /// <summary>位置が変わった（前の位置, 新しい位置）。1 つ進んだときだけ表示側は動きを付ける。</summary>
+        public event Action<int, int> Moved;
+
+        public ArrayState State => Trace.StateAt(Position);
+        public Counters Counters => Trace.CountersAt(Position);
+        public AlgoEvent LastEvent => Trace.EventAt(Position);
+        /// <summary>次に起きる処理（終わりなら null）。</summary>
+        public AlgoEvent NextEvent => Trace.EventAt(Position + 1);
+
+        /// <summary>新しい記録に差し替えて最初から（実験の条件を変えたとき）。</summary>
+        public void Load(Trace trace)
+        {
+            Trace = trace ?? throw new ArgumentNullException(nameof(trace));
+            IsPlaying = false;
+            elapsed = 0f;
+            JumpTo(0);
+        }
+
+        public bool StepForward()
+        {
+            if (AtEnd) return false;
+            JumpTo(Position + 1);
+            return true;
+        }
+
+        public bool StepBack()
+        {
+            if (Position <= 0) return false;
+            JumpTo(Position - 1);
+            return true;
+        }
+
+        public void Reset()
+        {
+            IsPlaying = false;
+            elapsed = 0f;
+            JumpTo(0);
+        }
+
+        public void JumpTo(int k)
+        {
+            k = Math.Max(0, Math.Min(Trace.Length, k));
+            var from = Position;
+            Position = k;
+            if (from != k) Moved?.Invoke(from, k);
+        }
+
+        public void Play()
+        {
+            if (AtEnd) JumpTo(0); // 終わりで再生したら最初から
+            IsPlaying = true;
+            elapsed = 0f;
+        }
+
+        public void Pause() => IsPlaying = false;
+
+        /// <summary>速さ（0.25〜4 倍）。範囲外は端にする。</summary>
+        public void SetSpeed(float speed)
+        {
+            if (float.IsNaN(speed)) throw new ArgumentException("数ではない速さ。", nameof(speed));
+            Speed = Math.Max(MinSpeed, Math.Min(MaxSpeed, speed));
+        }
+
+        public float Interval => BaseInterval / Speed;
+
+        /// <summary>時間を進める（再生中だけ）。終わりに着いたら止まる。</summary>
+        public void Tick(float seconds)
+        {
+            if (!IsPlaying) return;
+            elapsed += seconds;
+            while (elapsed >= Interval && IsPlaying)
+            {
+                elapsed -= Interval;
+                if (!StepForward()) IsPlaying = false;
+            }
+            if (AtEnd) IsPlaying = false;
+        }
+    }
+}

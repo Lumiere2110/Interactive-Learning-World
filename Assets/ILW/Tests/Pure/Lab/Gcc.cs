@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using NUnit.Framework;
+
+namespace ILW.Tests.Pure.Lab
+{
+    /// <summary>
+    /// テストで C のコードを gcc でコンパイルして実行する（設計書 §4.6。開発する PC だけ）。
+    /// gcc が見つからなければ、テストを「未実行」（Ignore）にする：合格扱いにしない。
+    /// </summary>
+    public static class Gcc
+    {
+        private static bool? available;
+
+        public static void RequireOrIgnore()
+        {
+            if (available == null)
+            {
+                try
+                {
+                    var p = Process.Start(new ProcessStartInfo("gcc", "--version")
+                        { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true });
+                    p.WaitForExit(20000);
+                    available = p.ExitCode == 0;
+                }
+                catch (Exception) { available = false; }
+            }
+            if (available != true) Assert.Ignore("gcc が見つからないので、C のコードの検証は未実行（設計書 §4.6）。");
+        }
+
+        /// <summary>
+        /// bubble_sort(int a[], int n) を持つ C のコードに、テスト用の main を付けて実行する。
+        /// 入力は配列の並び。出力は「各ケースの行の列」と最後の「end | 配列」。
+        /// </summary>
+        public static List<List<string>> RunSort(string functionSource, IReadOnlyList<int[]> cases, bool instrumented)
+        {
+            var sb = new StringBuilder();
+            if (!instrumented) sb.Append("#include <stdio.h>\nstatic int *ilw_a; static int ilw_n;\n");
+            sb.Append(functionSource).Append('\n');
+            sb.Append(@"
+int main(void)
+{
+    int t, c, n, k;
+    static int a[4096];
+    if (scanf(""%d"", &t) != 1) return 2;
+    for (c = 0; c < t; c++) {
+        if (scanf(""%d"", &n) != 1) return 3;
+        for (k = 0; k < n; k++) if (scanf(""%d"", &a[k]) != 1) return 4;
+        ilw_a = a; ilw_n = n;
+        printf(""case\n"");
+        bubble_sort(a, n);
+        printf(""end |"");
+        for (k = 0; k < n; k++) printf("" %d"", a[k]);
+        printf(""\n"");
+    }
+    return 0;
+}
+");
+            var dir = Path.Combine(Path.GetTempPath(), "ilw-cverify-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var src = Path.Combine(dir, "prog.c");
+                var exe = Path.Combine(dir, "prog.exe");
+                File.WriteAllText(src, sb.ToString(), new UTF8Encoding(false));
+                var (code, _, err) = Exec("gcc", "-std=c99 -O0 -Wall -o \"" + exe + "\" \"" + src + "\"", null);
+                if (code != 0) Assert.Fail("gcc でコンパイルできない：\n" + err + "\n" + sb);
+                var input = new StringBuilder();
+                input.Append(cases.Count).Append('\n');
+                foreach (var a in cases) input.Append(a.Length).Append(' ').Append(string.Join(" ", a)).Append('\n');
+                var (runCode, output, runErr) = Exec(exe, "", input.ToString());
+                if (runCode != 0) Assert.Fail("実行に失敗（終了コード " + runCode + "）：" + runErr);
+                var result = new List<List<string>>();
+                foreach (var line in output.Replace("\r\n", "\n").Split('\n').Where(l => l.Length > 0))
+                {
+                    if (line == "case") { result.Add(new List<string>()); continue; }
+                    result[result.Count - 1].Add(line);
+                }
+                return result;
+            }
+            finally
+            {
+                try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        private static (int code, string stdout, string stderr) Exec(string file, string args, string stdin)
+        {
+            var psi = new ProcessStartInfo(file, args)
+            {
+                RedirectStandardInput = stdin != null, RedirectStandardOutput = true, RedirectStandardError = true,
+                UseShellExecute = false, CreateNoWindow = true,
+            };
+            using (var p = Process.Start(psi))
+            {
+                if (stdin != null) { p.StandardInput.Write(stdin); p.StandardInput.Close(); }
+                var outTask = p.StandardOutput.ReadToEndAsync();
+                var errTask = p.StandardError.ReadToEndAsync();
+                if (!p.WaitForExit(60000)) { p.Kill(); Assert.Fail(file + " が 60 秒で終わらなかった。"); }
+                return (p.ExitCode, outTask.Result, errTask.Result);
+            }
+        }
+
+        /// <summary>出力の最後の行「end | 1 2 3」から配列を取り出す。</summary>
+        public static int[] Output(List<string> caseLines)
+        {
+            var last = caseLines.Last();
+            if (!last.StartsWith("end |", StringComparison.Ordinal)) Assert.Fail("出力の終わりが無い：" + last);
+            return last.Substring(5).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
+        }
+    }
+}

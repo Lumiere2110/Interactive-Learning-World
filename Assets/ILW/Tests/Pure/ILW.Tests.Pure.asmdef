@@ -14,6 +14,9 @@
         "ILW.Campus",
         "ILW.Lab.Layout",
         "ILW.Lab.Content",
+        "ILW.Algo.Core",
+        "ILW.Algo.Sorting",
+        "ILW.Lab.Quiz",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -108,7 +108,7 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
-        public IEnumerator ロビーから歩いてソート研究室のドアを開けて入り_案内の端末で題材と準備中が分かる()
+        public IEnumerator ロビーから歩いてソート研究室のドアを開けて入り_端末で題材とバブルソートが分かる()
         {
             yield return Create(GameBootstrap.Facility.AlgorithmLab);
             var room = game.LabPlan.Room("sorting");
@@ -136,8 +136,10 @@ namespace ILW.Tests.Play
             Assert.AreEqual(GameState.ChoosingLesson, game.States.State);
             Assert.AreEqual("ソート研究室", game.Menus.RoomTitleText);
             StringAssert.Contains("並べ替える", game.Menus.RoomLeadText);
-            StringAssert.Contains("バブルソート（第2段階）：予定", game.Menus.RoomEmptyText);
-            StringAssert.Contains("準備中", game.Menus.RoomEmptyText);
+            StringAssert.Contains("バブルソート（第2段階）：利用できます", game.Menus.RoomLeadText);
+            StringAssert.Contains("選択ソート（第2段階）：予定", game.Menus.RoomLeadText);
+            Assert.IsNotNull(game.Menus.FindButton("Pick_info.sort.bubble"), "検証済みのバブルソートを選べる");
+            Assert.AreEqual("", game.Menus.RoomEmptyText);
             Press("Pick_Cancel");
             Assert.AreEqual(GameState.Exploring, game.States.State);
         }

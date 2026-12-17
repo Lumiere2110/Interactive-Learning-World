@@ -8,7 +8,8 @@
     {
       "title": "バブルソート",
       "stage": 2,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.sort.bubble"
     },
     {
       "title": "選択ソート",

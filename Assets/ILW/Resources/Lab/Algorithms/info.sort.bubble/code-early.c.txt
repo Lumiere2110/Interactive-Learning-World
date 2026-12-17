@@ -1,0 +1,20 @@
+/* バブルソート（途中で終わる形）：ある回で交換が無ければ終える */
+void bubble_sort(int a[], int n)
+{
+    int i, j, tmp, swapped;
+
+    for (i = 0; i < n - 1; i++) {          /*@pass:i>*/
+        swapped = 0;
+        for (j = 0; j < n - 1 - i; j++) {
+            if (a[j] > a[j + 1]) {        /*@cmp:i,j*/
+                tmp = a[j];               /*@swap:i,j*/
+                a[j] = a[j + 1];
+                a[j + 1] = tmp;
+                swapped = 1;
+            }
+        }
+        if (!swapped) {                    /*@stop:i,swapped*/
+            break;
+        }
+    }
+}

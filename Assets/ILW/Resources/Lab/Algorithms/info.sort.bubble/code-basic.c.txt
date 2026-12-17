@@ -1,0 +1,15 @@
+/* バブルソート（基本形）：a[0] 〜 a[n-1] を小さい順に並べる */
+void bubble_sort(int a[], int n)
+{
+    int i, j, tmp;
+
+    for (i = 0; i < n - 1; i++) {          /*@pass:i>*/
+        for (j = 0; j < n - 1 - i; j++) {
+            if (a[j] > a[j + 1]) {        /*@cmp:i,j*/
+                tmp = a[j];               /*@swap:i,j*/
+                a[j] = a[j + 1];
+                a[j + 1] = tmp;
+            }
+        }
+    }
+}

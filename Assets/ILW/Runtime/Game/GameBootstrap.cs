@@ -6,6 +6,8 @@ using ILW.Campus;
 using ILW.Camera;
 using ILW.Lab.Content;
 using ILW.Lab.Layout;
+using ILW.Lab.Quiz;
+using ILW.Lab.Runtime;
 using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Player;
@@ -92,6 +94,11 @@ namespace ILW.Game
         public CameraRig CameraRig { get; private set; }
         public GameHud Hud { get; private set; }
         public LessonPanel LessonPanel { get; private set; }
+        /// <summary>ALGORITHM LAB の教材画面（5 段階）。</summary>
+        public AlgoLessonPanel AlgoPanel { get; private set; }
+        /// <summary>LAB の教材（検証済みのものだけ）：ID → 教材データ。</summary>
+        public IReadOnlyDictionary<string, AlgorithmContent> LabAlgorithms => labAlgorithms;
+        private readonly Dictionary<string, AlgorithmContent> labAlgorithms = new Dictionary<string, AlgorithmContent>();
         public MenuScreens Menus { get; private set; }
         /// <summary>開いている教材（無ければ null）。</summary>
         public LessonSession Session => session;
@@ -160,6 +167,8 @@ namespace ILW.Game
             foreach (var p in labProblems) Debug.LogWarning("[ILW] " + p);
             foreach (var p in Catalog.Problems) Debug.LogWarning("[ILW] " + p);
             LessonPanel = LessonPanel.Create();
+            AlgoPanel = AlgoLessonPanel.Create();
+            AlgoPanel.CloseRequested += CloseLesson;
             LessonPanel.CloseRequested += CloseLesson;
             Menus = MenuScreens.Create(!BrowserBridge.IsWeb, BrowserBridge.IsWeb);
             WireMenus();
@@ -210,11 +219,42 @@ namespace ILW.Game
             }
             if (LabRooms.Count == 0 && labProblems.Count == 0) labProblems.Add("研究室データ（Resources/" + LabRoomsFolder + "）が1つも無い。");
             LabPlan = LabLayout.Plan(LabRooms.Select(r => r.ToSpec()));
+            LoadLabAlgorithms();
             Lab = LabBuilder.Build(LabPlan, LabRooms.ToDictionary(r => r.Id, r => r.IsPreparing));
             foreach (var t in Lab.Terminals) t.Used += UseTerminal;
             foreach (var d in Lab.Doors) d.Opened += _ => Sfx.Play(Sfx.Kind.Door);
             spawnPosition = CampusBuilder.V(LabPlan.Spawn);
             spawnYaw = LabPlan.SpawnYaw;
+        }
+
+        public const string LabAlgorithmsFolder = "Lab/Algorithms";
+
+        /// <summary>LAB の教材のコード（Resources/Lab/Algorithms/&lt;id&gt;/&lt;file&gt;。file は「code-basic.c.txt」の形）。</summary>
+        public static CCode LoadLabCode(string algorithmId, string file)
+        {
+            var name = file.EndsWith(".txt", StringComparison.Ordinal) ? file.Substring(0, file.Length - 4) : file;
+            var asset = Resources.Load<TextAsset>(LabAlgorithmsFolder + "/" + algorithmId + "/" + name);
+            if (asset == null) throw new KeyNotFoundException("コード " + algorithmId + "/" + file + " が無い。");
+            return CCode.Parse(asset.text);
+        }
+
+        /// <summary>研究室データで「利用できます（verified）」の題材の教材データを読む。読めなければ隠さずに出し、その題材は出さない。</summary>
+        private void LoadLabAlgorithms()
+        {
+            foreach (var topic in LabRooms.SelectMany(r => r.Topics).Where(t => t.Status == TopicStatus.Verified))
+            {
+                var id = topic.AlgorithmId;
+                var asset = Resources.Load<TextAsset>(LabAlgorithmsFolder + "/" + id + "/content");
+                if (asset == null) { labProblems.Add("教材 " + id + " のデータ（content.json）が無い。"); continue; }
+                try
+                {
+                    var c = AlgorithmContent.Parse(asset.text, id + "/content.json", SortNarration.RequiredTexts, f => LoadLabCode(id, f));
+                    if (c.Status != "verified") { labProblems.Add("教材 " + id + " は検証が終わっていない（status = " + c.Status + "）ので出さない。"); continue; }
+                    if (!LessonId.TryParse(id, out _, out var err)) { labProblems.Add("教材 " + id + "：" + err); continue; }
+                    labAlgorithms[id] = c;
+                }
+                catch (LabContentException e) { labProblems.AddRange(e.Problems.Select(p => "教材データ：" + p)); }
+            }
         }
 
         /// <summary>出口の確認を出す範囲（キャンパス：ロビーの出口、LAB：連絡通路の入口）。</summary>
@@ -550,7 +590,15 @@ namespace ILW.Game
             var data = LabRooms.First(r => r.Id == terminal.LabRoomId);
             choosingAt = terminal;
             States.UseTerminal();
-            Menus.ShowRoom(data.Name, new LessonChoice[0], data.Summary, LabTopicsText(data));
+            var choices = data.Topics.Where(t => t.Status == TopicStatus.Verified && t.AlgorithmId != null && labAlgorithms.ContainsKey(t.AlgorithmId))
+                .Select(t =>
+                {
+                    var c = labAlgorithms[t.AlgorithmId];
+                    var id = LessonId.Parse(c.Id);
+                    return new LessonChoice(id, c.Title, c.Summary, RecordText(id));
+                }).ToList();
+            if (choices.Count == 0) Menus.ShowRoom(data.Name, choices, data.Summary, LabTopicsText(data));
+            else Menus.ShowRoom(data.Name, choices, data.Summary + "\n" + LabTopicsText(data).Split(new[] { "\n\n" }, StringSplitOptions.None)[0].Replace("\n", "　"));
         }
 
         /// <summary>研究室で扱う題材と、今の状態。</summary>
@@ -578,7 +626,8 @@ namespace ILW.Game
         public void ChooseLesson(LessonId id)
         {
             if (States.State != GameState.ChoosingLesson) return;
-            OpenLesson(id);
+            if (CurrentFacility == Facility.AlgorithmLab) OpenAlgorithm(id);
+            else OpenLesson(id);
         }
 
         public void CancelChoosing()
@@ -632,6 +681,30 @@ namespace ILW.Game
             States.EnterLesson();
         }
 
+        /// <summary>
+        /// LAB の教材を開く：教材のある研究室の端末の上に 3D 表示の場所を作り、5 段階の教材画面を出す。
+        /// キャラクターは端末の前に立つ。成績は campus の教材と同じ形で保存する。
+        /// </summary>
+        public void OpenAlgorithm(LessonId id)
+        {
+            if (!States.CanEnterLesson || Lab == null) return;
+            if (!labAlgorithms.TryGetValue(id.Value, out var content)) throw new KeyNotFoundException("LAB の教材 " + id + " が無い（検証済みの教材だけ開ける）。");
+            var room = LabPlan.Room(content.Room);
+            var terminal = Lab.TerminalOf(room.Id);
+            Motor.Teleport(CampusBuilder.V(room.StandPoint), room.StageYaw);
+            CameraRig.SetYaw(room.StageYaw);
+            presenting = terminal;
+            choosingAt = null;
+            var center = terminal.StagePosition;
+            Stage = BuildStage(center, terminal.StageYaw);
+            terminal.SetPresenting(true);
+            SetPlayerVisible(false);
+            CameraRig.BeginObserve(center, terminal.StageYaw, ObserveDistance, Vector3.zero, LabLayout.DeviceDepth - 0.6f);
+            AlgoPanel.Open(content, f => LoadLabCode(content.Id, f), Stage, new LessonExerciseProgress(this, id));
+            Sfx.Play(Sfx.Kind.Open);
+            States.EnterLesson();
+        }
+
         /// <summary>教材を閉じて探索に戻る（教材中、またはメニューの「教材を閉じる」から）。</summary>
         public void CloseLesson()
         {
@@ -639,9 +712,13 @@ namespace ILW.Game
             if (States.State != GameState.InLesson && !fromPause) return;
             RememberLessonState();
             SaveProgress();
-            LessonPanel.Close();
-            session.End();
-            session = null;
+            if (session != null)
+            {
+                LessonPanel.Close();
+                session.End();
+                session = null;
+            }
+            if (AlgoPanel.IsOpen) AlgoPanel.Close();
             if (Stage != null) Destroy(Stage.gameObject);
             Stage = null;
             presenting?.SetPresenting(false);

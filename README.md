@@ -24,7 +24,7 @@
 1. Unity 6000.6.3f1 でプロジェクトを開き、メニュー **ILW → Build Windows**（`Builds/Windows/InteractiveLearningWorld.exe` ができる）。Web 版は **ILW → Build WebGL**（`Builds/WebGL`）。エディタで遊ぶときは **ILW → Setup Project** のあと `Assets/Scenes/Main.unity` を再生
 2. タイトル画面で「はじめる」→ ロビーから各棟（数学棟・情報棟・工学棟）の廊下へ行き、「〇〇室」のドアを E で開けて部屋に入り、端末を E で調べて教材を選ぶ。ロビーの出口に近づくと「タイトル画面に戻りますか？」
    操作：WASD 移動／Shift 走る／マウス 視点／V 一人称・三人称／E 調べる／Esc メニュー（再開・設定・ゲームを終了。教材中は「教材を閉じる」も）
-   **ALGORITHM LAB**：情報棟の廊下の突き当たりの「ALGORITHM LAB 連絡通路」から入るアルゴリズムの研究施設（中央ロビーと 10 の施設。教材は準備中。設計：docs/ALGORITHM_LAB_DESIGN.md、進捗：docs/ALGORITHM_LAB_STATUS.md）
+   **ALGORITHM LAB**：情報棟の廊下の突き当たりの「ALGORITHM LAB 連絡通路」から入るアルゴリズムの研究施設（中央ロビーと 10 の施設。最初の教材はソート研究室のバブルソート：理論・3D アニメーション・操作実験・C 言語・理解度テストの 5 段階。設計：docs/ALGORITHM_LAB_DESIGN.md、進捗：docs/ALGORITHM_LAB_STATUS.md）
    設定：音量・マウスの感度・全画面／ウィンドウ・視点（保存される）。Windows 版は画面いっぱいで起動し、Web 版はブラウザの表示領域いっぱいに広がる
 3. 教材中：左の関係行列のマスや「関係の例」で関係を変える。右の性質を押すと理由と反例が出る。「閉包 → 推移閉包 → ▶ 再生」で Warshall 法のステップを順に見られる。右ドラッグで図の周りを回り、ホイールで近づく
 4. 右上のタブ「練習問題」で問題を解く（性質を選ぶ／同値関係にする／ハッセ図→関係行列）。成績と教材の状態は自動で保存され、次に開くと続きから

@@ -1,0 +1,17 @@
+{
+    "name": "ILW.Lab.Runtime",
+    "rootNamespace": "ILW.Lab.Runtime",
+    "references": [
+        "ILW.Algo.Core",
+        "ILW.Algo.Sorting",
+        "ILW.Lab.Content",
+        "ILW.Lab.Quiz",
+        "ILW.LearningUI",
+        "ILW.Save",
+        "ILW.Visualization",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
