@@ -1,0 +1,19 @@
+/* 選択ソート：a[0] 〜 a[n-1] を小さい順に並べる */
+void selection_sort(int a[], int n)
+{
+    int i, j, min, tmp;
+
+    for (i = 0; i < n - 1; i++) {          /*@pass:i>*/
+        min = i;                           /*@minstart:i*/
+        for (j = i + 1; j < n; j++) {
+            if (a[j] < a[min]) {           /*@cmp:i,j,min*/
+                min = j;                   /*@newmin:i,j*/
+            }
+        }
+        if (min != i) {
+            tmp = a[i];                    /*@swap:i,min*/
+            a[i] = a[min];
+            a[min] = tmp;
+        }
+    }
+}

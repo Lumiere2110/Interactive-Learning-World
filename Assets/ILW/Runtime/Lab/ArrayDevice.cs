@@ -19,6 +19,8 @@ namespace ILW.Lab.Runtime
         Swapped,
         /// <summary>確定した（緑・台座が緑）。</summary>
         Fixed,
+        /// <summary>名前の付いた位置（例：最小の候補）。紫・下に▲と名前。</summary>
+        Pointed,
     }
 
     /// <summary>
@@ -37,6 +39,20 @@ namespace ILW.Lab.Runtime
         public static readonly Color ComparedColor = new Color(0.98f, 0.82f, 0.30f);
         public static readonly Color SwappedColor = new Color(0.98f, 0.55f, 0.25f);
         public static readonly Color FixedColor = new Color(0.35f, 0.80f, 0.50f);
+        public static readonly Color PointedColor = new Color(0.72f, 0.52f, 0.95f);
+
+        /// <summary>名前の付いた位置の、画面に出す名前（教材データの pointer_名前）。</summary>
+        public System.Func<string, string> PointerLabel { get; set; } = name => name;
+        private readonly Dictionary<string, (Transform mark, TextMeshPro label)> pointerViews = new Dictionary<string, (Transform, TextMeshPro)>();
+
+        /// <summary>名前の付いた位置の表示（テスト用）：位置と、出している名前。表示していなければ (-1, "")。</summary>
+        public (int slot, string label) PointerShown(string name)
+        {
+            if (!pointerViews.TryGetValue(name, out var v) || !v.label.gameObject.activeSelf) return (-1, "");
+            for (var i = 0; i < slots.Count; i++)
+                if (Mathf.Abs(SlotX(i) - v.label.transform.localPosition.x) < 1e-3f) return (i, v.label.text);
+            return (-1, v.label.text);
+        }
 
         private sealed class Bar
         {
@@ -130,6 +146,7 @@ namespace ILW.Lab.Runtime
                 ApplyValues(state);
             }
             ApplyRoles(state, e);
+            ApplyPointers(state);
             ApplyRange(state);
         }
 
@@ -200,7 +217,7 @@ namespace ILW.Lab.Runtime
                 b.Body.localScale = new Vector3(b.Body.localScale.x, h, b.Body.localScale.z);
                 b.Label.text = state[i].ToString();
                 b.Label.transform.localPosition = new Vector3(0f, h + 0.18f, -0.16f);
-                b.Marker.localPosition = new Vector3(0f, h + 0.55f, 0f);
+                b.Marker.localPosition = new Vector3(0f, h + 0.95f, 0f); // 名前の付いた位置の文字（h + 0.62）と重ならない高さ
                 b.Root.localPosition = new Vector3(SlotX(i), b.Root.localPosition.y, 0f); // 上下は Animate がなめらかに
             }
         }
@@ -209,7 +226,7 @@ namespace ILW.Lab.Runtime
         {
             for (var i = 0; i < slots.Count; i++)
             {
-                var role = state.IsFixed(i) ? BarRole.Fixed : BarRole.Normal;
+                var role = state.IsFixed(i) ? BarRole.Fixed : state.Pointers.Values.Contains(i) ? BarRole.Pointed : BarRole.Normal;
                 if (e != null && (i == e.A || i == e.B) && !state.IsFixed(i))
                 {
                     if (e.Kind == EventKind.Compare) role = BarRole.Compared;
@@ -218,13 +235,42 @@ namespace ILW.Lab.Runtime
                 roles[i] = role;
                 var b = slots[i];
                 b.BodyRenderer.sharedMaterial = Palette.Get(role == BarRole.Compared ? ComparedColor : role == BarRole.Swapped ? SwappedColor
-                    : role == BarRole.Fixed ? FixedColor : NormalColor, role == BarRole.Compared || role == BarRole.Swapped ? 0.35f : 0f);
+                    : role == BarRole.Fixed ? FixedColor : role == BarRole.Pointed ? PointedColor : NormalColor, role == BarRole.Compared || role == BarRole.Swapped ? 0.35f : 0f);
                 b.BaseRenderer.sharedMaterial = Palette.Get(role == BarRole.Fixed ? FixedColor : Palette.Trim, role == BarRole.Fixed ? 0.6f : 0f);
                 b.Marker.gameObject.SetActive(role == BarRole.Compared);
                 // 比べている棒は少し持ち上げる（色が見分けにくくても分かる）。上下はなめらかに動かす（Animate）
                 b.Lift = role == BarRole.Compared ? 0.12f : 0f;
                 if (moveA == null || (b != moveA && b != moveB))
                     b.Root.localPosition = new Vector3(SlotX(i), b.Root.localPosition.y, 0f);
+            }
+        }
+
+        /// <summary>名前の付いた位置：棒の下に▲の形と名前（色だけでなく形と文字でも分かる）。</summary>
+        private void ApplyPointers(ArrayState state)
+        {
+            foreach (var v in pointerViews.Values) { v.mark.gameObject.SetActive(false); v.label.gameObject.SetActive(false); }
+            var row = 0;
+            foreach (var kv in state.Pointers.OrderBy(p => p.Key))
+            {
+                if (kv.Value < 0 || kv.Value >= slots.Count) continue;
+                if (!pointerViews.TryGetValue(kv.Key, out var view))
+                {
+                    var mark = new GameObject("Pointer_" + kv.Key).transform;
+                    mark.SetParent(transform, false);
+                    mark.gameObject.AddComponent<MeshFilter>().sharedMesh = pointer;
+                    mark.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Palette.Get(PointedColor, 1.2f);
+                    mark.localRotation = Quaternion.Euler(180f, 0f, 0f); // ▼の形を逆さにして▲
+                    var label = Fonts.CreateWorldText("PointerLabel_" + kv.Key, "", transform, Vector3.zero, 0.03f, PointedColor);
+                    view = (mark, label);
+                    pointerViews[kv.Key] = view;
+                }
+                // 名前は棒の上（値の数字のすぐ上）に出す。棒の下は手前の端末に隠れるため
+                var x = SlotX(kv.Value);
+                var h = HeightFor(state[kv.Value]);
+                view.label.text = PointerLabel(kv.Key);
+                view.label.transform.localPosition = new Vector3(x, BaseY + h + 0.62f + row * 0.25f, -0.2f);
+                view.label.gameObject.SetActive(true);
+                row++;
             }
         }
 

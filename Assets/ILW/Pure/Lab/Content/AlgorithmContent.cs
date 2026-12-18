@@ -17,6 +17,8 @@ namespace ILW.Lab.Content
     public sealed class AlgorithmVariant
     {
         public string Id, Label, CodeFile;
+        /// <summary>C のコードの関数の名前（gcc の検証で呼ぶ。引数は (int a[], int n)）。</summary>
+        public string Entry;
         public Complexity Complexity;
     }
 
@@ -39,6 +41,8 @@ namespace ILW.Lab.Content
     {
         /// <summary>"engine"（エンジンの回数）・"c"（C のコードを gcc で実行）・"stable"（安定かどうか）。</summary>
         public string Mode;
+        /// <summary>確かめるアルゴリズム（省略するとこの教材のアルゴリズム）。比べる問題で使う。</summary>
+        public string Algorithm;
         public string Variant;
         public IReadOnlyList<(string from, string to)> Replace = new (string, string)[0];
         public int[] Input;
@@ -128,7 +132,7 @@ namespace ILW.Lab.Content
             var variants = new List<AlgorithmVariant>();
             foreach (var (v, path) in Objects(root, "variants", source, p))
             {
-                Known(v, path, p, "id", "label", "code", "complexity");
+                Known(v, path, p, "id", "label", "code", "entry", "complexity");
                 var cx = Obj(v, "complexity", path, p);
                 Complexity complexity = null;
                 if (cx != null)
@@ -143,7 +147,9 @@ namespace ILW.Lab.Content
                         Stable = Bool(cx, "stable", path + ".complexity", p), InPlace = Bool(cx, "inPlace", path + ".complexity", p),
                     };
                 }
-                variants.Add(new AlgorithmVariant { Id = Str(v, "id", path, p), Label = Str(v, "label", path, p), CodeFile = Str(v, "code", path, p), Complexity = complexity });
+                var entry = Str(v, "entry", path, p);
+                if (entry != null && !Regex.IsMatch(entry, "^[a-z_][a-z0-9_]*$")) p.Add(path + ".entry は C の関数名（英小文字・数字・_）。");
+                variants.Add(new AlgorithmVariant { Id = Str(v, "id", path, p), Label = Str(v, "label", path, p), CodeFile = Str(v, "code", path, p), Entry = entry, Complexity = complexity });
             }
             if (variants.Count == 0) p.Add(source + "：variants が 1 つも無い。");
             c.Variants = variants;
@@ -260,10 +266,11 @@ namespace ILW.Lab.Content
         {
             if (v == null) return null;
             if (v.Kind != JsonKind.Object) { p.Add(path + " はオブジェクト。"); return null; }
-            Known(v, path, p, "mode", "variant", "replace", "input", "make", "n", "output", "sorted", "descending", "comparisons", "swaps", "op", "expectStable");
+            Known(v, path, p, "mode", "algorithm", "variant", "replace", "input", "make", "n", "output", "sorted", "descending", "comparisons", "swaps", "op", "expectStable");
             var r = new Verify { Mode = Str(v, "mode", path, p) };
             if (r.Mode != null && r.Mode != "engine" && r.Mode != "c" && r.Mode != "stable") p.Add(path + ".mode は engine・c・stable のどれか。");
             r.Variant = OptStr(v, "variant");
+            r.Algorithm = OptStr(v, "algorithm");
             r.Replace = Replacements(v, path, p);
             r.Input = v["input"] != null ? IntArray(v["input"], path + ".input", p) : null;
             r.Make = OptStr(v, "make");

@@ -10,6 +10,7 @@
       "id": "basic",
       "label": "基本形（外側の繰り返しを必ず n−1 回まわす）",
       "code": "code-basic.c.txt",
+      "entry": "bubble_sort",
       "complexity": {
         "best": "O(n²)",
         "average": "O(n²)",
@@ -26,6 +27,7 @@
       "id": "early",
       "label": "途中で終わる形（ある回で入れ替えが無ければ終える）",
       "code": "code-early.c.txt",
+      "entry": "bubble_sort",
       "complexity": {
         "best": "O(n)",
         "average": "O(n²)",
@@ -98,7 +100,9 @@
     "fix": "このパスで、まだ確定していない範囲の最大の値 {v} が a[{p}] に来た。a[{p}] は確定。",
     "check_swapped": "{k} 回目のパスでは入れ替えがあったので、次のパスへ進む。",
     "check_none": "{k} 回目のパスでは入れ替えが 1 つも無かった。全体が並んでいるので、ここで終える。",
-    "done": "終わり。すべての位置が確定し、小さい順に並んだ。"
+    "done": "終わり。すべての位置が確定し、小さい順に並んだ。",
+    "q_next_yes": "a[{x}] と a[{y}] を入れ替える",
+    "q_next_no": "入れ替えずに次へ進む"
   },
   "variables": {
     "a": "並べ替える配列（int の配列）。関数の中で書き換えると、呼び出した側の配列が変わる。",

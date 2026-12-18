@@ -14,7 +14,8 @@
     {
       "title": "選択ソート",
       "stage": 2,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.sort.selection"
     },
     {
       "title": "挿入ソート",

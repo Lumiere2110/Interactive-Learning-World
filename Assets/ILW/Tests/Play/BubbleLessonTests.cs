@@ -89,7 +89,9 @@ namespace ILW.Tests.Play
             var texts = string.Join("\n", P.GetComponentsInChildren<UnityEngine.UI.Text>().Select(t => UI.Plain(t)));
             foreach (var heading in new[] { "定義", "使用目的", "基本原理", "処理の流れ", "前提条件", "適用範囲", "メリット", "デメリット", "計算量", "具体例" })
                 StringAssert.Contains(heading, texts, heading);
-            StringAssert.Contains("比較：基本形 10 回、途中で終わる形 9 回", texts, "具体例の回数はエンジンの結果（5, 1, 4, 2, 8）");
+            // 具体例の回数はエンジンの結果（5, 1, 4, 2, 8：基本形は比較 10 回、途中で終わる形は 9 回、交換はどちらも 4 回）
+            StringAssert.Contains("比較 10 回・交換 4 回（パス 4 回）", texts);
+            StringAssert.Contains("比較 9 回・交換 4 回（パス 3 回）", texts);
             Assert.AreSame(game.Lab.TerminalOf("sorting"), game.PresentingTerminal);
         }
 
@@ -112,7 +114,7 @@ namespace ILW.Tests.Play
                     Assert.AreEqual(BarRole.Compared, P.Device.RoleAt(e.A));
                     Assert.IsTrue(P.Device.MarkerShown(e.B), "比べている棒の上に▼");
                 }
-                StringAssert.Contains(SortNarration.Describe(P.Content, t, k), P.NarrationText);
+                StringAssert.Contains(Narration.Describe(P.Content, t, k), P.NarrationText);
                 StringAssert.Contains("比較 " + t.CountersAt(k).Comparisons + " 回・交換 " + t.CountersAt(k).Swaps + " 回", P.CountersText);
             }
             yield return null;
@@ -172,7 +174,7 @@ namespace ILW.Tests.Play
             Press("Init_Sorted");
             CollectionAssert.IsOrdered(P.ExperimentInput);
             Press("Var_early");
-            Assert.AreEqual(BubbleVariant.EarlyExit, P.Variant);
+            Assert.AreEqual("early", P.Variant);
             P.Player.JumpTo(P.Player.Trace.Length);
             Assert.AreEqual(P.Content.MaxSize - 1, P.Player.Trace.Totals.Comparisons);
             Press("Var_basic");

@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ILW.Algo.Core;
-using ILW.Algo.Sorting;
 using ILW.Lab.Content;
+using ILW.Lab.Quiz;
 using ILW.Tests.Pure.Architecture;
 using NUnit.Framework;
 
@@ -11,16 +11,24 @@ namespace ILW.Tests.Pure.Lab
 {
     /// <summary>
     /// 表示する C のコードと、アニメーションを作るエンジンの動きが一致することを、gcc で実際に動かして確かめる（設計書 §4.6）。
+    /// エンジンの一覧（AlgorithmCatalog）のすべてのアルゴリズム・すべての変種について行う。
     /// </summary>
     public class CVerifyTests
     {
-        public static string CodePath(string file) =>
-            Path.Combine(AsmdefCatalog.FindProjectRoot(), "Assets", "ILW", "Resources", "Lab", "Algorithms", BubbleSort.Id, file);
+        public static string Dir(string algorithmId) =>
+            Path.Combine(AsmdefCatalog.FindProjectRoot(), "Assets", "ILW", "Resources", "Lab", "Algorithms", algorithmId);
 
-        public static CCode Code(BubbleVariant v) =>
-            CCode.Parse(File.ReadAllText(CodePath(v == BubbleVariant.Basic ? "code-basic.c.txt" : "code-early.c.txt")));
+        public static CCode LoadCode(string algorithmId, string file) => CCode.Parse(File.ReadAllText(Path.Combine(Dir(algorithmId), file)));
 
-        private static List<int[]> Cases()
+        public static AlgorithmContent Content(IArrayAlgorithm a) =>
+            AlgorithmContent.Parse(File.ReadAllText(Path.Combine(Dir(a.Id), "content.json")), a.Id + "/content.json",
+                AlgorithmCatalog.RequiredTexts(a), f => LoadCode(a.Id, f));
+
+        /// <summary>すべてのアルゴリズムと変種の組（テストの引数）。</summary>
+        public static IEnumerable<TestCaseData> AlgorithmVariants() =>
+            AlgorithmCatalog.All.SelectMany(a => a.VariantIds.Select(v => new TestCaseData(a.Id, v).SetName("{m}(" + a.Id + "," + v + ")")));
+
+        public static List<int[]> Cases()
         {
             var list = new List<int[]> { new int[0], new[] { 4 }, new[] { 5, 1, 4, 2, 8 }, new[] { 2, 2, 1, 1 }, new[] { -3, 7, -3, 0 } };
             var rng = new SplitMix64(2026);
@@ -35,7 +43,7 @@ namespace ILW.Tests.Pure.Lab
         }
 
         /// <summary>エンジンの記録から、C の記録用の出力と同じ形の行を作る（印のある処理だけ。値は処理の直前の状態）。</summary>
-        private static List<string> Expected(Trace t, CCode code)
+        public static List<string> Expected(Trace t, CCode code)
         {
             var lines = new List<string>();
             for (var k = 0; k < t.Length; k++)
@@ -52,30 +60,36 @@ namespace ILW.Tests.Pure.Lab
             return lines;
         }
 
-        [TestCase(BubbleVariant.Basic)]
-        [TestCase(BubbleVariant.EarlyExit)]
-        public void 表示するCのコードを実行した処理の列は_エンジンの処理の列と完全に一致する(BubbleVariant variant)
+        [TestCaseSource(nameof(AlgorithmVariants))]
+        public void 表示するCのコードを実行した処理の列は_エンジンの処理の列と完全に一致する(string algorithmId, string variant)
         {
             Gcc.RequireOrIgnore();
-            var code = Code(variant);
+            var algorithm = AlgorithmCatalog.Get(algorithmId);
+            var v = Content(algorithm).Variant(variant);
+            var code = LoadCode(algorithmId, v.CodeFile);
             var cases = Cases();
-            var actual = Gcc.RunSort(code.Instrumented(), cases, instrumented: true);
+            var actual = Gcc.RunSort(code.Instrumented(), cases, true, v.Entry);
             Assert.AreEqual(cases.Count, actual.Count);
             for (var c = 0; c < cases.Count; c++)
-                CollectionAssert.AreEqual(Expected(BubbleSort.Run(cases[c], variant), code), actual[c],
-                    variant + " 入力 [" + string.Join(", ", cases[c]) + "]");
+                CollectionAssert.AreEqual(Expected(algorithm.Run(cases[c], variant), code), actual[c],
+                    algorithmId + " " + variant + " 入力 [" + string.Join(", ", cases[c]) + "]");
+        }
+
+        [TestCaseSource(nameof(AlgorithmVariants))]
+        public void エンジンの行の印はすべてコードにあり_コードの印もすべてエンジンが使う(string algorithmId, string variant)
+        {
+            var algorithm = AlgorithmCatalog.Get(algorithmId);
+            var code = LoadCode(algorithmId, Content(algorithm).Variant(variant).CodeFile);
+            var used = Cases().SelectMany(c => algorithm.Run(c, variant).Events).Where(e => e.LineId != null).Select(e => e.LineId).Distinct();
+            CollectionAssert.AreEquivalent(code.Marks.Select(m => m.Id), used);
+            Assert.IsFalse(code.Lines.Any(l => l.Contains("/*@")), "表示する行に印が残らない");
         }
 
         [Test]
-        public void エンジンの行の印はすべてコードにあり_コードの印もすべてエンジンが使う()
+        public void エンジンの一覧と教材データの変種は一対一()
         {
-            foreach (var v in new[] { BubbleVariant.Basic, BubbleVariant.EarlyExit })
-            {
-                var code = Code(v);
-                var used = Cases().SelectMany(c => BubbleSort.Run(c, v).Events).Where(e => e.LineId != null).Select(e => e.LineId).Distinct();
-                CollectionAssert.AreEquivalent(code.Marks.Select(m => m.Id), used, v.ToString());
-                Assert.IsFalse(code.Lines.Any(l => l.Contains("/*@")), "表示する行に印が残らない");
-            }
+            foreach (var a in AlgorithmCatalog.All)
+                CollectionAssert.AreEquivalent(a.VariantIds, Content(a).Variants.Select(v => v.Id), a.Id);
         }
     }
 }

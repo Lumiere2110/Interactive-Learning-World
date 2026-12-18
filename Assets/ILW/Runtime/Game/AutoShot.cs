@@ -247,6 +247,23 @@ namespace ILW.Game
                 lab.CloseLesson();
                 yield return Frames(3);
 
+                // 2 つ目の教材：選択ソート（共通の画面と装置だけで作った教材）
+                lab.UseTerminal(lab.Lab.TerminalOf("sorting"));
+                yield return Frames(3);
+                Press(lab, "Pick_info.sort.selection");
+                yield return Seconds(1.5f);
+                yield return Shot(dir, "32i_selection_theory");
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                ap.Player.JumpTo(6); // 2 回目の比較の後（最小の候補が動いた後）
+                yield return Seconds(0.6f);
+                yield return Shot(dir, "32j_selection_min");
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Code);
+                ap.Player.JumpTo(4);
+                yield return Seconds(0.4f);
+                yield return Shot(dir, "32k_selection_code");
+                lab.CloseLesson();
+                yield return Frames(3);
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

@@ -1,58 +1,49 @@
 using System.Collections.Generic;
-using System.Globalization;
+using System.Linq;
 using ILW.Algo.Core;
+using ILW.Algo.Sorting;
 using ILW.Lab.Content;
 
 namespace ILW.Lab.Quiz
 {
     /// <summary>
-    /// 処理の説明の文（「今の処理」）を作る。文のひな形は教材データ（texts）、差し込む値はすべてエンジンの記録から取る。
-    /// 表示側（3D・2D・コード）はこの文をそのまま出す（文を自分で作らない）。
+    /// ALGORITHM LAB の教材のアルゴリズムの一覧（ここに足すと、教材画面・問題・C の検証のテストで使われる）。
     /// </summary>
-    public static class SortNarration
+    public static class AlgorithmCatalog
     {
-        /// <summary>教材データに必要な文の鍵と、差し込む値の名前。</summary>
-        public static readonly IReadOnlyDictionary<string, IReadOnlyCollection<string>> RequiredTexts =
-            new Dictionary<string, IReadOnlyCollection<string>>
-            {
-                ["start"] = new string[0],
-                ["pass"] = new[] { "k", "i", "last" },
-                ["compare_swap"] = new[] { "j", "j1", "a", "b" },
-                ["compare_keep"] = new[] { "j", "j1", "a", "b" },
-                ["swap"] = new[] { "j", "j1", "a", "b" },
-                ["fix"] = new[] { "p", "v" },
-                ["check_swapped"] = new[] { "k" },
-                ["check_none"] = new[] { "k" },
-                ["done"] = new string[0],
-            };
+        public static IReadOnlyList<IArrayAlgorithm> All { get; } = new IArrayAlgorithm[] { BubbleSort.Instance, SelectionSort.Instance };
 
-        private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
+        public static IArrayAlgorithm Get(string id) =>
+            All.FirstOrDefault(a => a.Id == id) ?? throw new KeyNotFoundException("アルゴリズム " + id + " はエンジンに無い。");
 
+        public static bool TryGet(string id, out IArrayAlgorithm algorithm)
+        {
+            algorithm = All.FirstOrDefault(a => a.Id == id);
+            return algorithm != null;
+        }
+
+        /// <summary>教材データに必要な文の鍵：アルゴリズムの文と、名前の付いた位置の名前（pointer_名前）。</summary>
+        public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> RequiredTexts(IArrayAlgorithm algorithm)
+        {
+            var d = algorithm.TextKeys.ToDictionary(kv => kv.Key, kv => kv.Value);
+            foreach (var p in algorithm.PointerNames) d["pointer_" + p] = new string[0];
+            return d;
+        }
+    }
+
+    /// <summary>
+    /// 処理の説明の文（「今の処理」）を作る。文のひな形は教材データ（texts）、差し込む値はエンジンが処理に付けたもの。
+    /// 表示側（3D・2D・コード）はこの文をそのまま出す（文を自分で作らない）。どのアルゴリズムでも同じ。
+    /// </summary>
+    public static class Narration
+    {
         /// <summary>位置 k（k 個の処理を終えた後）の説明。k = 0 は始める前。</summary>
         public static string Describe(AlgorithmContent content, Trace trace, int k)
         {
             var e = trace.EventAt(k);
             if (e == null) return content.Text("start", new Dictionary<string, string>());
-            var before = trace.StateAt(k - 1);
-            var after = trace.StateAt(k);
-            var n = before.Count;
-            switch (e.Kind)
-            {
-                case EventKind.Pass:
-                    return content.Text("pass", new Dictionary<string, string> { ["k"] = S(e.A + 1), ["i"] = S(e.A), ["last"] = S(n - 1 - e.A) });
-                case EventKind.Compare:
-                    return content.Text(e.Result > 0 ? "compare_swap" : "compare_keep", new Dictionary<string, string>
-                        { ["j"] = S(e.A), ["j1"] = S(e.B), ["a"] = S(before[e.A]), ["b"] = S(before[e.B]) });
-                case EventKind.Swap:
-                    return content.Text("swap", new Dictionary<string, string>
-                        { ["j"] = S(e.A), ["j1"] = S(e.B), ["a"] = S(before[e.A]), ["b"] = S(before[e.B]) });
-                case EventKind.Fix:
-                    return content.Text("fix", new Dictionary<string, string> { ["p"] = S(e.A), ["v"] = S(after[e.A]) });
-                case EventKind.CheckSwapped:
-                    return content.Text(e.Result != 0 ? "check_swapped" : "check_none", new Dictionary<string, string> { ["k"] = S(e.A + 1) });
-                default:
-                    return content.Text("done", new Dictionary<string, string>());
-            }
+            if (e.TextKey == null) throw new KeyNotFoundException("処理 " + e + " に説明の文の鍵が無い（エンジンの誤り）。");
+            return content.Text(e.TextKey, e.TextArgs);
         }
     }
 }

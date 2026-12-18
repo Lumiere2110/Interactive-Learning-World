@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using ILW.Algo.Core;
-using ILW.Algo.Sorting;
 using ILW.Lab.Content;
 
 namespace ILW.Lab.Quiz
@@ -90,107 +90,91 @@ namespace ILW.Lab.Quiz
     }
 
     /// <summary>
-    /// バブルソートの理解度テスト。予測の問題はエンジンの記録から作り（答えも理由の数値もエンジンの結果）、
+    /// 理解度テストの問題を作る（どの配列のアルゴリズムでも同じ）。予測の問題はエンジンの記録から作り
+    /// （答えも、間違いの選択肢も、理由の数値も、すべてその記録の中の本当の状態）、
     /// ほかの種類は教材データの問題（選択肢の理由はテストで機械的に確かめてある）から出す。
     /// 同じ種類・同じ番号なら同じ問題になる。
     /// </summary>
-    public static class BubbleQuiz
+    public static class AlgorithmQuiz
     {
-        public static QuizQuestion Make(string kind, int number, AlgorithmContent content, Func<string, CCode> code)
+        public static QuizQuestion Make(IArrayAlgorithm algorithm, string kind, int number, AlgorithmContent content, Func<string, CCode> code)
         {
             switch (kind)
             {
-                case QuizKinds.Predict: return Predict(number);
-                case QuizKinds.Next: return Next(number);
+                case QuizKinds.Predict: return Predict(algorithm, content, number);
+                case QuizKinds.Next: return Next(algorithm, content, number);
                 default: return Authored(kind, number, content, code);
             }
         }
 
         private static string Arr(IEnumerable<int> a) => string.Join(", ", a);
 
+        private static IReadOnlyList<int> FixIndices(Trace t) =>
+            t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Fix).Select(x => x.k).ToList();
+
+        private static string FixedText(ArrayState s) =>
+            string.Join("、", Enumerable.Range(0, s.Count).Where(s.IsFixed).Select(i => "a[" + i + "] = " + s[i]));
+
         /// <summary>処理結果の予測：「k 回目のパスが終わった後の配列は？」</summary>
-        public static QuizQuestion Predict(int number)
+        public static QuizQuestion Predict(IArrayAlgorithm algorithm, AlgorithmContent content, int number)
         {
+            var variant = algorithm.VariantIds[0];
+            var label = content.Variant(variant).Label;
             for (var attempt = 0; ; attempt++)
             {
                 var rng = new SplitMix64((ulong)(number * 7919 + attempt * 104729 + 17));
                 var n = rng.NextInt(5, 6);
                 var input = Enumerable.Range(1, 9).OrderBy(_ => rng.Next()).Take(n).ToArray();
                 var pass = rng.NextInt(0, 1);
-                var t = BubbleSort.Run(input, BubbleVariant.Basic);
-                var fixIndex = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Fix).ElementAt(pass).k;
-                var correct = t.StatesAfter[fixIndex].Values.ToArray();
-
-                // よくある間違いから作る選択肢（それぞれ、その間違いをした場合の実際の結果）
-                var sorted = input.OrderBy(x => x).ToArray();
-                var firstSwapOnly = FirstSwapOfPass(input, pass);
-                var reversedRule = PassesWithLess(input, pass + 1);
+                var t = algorithm.Run(input, variant);
+                var fixes = FixIndices(t);
+                if (fixes.Count < pass + 2) continue;
+                var after = t.StatesAfter[fixes[pass]];
+                var correct = after.Values.ToArray();
                 var candidates = new List<QuizChoice>
                 {
                     new QuizChoice("a", Arr(correct), true,
-                        "パスでは先頭から末尾まで隣どうしを比べ、左が大きければ入れ替える。" + (pass + 1) + " 回目のパスが終わると、後ろの " + (pass + 1) +
-                        " 個（" + Arr(correct.Skip(n - 1 - pass)) + "）が確定する。"),
-                    new QuizChoice("b", Arr(sorted), false,
-                        "全体が並ぶのは、必要なパスがすべて終わった後。" + (pass + 1) + " 回のパスで確実に確定するのは後ろの " + (pass + 1) + " 個だけ。"),
-                    new QuizChoice("c", Arr(firstSwapOnly), false,
-                        "最初に入れ替えたところで止めた場合の結果。パスでは末尾まで、隣どうしの比較と入れ替えを続ける。"),
-                    new QuizChoice("d", Arr(reversedRule), false,
-                        "左が小さいときに入れ替えた場合（大きい順に並べる向き）の結果。a[j] > a[j+1] のときに入れ替えるので、大きい値が後ろへ移る。"),
+                        (pass + 1) + " 回目のパスが終わった後の配列。このとき確定している位置は " + FixedText(after) + "。"),
+                    new QuizChoice("b", Arr(t.Final.Values), false,
+                        "これは最後まで並べ終えた後の配列。" + (pass + 1) + " 回のパスで確定するのは " + (pass + 1) + " か所だけ。"),
+                    new QuizChoice("c", Arr(t.StatesAfter[fixes[pass + 1]].Values), false,
+                        "これは " + (pass + 2) + " 回目のパスが終わった後の配列（1 回多い）。"),
+                    new QuizChoice("d", Arr(pass == 0 ? input : t.StatesAfter[fixes[pass - 1]].Values.ToArray()), false,
+                        pass == 0 ? "これは始める前の配列。1 回目のパスでも、少なくとも 1 か所は確定する。" : "これは " + pass + " 回目のパスが終わった後の配列（1 回少ない）。"),
                 };
-                var distinct = candidates.GroupBy(c => c.Text).Select(g => g.OrderByDescending(c => c.Correct).First()).ToList();
-                if (distinct.Count < 3 || distinct.Count(c => c.Correct) != 1) continue; // 選択肢が重なる入力は作り直す
+                var distinct = candidates.GroupBy(c => c.Text).Where(g => g.Count() == 1 || g.Any(c => c.Correct))
+                    .Select(g => g.OrderByDescending(c => c.Correct).First()).ToList();
+                // 正解と同じ配列になる間違いの選択肢は出さない（そうなる入力では作り直す）
+                if (distinct.Count < 3 || candidates.Count(c => c.Text == Arr(correct)) > 1) continue;
                 return new QuizQuestion(QuizKinds.Predict, number,
-                    "配列 " + Arr(input) + " を基本形のバブルソートで並べる。" + (pass + 1) + " 回目のパス（i = " + pass + "）が終わった後の配列は？",
+                    "配列 " + Arr(input) + " を" + content.Title + "（" + label + "）で並べる。" + (pass + 1) + " 回目のパス（i = " + pass + "）が終わった後の配列は？",
                     input, null, Shuffle(distinct, number));
             }
         }
 
-        private static int[] FirstSwapOfPass(int[] input, int pass)
-        {
-            var t = BubbleSort.Run(input, BubbleVariant.Basic);
-            var passStart = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Pass).ElementAt(pass).k;
-            for (var k = passStart; k < t.Length; k++)
-            {
-                if (t.Events[k].Kind == EventKind.Swap) return t.StatesAfter[k].Values.ToArray();
-                if (t.Events[k].Kind == EventKind.Fix) return t.StatesAfter[k].Values.ToArray();
-            }
-            return t.Final.Values.ToArray();
-        }
-
-        /// <summary>比較の向きを逆（a[j] &lt; a[j+1] で入れ替え）にして passes 回のパスを行った結果（間違いの選択肢用）。</summary>
-        private static int[] PassesWithLess(int[] input, int passes)
-        {
-            var a = input.ToArray();
-            var n = a.Length;
-            for (var i = 0; i < passes && i < n - 1; i++)
-                for (var j = 0; j < n - 1 - i; j++)
-                    if (a[j] < a[j + 1]) (a[j], a[j + 1]) = (a[j + 1], a[j]);
-            return a;
-        }
-
         /// <summary>次の処理の予測：「次に比べる 2 つについて、この後どうなる？」</summary>
-        public static QuizQuestion Next(int number)
+        public static QuizQuestion Next(IArrayAlgorithm algorithm, AlgorithmContent content, int number)
         {
             var rng = new SplitMix64((ulong)(number * 6151 + 3));
             var n = rng.NextInt(5, 7);
             var input = Enumerable.Range(0, n).Select(_ => rng.NextInt(1, 9)).ToArray();
-            var t = BubbleSort.Run(input, BubbleVariant.Basic);
+            var t = algorithm.Run(input, algorithm.VariantIds[0]);
             var compares = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Compare).ToList();
             var (e0, k0) = compares[rng.NextInt(0, compares.Count - 1)];
             var before = t.StateAt(k0);
-            int x = before[e0.A], y = before[e0.B];
-            var swap = x > y;
-            var cmp = x > y ? ">" : x == y ? "=" : "<";
+            var happens = k0 + 1 < t.Length && t.Events[k0 + 1].Kind == algorithm.CompareConsequence;
+            var args = new Dictionary<string, string> { ["x"] = e0.A.ToString(CultureInfo.InvariantCulture), ["y"] = e0.B.ToString(CultureInfo.InvariantCulture) };
+            // 理由は、その比較の説明の文（エンジンの記録の値で、なぜそうなるかを言う）
+            var why = Narration.Describe(content, t, k0 + 1);
             var choices = new List<QuizChoice>
             {
-                new QuizChoice("swap", "a[" + e0.A + "] と a[" + e0.B + "] を入れ替える", swap,
-                    swap ? x + " > " + y + " なので入れ替える。" : x + " " + cmp + " " + y + " で左が大きくないので、入れ替えない" + (x == y ? "（等しいときも入れ替えない）。" : "。")),
-                new QuizChoice("keep", "入れ替えずに次へ進む", !swap,
-                    !swap ? x + " " + cmp + " " + y + " で左が大きくないので、入れ替えない" + (x == y ? "（等しいときも入れ替えない）。" : "。") : x + " > " + y + " なので入れ替える。"),
+                new QuizChoice("yes", content.Text("q_next_yes", args), happens, happens ? why : "実際は：" + why),
+                new QuizChoice("no", content.Text("q_next_no", args), !happens, !happens ? why : "実際は：" + why),
             };
+            var vars = string.Join("、", e0.Vars.Select(kv => kv.Key + " = " + kv.Value));
             return new QuizQuestion(QuizKinds.Next, number,
-                "今の配列は " + Arr(before.Values) + "（i = " + e0.Vars["i"] + "、j = " + e0.Vars["j"] + "）。次に a[" + e0.A + "] = " + x +
-                " と a[" + e0.B + "] = " + y + " を比べる。この後に起きることは？",
+                "今の配列は " + Arr(before.Values) + "（" + vars + "）。次に a[" + e0.A + "] = " + before[e0.A] +
+                " と a[" + e0.B + "] = " + before[e0.B] + " を比べる。この後に起きることは？",
                 before.Values.ToArray(), null, choices);
         }
 

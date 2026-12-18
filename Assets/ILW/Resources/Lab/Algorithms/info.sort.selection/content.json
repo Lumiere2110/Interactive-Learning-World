@@ -1,0 +1,518 @@
+{
+  "format": 1,
+  "id": "info.sort.selection",
+  "room": "sorting",
+  "title": "選択ソート",
+  "status": "verified",
+  "summary": "まだ並んでいない範囲から最小の値を選び、その範囲の先頭と入れ替えることを繰り返して、小さい順に並べる。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "基本形（min が i と違うときだけ入れ替える）",
+      "code": "code-basic.c.txt",
+      "entry": "selection_sort",
+      "complexity": {
+        "best": "O(n²)",
+        "average": "O(n²)",
+        "worst": "O(n²)",
+        "space": "O(1)",
+        "stable": false,
+        "inPlace": true,
+        "comparisons": "入力によらず、いつも n(n−1)/2 回",
+        "swaps": "多くても n−1 回（各パスで多くても 1 回）。整列済みなら 0 回",
+        "notes": "安定ではない：離れた位置どうしを入れ替えるので、等しい値の順番が変わることがある（例：2, 2, 1 を並べると、1 回目の入れ替えで先頭の 2 が末尾へ移り、2 つの 2 の順番が逆になる）。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "まだ並んでいない範囲から最小の値を選び、その範囲の先頭と入れ替えることを繰り返して、配列を小さい順（昇順）に並べる並べ替え（ソート）の方法。",
+    "purpose": "配列の値を小さい順に並べ替える。入れ替えの回数が多くても n−1 回と少ないので、比べるより入れ替える（書き込む）手間の方が大きい場面で考えられる。",
+    "principle": "i 回目のパス（i = 0, 1, …）では、まだ確定していない範囲 a[i]〜a[n−1] を最後まで調べて、最小の値の位置 min を見つける。a[i] と a[min] を入れ替えると、a[i] には残りの中で最小の値が入り、それ以後は動かない。左から 1 つずつ確定していくので、n−1 回のパスで並び終わる（最後に残った 1 個は、残りの中で最大）。",
+    "flow": [
+      "i = 0 から始める（i より左はすでに確定している）。",
+      "min = i として、a[i] を最小の候補にする。",
+      "j = i+1 から j = n−1 まで順に、a[j] と a[min] を比べる。a[j] < a[min] なら min = j にする。",
+      "min が i と違えば、a[i] と a[min] を入れ替える。これで a[i] が確定する。",
+      "i を 1 増やし、i = n−1 になるまで（n−1 回のパス）繰り返す。"
+    ],
+    "preconditions": [
+      "並べる値どうしに大小が決まっていること（どの 2 つも比べられ、a < b かつ b < c なら a < c が成り立つ）。整数はこれを満たす。",
+      "配列のように、位置を指定して値を読み書きでき、離れた位置どうしを入れ替えられること。",
+      "この教材では小さい順（昇順）に並べる。"
+    ],
+    "scope": "データの数が少ないときに使える。比較の回数は入力の並び方によらずいつも n(n−1)/2 回なので、整列済みに近いデータでも速くならない。同じ値の順番を保つ必要がある（安定さが要る）ときは使えない。",
+    "pros": [
+      "仕組みが単純で、コードが短い。",
+      "入れ替えの回数が多くても n−1 回と少ない。",
+      "追加の記憶領域は、変数 min・tmp などの決まった数だけ（配列の中で並べ替える）。"
+    ],
+    "cons": [
+      "比較の回数は、整列済みの入力でもいつも n(n−1)/2 回（最良でも O(n²)）。",
+      "安定ではない（等しい値の順番が変わることがある）。",
+      "データが多いと遅い（時間計算量 O(n²)）。"
+    ],
+    "examples": [
+      [
+        5,
+        1,
+        4,
+        2,
+        8
+      ],
+      [
+        2,
+        2,
+        1
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 2,
+    "maxSize": 16,
+    "defaultSize": 8
+  },
+  "texts": {
+    "start": "まだ何もしていない。再生するか「1 歩進む」で始める。",
+    "pass": "{k} 回目のパス（i = {i}）。a[{i}] 〜 a[{last}] の中から最小の値を探す。",
+    "min_start": "まず a[{i}] = {v} を最小の候補にする（min = {i}）。",
+    "compare_new": "a[{j}] = {a} と最小の候補 a[{m}] = {b} を比べる。{a} < {b} なので、最小の候補を a[{j}] にする。",
+    "compare_keep": "a[{j}] = {a} と最小の候補 a[{m}] = {b} を比べる。{a} ≥ {b} なので、最小の候補はそのまま。",
+    "new_min": "最小の候補を a[{j}] = {v} にした（min = {j}）。",
+    "swap": "最小の値 a[{m}] = {b} を、a[{i}] = {a} と入れ替えた。",
+    "fix": "a[{p}] = {v} が確定（残りの中で最小の値）。",
+    "fix_noswap": "最小の値はもともと a[{p}] = {v} だったので入れ替えない。a[{p}] は確定。",
+    "done": "終わり。最後に残った 1 個は残りの中で最大なので、そのまま確定。すべての位置が小さい順に並んだ。",
+    "q_next_yes": "最小の候補を a[{x}] にする",
+    "q_next_no": "最小の候補はそのまま（a[{y}] のまま）",
+    "pointer_min": "最小の候補（min）"
+  },
+  "variables": {
+    "a": "並べ替える配列（int の配列）。関数の中で書き換えると、呼び出した側の配列が変わる。",
+    "n": "配列の要素の数。",
+    "i": "今のパスで確定させる位置。i より左はすでに確定している。",
+    "j": "最小の候補と比べる位置。",
+    "min": "今までに見つけた最小の値の位置（最小の候補）。",
+    "tmp": "入れ替えのときに、a[i] の値を一時的に取っておく変数。"
+  },
+  "lineNotes": [
+    {
+      "match": "void selection_sort(int a[], int n)",
+      "kind": "関数",
+      "text": "関数の始まり。配列 a と要素の数 n を受け取り、a の中身を小さい順に並べ替える。値を返さないので void。"
+    },
+    {
+      "match": "int i, j, min, tmp;",
+      "kind": "変数",
+      "text": "使う変数を用意する。i は確定させる位置、j は比べる位置、min は最小の候補の位置、tmp は入れ替えのための一時的な置き場所。"
+    },
+    {
+      "match": "for (i = 0; i < n - 1; i++)",
+      "kind": "繰り返し",
+      "text": "外側の繰り返し（パス）。i = 0, 1, …, n−2 の n−1 回まわる。最後の 1 個は、ほかがすべて確定すれば自動的に正しい位置にある。"
+    },
+    {
+      "match": "min = i;",
+      "kind": "データの更新",
+      "text": "パスの始まりに、確定していない範囲の先頭 a[i] を最小の候補にする。"
+    },
+    {
+      "match": "for (j = i + 1; j < n; j++)",
+      "kind": "繰り返し",
+      "text": "内側の繰り返し。a[i] より右の a[i+1]〜a[n−1] を順に調べる。"
+    },
+    {
+      "match": "if (a[j] < a[min])",
+      "kind": "条件分岐",
+      "text": "最小の候補と比べる（ここで比較の回数が 1 つ増える）。より小さい値を見つけたときだけ候補を変える。等しいときは前の候補のまま。"
+    },
+    {
+      "match": "min = j;",
+      "kind": "データの更新",
+      "text": "最小の候補の位置を j に変える。"
+    },
+    {
+      "match": "if (min != i)",
+      "kind": "条件分岐",
+      "text": "最小の値が先頭 a[i] 以外にあるときだけ入れ替える（同じ位置なら入れ替える必要が無い）。"
+    },
+    {
+      "match": "tmp = a[i];",
+      "kind": "データの更新",
+      "text": "入れ替え 1：a[i] の値を tmp に取っておく（次の行で a[i] を上書きするため）。"
+    },
+    {
+      "match": "a[i] = a[min];",
+      "kind": "データの更新",
+      "text": "入れ替え 2：a[i] に最小の値を入れる。"
+    },
+    {
+      "match": "a[min] = tmp;",
+      "kind": "データの更新",
+      "text": "入れ替え 3：取っておいた元の a[i] を a[min] に入れる。これで 2 つが入れ替わり、a[i] が確定する。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-sorted-input",
+      "kind": "choose",
+      "question": "整列済みの 8 個（1, 2, …, 8）を並べる。値どうしの比較が少ないのはどれ？",
+      "choices": [
+        {
+          "text": "バブルソート（途中で終わる形）",
+          "correct": true,
+          "reason": "1 回目のパスで入れ替えが無いので終わり、比較は 7 回。選択ソートは並び方によらず 28 回比べる。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.sort.bubble",
+            "variant": "early",
+            "make": "sorted",
+            "n": 8,
+            "comparisons": 7
+          }
+        },
+        {
+          "text": "選択ソート",
+          "correct": false,
+          "reason": "選択ソートは、整列済みでも各パスで残りをすべて調べるので、比較はいつも n(n−1)/2 = 28 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 8,
+            "comparisons": 28
+          }
+        },
+        {
+          "text": "どちらも同じ回数",
+          "correct": false,
+          "reason": "選択ソートは 28 回、途中で終わる形のバブルソートは 7 回で、同じではない。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.sort.bubble",
+            "variant": "early",
+            "make": "sorted",
+            "n": 8,
+            "comparisons": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": "choose-stable",
+      "kind": "choose",
+      "question": "同じ点数の人の順番（名簿の順）を保ったまま、点数の小さい順に並べたい。選択ソートは使えるか？",
+      "choices": [
+        {
+          "text": "使えない（安定ではない）",
+          "correct": true,
+          "reason": "離れた位置どうしを入れ替えるので、間にある等しい値を追い越して順番が変わることがある。例：2, 2, 1 では、1 回目の入れ替えで先頭の 2 が末尾へ移り、2 つの 2 の順番が逆になる。",
+          "verify": {
+            "mode": "stable",
+            "variant": "basic",
+            "input": [
+              2,
+              2,
+              1
+            ],
+            "expectStable": false
+          }
+        },
+        {
+          "text": "使える（等しい値では候補を変えないので安定）",
+          "correct": false,
+          "reason": "候補を変えないのは比べるときの話で、入れ替えは離れた位置どうしなので、等しい値の順番が変わることがある。例：2, 2, 1。",
+          "verify": {
+            "mode": "stable",
+            "variant": "basic",
+            "input": [
+              2,
+              2,
+              1
+            ],
+            "expectStable": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-compare",
+      "kind": "fill",
+      "question": "コードの ＿＿ に入るものはどれ？（小さい順に並べ、要らない入れ替えをしない）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "a[j] < a[min]",
+            "to": "a[j] ＿＿ a[min]"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "<",
+          "correct": true,
+          "reason": "より小さい値を見つけたときだけ候補を変える。等しい値では前の候補のままなので、1, 1 のような入力で入れ替えが起きない。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              1,
+              1
+            ],
+            "sorted": true,
+            "swaps": 0
+          }
+        },
+        {
+          "text": "<=",
+          "correct": false,
+          "reason": "小さい順には並ぶが、等しい値でも候補を後ろへ移すので、要らない入れ替えが起きる。例：1, 1 を並べると入れ替えが 1 回（< なら 0 回）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[j] < a[min]",
+                "to": "a[j] <= a[min]"
+              }
+            ],
+            "input": [
+              1,
+              1
+            ],
+            "sorted": true,
+            "swaps": 1
+          }
+        },
+        {
+          "text": ">",
+          "correct": false,
+          "reason": "最大の値を選んで先頭に置くので、大きい順に並んでしまう。例：2, 5, 1, 4, 3 → 5, 4, 3, 2, 1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[j] < a[min]",
+                "to": "a[j] > a[min]"
+              }
+            ],
+            "input": [
+              2,
+              5,
+              1,
+              4,
+              3
+            ],
+            "output": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-start",
+      "kind": "fill",
+      "question": "内側の繰り返しの ＿＿ に入るものはどれ？（無駄な比較をせず、必ず小さい順に並べる）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "for (j = i + 1; j < n; j++)",
+            "to": "for (j = ＿＿; j < n; j++)"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "i + 1",
+          "correct": true,
+          "reason": "a[i] は最初の候補なので、その右の a[i+1] から比べればよい。5 個なら比較は 10 回。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4,
+              2,
+              8
+            ],
+            "sorted": true,
+            "comparisons": 10
+          }
+        },
+        {
+          "text": "i",
+          "correct": false,
+          "reason": "並びはするが、候補の a[i] 自身とも比べるので、各パスで比較が 1 回ずつ増える。5 個なら 14 回（正しくは 10 回）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "for (j = i + 1; j < n; j++)",
+                "to": "for (j = i; j < n; j++)"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4,
+              2,
+              8
+            ],
+            "sorted": true,
+            "comparisons": 14
+          }
+        },
+        {
+          "text": "0",
+          "correct": false,
+          "reason": "確定した左の部分まで探すので、確定した小さい値を最小として選び直し、後ろへ戻してしまう。並ばないことがある。例：3, 1, 2 → 3, 1, 2。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "for (j = i + 1; j < n; j++)",
+                "to": "for (j = 0; j < n; j++)"
+              }
+            ],
+            "input": [
+              3,
+              1,
+              2
+            ],
+            "output": [
+              3,
+              1,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-swap",
+      "kind": "bug",
+      "question": "次のコードは小さい順に並ばない。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "a[min] = tmp;",
+            "to": "a[min] = a[i];"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "min = j;",
+          "correct": false,
+          "reason": "この行は、最小の候補の位置を覚える正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "text": "a[i] = a[min];",
+          "correct": false,
+          "reason": "この行は、a[i] に最小の値を入れる正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "text": "a[min] = a[i];",
+          "correct": true,
+          "reason": "直前の行で a[i] はすでに最小の値に書き換わっているので、元の a[i] が失われる。取っておいた tmp を入れる必要がある。例：2, 1 → 1, 1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[min] = tmp;",
+                "to": "a[min] = a[i];"
+              }
+            ],
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-swaps",
+      "kind": "problem",
+      "question": "100 個の値を選択ソートで並べる。入れ替えは最も多くて何回か？",
+      "choices": [
+        {
+          "text": "99 回（n − 1）",
+          "correct": true,
+          "reason": "入れ替えは各パスで多くても 1 回で、パスは 99 回。例えば 2, 3, …, 100, 1 では毎回入れ替えが起きて 99 回になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "rotated",
+            "n": 100,
+            "swaps": 99
+          }
+        },
+        {
+          "text": "4950 回（n(n−1)/2）",
+          "correct": false,
+          "reason": "これは比較の回数（並び方によらず 100 × 99 ÷ 2 = 4950 回）。入れ替えは各パスで多くても 1 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "rotated",
+            "n": 100,
+            "comparisons": 4950
+          }
+        },
+        {
+          "text": "50 回",
+          "correct": false,
+          "reason": "逆順の 100 個なら入れ替えは 50 回だが、最も多いのは n − 1 = 99 回（例：2, 3, …, 100, 1）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "reversed",
+            "n": 100,
+            "swaps": 50
+          }
+        }
+      ]
+    }
+  ]
+}

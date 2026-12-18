@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ILW.Algo.Core;
+using ILW.Algo.Sorting;
+using ILW.Lab.Content;
+using ILW.Lab.Quiz;
+using NUnit.Framework;
+
+namespace ILW.Tests.Pure.Lab
+{
+    /// <summary>
+    /// LAB の教材データ（理論・コードの説明・文章・問題）と、問題の主張の機械による確認。
+    /// エンジンの一覧（AlgorithmCatalog）のすべての教材について同じことを確かめる。
+    /// </summary>
+    public class AlgorithmContentTests
+    {
+        public static IEnumerable<TestCaseData> Algorithms() =>
+            AlgorithmCatalog.All.Select(a => new TestCaseData(a.Id).SetName("{m}(" + a.Id + ")"));
+
+        private static AlgorithmContent Load(string id) => CVerifyTests.Content(AlgorithmCatalog.Get(id));
+
+        [TestCaseSource(nameof(Algorithms))]
+        public void 教材データに不備が無く_理論の項目とすべての変種の計算量がそろっている(string id)
+        {
+            AlgorithmContent c = null;
+            try { c = Load(id); }
+            catch (LabContentException e) { Assert.Fail(string.Join("\n", e.Problems)); }
+            Assert.AreEqual(id, c.Id);
+            Assert.AreEqual("verified", c.Status);
+            Assert.IsNotEmpty(c.Theory.Preconditions);
+            Assert.IsTrue(c.Variants.All(v => v.Complexity != null && v.Entry != null));
+        }
+
+        [TestCaseSource(nameof(Algorithms))]
+        public void 処理の説明の文は_すべての処理で値が埋まり_鍵と値の名前はエンジンの宣言どおり(string id)
+        {
+            var a = AlgorithmCatalog.Get(id);
+            var c = Load(id);
+            foreach (var v in a.VariantIds)
+                foreach (var input in CVerifyTests.Cases().Take(200))
+                {
+                    var t = a.Run(input, v);
+                    for (var k = 0; k <= t.Length; k++)
+                    {
+                        var e = t.EventAt(k);
+                        if (e != null)
+                        {
+                            Assert.IsTrue(a.TextKeys.ContainsKey(e.TextKey), e.ToString());
+                            CollectionAssert.AreEquivalent(a.TextKeys[e.TextKey], e.TextArgs.Keys, e.TextKey);
+                        }
+                        var s = Narration.Describe(c, t, k);
+                        Assert.IsFalse(s.Contains("{"), s);
+                    }
+                }
+        }
+
+        [TestCaseSource(nameof(Algorithms))]
+        public void 例の入力は実験で使える長さ(string id)
+        {
+            var c = Load(id);
+            Assert.IsTrue(c.Theory.Examples.All(x => x.Length >= c.MinSize && x.Length <= c.MaxSize));
+        }
+
+        [Test]
+        public void バブルソートの説明の文の例()
+        {
+            var c = Load(BubbleSort.Id);
+            var t = BubbleSort.Run(new[] { 5, 1, 4, 4, 2, 8 }, BubbleVariant.Basic);
+            StringAssert.Contains("a[0] = 5 と a[1] = 1 を比べる。5 > 1 なので入れ替える", Narration.Describe(c, t, 2));
+            Assert.AreEqual("O(n²)", c.Variant("basic").Complexity.Best, "基本形は最良でも n(n−1)/2 回比べる");
+            Assert.AreEqual("O(n)", c.Variant("early").Complexity.Best, "途中で終わる形は整列済みで n−1 回");
+        }
+
+        [Test]
+        public void 選択ソートの説明の文の例と_安定でないという記述()
+        {
+            var c = Load(SelectionSort.Id);
+            var t = SelectionSort.Instance.Run(new[] { 5, 1, 4 }, "basic");
+            // 位置 3：最初の比較（パス → 最小の候補 → 比較）
+            StringAssert.Contains("a[1] = 1 と最小の候補 a[0] = 5 を比べる。1 < 5 なので、最小の候補を a[1] にする", Narration.Describe(c, t, 3));
+            Assert.IsFalse(c.Variant("basic").Complexity.Stable);
+            Assert.AreEqual("最小の候補（min）", c.Texts["pointer_min"]);
+        }
+
+        // ---------------------------------------------------------------- 問題の主張を機械で確かめる
+
+        [TestCaseSource(nameof(Algorithms))]
+        public void 手で作った問題の選択肢の主張は_エンジン_gcc_安定性の確認ですべて正しい(string id)
+        {
+            var c = Load(id);
+            var checkedCount = 0;
+            foreach (var item in c.Quiz)
+                foreach (var choice in item.Choices)
+                {
+                    var where = item.Id + "「" + choice.Text + "」";
+                    var v = choice.Verify;
+                    var algorithm = AlgorithmCatalog.Get(v.Algorithm ?? id);
+                    var input = v.Input ?? Make(v.Make, v.N);
+                    switch (v.Mode)
+                    {
+                        case "engine":
+                            var (cmp, sw, sorted) = algorithm.Count(input, v.Variant);
+                            if (v.Comparisons.HasValue) Assert.AreEqual(v.Comparisons.Value, cmp, where + "：比較の回数");
+                            if (v.Swaps.HasValue) Assert.AreEqual(v.Swaps.Value, sw, where + "：入れ替えの回数");
+                            if (v.Output != null) CollectionAssert.AreEqual(v.Output, sorted, where);
+                            break;
+                        case "stable":
+                            var stable = v.Op != null ? BubbleWithOpIsStable(input, v.Op) : EngineIsStable(algorithm, v.Variant, input);
+                            Assert.AreEqual(v.ExpectStable, stable, where);
+                            break;
+                        case "c":
+                            Gcc.RequireOrIgnore();
+                            var variant = AlgorithmContentOf(algorithm, c).Variant(v.Variant);
+                            var raw = string.Join("\n", CVerifyTests.LoadCode(algorithm.Id, variant.CodeFile).RawLines);
+                            var code = CCode.Parse(AlgorithmContent.ApplyReplace(raw, v.Replace));
+                            var run = Gcc.RunSort(code.Instrumented(), new[] { input }, true, variant.Entry)[0];
+                            var output = Gcc.Output(run);
+                            if (v.Output != null) CollectionAssert.AreEqual(v.Output, output, where);
+                            if (v.Sorted.HasValue) Assert.AreEqual(v.Sorted.Value, output.SequenceEqual(output.OrderBy(x => x)), where + "：小さい順か");
+                            if (v.Descending.HasValue) Assert.AreEqual(v.Descending.Value, output.SequenceEqual(output.OrderByDescending(x => x)), where);
+                            if (v.Comparisons.HasValue) Assert.AreEqual(v.Comparisons.Value, run.Count(l => l.StartsWith("@cmp", StringComparison.Ordinal)), where + "：比較の回数");
+                            if (v.Swaps.HasValue) Assert.AreEqual(v.Swaps.Value, run.Count(l => l.StartsWith("@swap", StringComparison.Ordinal)), where + "：入れ替えの回数");
+                            break;
+                        default:
+                            Assert.Fail(where + "：確かめ方 " + v.Mode + " を知らない");
+                            break;
+                    }
+                    checkedCount++;
+                }
+            Assert.AreEqual(c.Quiz.Sum(q => q.Choices.Count), checkedCount);
+        }
+
+        private static AlgorithmContent AlgorithmContentOf(IArrayAlgorithm a, AlgorithmContent current) => a.Id == current.Id ? current : Load(a.Id);
+
+        private static int[] Make(string make, int n)
+        {
+            switch (make)
+            {
+                case "sorted": return Enumerable.Range(1, n).ToArray();
+                case "reversed": return Enumerable.Range(1, n).Reverse().ToArray();
+                case "rotated": return Enumerable.Range(2, n - 1).Concat(new[] { 1 }).ToArray(); // 2, 3, …, n, 1
+                default: throw new ArgumentException("make " + make);
+            }
+        }
+
+        /// <summary>エンジンの入れ替えを、元の位置の印に当てて、同じ値どうしの順番が保たれるかを調べる。</summary>
+        public static bool EngineIsStable(IArrayAlgorithm a, string variant, int[] input)
+        {
+            var t = a.Run(input, variant);
+            var origin = Enumerable.Range(0, input.Length).ToArray();
+            foreach (var e in t.Events.Where(e => e.Kind == EventKind.Swap)) (origin[e.A], origin[e.B]) = (origin[e.B], origin[e.A]);
+            for (var p = 0; p + 1 < input.Length; p++)
+                if (t.Final[p] == t.Final[p + 1] && origin[p] > origin[p + 1]) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// 比較を op に変えたバブルソート（基本形）が安定かどうか（テストの中で別に書いた確認：値に元の順番の印を付けて並べ、
+        /// 同じ値どうしの印の順が保たれるか）。「> を >= に変えると安定でなくなる」という問題の確認に使う。
+        /// </summary>
+        private static bool BubbleWithOpIsStable(int[] input, string op)
+        {
+            var items = input.Select((v, i) => (v, i)).ToArray();
+            var n = items.Length;
+            for (var i = 0; i < n - 1; i++)
+                for (var j = 0; j < n - 1 - i; j++)
+                {
+                    var swap = op == ">" ? items[j].v > items[j + 1].v : op == ">=" ? items[j].v >= items[j + 1].v : throw new ArgumentException(op);
+                    if (swap) (items[j], items[j + 1]) = (items[j + 1], items[j]);
+                }
+            for (var p = 0; p + 1 < n; p++)
+                if (items[p].v == items[p + 1].v && items[p].i > items[p + 1].i) return false;
+            return true;
+        }
+
+        [TestCaseSource(nameof(Algorithms))]
+        public void 問題に見せるコードは置き換えが当たり_印は残らない(string id)
+        {
+            var c = Load(id);
+            foreach (var item in c.Quiz.Where(q => q.CodeVariant != null))
+            {
+                var q = AlgorithmQuiz.Authored(item.Kind, c.Quiz.Where(x => x.Kind == item.Kind).ToList().IndexOf(item), c, f => CVerifyTests.LoadCode(id, f));
+                Assert.IsNotNull(q.Code, item.Id);
+                Assert.IsFalse(q.Code.Any(l => l.Contains("/*@")), item.Id);
+            }
+        }
+
+        // ---------------------------------------------------------------- 読み込みの検査が働くこと
+
+        private static string BubbleJson => File.ReadAllText(Path.Combine(CVerifyTests.Dir(BubbleSort.Id), "content.json"));
+
+        private static AlgorithmContent ParseBubble(string json) =>
+            AlgorithmContent.Parse(json, "x.json", AlgorithmCatalog.RequiredTexts(BubbleSort.Instance), f => CVerifyTests.LoadCode(BubbleSort.Id, f));
+
+        [Test]
+        public void 不備のあるデータはすべて並べて知らせる()
+        {
+            var json = BubbleJson
+                .Replace("\"definition\":", "\"definitionX\":")                       // 理論の項目が無い
+                .Replace("\"reason\": \"この行は、a[j] に右の値を入れる正しい行。\"", "\"reason\": \"\"") // 理由が空
+                .Replace("{k} 回目のパス（i = {i}）", "{k} 回目のパス（i = {zz}）");           // 渡さない値
+            var e = Assert.Throws<LabContentException>(() => ParseBubble(json));
+            var text = string.Join("\n", e.Problems);
+            StringAssert.Contains("definitionX", text);
+            StringAssert.Contains("definition", text);
+            StringAssert.Contains("reason", text);
+            StringAssert.Contains("{zz}", text);
+        }
+
+        [Test]
+        public void コードの行に説明が無ければ知らせる()
+        {
+            var e = Assert.Throws<LabContentException>(() => ParseBubble(BubbleJson.Replace("\"match\": \"break;\"", "\"match\": \"breakX;\"")));
+            StringAssert.Contains("break;", string.Join("\n", e.Problems));
+        }
+
+        [Test]
+        public void 名前の付いた位置の名前の文が無ければ知らせる()
+        {
+            var sel = File.ReadAllText(Path.Combine(CVerifyTests.Dir(SelectionSort.Id), "content.json")).Replace("\"pointer_min\":", "\"pointer_minX\":");
+            var e = Assert.Throws<LabContentException>(() => AlgorithmContent.Parse(sel, "x.json",
+                AlgorithmCatalog.RequiredTexts(SelectionSort.Instance), f => CVerifyTests.LoadCode(SelectionSort.Id, f)));
+            StringAssert.Contains("pointer_min", string.Join("\n", e.Problems));
+        }
+    }
+
+    public class AlgorithmQuizTests
+    {
+        public static IEnumerable<TestCaseData> Algorithms() => AlgorithmContentTests.Algorithms();
+
+        [TestCaseSource(nameof(Algorithms))]
+        public void 予測の問題は_正解がエンジンの結果で_選択肢は重ならない(string id)
+        {
+            var a = AlgorithmCatalog.Get(id);
+            var c = CVerifyTests.Content(a);
+            for (var number = 0; number < 200; number++)
+            {
+                var q = AlgorithmQuiz.Predict(a, c, number);
+                Assert.AreEqual(1, q.Choices.Count(x => x.Correct));
+                Assert.GreaterOrEqual(q.Choices.Count, 3);
+                Assert.AreEqual(q.Choices.Count, q.Choices.Select(x => x.Text).Distinct().Count());
+                var pass = int.Parse(q.Prompt.Split(new[] { "（i = " }, StringSplitOptions.None)[1].Split('）')[0]);
+                var t = a.Run(q.Array, a.VariantIds[0]);
+                var fix = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Fix).ElementAt(pass).k;
+                Assert.AreEqual(string.Join(", ", t.StatesAfter[fix].Values), q.CorrectChoice.Text, q.Prompt);
+                // 間違いの選択肢は、同じ記録の中の本当の状態（理由の「1 回多い／少ない」「並べ終えた後」が正しい）
+                var fixes = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Fix).Select(x => x.k).ToList();
+                var real = new HashSet<string> { string.Join(", ", t.Final.Values), string.Join(", ", q.Array) };
+                foreach (var f in fixes) real.Add(string.Join(", ", t.StatesAfter[f].Values));
+                Assert.IsTrue(q.Choices.All(x => real.Contains(x.Text)), q.Prompt);
+            }
+        }
+
+        [TestCaseSource(nameof(Algorithms))]
+        public void 次の処理の問題は_比べた直後に起きる処理どおりに答えが決まる(string id)
+        {
+            var a = AlgorithmCatalog.Get(id);
+            var c = CVerifyTests.Content(a);
+            for (var number = 0; number < 200; number++)
+            {
+                var q = AlgorithmQuiz.Next(a, c, number);
+                var nums = System.Text.RegularExpressions.Regex.Matches(q.Prompt, @"a\[(\d+)\] = (-?\d+)").Cast<System.Text.RegularExpressions.Match>()
+                    .Select(m => int.Parse(m.Groups[2].Value)).ToArray();
+                Assert.AreEqual(2, nums.Length, q.Prompt);
+                // バブルソートは左が大きいと入れ替え、選択ソートは左（a[j]）が候補より小さいと候補を変える
+                var yes = id == BubbleSort.Id ? nums[0] > nums[1] : nums[0] < nums[1];
+                Assert.AreEqual(yes ? "yes" : "no", q.CorrectChoice.Id, q.Prompt);
+            }
+        }
+
+        [Test]
+        public void 間違えると_選んだものの理由と正解の理由の両方が出る()
+        {
+            var a = BubbleSort.Instance;
+            var q = AlgorithmQuiz.Predict(a, CVerifyTests.Content(a), 1);
+            var wrong = q.Choices.First(x => !x.Correct);
+            var g = q.Grade(wrong.Id);
+            Assert.IsFalse(g.Correct);
+            Assert.AreEqual(2, g.Details.Count);
+            StringAssert.Contains(wrong.Reason, g.Details[0]);
+            StringAssert.Contains(q.CorrectChoice.Reason, g.Details[1]);
+            Assert.IsTrue(q.Grade(q.CorrectChoice.Id).Correct);
+            Assert.Throws<ArgumentException>(() => q.Grade("無い"));
+        }
+
+        [TestCaseSource(nameof(Algorithms))]
+        public void 同じ種類と番号なら同じ問題で_6種類すべて出せる(string id)
+        {
+            var a = AlgorithmCatalog.Get(id);
+            var c = CVerifyTests.Content(a);
+            foreach (var kind in QuizKinds.All)
+            {
+                var x = AlgorithmQuiz.Make(a, kind, 3, c, f => CVerifyTests.LoadCode(id, f));
+                var y = AlgorithmQuiz.Make(a, kind, 3, c, f => CVerifyTests.LoadCode(id, f));
+                Assert.AreEqual(x.Prompt, y.Prompt, kind);
+                CollectionAssert.AreEqual(x.Choices.Select(z => z.Text), y.Choices.Select(z => z.Text), kind);
+            }
+        }
+    }
+}

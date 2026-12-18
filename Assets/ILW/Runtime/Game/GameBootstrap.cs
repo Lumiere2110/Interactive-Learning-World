@@ -260,9 +260,10 @@ namespace ILW.Game
                 var id = topic.AlgorithmId;
                 var asset = Resources.Load<TextAsset>(LabAlgorithmsFolder + "/" + id + "/content");
                 if (asset == null) { labProblems.Add("教材 " + id + " のデータ（content.json）が無い。"); continue; }
+                if (!AlgorithmCatalog.TryGet(id, out var engine)) { labProblems.Add("教材 " + id + " のアルゴリズムがエンジンに無いので出さない。"); continue; }
                 try
                 {
-                    var c = AlgorithmContent.Parse(asset.text, id + "/content.json", SortNarration.RequiredTexts, f => LoadLabCode(id, f));
+                    var c = AlgorithmContent.Parse(asset.text, id + "/content.json", AlgorithmCatalog.RequiredTexts(engine), f => LoadLabCode(id, f));
                     if (c.Status != "verified") { labProblems.Add("教材 " + id + " は検証が終わっていない（status = " + c.Status + "）ので出さない。"); continue; }
                     if (!LessonId.TryParse(id, out _, out var err)) { labProblems.Add("教材 " + id + "：" + err); continue; }
                     labAlgorithms[id] = c;

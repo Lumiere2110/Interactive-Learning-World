@@ -22,6 +22,8 @@ namespace ILW.Algo.Core
         CheckSwapped,
         /// <summary>処理の終わり（残りの位置もすべて確定）。</summary>
         Done,
+        /// <summary>名前の付いた位置（Name）を位置 A に置く（例：選択ソートの「最小の候補」）。</summary>
+        Point,
     }
 
     /// <summary>
@@ -31,7 +33,8 @@ namespace ILW.Algo.Core
     public sealed class AlgoEvent
     {
         public AlgoEvent(EventKind kind, int a = -1, int b = -1, int result = 0, string lineId = null,
-            IReadOnlyDictionary<string, int> vars = null)
+            IReadOnlyDictionary<string, int> vars = null, string textKey = null, IReadOnlyDictionary<string, string> textArgs = null,
+            string name = null)
         {
             Kind = kind;
             A = a;
@@ -39,7 +42,17 @@ namespace ILW.Algo.Core
             Result = result;
             LineId = lineId;
             Vars = vars ?? new Dictionary<string, int>();
+            TextKey = textKey;
+            TextArgs = textArgs ?? new Dictionary<string, string>();
+            Name = name;
         }
+
+        /// <summary>説明の文のひな形の鍵（教材データの texts）。文そのものは教材データにある。</summary>
+        public string TextKey { get; }
+        /// <summary>説明の文に差し込む値（エンジンがその時点の配列から出す）。</summary>
+        public IReadOnlyDictionary<string, string> TextArgs { get; }
+        /// <summary>Point の位置の名前（それ以外は null）。</summary>
+        public string Name { get; }
 
         public EventKind Kind { get; }
         public int A { get; }
@@ -81,19 +94,24 @@ namespace ILW.Algo.Core
         public override string ToString() => "比較 " + Comparisons + "・交換 " + Swaps + "・書き込み " + Writes + "・ステップ " + Steps;
     }
 
-    /// <summary>配列の状態（不変）：値と、確定した位置。</summary>
+    /// <summary>配列の状態（不変）：値と、確定した位置と、名前の付いた位置（例：最小の候補）。</summary>
     public sealed class ArrayState
     {
         private readonly int[] values;
         private readonly bool[] fixedFlags;
+        private readonly Dictionary<string, int> pointers;
 
-        public ArrayState(IReadOnlyList<int> values, IReadOnlyList<bool> fixedFlags = null)
+        public ArrayState(IReadOnlyList<int> values, IReadOnlyList<bool> fixedFlags = null, IReadOnlyDictionary<string, int> pointers = null)
         {
             if (values == null) throw new ArgumentNullException(nameof(values));
             this.values = values.ToArray();
             this.fixedFlags = fixedFlags?.ToArray() ?? new bool[this.values.Length];
             if (this.fixedFlags.Length != this.values.Length) throw new ArgumentException("確定の印の数が値の数と違う。");
+            this.pointers = pointers != null ? new Dictionary<string, int>(pointers.ToDictionary(kv => kv.Key, kv => kv.Value)) : new Dictionary<string, int>();
         }
+
+        /// <summary>名前の付いた位置（無ければ空）。</summary>
+        public IReadOnlyDictionary<string, int> Pointers => pointers;
 
         public int Count => values.Length;
         public int this[int i] => values[i];
@@ -110,15 +128,21 @@ namespace ILW.Algo.Core
                 {
                     var v = values.ToArray();
                     (v[e.A], v[e.B]) = (v[e.B], v[e.A]);
-                    return new ArrayState(v, fixedFlags);
+                    return new ArrayState(v, fixedFlags, pointers);
                 }
                 case EventKind.Fix:
                 {
                     var f = fixedFlags.ToArray();
                     f[e.A] = true;
-                    return new ArrayState(values, f);
+                    return new ArrayState(values, f, pointers);
+                }
+                case EventKind.Point:
+                {
+                    var p = new Dictionary<string, int>(pointers) { [e.Name] = e.A };
+                    return new ArrayState(values, fixedFlags, p);
                 }
                 case EventKind.Done:
+                    // 終わったら名前の付いた位置は消す（すべて確定）
                     return new ArrayState(values, Enumerable.Repeat(true, values.Length).ToArray());
                 default:
                     return this; // 比較・繰り返しの始まり・調べるだけの処理は状態を変えない

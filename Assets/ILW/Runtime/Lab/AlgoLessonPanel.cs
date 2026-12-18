@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using ILW.Algo.Core;
-using ILW.Algo.Sorting;
 using ILW.Lab.Content;
 using ILW.Lab.Quiz;
 using ILW.LearningUI;
@@ -52,7 +51,10 @@ namespace ILW.Lab.Runtime
         public Tab CurrentTab { get; private set; }
         public TracePlayer Player { get; private set; }
         public ArrayDevice Device { get; private set; }
-        public BubbleVariant Variant { get; private set; } = BubbleVariant.Basic;
+        /// <summary>この教材のアルゴリズム（エンジンの一覧から）。</summary>
+        public IArrayAlgorithm Algorithm { get; private set; }
+        /// <summary>今の書き方（変種）の ID。</summary>
+        public string Variant { get; private set; }
         /// <summary>操作実験の入力（STEP 3・4 で使う）。</summary>
         public int[] ExperimentInput { get; private set; }
         public InputKind ExperimentKind { get; private set; } = InputKind.Random;
@@ -145,7 +147,10 @@ namespace ILW.Lab.Runtime
             title.text = content.Title;
             summary.text = content.Summary.Replace(' ', ' ');
             Device = ArrayDevice.Create(stage);
-            Variant = BubbleVariant.Basic;
+            // 装置の上には短い名前（C の変数名）だけを出す。何を表すかは「装置の見方」に書く（長い名前は隣の棒に重なるため）
+            Device.PointerLabel = name => name;
+            Algorithm = AlgorithmCatalog.Get(content.Id);
+            Variant = Algorithm.VariantIds[0];
             ExampleIndex = 0;
             Seed = 1;
             ExperimentKind = InputKind.Random;
@@ -168,9 +173,7 @@ namespace ILW.Lab.Runtime
             canvas.enabled = false;
         }
 
-        private Trace Run(IReadOnlyList<int> input) => BubbleSort.Run(input, Variant);
-
-        private static string VariantId(BubbleVariant v) => v == BubbleVariant.Basic ? "basic" : "early";
+        private Trace Run(IReadOnlyList<int> input) => Algorithm.Run(input, Variant);
 
         private void Load(IReadOnlyList<int> input)
         {
@@ -256,7 +259,7 @@ namespace ILW.Lab.Runtime
                     "比較の回数：" + c.Comparisons + "\n交換の回数：" + c.Swaps + (string.IsNullOrEmpty(c.Notes) ? "" : "\n" + c.Notes));
             }
             // 具体例：パスごとの結果と回数は、その場でエンジンを動かして出す（手書きの数値を使わない）
-            for (var e = 0; e < th.Examples.Count; e++) Section(r, "具体例 " + (e + 1), ExampleText(th.Examples[e]));
+            for (var e = 0; e < th.Examples.Count; e++) Section(r, "具体例 " + (e + 1), ExampleText(Algorithm, content, th.Examples[e]));
             var row = UiKit.Row(r, "ExampleButtons", 48);
             for (var e = 0; e < th.Examples.Count; e++)
             {
@@ -265,10 +268,10 @@ namespace ILW.Lab.Runtime
             }
         }
 
-        /// <summary>具体例の説明（基本形のパスごとの結果、両方の変種の回数）。数値はすべてエンジンの結果。</summary>
-        public static string ExampleText(IReadOnlyList<int> input)
+        /// <summary>具体例の説明（最初の変種のパスごとの結果、すべての変種の回数）。数値はすべてエンジンの結果。</summary>
+        public static string ExampleText(IArrayAlgorithm algorithm, AlgorithmContent content, IReadOnlyList<int> input)
         {
-            var t = BubbleSort.Run(input, BubbleVariant.Basic);
+            var t = algorithm.Run(input, algorithm.VariantIds[0]);
             var lines = new List<string> { "入力：" + string.Join(", ", input) };
             var pass = 0;
             for (var k = 0; k < t.Length; k++)
@@ -278,10 +281,12 @@ namespace ILW.Lab.Runtime
                 var s = t.StatesAfter[k];
                 lines.Add(pass + " 回目のパスの後：" + string.Join(", ", s.Values) + "（a[" + t.Events[k].A + "] = " + s[t.Events[k].A] + " が確定）");
             }
-            var early = BubbleSort.Run(input, BubbleVariant.EarlyExit);
-            lines.Add("比較：基本形 " + t.Totals.Comparisons + " 回、途中で終わる形 " + early.Totals.Comparisons + " 回（" +
-                      early.Events.Count(x => x.Kind == EventKind.Pass) + " 回のパスで終了）");
-            lines.Add("交換：どちらも " + t.Totals.Swaps + " 回");
+            foreach (var v in algorithm.VariantIds)
+            {
+                var r = algorithm.Run(input, v);
+                lines.Add((algorithm.VariantIds.Count > 1 ? content.Variant(v).Label + "：" : "") + "比較 " + r.Totals.Comparisons + " 回・交換 " + r.Totals.Swaps +
+                          " 回（パス " + r.Events.Count(x => x.Kind == EventKind.Pass) + " 回）");
+            }
             return string.Join("\n", lines);
         }
 
@@ -315,22 +320,27 @@ namespace ILW.Lab.Runtime
 
         private void VariantRow(Transform parent, Action reload)
         {
+            if (Algorithm.VariantIds.Count == 1)
+            {
+                UiKit.Label(parent, "VariantName", "書き方：" + content.Variant(Variant).Label, 18, UiKit.SubTextColor);
+                return;
+            }
             var row = UiKit.Row(parent, "Variants", 46);
-            foreach (var v in new[] { BubbleVariant.Basic, BubbleVariant.EarlyExit })
+            foreach (var v in Algorithm.VariantIds)
             {
                 var variant = v;
-                var b = UiKit.Button(row, "Var_" + VariantId(v), content.Variant(VariantId(v)).Label, () =>
+                var b = UiKit.Button(row, "Var_" + v, content.Variant(v).Label, () =>
                 {
                     Variant = variant;
-                    foreach (var kv in variantButtons) UiKit.SetSelected(kv.Value, kv.Key == VariantId(Variant));
+                    foreach (var kv in variantButtons) UiKit.SetSelected(kv.Value, kv.Key == Variant);
                     reload();
                 }, 17);
-                variantButtons[VariantId(v)] = b;
+                variantButtons[v] = b;
                 UiKit.SetSelected(b, v == Variant);
             }
         }
 
-        private static void Legend(Transform parent)
+        private void Legend(Transform parent)
         {
             UiKit.Heading(parent, "装置の見方");
             UiKit.Label(parent, "Legend",
@@ -338,6 +348,7 @@ namespace ILW.Lab.Runtime
                 "<color=#FA8C40>■ 橙色・弧を描いて動く</color>：今入れ替えた 2 つ\n" +
                 "<color=#59CC80>■ 緑・台座も緑</color>：確定した位置\n" +
                 "<color=#8CC7FF>■ 床の青い帯</color>：まだ確定していない範囲\n" +
+                string.Concat(Algorithm.PointerNames.Select(p => "<color=#B885F2>■ 紫・棒の上に「" + p + "」</color>：" + content.Texts["pointer_" + p] + "\n")) +
                 "棒の高さと上の数字が値、下の数字が位置（添字）。", 19, UiKit.TextColor);
         }
 
@@ -471,7 +482,7 @@ namespace ILW.Lab.Runtime
             }
             Clear(codeBox);
             codeBacks.Clear();
-            CurrentCode = loadCode(content.Variant(VariantId(Variant)).CodeFile);
+            CurrentCode = loadCode(content.Variant(Variant).CodeFile);
             selectedLine = -1;
             for (var i = 0; i < CurrentCode.Lines.Count; i++)
             {
@@ -528,7 +539,7 @@ namespace ILW.Lab.Runtime
         public void NewQuestion()
         {
             var number = quizNumbers.TryGetValue(QuizKind, out var n) ? n : 0;
-            Question = BubbleQuiz.Make(QuizKind, number, content, loadCode);
+            Question = AlgorithmQuiz.Make(Algorithm, QuizKind, number, content, loadCode);
             LastGrade = null;
             answered = false;
             foreach (var k in QuizKinds.All)
@@ -591,7 +602,7 @@ namespace ILW.Lab.Runtime
             var sizeText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "SizeText");
             if (sizeText != null) sizeText.text = ExperimentInput.Length + " 個";
 
-            if (narration != null) narration.text = SortNarration.Describe(content, t, k);
+            if (narration != null) narration.text = Narration.Describe(content, t, k);
             if (counters != null)
                 counters.text = "比較 " + Player.Counters.Comparisons + " 回・交換 " + Player.Counters.Swaps + " 回　（処理 " + k + " / " + t.Length + "）";
             if (variables != null) variables.text = VariableText(e, state);
@@ -608,7 +619,7 @@ namespace ILW.Lab.Runtime
                 cells[i].text = "<size=13>a[" + i + "]</size>\n" + state[i];
                 var role = Device.Count > i ? Device.RoleAt(i) : BarRole.Normal;
                 var c = role == BarRole.Compared ? ArrayDevice.ComparedColor : role == BarRole.Swapped ? ArrayDevice.SwappedColor
-                    : role == BarRole.Fixed ? ArrayDevice.FixedColor : UiKit.ButtonColor;
+                    : role == BarRole.Fixed ? ArrayDevice.FixedColor : role == BarRole.Pointed ? ArrayDevice.PointedColor : UiKit.ButtonColor;
                 cellBacks[i].color = CurrentTab == Tab.Experiment && i == SelectedCell ? Color.Lerp(c, Color.white, 0.35f) : c;
                 cells[i].color = role == BarRole.Normal ? UiKit.TextColor : new Color(0.08f, 0.08f, 0.1f);
             }
@@ -631,13 +642,13 @@ namespace ILW.Lab.Runtime
             }
         }
 
-        /// <summary>変数の値（エンジンの記録した値と、その時点の配列）。</summary>
+        /// <summary>変数の値（エンジンの記録した値と、その時点の配列）。比べた・入れ替えた 2 つの値も出す。</summary>
         private static string VariableText(AlgoEvent e, ArrayState state)
         {
             if (e == null || e.Vars.Count == 0) return "—（この処理では、表示する変数の値の変化は無い）";
             var parts = e.Vars.Select(kv => kv.Key + " = " + kv.Value).ToList();
-            if (e.Vars.TryGetValue("j", out var j) && j + 1 < state.Count)
-                parts.Add("a[j] = " + state[j] + "、a[j+1] = " + state[j + 1] + (e.Kind == EventKind.Swap ? "（入れ替えた後）" : ""));
+            if ((e.Kind == EventKind.Compare || e.Kind == EventKind.Swap) && e.A >= 0 && e.B >= 0 && e.A < state.Count && e.B < state.Count)
+                parts.Add("a[" + e.A + "] = " + state[e.A] + "、a[" + e.B + "] = " + state[e.B] + (e.Kind == EventKind.Swap ? "（入れ替えた後）" : ""));
             return string.Join("　", parts);
         }
 
@@ -646,10 +657,11 @@ namespace ILW.Lab.Runtime
         {
             var n = t.Initial.Count;
             var formula = n * (n - 1) / 2;
-            var text = "n = " + n + "：n(n−1)/2 = " + formula + "\n" + content.Variant(VariantId(Variant)).Complexity.Comparisons;
+            var cx = content.Variant(Variant).Complexity;
+            var text = "n = " + n + "：n(n−1)/2 = " + formula + "\n比較：" + cx.Comparisons + "\n交換：" + cx.Swaps;
             if (k >= t.Length)
                 text += "\n<b>結果：比較 " + t.Totals.Comparisons + " 回・交換 " + t.Totals.Swaps + " 回</b>" +
-                        (Variant == BubbleVariant.EarlyExit ? "（パス " + t.Events.Count(x => x.Kind == EventKind.Pass) + " 回）" : "");
+                        "（パス " + t.Events.Count(x => x.Kind == EventKind.Pass) + " 回）";
             return text;
         }
 

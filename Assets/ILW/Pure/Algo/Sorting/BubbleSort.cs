@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using ILW.Algo.Core;
 
 namespace ILW.Algo.Sorting
@@ -19,15 +20,46 @@ namespace ILW.Algo.Sorting
     /// 出す処理（イベント）と行の印は、表示する C のコード（Resources/Lab/Algorithms/info.sort.bubble/code-*.c.txt）と一対一。
     /// この対応は、C のコードを gcc で実行して処理の列が一致することをテストで確かめている。
     /// </summary>
-    public static class BubbleSort
+    public sealed class BubbleSort : IArrayAlgorithm
     {
         public const string Id = "info.sort.bubble";
+        public static readonly BubbleSort Instance = new BubbleSort();
 
         // 行の印（C のコードの /*@...*/ と同じ名前）
         public const string LinePass = "pass";
         public const string LineCompare = "cmp";
         public const string LineSwap = "swap";
         public const string LineStop = "stop";
+
+        string IArrayAlgorithm.Id => Id;
+        public IReadOnlyList<string> VariantIds { get; } = new[] { "basic", "early" };
+        public IReadOnlyList<string> PointerNames { get; } = new string[0];
+        public EventKind CompareConsequence => EventKind.Swap;
+
+        public IReadOnlyDictionary<string, IReadOnlyCollection<string>> TextKeys { get; } =
+            new Dictionary<string, IReadOnlyCollection<string>>
+            {
+                ["start"] = new string[0],
+                ["pass"] = new[] { "k", "i", "last" },
+                ["compare_swap"] = new[] { "j", "j1", "a", "b" },
+                ["compare_keep"] = new[] { "j", "j1", "a", "b" },
+                ["swap"] = new[] { "j", "j1", "a", "b" },
+                ["fix"] = new[] { "p", "v" },
+                ["check_swapped"] = new[] { "k" },
+                ["check_none"] = new[] { "k" },
+                ["done"] = new string[0],
+                ["q_next_yes"] = new[] { "x", "y" },
+                ["q_next_no"] = new[] { "x", "y" },
+            };
+
+        public static BubbleVariant VariantOf(string id) =>
+            id == "basic" ? BubbleVariant.Basic : id == "early" ? BubbleVariant.EarlyExit
+                : throw new ArgumentException("バブルソートの変種 " + id + " は無い（basic・early）。");
+
+        public Trace Run(IReadOnlyList<int> input, string variantId) => Run(input, VariantOf(variantId));
+        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId) => Count(input, VariantOf(variantId));
+
+        private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
 
         public static Trace Run(IReadOnlyList<int> input, BubbleVariant variant)
         {
@@ -39,28 +71,32 @@ namespace ILW.Algo.Sorting
 
             for (var i = 0; i < n - 1; i++)
             {
-                events.Add(new AlgoEvent(EventKind.Pass, i, lineId: LinePass, vars: V("i", i)));
+                events.Add(new AlgoEvent(EventKind.Pass, i, lineId: LinePass, vars: V("i", i),
+                    textKey: "pass", textArgs: T("k", S(i + 1), "i", S(i), "last", S(n - 1 - i))));
                 var swapped = 0;
                 for (var j = 0; j < n - 1 - i; j++)
                 {
                     var r = a[j].CompareTo(a[j + 1]);
-                    events.Add(new AlgoEvent(EventKind.Compare, j, j + 1, Math.Sign(r), LineCompare, V("i", i, "j", j)));
+                    var args = T("j", S(j), "j1", S(j + 1), "a", S(a[j]), "b", S(a[j + 1]));
+                    events.Add(new AlgoEvent(EventKind.Compare, j, j + 1, Math.Sign(r), LineCompare, V("i", i, "j", j),
+                        a[j] > a[j + 1] ? "compare_swap" : "compare_keep", args));
                     if (a[j] > a[j + 1])
                     {
-                        events.Add(new AlgoEvent(EventKind.Swap, j, j + 1, 0, LineSwap, V("i", i, "j", j)));
+                        events.Add(new AlgoEvent(EventKind.Swap, j, j + 1, 0, LineSwap, V("i", i, "j", j), "swap", args));
                         (a[j], a[j + 1]) = (a[j + 1], a[j]);
                         swapped = 1;
                     }
                 }
                 // この回で、まだ確定していない範囲の最大の値が末尾 n−1−i に来た（コードの行には対応しない説明の印）
-                events.Add(new AlgoEvent(EventKind.Fix, n - 1 - i));
+                events.Add(new AlgoEvent(EventKind.Fix, n - 1 - i, textKey: "fix", textArgs: T("p", S(n - 1 - i), "v", S(a[n - 1 - i]))));
                 if (variant == BubbleVariant.EarlyExit)
                 {
-                    events.Add(new AlgoEvent(EventKind.CheckSwapped, i, result: swapped, lineId: LineStop, vars: V("i", i, "swapped", swapped)));
+                    events.Add(new AlgoEvent(EventKind.CheckSwapped, i, result: swapped, lineId: LineStop, vars: V("i", i, "swapped", swapped),
+                        textKey: swapped != 0 ? "check_swapped" : "check_none", textArgs: T("k", S(i + 1))));
                     if (swapped == 0) break; // 交換が無かった：残りは並んでいる
                 }
             }
-            events.Add(new AlgoEvent(EventKind.Done));
+            events.Add(new AlgoEvent(EventKind.Done, textKey: "done"));
             return new Trace(new ArrayState(input), events);
         }
 
@@ -89,8 +125,17 @@ namespace ILW.Algo.Sorting
             return (comparisons, swaps, a);
         }
 
-        private static IReadOnlyDictionary<string, int> V(string k1, int v1) => new Dictionary<string, int> { [k1] = v1 };
-        private static IReadOnlyDictionary<string, int> V(string k1, int v1, string k2, int v2) =>
+        internal static IReadOnlyDictionary<string, int> V(string k1, int v1) => new Dictionary<string, int> { [k1] = v1 };
+        internal static IReadOnlyDictionary<string, int> V(string k1, int v1, string k2, int v2) =>
             new Dictionary<string, int> { [k1] = v1, [k2] = v2 };
+        internal static IReadOnlyDictionary<string, int> V(string k1, int v1, string k2, int v2, string k3, int v3) =>
+            new Dictionary<string, int> { [k1] = v1, [k2] = v2, [k3] = v3 };
+
+        internal static IReadOnlyDictionary<string, string> T(params string[] kv)
+        {
+            var d = new Dictionary<string, string>();
+            for (var i = 0; i + 1 < kv.Length; i += 2) d[kv[i]] = kv[i + 1];
+            return d;
+        }
     }
 }

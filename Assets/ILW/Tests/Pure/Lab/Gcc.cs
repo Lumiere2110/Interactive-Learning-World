@@ -36,11 +36,13 @@ namespace ILW.Tests.Pure.Lab
         /// bubble_sort(int a[], int n) を持つ C のコードに、テスト用の main を付けて実行する。
         /// 入力は配列の並び。出力は「各ケースの行の列」と最後の「end | 配列」。
         /// </summary>
-        public static List<List<string>> RunSort(string functionSource, IReadOnlyList<int[]> cases, bool instrumented)
+        /// <param name="entry">呼ぶ関数の名前（引数は (int a[], int n)）。</param>
+        public static List<List<string>> RunSort(string functionSource, IReadOnlyList<int[]> cases, bool instrumented, string entry = "bubble_sort")
         {
             var sb = new StringBuilder();
             if (!instrumented) sb.Append("#include <stdio.h>\nstatic int *ilw_a; static int ilw_n;\n");
             sb.Append(functionSource).Append('\n');
+            sb.Append("#define ENTRY ").Append(entry).Append('\n');
             sb.Append(@"
 int main(void)
 {
@@ -52,7 +54,7 @@ int main(void)
         for (k = 0; k < n; k++) if (scanf(""%d"", &a[k]) != 1) return 4;
         ilw_a = a; ilw_n = n;
         printf(""case\n"");
-        bubble_sort(a, n);
+        ENTRY(a, n);
         printf(""end |"");
         for (k = 0; k < n; k++) printf("" %d"", a[k]);
         printf(""\n"");
