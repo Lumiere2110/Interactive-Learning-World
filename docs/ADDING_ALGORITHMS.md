@@ -9,4 +9,6 @@
 5. **研究室データ**（`Resources/Lab/Rooms/<研究室>.json`）：題材の `status` を `verified`、`algorithm` に ID を書くと、研究室の端末に出る
 **データ構造（操作を並べる形）**：入力が操作の並び（push 3、pop など）のときは `IStructureAlgorithm` を実装する（`Pure/Algo/Structures/DataStructures.cs`）。操作は「種類 × 10000 ＋ 引数1 × 100 ＋ 引数2」の数で表し、どの操作も Pass（文の鍵 op）で始めて Return（文の鍵 ret）で終える。マスを空にするのは Erase、ノードをつなぐのは Link。C の検証には、テスト用の main（`harness-<変種>.c.txt`：操作を読んで関数を呼び、各操作の「ret 値」と最後の「end | 中身」を出す。変数名は ilw_ で始める）を変種の `harness` に書く。中身の出し方（`Dump`）はこの main と同じ形にする。理論の例は `opExamples`（操作の文字の並び）、問題の確かめ方は `ops`・`returns`・`dump`。ノードで作る書き方は `UsesLinks` と `Chains`（行の名前と先頭のポインタ）で連結装置に出る
 
+**木（ITreeAlgorithm）**：`IStructureAlgorithm` に、根のポインタ（`RootPointer`。配列で作るヒープは null）・要素の数（`SizePointer`。ヒープの n）・下に出す並び（`ShownLists`）を足した形（`Pure/Algo/Core/Structures.cs`）。実装すると木の装置に出る。子は Link の名前 "left"・"right" でつなぐ。再帰の関数は、入るときに Call（名前が関数、A が引数のノード、NULL は −1）、戻るときに Leave（Result が戻り値）を記録する（呼び出しの積み重ねに出る）。キューなどの並びは Push・Shift・Clear（名前が並びの名前）。中身の出し方は `TreeShape.Dump`（行きがけ順、NULL は「.」）を使い、テスト用の main も同じ形で出す。C の記録の印の変数には `t->value` のように `->` を書ける
+
 6. **確認**：純C#・EditMode・PlayMode のテスト、自動撮影（`-ilw-autoshot`）で 5 段階の画面を見る

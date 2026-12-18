@@ -1,0 +1,103 @@
+/* 二分木：どのノードも子が 2 つまで（左の子 left と右の子 right） */
+#include <stdlib.h>
+
+struct node {
+    int value;
+    struct node *left;
+    struct node *right;
+};
+
+struct node *root = NULL;
+
+struct node *new_node(int x)
+{
+    struct node *q;
+
+    q = malloc(sizeof(struct node));        /*@alloc:x*/
+    if (q != NULL) {
+        q->value = x;
+        q->left = NULL;
+        q->right = NULL;
+    }
+    return q;
+}
+
+/* 値が x のノードを探す（自分 → 左の部分木 → 右の部分木の順。無ければ NULL） */
+struct node *find(struct node *t, int x)
+{                                           /*@fin>*/
+    struct node *r;
+
+    if (t == NULL) {                        /*@fnull?*/
+        return NULL;
+    }
+    if (t->value == x) {                    /*@fcmp:t->value*/
+        return t;
+    }
+    r = find(t->left, x);
+    if (r != NULL) {                        /*@fgot?*/
+        return r;
+    }
+    return find(t->right, x);
+}
+
+int set_root(int x)
+{
+    if (root != NULL) {                     /*@hasroot?*/
+        return 0;
+    }
+    root = new_node(x);
+    return root != NULL;
+}
+
+int add_left(int p, int x)
+{
+    struct node *t;
+
+    t = find(root, p);
+    if (t == NULL || t->left != NULL) {     /*@lcheck?*/
+        return 0;
+    }
+    t->left = new_node(x);
+    return t->left != NULL;
+}
+
+int add_right(int p, int x)
+{
+    struct node *t;
+
+    t = find(root, p);
+    if (t == NULL || t->right != NULL) {    /*@rcheck?*/
+        return 0;
+    }
+    t->right = new_node(x);
+    return t->right != NULL;
+}
+
+/* ノードの数：自分の 1 つ ＋ 左の部分木の数 ＋ 右の部分木の数 */
+int count(struct node *t)
+{                                           /*@cin>*/
+    int l, r;
+
+    if (t == NULL) {                        /*@cnull?*/
+        return 0;
+    }
+    l = count(t->left);
+    r = count(t->right);
+    return 1 + l + r;                       /*@csum:l,r*/
+}
+
+/* 高さ：根から一番深い葉までの枝の数（空の木は -1、ノード 1 つなら 0） */
+int height(struct node *t)
+{                                           /*@hin>*/
+    int l, r;
+
+    if (t == NULL) {                        /*@hnull?*/
+        return -1;
+    }
+    l = height(t->left);
+    r = height(t->right);
+    if (l > r) {                            /*@hmax:l,r*/
+        return l + 1;
+    }
+    return r + 1;
+}

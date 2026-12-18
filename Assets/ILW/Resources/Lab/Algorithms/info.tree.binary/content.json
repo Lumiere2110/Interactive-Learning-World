@@ -1,0 +1,710 @@
+{
+  "format": 1,
+  "id": "info.tree.binary",
+  "room": "trees",
+  "title": "二分木",
+  "status": "verified",
+  "summary": "どのノードも子が 2 つまで（左の子と右の子）の木。ノードを構造体とポインタで作り、ノードの数・高さ・値で探すを、左右の部分木に同じ処理を当てる再帰で書く。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "二分木（構造体とポインタ、再帰）",
+      "code": "code-basic.c.txt",
+      "entry": "count",
+      "harness": "harness-basic.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "comparisons": "find は、見つかるまでに訪れたノードごとに値を 1 回比べる（無ければ n 回）。count・height は値を比べない",
+        "swaps": "値は入れ替えない。add_left・add_right はポインタを 1 か所つなぐ",
+        "notes": "count・height はどのノードも 1 回ずつ訪れるので O(n)（関数を呼ぶのは、ノード n 個と NULL の子 n+1 個の 2n+1 回）。find も最悪 O(n)。再帰の深さは木の高さ＋1 までで、その分の記憶（呼び出しの積み重ね）を使う。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "根と呼ぶ 1 つのノードから枝分かれし、どのノードも子が 2 つまで（左の子 left と右の子 right）の木。子の無いノードを葉という。あるノードとその子孫全体を部分木という。",
+    "purpose": "親子の関係（階層）を持つデータを表す基本の形。二分探索木・ヒープ・式の木など、多くのデータ構造のもとになる。",
+    "principle": "どのノードも「自分」と「左の部分木」と「右の部分木」からできていて、部分木もまた二分木。だから木全体の処理は、自分の処理と、左右の部分木に同じ関数を呼ぶ（再帰）ことで書ける。空の木（NULL）を、それ以上呼ばずに答えを返す場合にする。",
+    "flow": [
+      "set_root x：木が空なら、値 x のノードを作って根にする（空でなければ 0）。",
+      "add_left p, x（add_right も同じ）：find で値 p のノード t を探し、t の左の子が空いていれば、値 x のノードを作ってつなぐ。",
+      "count(t)：t が NULL なら 0。そうでなければ、左の部分木の数 l と右の部分木の数 r を数え、1 + l + r を返す。",
+      "height(t)：t が NULL なら -1。そうでなければ、左右の部分木の高さ l・r のうち大きいほうに 1 を足して返す。",
+      "find(t, x)：t が NULL なら NULL。t の値が x なら t。そうでなければ左の部分木を探し、見つからなければ右の部分木を探す。"
+    ],
+    "preconditions": [
+      "高さは、根から一番深い葉までの枝の数とする（ノード 1 つの木は 0、空の木は -1）。段の数で数える決め方もあるので、どちらかを確かめて使う。",
+      "同じ値のノードがあるときは、find は「自分 → 左 → 右」の順で最初に見つかったものを返す。",
+      "malloc が失敗したときは 0 を返す（この教材の決まり）。"
+    ],
+    "scope": "親子・階層を持つデータの表し方の基本。値の大小で置き場所を決めると二分探索木、親が子以下になるように詰めるとヒープになる。",
+    "pros": [
+      "左右の部分木も二分木なので、処理を再帰で短く書ける。",
+      "ノードを必要な数だけ作れ、形を自由に変えられる。"
+    ],
+    "cons": [
+      "値で探すには、決まりが無ければ全部のノードを調べる（O(n)）。",
+      "再帰が深くなる（一直線の木など）と、呼び出しの積み重ねの記憶を多く使う。"
+    ],
+    "opExamples": [
+      [
+        "set_root 1",
+        "add_left 1, 2",
+        "add_right 1, 3",
+        "add_left 2, 4",
+        "count",
+        "height"
+      ],
+      [
+        "set_root 5",
+        "add_left 5, 3",
+        "add_right 3, 4",
+        "add_right 4, 7",
+        "add_right 5, 9",
+        "count",
+        "height",
+        "add_left 8, 1"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（root = NULL、空の木）。下のボタンで操作を足すと、その操作を順に実行する。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "alloc": "new_node：malloc で新しいノードを作り、値 {x} を入れる（left・right は NULL）。",
+    "fcall": "find(t = {to}, x = {x}) を呼ぶ。",
+    "fnull_yes": "条件 t == NULL は成り立つ。空の部分木なので NULL を返す。",
+    "fnull_no": "条件 t == NULL は成り立たない（{v} のノード）。",
+    "feq_yes": "t->value = {v} と x = {x} は等しい。見つかった。",
+    "feq_no": "t->value = {v} と x = {x} は等しくない。左の部分木を探す。",
+    "fret_null": "find は NULL を返して戻る。",
+    "fret_found": "find は {v} のノードを返して戻る。",
+    "fgot_yes": "条件 r != NULL は成り立つ。左の部分木で見つかった（{to}）。",
+    "fgot_no": "条件 r != NULL は成り立たない。左の部分木には無いので、右の部分木を探す。",
+    "fret_pass": "find は、左の部分木で見つけた {to} を返して戻る。",
+    "fret_right": "find は、右の部分木を探した答え（{to}）を返して戻る。",
+    "hasroot_yes": "条件 root != NULL は成り立つ。もう根があるので 0 を返す。",
+    "hasroot_no": "条件 root != NULL は成り立たない。木は空。",
+    "setroot": "root = new_node({x})。新しいノードを根にする。",
+    "t_found": "t = find(root, p) の答え：{to}。",
+    "check_none": "値 {p} のノードは無い（t == NULL）。足さずに 0 を返す。",
+    "check_busy": "{p} のノードの{side}の子はもうある。足さずに 0 を返す。",
+    "check_ok": "{p} のノードの{side}の子は空いている。",
+    "link_left": "t->left = new_node(...)。{pv} のノードの左に {x} のノードをつなぐ。",
+    "link_right": "t->right = new_node(...)。{pv} のノードの右に {x} のノードをつなぐ。",
+    "ccall": "count(t = {to}) を呼ぶ。",
+    "cnull_yes": "条件 t == NULL は成り立つ。空の部分木なので 0 を返す。",
+    "cnull_no": "条件 t == NULL は成り立たない（{v} のノード）。左右の部分木を数える。",
+    "cret0": "count は 0 を返して戻る。",
+    "cret": "{v} のノード：1 + l + r = 1 + {l} + {r} = {s} を返して戻る。",
+    "hcall": "height(t = {to}) を呼ぶ。",
+    "hnull_yes": "条件 t == NULL は成り立つ。空の部分木なので -1 を返す。",
+    "hnull_no": "条件 t == NULL は成り立たない（{v} のノード）。左右の部分木の高さを求める。",
+    "hret0": "height は -1 を返して戻る。",
+    "hmax_yes": "{v} のノード：l = {l} > r = {r} は成り立つ。左のほうが高い。",
+    "hmax_no": "{v} のノード：l = {l} > r = {r} は成り立たない。右のほうが高いか同じ。",
+    "hret": "{v} のノードの高さ {h} を返して戻る（大きいほう ＋ 1）。",
+    "pass_word": "操作",
+    "q_compare": "find で、t->value = {v} と x = {x} が等しいかを調べる",
+    "q_next_yes": "等しいので、t を返して戻る",
+    "q_next_no": "等しくないので、左の部分木を探す（find(t->left, x) を呼ぶ）",
+    "q_compare_2": "height の {v} のノードで、左の高さ l = {l} と右の高さ r = {r} を比べる（l > r か）",
+    "q_next_yes_2": "成り立つので、l + 1 を返す",
+    "q_next_no_2": "成り立たないので、r + 1 を返す",
+    "pointer_root": "根（root）",
+    "pointer_t": "今のノード（t。find・count・height では今の関数の引数で右の列の一番上、add_left・add_right では見つけた相手のノード）"
+  },
+  "variables": {
+    "struct node": "ノードの型。値 value と、左の子 left・右の子 right へのポインタを持つ。",
+    "root": "根のノードへのポインタ。空の木なら NULL。",
+    "q": "new_node で作る新しいノード。",
+    "t": "関数が今調べているノード（部分木の根）。add_left・add_right では、値 p のノード。",
+    "x": "新しいノードの値・探す値。",
+    "p": "子を足す相手のノードの値。",
+    "r": "find：左の部分木を探した答え。count・height：右の部分木の数・高さ。",
+    "l": "左の部分木のノードの数・高さ。"
+  },
+  "lineNotes": [
+    {
+      "match": "#include <stdlib.h>",
+      "kind": "説明",
+      "text": "malloc・NULL を使うために読み込む。"
+    },
+    {
+      "match": "struct node {",
+      "kind": "変数",
+      "text": "ノードの型を決める（構造体）。"
+    },
+    {
+      "match": "int value;",
+      "kind": "変数",
+      "text": "ノードが持つ値。"
+    },
+    {
+      "match": "struct node *left;",
+      "kind": "変数",
+      "text": "左の子へのポインタ。無ければ NULL。"
+    },
+    {
+      "match": "struct node *right;",
+      "kind": "変数",
+      "text": "右の子へのポインタ。無ければ NULL。"
+    },
+    {
+      "match": "};",
+      "kind": "説明",
+      "text": "構造体の決まりの終わり（; が要る）。"
+    },
+    {
+      "match": "struct node *root = NULL;",
+      "kind": "変数",
+      "text": "根へのポインタ。最初は空の木なので NULL。"
+    },
+    {
+      "match": "struct node *new_node(int x)",
+      "kind": "関数",
+      "text": "値 x の新しいノードを作って返す関数（記憶が足りなければ NULL）。"
+    },
+    {
+      "match": "struct node *q;",
+      "kind": "変数",
+      "text": "新しいノードへのポインタ q を用意する。"
+    },
+    {
+      "match": "q = malloc(sizeof(struct node));",
+      "kind": "データの更新",
+      "text": "ノード 1 つ分の記憶を確保する。確保できなければ NULL。"
+    },
+    {
+      "match": "if (q != NULL) {",
+      "kind": "条件分岐",
+      "text": "確保できたときだけ中身を入れる。"
+    },
+    {
+      "match": "q->value = x;",
+      "kind": "データの更新",
+      "text": "値 x を入れる。"
+    },
+    {
+      "match": "q->left = NULL;",
+      "kind": "データの更新",
+      "text": "新しいノードは葉なので、左の子は無い。"
+    },
+    {
+      "match": "q->right = NULL;",
+      "kind": "データの更新",
+      "text": "右の子も無い。"
+    },
+    {
+      "match": "return q;",
+      "kind": "関数",
+      "text": "作ったノード（または NULL）を返す。"
+    },
+    {
+      "match": "struct node *find(struct node *t, int x)",
+      "kind": "関数",
+      "text": "t を根とする部分木から、値が x のノードを探して返す関数（無ければ NULL）。自分を呼ぶ再帰の関数。"
+    },
+    {
+      "match": "struct node *r;",
+      "kind": "変数",
+      "text": "左の部分木を探した答えを入れる r を用意する。"
+    },
+    {
+      "match": "if (t == NULL) {",
+      "kind": "条件分岐",
+      "text": "空の部分木かを調べる。再帰を止める場合（それ以上呼ばない）。"
+    },
+    {
+      "match": "return NULL;",
+      "kind": "関数",
+      "text": "空の部分木には無いので NULL を返す。"
+    },
+    {
+      "match": "if (t->value == x) {",
+      "kind": "条件分岐",
+      "text": "自分の値が x と等しいかを調べる（比較の回数が 1 つ増える）。"
+    },
+    {
+      "match": "return t;",
+      "kind": "関数",
+      "text": "見つかったので自分を返す。"
+    },
+    {
+      "match": "r = find(t->left, x);",
+      "kind": "関数",
+      "text": "左の部分木で同じことをする（再帰の呼び出し）。"
+    },
+    {
+      "match": "if (r != NULL) {",
+      "kind": "条件分岐",
+      "text": "左の部分木で見つかったかを調べる。"
+    },
+    {
+      "match": "return r;",
+      "kind": "関数",
+      "text": "左の部分木で見つけたノードを返す。"
+    },
+    {
+      "match": "return find(t->right, x);",
+      "kind": "関数",
+      "text": "左に無ければ、右の部分木を探した答えをそのまま返す。"
+    },
+    {
+      "match": "int set_root(int x)",
+      "kind": "関数",
+      "text": "空の木に、値 x の根を作る関数。作れたら 1、もう根があれば 0 を返す。"
+    },
+    {
+      "match": "if (root != NULL) {",
+      "kind": "条件分岐",
+      "text": "もう根があるかを調べる。"
+    },
+    {
+      "match": "root = new_node(x);",
+      "kind": "データの更新",
+      "text": "新しいノードを根にする。"
+    },
+    {
+      "match": "return root != NULL;",
+      "kind": "関数",
+      "text": "作れたら 1（条件が成り立つ）、記憶が足りなければ 0 を返す。"
+    },
+    {
+      "match": "int add_left(int p, int x)",
+      "kind": "関数",
+      "text": "値 p のノードの左の子として、値 x のノードを足す関数。足せたら 1、できなければ 0。"
+    },
+    {
+      "match": "struct node *t;",
+      "kind": "変数",
+      "text": "子を足す相手のノード t を用意する。"
+    },
+    {
+      "match": "t = find(root, p);",
+      "kind": "関数",
+      "text": "木全体から、値 p のノードを探す。"
+    },
+    {
+      "match": "if (t == NULL || t->left != NULL) {",
+      "kind": "条件分岐",
+      "text": "相手が無いか、左の子がもうあるかを調べる。"
+    },
+    {
+      "match": "t->left = new_node(x);",
+      "kind": "データの更新",
+      "text": "新しいノードを作って、t の左につなぐ。"
+    },
+    {
+      "match": "return t->left != NULL;",
+      "kind": "関数",
+      "text": "つなげたら 1、記憶が足りなければ 0 を返す。"
+    },
+    {
+      "match": "int add_right(int p, int x)",
+      "kind": "関数",
+      "text": "値 p のノードの右の子として、値 x のノードを足す関数。足せたら 1、できなければ 0。"
+    },
+    {
+      "match": "if (t == NULL || t->right != NULL) {",
+      "kind": "条件分岐",
+      "text": "相手が無いか、右の子がもうあるかを調べる。"
+    },
+    {
+      "match": "t->right = new_node(x);",
+      "kind": "データの更新",
+      "text": "新しいノードを作って、t の右につなぐ。"
+    },
+    {
+      "match": "return t->right != NULL;",
+      "kind": "関数",
+      "text": "つなげたら 1、記憶が足りなければ 0 を返す。"
+    },
+    {
+      "match": "int count(struct node *t)",
+      "kind": "関数",
+      "text": "t を根とする部分木のノードの数を返す関数（再帰）。"
+    },
+    {
+      "match": "int l, r;",
+      "kind": "変数",
+      "text": "左の部分木の答え l と、右の部分木の答え r を用意する。"
+    },
+    {
+      "match": "l = count(t->left);",
+      "kind": "関数",
+      "text": "左の部分木のノードの数を数える（再帰の呼び出し）。"
+    },
+    {
+      "match": "r = count(t->right);",
+      "kind": "関数",
+      "text": "右の部分木のノードの数を数える。"
+    },
+    {
+      "match": "return 1 + l + r;",
+      "kind": "関数",
+      "text": "自分の 1 つと、左右の部分木の数を足して返す。"
+    },
+    {
+      "match": "int height(struct node *t)",
+      "kind": "関数",
+      "text": "t を根とする部分木の高さ（枝の数）を返す関数（再帰）。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "空の木の高さは -1 とする（葉の高さがちょうど 0 になる）。"
+    },
+    {
+      "match": "l = height(t->left);",
+      "kind": "関数",
+      "text": "左の部分木の高さを求める（再帰の呼び出し）。"
+    },
+    {
+      "match": "r = height(t->right);",
+      "kind": "関数",
+      "text": "右の部分木の高さを求める。"
+    },
+    {
+      "match": "if (l > r) {",
+      "kind": "条件分岐",
+      "text": "左の部分木のほうが高いかを調べる（高さどうしの比較なので、値の比較には数えない）。"
+    },
+    {
+      "match": "return l + 1;",
+      "kind": "関数",
+      "text": "高いほう（左）に、自分までの枝 1 本を足して返す。"
+    },
+    {
+      "match": "return r + 1;",
+      "kind": "関数",
+      "text": "高いほう（右、または同じ）に、自分までの枝 1 本を足して返す。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "できない（もう根がある・相手のノードが無い・子がもうある）か、空の部分木なので 0 を返す。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-count-height",
+      "kind": "choose",
+      "question": "set_root 1、add_left 1, 2、add_right 1, 3、add_left 2, 4 で 1(2(4, ・), 3) の木を作った。count と height が返す値は？",
+      "choices": [
+        {
+          "text": "count 4、height 2",
+          "correct": true,
+          "reason": "ノードは 1・2・3・4 の 4 つ。一番深い葉 4 まで、根から 1 → 2 → 4 の枝が 2 本。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "count",
+              "height"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "text": "count 4、height 3",
+          "correct": false,
+          "reason": "3 は段の数（1・2・4 のノードの数）。この教材の高さは枝の数なので 2。ノード 1 つの木の高さは 0 になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "height"
+            ],
+            "returns": [
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "text": "count 3、height 2",
+          "correct": false,
+          "reason": "count は根も数える（1 + l + r の 1）。根 1 つだけの木でも 1 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "count"
+            ],
+            "returns": [
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-count",
+      "kind": "fill",
+      "question": "count の ＿＿ に入るものはどれ？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "return 1 + l + r;                       /*@csum:l,r*/",
+            "to": "return ＿＿;                       /*@csum:l,r*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "1 + l + r",
+          "correct": true,
+          "reason": "自分の 1 つと、左右の部分木の数を足す。1(2(4, ・), 3) では 4 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "count"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              4
+            ]
+          }
+        },
+        {
+          "text": "l + r",
+          "correct": false,
+          "reason": "自分を数えていない。NULL で 0 を返し、どのノードでも 0 + 0 になるので、いつも 0 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "return 1 + l + r;                       /*@csum:l,r*/",
+                "to": "return l + r;                       /*@csum:l,r*/"
+              }
+            ],
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "count"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "text": "1 + l",
+          "correct": false,
+          "reason": "右の部分木を足していない。左へ下る 1 → 2 → 4 の 3 つしか数えず、3 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "return 1 + l + r;                       /*@csum:l,r*/",
+                "to": "return 1 + l;                       /*@csum:l,r*/"
+              }
+            ],
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "count"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-height",
+      "kind": "bug",
+      "question": "1(2(4, ・), 3) の height は 2 のはずが 1 を返した。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "if (l > r) {                            /*@hmax:l,r*/",
+            "to": "if (l < r) {                            /*@hmax:l,r*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "if (l < r) {",
+          "correct": true,
+          "reason": "低いほうの部分木に 1 を足している。2 のノードでは低い右（-1）を選んで 0 を返し、根でも 0 + 1 = 1 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "if (l > r) {                            /*@hmax:l,r*/",
+                "to": "if (l < r) {                            /*@hmax:l,r*/"
+              }
+            ],
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "height"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "text": "return -1;",
+          "correct": false,
+          "reason": "空の木を -1 にするのは正しい（葉が 0 になる）。正しいコードなら 2 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "height"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "text": "r = height(t->right);",
+          "correct": false,
+          "reason": "右の部分木の高さを求める正しい行。正しいコードなら 2 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "height"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-calls",
+      "kind": "problem",
+      "question": "1(2(4, ・), 3)（ノード 4 つ）で count を行う。関数 count が呼ばれる回数（最初の count(root) も含む）は？",
+      "choices": [
+        {
+          "text": "9 回",
+          "correct": true,
+          "reason": "ノード 4 つの分と、NULL の子 5 つの分。n 個のノードの二分木には NULL の子が n+1 個あるので、2n+1 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "count"
+            ],
+            "line": "cin",
+            "count": 9
+          }
+        },
+        {
+          "text": "4 回",
+          "correct": false,
+          "reason": "NULL の子でも count を呼び、すぐ 0 を返している。根 1 つだけの木でも、根と NULL の子 2 つで 3 回呼ぶ。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "count"
+            ],
+            "line": "cin",
+            "count": 3
+          }
+        },
+        {
+          "text": "5 回",
+          "correct": false,
+          "reason": "5 は NULL の子の数。ノードごとにも 1 回呼ぶので、合わせて 9 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "set_root 1",
+              "add_left 1, 2",
+              "add_right 1, 3",
+              "add_left 2, 4",
+              "count"
+            ],
+            "line": "cin",
+            "count": 9
+          }
+        }
+      ]
+    }
+  ]
+}

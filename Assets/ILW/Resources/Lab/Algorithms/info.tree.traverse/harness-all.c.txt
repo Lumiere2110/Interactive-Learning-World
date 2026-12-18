@@ -1,0 +1,22 @@
+static void ilw_walk(struct node *t) { if (t == NULL) { printf(" ."); return; } printf(" %d", t->value); ilw_walk(t->left); ilw_walk(t->right); }
+static void ilw_dump(void) { int k; printf(" |"); ilw_walk(root); printf(" /"); for (k = 0; k < n; k++) printf(" %d", order[k]); printf("\n"); }
+int main(void)
+{
+    int ilw_t, ilw_c, ilw_m, ilw_j, ilw_op, ilw_x, ilw_y;
+    if (scanf("%d", &ilw_t) != 1) return 2;
+    for (ilw_c = 0; ilw_c < ilw_t; ilw_c++) {
+        if (scanf("%d", &ilw_m) != 1) return 3;
+        root = NULL; /* テスト用：前のケースのノードは解放しない */
+        n = 0;
+        printf("case\n");
+        for (ilw_j = 0; ilw_j < ilw_m; ilw_j++) {
+            if (scanf("%d %d %d", &ilw_op, &ilw_x, &ilw_y) != 3) return 4;
+            if (ilw_op == 1) printf("ret %d\n", add(ilw_x));
+            else if (ilw_op == 2) printf("ret %d\n", walk());
+            else return 5;
+        }
+        printf("end");
+        ilw_dump();
+    }
+    return 0;
+}

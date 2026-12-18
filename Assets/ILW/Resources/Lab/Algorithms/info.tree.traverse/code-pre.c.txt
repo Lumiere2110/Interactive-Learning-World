@@ -1,0 +1,66 @@
+/* 木の探索（行きがけ順）：自分 → 左の部分木 → 右の部分木 の順に訪れる */
+#include <stdlib.h>
+#define POOL 15
+
+struct node {
+    int value;
+    struct node *left;
+    struct node *right;
+};
+
+struct node *root = NULL;
+/* 訪れた順に値を書く配列と、訪れたノードの数 */
+int order[POOL];
+int n = 0;
+
+/* 木を作る：小さい値は左、そうでなければ右へ下りて、空いた所につなぐ */
+int add(int x)
+{
+    struct node *q, *p;
+
+    q = malloc(sizeof(struct node));        /*@alloc:x*/
+    if (q == NULL) {
+        return 0;
+    }
+    q->value = x;
+    q->left = NULL;
+    q->right = NULL;
+    if (root == NULL) {                     /*@isempty?*/
+        root = q;
+        return 1;
+    }
+    p = root;
+    while (1) {
+        if (x < p->value) {                 /*@aless:p->value*/
+            if (p->left == NULL) {          /*@lfree?*/
+                p->left = q;
+                return 1;
+            }
+            p = p->left;
+        } else {
+            if (p->right == NULL) {         /*@rfree?*/
+                p->right = q;
+                return 1;
+            }
+            p = p->right;
+        }
+    }
+}
+
+void preorder(struct node *t)
+{                                           /*@tin>*/
+    if (t == NULL) {                        /*@tnull?*/
+        return;
+    }
+    order[n] = t->value;                    /*@visit:t->value*/
+    n++;
+    preorder(t->left);
+    preorder(t->right);
+}
+
+int walk(void)
+{
+    n = 0;                                  /*@reset*/
+    preorder(root);
+    return n;
+}

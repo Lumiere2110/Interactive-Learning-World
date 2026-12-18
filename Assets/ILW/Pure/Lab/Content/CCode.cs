@@ -10,12 +10,13 @@ namespace ILW.Lab.Content
     /// 行の印の付いた C のコード（設計書 §4.6）。印の書き方は行の終わりのコメント：
     /// <c>/*@名前:変数,変数*/</c>（その行の文の前で記録）・<c>/*@名前:変数&gt;*/</c>（行の終わりの「{」の直後＝繰り返しの中身の始まりで記録）。
     /// <c>/*@名前:変数?*/</c>（その行の if・while・for の条件を調べるたびに記録。条件が成り立たなかった最後の 1 回も記録する）。
+    /// 変数には、構造体の値（<c>t-&gt;value</c>）も書ける（記録する時点で NULL でないこと）。
     /// 表示するときは印を取り除く。テストでは、印の場所に「行の名前・変数の値・配列」を出力する文を差し込んで gcc で実行し、
     /// エンジンの処理の列と一致するかを確かめる。
     /// </summary>
     public sealed class CCode
     {
-        private static readonly Regex Marker = new Regex(@"/\*@([a-z]+)(?::([a-z_,]*))?(>|\?)?\*/");
+        private static readonly Regex Marker = new Regex(@"/\*@([a-z]+)(?::((?:[a-z_,]|->)*))?(>|\?)?\*/");
 
         public sealed class LineMark
         {
@@ -83,8 +84,8 @@ namespace ILW.Lab.Content
             else sb.Append("#include <stdio.h>\n#include <stdlib.h>\nstatic void ilw_dump(void);\n");
             // 条件の中で記録するための関数（値を受け取って出力し、0 を返す。条件の値は変えない）
             foreach (var m in Marks.Where(m => m.InCondition))
-                sb.Append("static int ilw_p_" + m.Id + "(" + (m.Vars.Count == 0 ? "void" : string.Join(", ", m.Vars.Select(v => "int " + v))) + ") { printf(\"@" + m.Id + "\");" +
-                          string.Concat(m.Vars.Select(v => " printf(\" " + v + "=%d\", " + v + ");")) + " ilw_dump(); return 0; }\n");
+                sb.Append("static int ilw_p_" + m.Id + "(" + (m.Vars.Count == 0 ? "void" : string.Join(", ", m.Vars.Select((v, k) => "int ilw_v" + k))) + ") { printf(\"@" + m.Id + "\");" +
+                          string.Concat(m.Vars.Select((v, k) => " printf(\" " + v + "=%d\", ilw_v" + k + ");")) + " ilw_dump(); return 0; }\n");
             for (var i = 0; i < Lines.Count; i++)
             {
                 var mark = Marks.FirstOrDefault(m => m.Line == i);

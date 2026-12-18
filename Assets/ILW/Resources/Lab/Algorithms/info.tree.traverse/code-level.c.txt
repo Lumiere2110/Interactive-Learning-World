@@ -1,0 +1,79 @@
+/* 木の探索（幅優先）：根から近い段の順に、同じ段では左から訪れる（キューを使う） */
+#include <stdlib.h>
+#define POOL 15
+
+struct node {
+    int value;
+    struct node *left;
+    struct node *right;
+};
+
+struct node *root = NULL;
+/* 訪れた順に値を書く配列と、訪れたノードの数 */
+int order[POOL];
+int n = 0;
+
+/* 木を作る：小さい値は左、そうでなければ右へ下りて、空いた所につなぐ */
+int add(int x)
+{
+    struct node *q, *p;
+
+    q = malloc(sizeof(struct node));        /*@alloc:x*/
+    if (q == NULL) {
+        return 0;
+    }
+    q->value = x;
+    q->left = NULL;
+    q->right = NULL;
+    if (root == NULL) {                     /*@isempty?*/
+        root = q;
+        return 1;
+    }
+    p = root;
+    while (1) {
+        if (x < p->value) {                 /*@aless:p->value*/
+            if (p->left == NULL) {          /*@lfree?*/
+                p->left = q;
+                return 1;
+            }
+            p = p->left;
+        } else {
+            if (p->right == NULL) {         /*@rfree?*/
+                p->right = q;
+                return 1;
+            }
+            p = p->right;
+        }
+    }
+}
+
+int walk(void)
+{
+    struct node *queue[POOL];
+    int head, tail;
+    struct node *t;
+
+    n = 0;                                  /*@reset*/
+    if (root == NULL) {                     /*@lempty?*/
+        return 0;
+    }
+    head = 0;
+    tail = 0;
+    queue[tail] = root;                     /*@enq:tail*/
+    tail++;
+    while (head < tail) {                   /*@loop:head,tail?*/
+        t = queue[head];                    /*@deq:head*/
+        head++;
+        order[n] = t->value;                /*@visit:t->value*/
+        n++;
+        if (t->left != NULL) {              /*@hasl:tail?*/
+            queue[tail] = t->left;
+            tail++;
+        }
+        if (t->right != NULL) {             /*@hasr:tail?*/
+            queue[tail] = t->right;
+            tail++;
+        }
+    }
+    return n;
+}

@@ -34,9 +34,12 @@ namespace ILW.Lab.Runtime
         public ICollection<string> Globals { get; set; } = new HashSet<string> { "head" };
 
         /// <summary>ポインタ name を今出すか（関数の外の変数か、今の操作の中で値を入れ、まだ戻っていないか）。</summary>
-        public bool InScope(Trace trace, int k, string name)
+        public bool InScope(Trace trace, int k, string name) => InScopeOf(trace, k, name, Globals);
+
+        /// <summary>ポインタ name を今出すか（globals にあるか、今の操作の中で値を入れ、まだ戻っていないか）。木の装置でも使う。</summary>
+        public static bool InScopeOf(Trace trace, int k, string name, ICollection<string> globals)
         {
-            if (Globals.Contains(name)) return true;
+            if (globals.Contains(name)) return true;
             int lastPass = 0, lastPoint = 0, lastReturn = 0;
             for (var j = 1; j <= k; j++)
             {

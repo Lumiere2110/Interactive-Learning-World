@@ -1,0 +1,56 @@
+/* 最小ヒープ：配列で作る完全二分木。どの親の値も、子の値以下 */
+/* 位置 i の左の子は 2i+1、右の子は 2i+2、親は (i-1)/2 */
+#define CAP 15
+
+int heap[CAP];
+int n = 0;
+
+int insert(int x)
+{
+    int i, parent, t;
+
+    if (n == CAP) {                                           /*@full?*/
+        return 0;
+    }
+    i = n;
+    heap[i] = x;                                              /*@put:i*/
+    n++;
+    while (i > 0) {                                           /*@up:i?*/
+        parent = (i - 1) / 2;
+        if (heap[parent] <= heap[i]) {                        /*@upcmp:i,parent*/
+            break;
+        }
+        t = heap[parent];                                     /*@upswap:i,parent*/
+        heap[parent] = heap[i];
+        heap[i] = t;
+        i = parent;
+    }
+    return 1;
+}
+
+int pop_min(void)
+{
+    int min, i, child, t;
+
+    if (n == 0) {                                             /*@empty?*/
+        return -1;
+    }
+    min = heap[0];
+    n--;
+    heap[0] = heap[n];                                        /*@last:n*/
+    i = 0;
+    while (2 * i + 1 < n) {                                   /*@down:i,n?*/
+        child = 2 * i + 1;
+        if (child + 1 < n && heap[child + 1] < heap[child]) { /*@pick:child?*/
+            child = child + 1;
+        }
+        if (heap[i] <= heap[child]) {                         /*@downcmp:i,child*/
+            break;
+        }
+        t = heap[i];                                          /*@downswap:i,child*/
+        heap[i] = heap[child];
+        heap[child] = t;
+        i = child;
+    }
+    return min;
+}

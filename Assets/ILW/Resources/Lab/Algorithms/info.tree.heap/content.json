@@ -1,0 +1,655 @@
+{
+  "format": 1,
+  "id": "info.tree.heap",
+  "room": "trees",
+  "title": "ヒープ",
+  "status": "verified",
+  "summary": "どの親の値も子の値以下になるように、完全二分木を配列に詰めて持つ（最小ヒープ）。いちばん小さい値はいつも根（heap[0]）にあり、入れる・取り出すは木の高さ分の入れ替えで済む。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "最小ヒープ（配列で作る完全二分木）",
+      "code": "code-basic.c.txt",
+      "entry": "insert",
+      "harness": "harness-basic.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(log n)",
+        "worst": "O(log n)",
+        "space": "O(n)",
+        "comparisons": "insert は上へ 1 段ごとに親と 1 回。pop_min は下へ 1 段ごとに、子が 2 つなら子どうしで 1 回と、小さい子と 1 回",
+        "swaps": "上がる・下がる段の数だけ入れ替える（多くて木の高さの回数。高さは、2 を何回掛けると n を超えるかの回数より 1 少ない）",
+        "notes": "完全二分木なので高さは log n 程度（n = 15 なら 3）。insert・pop_min は O(log n)、最小の値を見るだけなら heap[0] で O(1)。ある値を探すのは O(n)（左右に大小の決まりが無い）。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "親の値がいつも子の値以下である完全二分木（最小ヒープ）。完全二分木は上の段から、同じ段では左から詰めて置くので、配列に位置 0 から並べて持てる（位置 i の左の子は 2i+1、右の子は 2i+2、親は (i−1)/2）。",
+    "purpose": "たくさんの値の中から「いちばん小さい値」を何度も取り出したいとき（優先度付きキュー：待ち行列の順番、ダイクストラ法など）に使う。",
+    "principle": "入れるときは末尾に置き、親より小さい間は親と入れ替えて上がる（上へ）。取り出すときは根を取り、末尾の値を根に移して、小さいほうの子より大きい間は入れ替えて下がる（下へ）。どちらも 1 本の道を上下するだけなので、高さ分の手間で済む。",
+    "flow": [
+      "insert x：満杯なら 0 を返す。i = n とし、heap[i] = x、n を 1 増やす。",
+      "i > 0 の間：親 parent = (i−1)/2 の値が heap[i] 以下なら止める。大きければ入れ替えて i = parent。",
+      "pop_min：空なら -1 を返す。min = heap[0]。n を 1 減らし、末尾の heap[n] を heap[0] に移す。i = 0。",
+      "子がある（2i+1 < n）間：左右の子のうち小さいほう child を選ぶ。heap[i] が heap[child] 以下なら止める。大きければ入れ替えて i = child。最後に min を返す。"
+    ],
+    "preconditions": [
+      "入れられるのは CAP（15）個まで。満杯の insert は 0、空の pop_min は -1 を返す（この教材の決まり。値は 0 以上とする）。",
+      "同じ値を入れてもよい（親と等しければ入れ替えない）。",
+      "配列の位置 n 以降は、ヒープに入っていない（値が残っていても使わない）。"
+    ],
+    "scope": "最小（または最大）の値を何度も取り出すときに向く。ある値を探す・消すのには向かない（二分探索木などを使う）。",
+    "pros": [
+      "最小の値の取り出しと追加が O(log n)。",
+      "ポインタが要らず、配列だけで作れる（記憶の無駄が少ない）。"
+    ],
+    "cons": [
+      "最小以外の値を探すのは O(n)。",
+      "配列の大きさ（CAP）を先に決める。",
+      "中身は小さい順に並んでいない（親子の間だけの決まり）。"
+    ],
+    "opExamples": [
+      [
+        "insert 5",
+        "insert 3",
+        "insert 8",
+        "insert 1",
+        "pop_min",
+        "insert 4",
+        "pop_min"
+      ],
+      [
+        "insert 1",
+        "insert 2",
+        "insert 3",
+        "insert 4",
+        "insert 5",
+        "insert 6",
+        "insert 7",
+        "pop_min",
+        "pop_min",
+        "pop_min"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（n = 0、空のヒープ）。下のボタンで操作を足すと、その操作を順に実行する。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "full_yes": "条件 n == CAP は成り立つ（n = {n}）。満杯なので入れずに 0 を返す。",
+    "full_no": "条件 n == CAP は成り立たない（n = {n}）。まだ入れられる。",
+    "i_start": "i = n = {i}。末尾の位置に置く。",
+    "put": "heap[{i}] = {x}。末尾に値を置く。",
+    "n_up": "n++（n = {n}）。",
+    "up_yes": "条件 i > 0 は成り立つ（i = {i}）。親がある。",
+    "up_no": "条件 i > 0 は成り立たない（i = {i}）。根に着いたので止める。",
+    "parent_at": "parent = (i - 1) / 2 = {p}（位置 {i} の親）。",
+    "upcmp_yes": "heap[{p}] = {pv} ≤ heap[{i}] = {v} は成り立つ。親のほうが小さい（か等しい）ので止める。",
+    "upcmp_no": "heap[{p}] = {pv} ≤ heap[{i}] = {v} は成り立たない。親のほうが大きいので入れ替える。",
+    "upswap": "親の {pv} と子の {v} を入れ替える（小さい {v} が上へ）。",
+    "i_up": "i = parent = {i}。1 段上がる。",
+    "empty_yes": "条件 n == 0 は成り立つ。空なので -1 を返す。",
+    "empty_no": "条件 n == 0 は成り立たない（n = {n}）。",
+    "min_take": "min = heap[0] = {v}（根がいちばん小さい値）。",
+    "n_down": "n--（n = {n}）。",
+    "last": "heap[0] = heap[{n}]。末尾の {v} を根に移す。",
+    "last_only": "heap[0] = heap[0]。最後の 1 つを取り出したので、ヒープは空になる。",
+    "shrink": "位置 {n} はもうヒープに入らない（n = {n}）。",
+    "i_root": "i = 0。根から下へ直していく。",
+    "down_yes": "条件 2i+1 < n は成り立つ（i = {i}、左の子 {c}、n = {n}）。子がある。",
+    "down_no": "条件 2i+1 < n は成り立たない（i = {i}、2i+1 = {c}、n = {n}）。子が無いので止める。",
+    "child_left": "child = 2i + 1 = {c}（左の子）。",
+    "pick_yes": "右の子 heap[{r}] = {rv} は左の子 heap[{l}] = {lv} より小さい。右の子を選ぶ。",
+    "pick_no": "右の子 heap[{r}] = {rv} は左の子 heap[{l}] = {lv} より小さくない。左の子のまま。",
+    "pick_none": "右の子は無い（{c} + 1 は n 以上）。左の子のまま。",
+    "child_right": "child = child + 1 = {c}（右の子）。",
+    "downcmp_yes": "heap[{i}] = {v} ≤ heap[{c}] = {cv} は成り立つ。子より小さい（か等しい）ので止める。",
+    "downcmp_no": "heap[{i}] = {v} ≤ heap[{c}] = {cv} は成り立たない。子のほうが小さいので入れ替える。",
+    "downswap": "{v} と小さい子の {cv} を入れ替える（{v} が下へ）。",
+    "i_down": "i = child = {i}。1 段下がる。",
+    "pass_word": "操作",
+    "q_compare": "insert で上へ直す途中、親 heap[{p}] = {pv} と heap[{i}] = {v} を比べる",
+    "q_next_yes": "親のほうが小さい（か等しい）ので止める",
+    "q_next_no": "親のほうが大きいので入れ替えて上がる",
+    "q_compare_2": "pop_min で下へ直す途中、右の子 heap[{r}] = {rv} と左の子 heap[{l}] = {lv} を比べる",
+    "q_next_yes_2": "右の子のほうが小さいので、右の子を選ぶ",
+    "q_next_no_2": "右の子は小さくないので、左の子を選ぶ",
+    "q_compare_3": "pop_min で下へ直す途中、heap[{i}] = {v} と小さい子 heap[{c}] = {cv} を比べる",
+    "q_next_yes_3": "子より小さい（か等しい）ので止める",
+    "q_next_no_3": "子のほうが小さいので入れ替えて下がる",
+    "pointer_i": "今直している位置（i）",
+    "pointer_parent": "i の親（parent）",
+    "pointer_child": "i の小さいほうの子（child）"
+  },
+  "variables": {
+    "CAP": "入れられる数（15）。",
+    "heap": "ヒープの値を、木の上の段から左から順に並べた配列。",
+    "n": "ヒープに入っている値の数。heap[0]〜heap[n-1] を使う。",
+    "x": "入れる値。",
+    "i": "今直している位置。",
+    "parent": "i の親の位置 (i-1)/2。",
+    "child": "i の子のうち、値の小さいほうの位置。",
+    "t": "入れ替えのための一時的な変数。",
+    "min": "取り出す値（根の値）。"
+  },
+  "lineNotes": [
+    {
+      "match": "#define CAP 15",
+      "kind": "変数",
+      "text": "入れられる数を 15 に決める（高さ 3 の完全二分木の数）。"
+    },
+    {
+      "match": "int heap[CAP];",
+      "kind": "変数",
+      "text": "ヒープの値を入れる配列。"
+    },
+    {
+      "match": "int n = 0;",
+      "kind": "変数",
+      "text": "入っている値の数。最初は 0（空）。"
+    },
+    {
+      "match": "int insert(int x)",
+      "kind": "関数",
+      "text": "x をヒープに入れる関数。入れたら 1、満杯なら 0 を返す。"
+    },
+    {
+      "match": "int i, parent, t;",
+      "kind": "変数",
+      "text": "今の位置 i、その親 parent、入れ替え用の t を用意する。"
+    },
+    {
+      "match": "if (n == CAP) {",
+      "kind": "条件分岐",
+      "text": "満杯かを調べる。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "満杯なので入れずに 0 を返す。"
+    },
+    {
+      "match": "i = n;",
+      "kind": "データの更新",
+      "text": "末尾の位置（次の空き）から始める。"
+    },
+    {
+      "match": "heap[i] = x;",
+      "kind": "データの更新",
+      "text": "末尾に x を置く（完全二分木の形を保つ）。"
+    },
+    {
+      "match": "n++;",
+      "kind": "データの更新",
+      "text": "値の数を 1 増やす。"
+    },
+    {
+      "match": "while (i > 0) {",
+      "kind": "繰り返し",
+      "text": "根に着くまで（親がある間）上へ直す。"
+    },
+    {
+      "match": "parent = (i - 1) / 2;",
+      "kind": "データの更新",
+      "text": "位置 i の親の位置を計算する（整数の割り算で切り捨て）。"
+    },
+    {
+      "match": "if (heap[parent] <= heap[i]) {",
+      "kind": "条件分岐",
+      "text": "親が子以下かを調べる（比較の回数が 1 つ増える）。そうならヒープの決まりを満たすので止める。"
+    },
+    {
+      "match": "break;",
+      "kind": "繰り返し",
+      "text": "直し終わったので繰り返しを抜ける。"
+    },
+    {
+      "match": "t = heap[parent];",
+      "kind": "データの更新",
+      "text": "入れ替えのため、親の値を t に取っておく。"
+    },
+    {
+      "match": "heap[parent] = heap[i];",
+      "kind": "データの更新",
+      "text": "子の値を親の位置へ。"
+    },
+    {
+      "match": "heap[i] = t;",
+      "kind": "データの更新",
+      "text": "取っておいた親の値を子の位置へ（入れ替え終わり）。"
+    },
+    {
+      "match": "i = parent;",
+      "kind": "データの更新",
+      "text": "1 段上がる。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "入れたので 1 を返す。"
+    },
+    {
+      "match": "int pop_min(void)",
+      "kind": "関数",
+      "text": "いちばん小さい値（根）を取り出して返す関数。空なら -1 を返す。"
+    },
+    {
+      "match": "int min, i, child, t;",
+      "kind": "変数",
+      "text": "取り出す値 min、今の位置 i、小さいほうの子 child、入れ替え用の t を用意する。"
+    },
+    {
+      "match": "if (n == 0) {",
+      "kind": "条件分岐",
+      "text": "空かを調べる。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "空なので -1 を返す。"
+    },
+    {
+      "match": "min = heap[0];",
+      "kind": "データの更新",
+      "text": "根（いちばん小さい値）を取っておく。"
+    },
+    {
+      "match": "n--;",
+      "kind": "データの更新",
+      "text": "値の数を 1 減らす（末尾の位置 n が空く）。"
+    },
+    {
+      "match": "heap[0] = heap[n];",
+      "kind": "データの更新",
+      "text": "末尾の値を根に移す（形は完全二分木のまま。決まりは下で直す）。"
+    },
+    {
+      "match": "i = 0;",
+      "kind": "データの更新",
+      "text": "根から下へ直す。"
+    },
+    {
+      "match": "while (2 * i + 1 < n) {",
+      "kind": "繰り返し",
+      "text": "左の子がある間、下へ直す。"
+    },
+    {
+      "match": "child = 2 * i + 1;",
+      "kind": "データの更新",
+      "text": "まず左の子を選ぶ。"
+    },
+    {
+      "match": "if (child + 1 < n && heap[child + 1] < heap[child]) {",
+      "kind": "条件分岐",
+      "text": "右の子があって、左の子より小さいかを調べる（右の子があるときだけ比較の回数が 1 つ増える）。"
+    },
+    {
+      "match": "child = child + 1;",
+      "kind": "データの更新",
+      "text": "右の子を選ぶ。"
+    },
+    {
+      "match": "if (heap[i] <= heap[child]) {",
+      "kind": "条件分岐",
+      "text": "今の値が小さいほうの子以下かを調べる（比較の回数が 1 つ増える）。そうなら決まりを満たすので止める。"
+    },
+    {
+      "match": "t = heap[i];",
+      "kind": "データの更新",
+      "text": "入れ替えのため、今の値を t に取っておく。"
+    },
+    {
+      "match": "heap[i] = heap[child];",
+      "kind": "データの更新",
+      "text": "子の値を上へ。"
+    },
+    {
+      "match": "heap[child] = t;",
+      "kind": "データの更新",
+      "text": "取っておいた値を子の位置へ（入れ替え終わり）。"
+    },
+    {
+      "match": "i = child;",
+      "kind": "データの更新",
+      "text": "1 段下がる。"
+    },
+    {
+      "match": "return min;",
+      "kind": "関数",
+      "text": "取っておいた最小の値を返す。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-array",
+      "kind": "choose",
+      "question": "空の最小ヒープに insert 5、insert 3、insert 8、insert 1 を順に行う。配列 heap[0]〜heap[3] の中身は？",
+      "choices": [
+        {
+          "text": "[1, 3, 8, 5]",
+          "correct": true,
+          "reason": "3 は 5 と入れ替わって根に。1 は末尾（位置 3）に置かれ、親の 5（位置 1）、さらに親の 3（位置 0）と入れ替わって根に上がる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "insert 1"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "dump": "1 3 8 5"
+          }
+        },
+        {
+          "text": "[1, 3, 5, 8]",
+          "correct": false,
+          "reason": "これは 1、3、5、8 の小さい順に入れた場合。ヒープは親子の間だけの決まりなので、配列全体が小さい順になるとは限らない。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 1",
+              "insert 3",
+              "insert 5",
+              "insert 8"
+            ],
+            "dump": "1 3 5 8"
+          }
+        },
+        {
+          "text": "[5, 3, 8, 1]",
+          "correct": false,
+          "reason": "入れた順のままにはならない。3 を入れた時点で、親の 5 より小さいので入れ替わる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 5",
+              "insert 3"
+            ],
+            "dump": "3 5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-up",
+      "kind": "fill",
+      "question": "insert の ＿＿ に入るものはどれ？（上へ直すのを止める条件）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "if (heap[parent] <= heap[i]) {                        /*@upcmp:i,parent*/",
+            "to": "if (＿＿) {                        /*@upcmp:i,parent*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "heap[parent] <= heap[i]",
+          "correct": true,
+          "reason": "親が子以下なら決まりを満たすので止める。insert 3、insert 5 の後の pop_min は 3 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "insert 3",
+              "insert 5",
+              "pop_min"
+            ],
+            "returns": [
+              1,
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "text": "heap[parent] >= heap[i]",
+          "correct": false,
+          "reason": "向きが逆。親のほうが大きいときに止め、小さいときに入れ替えるので、大きい値が根に上がる。insert 3、insert 5 の後の pop_min は 5 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "if (heap[parent] <= heap[i]) {                        /*@upcmp:i,parent*/",
+                "to": "if (heap[parent] >= heap[i]) {                        /*@upcmp:i,parent*/"
+              }
+            ],
+            "ops": [
+              "insert 3",
+              "insert 5",
+              "pop_min"
+            ],
+            "returns": [
+              1,
+              1,
+              5
+            ]
+          }
+        },
+        {
+          "text": "i <= parent",
+          "correct": false,
+          "reason": "位置どうしを比べている。子の位置はいつも親より大きいので止まらず、5 も根まで上がってしまう。pop_min は 5 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "if (heap[parent] <= heap[i]) {                        /*@upcmp:i,parent*/",
+                "to": "if (i <= parent) {                        /*@upcmp:i,parent*/"
+              }
+            ],
+            "ops": [
+              "insert 3",
+              "insert 5",
+              "pop_min"
+            ],
+            "returns": [
+              1,
+              1,
+              5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-pick",
+      "kind": "bug",
+      "question": "insert 1〜7 を順に行ってから pop_min を 2 回行うと、1、2 を返すはずが、1、3 を返した。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "if (child + 1 < n && heap[child + 1] < heap[child]) { /*@pick:child?*/",
+            "to": "if (child + 1 < n && heap[child + 1] > heap[child]) { /*@pick:child?*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "if (child + 1 < n && heap[child + 1] > heap[child]) {",
+          "correct": true,
+          "reason": "左右の子のうち大きいほうを選んでいる。根に移した 7 と大きいほうの 3 を入れ替えるので、小さい 2 が根の下に残り、次の pop_min が 3 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "if (child + 1 < n && heap[child + 1] < heap[child]) { /*@pick:child?*/",
+                "to": "if (child + 1 < n && heap[child + 1] > heap[child]) { /*@pick:child?*/"
+              }
+            ],
+            "ops": [
+              "insert 1",
+              "insert 2",
+              "insert 3",
+              "insert 4",
+              "insert 5",
+              "insert 6",
+              "insert 7",
+              "pop_min",
+              "pop_min"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "text": "if (heap[i] <= heap[child]) {",
+          "correct": false,
+          "reason": "この行は止める条件で正しい。正しいコードなら 1、2 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "insert 1",
+              "insert 2",
+              "insert 3",
+              "insert 4",
+              "insert 5",
+              "insert 6",
+              "insert 7",
+              "pop_min",
+              "pop_min"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "text": "heap[0] = heap[n];",
+          "correct": false,
+          "reason": "この行は末尾の値を根に移す正しい行。正しいコードなら 1、2 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "insert 1",
+              "insert 2",
+              "insert 3",
+              "insert 4",
+              "insert 5",
+              "insert 6",
+              "insert 7",
+              "pop_min",
+              "pop_min"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-swaps",
+      "kind": "problem",
+      "question": "insert 1〜7 を順に行った後（heap は [1, 2, 3, 4, 5, 6, 7]）、pop_min を 1 回行う。下へ直すときに入れ替える回数は？",
+      "choices": [
+        {
+          "text": "2 回",
+          "correct": true,
+          "reason": "根に移した 7 は、小さいほうの子 2、次に 4 と入れ替わり、葉に着いて止まる。高さ（2 段）分だけ。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 1",
+              "insert 2",
+              "insert 3",
+              "insert 4",
+              "insert 5",
+              "insert 6",
+              "insert 7",
+              "pop_min"
+            ],
+            "line": "downswap",
+            "count": 2,
+            "dump": "2 4 3 7 5 6"
+          }
+        },
+        {
+          "text": "6 回",
+          "correct": false,
+          "reason": "残りの全部を並べ直すわけではない。1 本の道を下りるだけなので、多くて木の高さ分（ここでは 2 回）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 1",
+              "insert 2",
+              "insert 3",
+              "insert 4",
+              "insert 5",
+              "insert 6",
+              "insert 7",
+              "pop_min"
+            ],
+            "line": "downswap",
+            "count": 2
+          }
+        },
+        {
+          "text": "0 回",
+          "correct": false,
+          "reason": "入れ替えないのは、根に移した値が子以下のとき（例：insert 1、5、2 の後の pop_min では、根に移した 2 が子の 5 以下）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 1",
+              "insert 5",
+              "insert 2",
+              "pop_min"
+            ],
+            "line": "downswap",
+            "count": 0
+          }
+        }
+      ]
+    }
+  ]
+}

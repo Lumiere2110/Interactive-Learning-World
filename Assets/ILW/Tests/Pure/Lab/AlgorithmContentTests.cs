@@ -406,6 +406,25 @@ namespace ILW.Tests.Pure.Lab
                         if (!yes) Assert.AreEqual(e.TextArgs["v"], s[slot].ToString(System.Globalization.CultureInfo.InvariantCulture), q.Prompt);
                         Assert.AreEqual(slot, (int.Parse(e.TextArgs["x"]) % 7 + e.Vars["i"]) % 7, q.Prompt); // 場所は (x % 7 + i) % 7
                         break;
+                    case ILW.Algo.Trees.BinarySearchTree.Id:
+                    {
+                        // 等しいか（eq・ieq・req）、x が今のノードの値より小さいか（lt・ilt・rlt）
+                        var tx = int.Parse(e.TextArgs["x"]);
+                        Assert.AreEqual(e.TextArgs["v"], s[e.A].ToString(System.Globalization.CultureInfo.InvariantCulture), q.Prompt);
+                        yes = e.TextKey.Contains("eq_") ? s[e.A] == tx : tx < s[e.A];
+                        break;
+                    }
+                    case ILW.Algo.Trees.BinaryTree.Id:
+                        // find：値が x と等しいか。height：左の高さ l が右の高さ r より大きいか
+                        yes = e.Kind == EventKind.Compare ? s[e.A] == int.Parse(e.TextArgs["x"]) : e.Vars["l"] > e.Vars["r"];
+                        break;
+                    case ILW.Algo.Trees.TreeTraversal.Id: yes = int.Parse(e.TextArgs["x"]) < s[e.A]; break; // add：x が今のノードの値より小さいか
+                    case ILW.Algo.Trees.MinHeap.Id:
+                        // pick：右の子（A）が左の子（B）より小さいか。upcmp・downcmp：上の位置（A）の値が下の位置（B）以下か
+                        yes = e.TextKey.StartsWith("pick", StringComparison.Ordinal) ? s[e.A] < s[e.B] : s[e.A] <= s[e.B];
+                        if (e.TextKey.StartsWith("pick", StringComparison.Ordinal)) Assert.AreEqual(e.B + 1, e.A, q.Prompt + "：右の子は左の子の隣");
+                        else Assert.AreEqual(e.A, (e.B - 1) / 2, q.Prompt + "：上の位置は下の位置の親");
+                        break;
                     default: Assert.Fail("判定が無い：" + id); return;
                 }
                 Assert.AreEqual(yes ? "yes" : "no", q.CorrectChoice.Id, q.Prompt);

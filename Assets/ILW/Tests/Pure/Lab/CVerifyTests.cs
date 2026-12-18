@@ -73,6 +73,26 @@ namespace ILW.Tests.Pure.Lab
                     list.Add(P("search 3", "insert 3", "insert 10", "insert 17", "search 17", "insert 6", "insert 13", "search 20", "search 13"));
                     list.Add(Enumerable.Range(1, 8).Select(v => StructureOps.Parse(st, "insert " + (v * 7))).Concat(P("search 0", "search 49", "search 1")).ToArray());
                     break;
+                case "info.tree.bst":
+                    // 子が 0・1・2 つのノード、根、右の子がそのまま最小のとき、一直線の木、同じ値
+                    list.Add(P("remove_value 5", "search 5", "insert 5", "insert 5", "insert 3", "insert 8", "insert 2", "insert 4", "insert 7", "insert 9", "insert 6",
+                        "remove_value 2", "remove_value 3", "remove_value 5", "remove_value 8", "search 6", "remove_value 6", "remove_value 7", "remove_value 9", "remove_value 4", "search 4"));
+                    list.Add(Enumerable.Range(1, 15).Select(v => StructureOps.Parse(st, "insert " + v)).Concat(P("search 15", "remove_value 1", "remove_value 15", "search 14")).ToArray());
+                    break;
+                case "info.tree.binary":
+                    list.Add(P("count", "height", "add_left 1, 2", "set_root 1", "set_root 2", "add_left 1, 2", "add_left 1, 3", "add_right 1, 3", "add_right 9, 4",
+                        "add_left 3, 4", "add_right 4, 5", "add_left 2, 6", "count", "height", "add_right 2, 7", "count", "height"));
+                    list.Add(new[] { StructureOps.Parse(st, "set_root 1") }.Concat(Enumerable.Range(1, 14).Select(v => StructureOps.Parse(st, "add_right " + v + ", " + (v + 1))))
+                        .Concat(P("count", "height", "add_left 30, 16")).ToArray());
+                    break;
+                case "info.tree.traverse":
+                    list.Add(P("walk", "add 5", "walk", "add 5", "add 3", "add 8", "add 1", "add 4", "add 9", "add 7", "walk", "walk"));
+                    list.Add(Enumerable.Range(1, 15).Select(v => StructureOps.Parse(st, "add " + (16 - v))).Concat(P("walk")).ToArray());
+                    break;
+                case "info.tree.heap":
+                    list.Add(P("pop_min", "insert 4", "pop_min", "pop_min", "insert 2", "insert 2", "insert 1", "pop_min", "pop_min", "pop_min"));
+                    list.Add(Enumerable.Range(1, 16).Select(v => StructureOps.Parse(st, "insert " + (20 - v))).Concat(Enumerable.Range(0, 17).Select(_ => StructureOps.Parse(st, "pop_min"))).ToArray());
+                    break;
             }
             var rng = new SplitMix64(9090);
             for (var t = 0; t < 250; t++) list.Add(st.RandomOps(rng, rng.NextInt(1, 18), st.VariantIds[0]));

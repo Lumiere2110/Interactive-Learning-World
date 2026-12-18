@@ -19,6 +19,7 @@
         "ILW.Algo.Basics",
         "ILW.Algo.Searching",
         "ILW.Algo.Structures",
+        "ILW.Algo.Trees",
         "ILW.Lab.Quiz",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

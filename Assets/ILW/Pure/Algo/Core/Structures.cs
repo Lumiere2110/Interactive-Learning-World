@@ -109,3 +109,78 @@ namespace ILW.Algo.Core
         }
     }
 }
+
+namespace ILW.Algo.Core
+{
+    /// <summary>
+    /// 木の教材（Phase 5 第 4 段階）。データ構造と同じ「操作の並び」の形で、表示を木の形にする。
+    /// ノードで作る木（left・right のつながり）は RootPointer、配列で作る木（ヒープ：位置 i の子は 2i+1・2i+2）は SizePointer を使う。
+    /// </summary>
+    public interface ITreeAlgorithm : IStructureAlgorithm
+    {
+        /// <summary>根を持つポインタの名前（ノードで作る木）。配列で作る木では null。</summary>
+        string RootPointer(string variantId);
+
+        /// <summary>配列で作る木の、要素の数を持つ名前の付いた位置（ヒープの n）。ノードで作る木では null。</summary>
+        string SizePointer(string variantId);
+
+        /// <summary>画面に出す並び（キュー・訪れた順）の名前と表示の名前。無ければ空。</summary>
+        IReadOnlyList<(string list, string label)> ShownLists(string variantId);
+    }
+
+    /// <summary>ノードで作る木の読み方（表示・C との突き合わせ・テストで共通）。</summary>
+    public static class TreeShape
+    {
+        /// <summary>行きがけ順に、ノードは " 値"、NULL は " ." で書く（C のテスト用の main と同じ形。形まで一意に決まる）。</summary>
+        public static string Dump(ArrayState s, int root)
+        {
+            var sb = new System.Text.StringBuilder();
+            Walk(s, root, sb, 0);
+            return sb.ToString();
+        }
+
+        private static void Walk(ArrayState s, int t, System.Text.StringBuilder sb, int depth)
+        {
+            if (depth > s.Count) throw new InvalidOperationException("木のつながりが輪になっている（記録の誤り）。");
+            if (t < 0) { sb.Append(" ."); return; }
+            sb.Append(' ').Append(s[t].ToString(CultureInfo.InvariantCulture));
+            Walk(s, s.Left[t], sb, depth + 1);
+            Walk(s, s.Right[t], sb, depth + 1);
+        }
+
+        /// <summary>木を文字で：葉は値だけ、子があれば 値(左, 右)、無い子は「・」。空の木は「空」。</summary>
+        public static string Show(ArrayState s, int root) => root < 0 ? "空" : Text(s, root, 0);
+
+        private static string Text(ArrayState s, int t, int depth)
+        {
+            if (depth > s.Count) throw new InvalidOperationException("木のつながりが輪になっている（記録の誤り）。");
+            if (t < 0) return "・";
+            var v = s[t].ToString(CultureInfo.InvariantCulture);
+            if (s.Left[t] < 0 && s.Right[t] < 0) return v;
+            return v + "(" + Text(s, s.Left[t], depth + 1) + ", " + Text(s, s.Right[t], depth + 1) + ")";
+        }
+
+        /// <summary>根からたどれるノード（行きがけ順）。</summary>
+        public static List<int> Nodes(ArrayState s, int root)
+        {
+            var list = new List<int>();
+            void Go(int t) { if (t < 0) return; if (list.Count > s.Count) throw new InvalidOperationException("木のつながりが輪になっている。"); list.Add(t); Go(s.Left[t]); Go(s.Right[t]); }
+            Go(root);
+            return list;
+        }
+
+        /// <summary>配列で作る木（ヒープ）を文字で：位置 0 から n−1 を木の形に。</summary>
+        public static string ShowHeap(ArrayState s, int n)
+        {
+            if (n <= 0) return "空";
+            string Go(int i)
+            {
+                var v = s[i].ToString(CultureInfo.InvariantCulture);
+                int l = 2 * i + 1, r = 2 * i + 2;
+                if (l >= n) return v;
+                return v + "(" + Go(l) + ", " + (r < n ? Go(r) : "・") + ")";
+            }
+            return Go(0);
+        }
+    }
+}

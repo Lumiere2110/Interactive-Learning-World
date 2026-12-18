@@ -1,0 +1,113 @@
+/* 二分探索木：どのノードでも、左の子孫は小さく、右の子孫は大きい */
+#include <stdlib.h>
+
+struct node {
+    int value;
+    struct node *left;
+    struct node *right;
+};
+
+struct node *root = NULL;
+
+int search(int x)
+{
+    struct node *p;
+
+    p = root;                                   /*@sbegin*/
+    while (p != NULL) {                         /*@scan?*/
+        if (x == p->value) {                    /*@cmp:p->value*/
+            return 1;
+        }
+        if (x < p->value) {                     /*@less:p->value*/
+            p = p->left;
+        } else {
+            p = p->right;
+        }
+    }
+    return 0;
+}
+
+int insert(int x)
+{
+    struct node *p, *parent, *q;
+
+    parent = NULL;
+    p = root;                                   /*@ibegin*/
+    while (p != NULL) {                         /*@iscan?*/
+        if (x == p->value) {                    /*@icmp:p->value*/
+            return 0;
+        }
+        parent = p;
+        if (x < p->value) {                     /*@iless:p->value*/
+            p = p->left;
+        } else {
+            p = p->right;
+        }
+    }
+    q = malloc(sizeof(struct node));            /*@alloc:x*/
+    if (q == NULL) {
+        return 0;
+    }
+    q->value = x;
+    q->left = NULL;
+    q->right = NULL;
+    if (parent == NULL) {                       /*@isroot?*/
+        root = q;
+        return 1;
+    }
+    if (x < parent->value) {                    /*@side:parent->value*/
+        parent->left = q;
+    } else {
+        parent->right = q;
+    }
+    return 1;
+}
+
+int remove_value(int x)
+{
+    struct node *p, *parent, *child, *s, *sp;
+
+    parent = NULL;
+    p = root;                                   /*@rbegin*/
+    while (p != NULL) {                         /*@rscan?*/
+        if (x == p->value) {                    /*@rcmp:p->value*/
+            break;
+        }
+        parent = p;
+        if (x < p->value) {                     /*@rless:p->value*/
+            p = p->left;
+        } else {
+            p = p->right;
+        }
+    }
+    if (p == NULL) {                            /*@notfound?*/
+        return 0;
+    }
+    if (p->left != NULL && p->right != NULL) {  /*@two?*/
+        sp = p;
+        s = p->right;                           /*@succ*/
+        while (s->left != NULL) {               /*@minwalk?*/
+            sp = s;
+            s = s->left;
+        }
+        p->value = s->value;                    /*@copy:s->value*/
+        parent = sp;
+        p = s;                                  /*@moveto*/
+    }
+    if (p->left != NULL) {                      /*@pick?*/
+        child = p->left;
+    } else {
+        child = p->right;
+    }
+    if (parent == NULL) {                       /*@rroot?*/
+        root = child;
+    } else {
+        if (parent->left == p) {                /*@which?*/
+            parent->left = child;
+        } else {
+            parent->right = child;
+        }
+    }
+    free(p);                                    /*@free*/
+    return 1;
+}

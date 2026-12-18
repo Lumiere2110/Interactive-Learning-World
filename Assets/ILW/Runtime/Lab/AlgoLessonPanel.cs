@@ -60,9 +60,16 @@ namespace ILW.Lab.Runtime
         /// <summary>操作に使う値 x と位置 i。</summary>
         public int OpValue { get; private set; } = 5;
         public int OpIndex { get; private set; }
+        /// <summary>子を足す相手のノードの値 p（二分木の add_left・add_right）。</summary>
+        public int OpParent { get; private set; } = 1;
         /// <summary>操作実験の知らせ（できない操作など）。</summary>
         public string OpMessage { get; private set; } = "";
         public bool ChainShown => Chain != null && Chain.gameObject.activeSelf;
+        /// <summary>木の装置（木構造研究室の教材だけで出す）。</summary>
+        public TreeDevice Tree { get; private set; }
+        public bool TreeShown => Tree != null && Tree.gameObject.activeSelf;
+        /// <summary>木の教材なら、その形の読み方を持つエンジン（それ以外は null）。</summary>
+        public ITreeAlgorithm TreeAlgorithm => Algorithm as ITreeAlgorithm;
         /// <summary>この教材のアルゴリズム（エンジンの一覧から）。</summary>
         public IArrayAlgorithm Algorithm { get; private set; }
         /// <summary>今の書き方（変種）の ID。</summary>
@@ -172,6 +179,9 @@ namespace ILW.Lab.Runtime
             Chain = ChainDevice.Create(stage);
             Chain.PointerNames = Algorithm.PointerNames;
             Chain.gameObject.SetActive(false);
+            Tree = TreeDevice.Create(stage);
+            Tree.PointerNames = Algorithm.PointerNames;
+            Tree.gameObject.SetActive(false);
             OpMessage = "";
             ExampleIndex = 0;
             Seed = 1;
@@ -194,6 +204,8 @@ namespace ILW.Lab.Runtime
             Device = null;
             if (Chain != null) Destroy(Chain.gameObject);
             Chain = null;
+            if (Tree != null) Destroy(Tree.gameObject);
+            Tree = null;
             Clear(left);
             Clear(right);
             canvas.enabled = false;
@@ -246,9 +258,25 @@ namespace ILW.Lab.Runtime
             Refresh();
         }
 
-        /// <summary>装置に位置 k の状態を出す。ノードで作る書き方は連結装置、それ以外は整列装置。</summary>
+        /// <summary>装置に位置 k の状態を出す。木は木の装置、ノードで作る書き方は連結装置、それ以外は整列装置。</summary>
         private void ShowDevices(int k, bool animate)
         {
+            var tree = TreeAlgorithm;
+            if (tree != null)
+            {
+                Device.gameObject.SetActive(false);
+                Chain.gameObject.SetActive(false);
+                Tree.gameObject.SetActive(true);
+                Tree.RootPointer = tree.RootPointer(Variant);
+                Tree.SizePointer = tree.SizePointer(Variant);
+                Tree.ArrayName = tree.ArrayName(Variant);
+                Tree.Globals = new HashSet<string>(tree.RootPointer(Variant) != null ? new[] { tree.RootPointer(Variant) } : new string[0]);
+                Tree.Lists = tree.ShownLists(Variant);
+                Tree.Show(Player.Trace, k);
+                Device.Show(Player.Trace, k, false); // 表（2D）の色に使う
+                return;
+            }
+            Tree.gameObject.SetActive(false);
             var linked = Structure != null && Structure.UsesLinks(Variant);
             Device.gameObject.SetActive(!linked);
             Chain.gameObject.SetActive(linked);
@@ -452,6 +480,23 @@ namespace ILW.Lab.Runtime
         private void Legend(Transform parent)
         {
             UiKit.Heading(parent, "装置の見方");
+            if (TreeAlgorithm != null)
+            {
+                var ta = TreeAlgorithm;
+                var heap = ta.SizePointer(Variant) != null;
+                var recursive = Algorithm.Id == "info.tree.binary" || Algorithm.Id == "info.tree.traverse"; // 再帰の関数がある教材
+                var treeLegend = UiKit.Label(parent, "Legend", "", 18, UiKit.TextColor);
+                UiKit.SetWrapped(treeLegend,
+                    "<color=#FA8C40>■ 橙色</color>：" + (heap ? "今書き込んだ・入れ替えた位置" : "今作った／つないだノード・書き換えた値") + "\n" +
+                    "<color=#FAD14D>■ 黄色・少し浮く</color>：今比べている値\n" +
+                    string.Concat(Algorithm.PointerNames.Select(p => "<color=#B885F2>■ 紫の「" + p + "」</color>：" + content.Texts["pointer_" + p] + "\n")) +
+                    (Algorithm.PointerNames.Contains("t") ? "" : recursive ? "<color=#B885F2>■ 紫の「t」</color>：今実行している関数の引数のノード（右の列の一番上）\n" : "") +
+                    (Algorithm.Id == "info.tree.traverse" ? "<color=#59CC80>■ 緑</color>：訪れたノード\n" : "") +
+                    (heap ? "玉が値、[ ] の数が配列の位置。下の行は同じ値を配列 heap の順に並べたもの（位置 i の子は 2i+1・2i+2）。"
+                          : "玉がノード、線が親から子への枝（左下が left、右下が right）。横の並びは通りがけ順（左の部分木は必ず左に出る）。作ったばかりでまだつないでいないノードは下の行に出す。関数の中の変数は、その操作の間だけ出す。") +
+                    (recursive ? "右の列は、今どの関数の中にいるか（呼び出しの積み重ね。上が今の関数）。" : ""));
+                return;
+            }
             if (Structure != null)
             {
                 // この教材の書き方に当てはまる説明だけを出す（ハッシュは配列とノードの両方）
@@ -581,9 +626,20 @@ namespace ILW.Lab.Runtime
                 UiKit.CreateText("OpIndexText", ir, "", 22, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 UiKit.Button(ir, "OpIdx_Plus", "i +1", () => SetOpIndex(OpIndex + 1), 18);
             }
-            var ops = UiKit.Row(left, "OpButtons", 48);
-            foreach (var o in st.Operations)
+            if (st.Operations.Any(o => o.ArgNames.Contains("p")))
             {
+                var pr = UiKit.Row(left, "OpParentRow", 44);
+                UiKit.Button(pr, "OpPar_Minus10", "p −10", () => SetOpParent(OpParent - 10), 18);
+                UiKit.Button(pr, "OpPar_Minus", "p −1", () => SetOpParent(OpParent - 1), 18);
+                UiKit.CreateText("OpParentText", pr, "", 22, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                UiKit.Button(pr, "OpPar_Plus", "p +1", () => SetOpParent(OpParent + 1), 18);
+                UiKit.Button(pr, "OpPar_Plus10", "p +10", () => SetOpParent(OpParent + 10), 18);
+            }
+            Transform ops = null;
+            for (var c = 0; c < st.Operations.Count; c++)
+            {
+                var o = st.Operations[c];
+                if (c % 3 == 0) ops = UiKit.Row(left, "OpButtons" + (c == 0 ? "" : (c / 3 + 1).ToString()), 48); // 1 行に 3 つまで
                 var name = o.Name;
                 UiKit.Button(ops, "Op_" + name, o.Name + (o.ArgNames.Count > 0 ? " " + string.Join(", ", o.ArgNames) : "") + "\n<size=13>" + o.Label + "</size>", () => AddOp(name), 17);
             }
@@ -628,6 +684,12 @@ namespace ILW.Lab.Runtime
             Refresh();
         }
 
+        public void SetOpParent(int p)
+        {
+            OpParent = Mathf.Clamp(p, 0, 99);
+            Refresh();
+        }
+
         public void SetOpIndex(int i)
         {
             OpIndex = Mathf.Clamp(i, 0, Structure.Capacity);
@@ -645,7 +707,7 @@ namespace ILW.Lab.Runtime
                 Refresh();
                 return;
             }
-            var a = o.ArgNames.Count == 0 ? 0 : o.ArgNames[0] == "i" ? OpIndex : OpValue;
+            var a = o.ArgNames.Count == 0 ? 0 : o.ArgNames[0] == "i" ? OpIndex : o.ArgNames[0] == "p" ? OpParent : OpValue;
             var b = o.ArgNames.Count > 1 ? OpValue : 0;
             var next = ExperimentInput.Append(StructureOps.Encode(o.Code, a, b)).ToArray();
             Trace t;
@@ -918,7 +980,7 @@ namespace ILW.Lab.Runtime
             if (narration != null) narration.text = Narration.Describe(content, t, k);
             if (counters != null)
                 counters.text = CountText(Player.Counters) + "　（処理 " + k + " / " + t.Length + "）";
-            if (variables != null) variables.text = VariableText(e, state);
+            if (variables != null) variables.text = VariableText(e, state, CellName());
             if (dataLine != null && Structure != null)
                 dataLine.text = Structure.Show(state, Variant);
             else if (dataLine != null)
@@ -932,6 +994,8 @@ namespace ILW.Lab.Runtime
             if (opValueText != null) opValueText.text = "x = " + OpValue;
             var opIndexText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpIndexText");
             if (opIndexText != null) opIndexText.text = "i = " + OpIndex;
+            var opParentText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpParentText");
+            if (opParentText != null) opParentText.text = "p = " + OpParent;
 
             // 2D の表：役割の色と、選んだ位置の枠（同じ記録から作る）
             for (var i = 0; i < cells.Count; i++)
@@ -968,14 +1032,23 @@ namespace ILW.Lab.Runtime
         }
 
         /// <summary>変数の値（エンジンの記録した値と、その時点の配列）。比べた・入れ替えた 2 つの値も出す。</summary>
-        private static string VariableText(AlgoEvent e, ArrayState state)
+        /// <summary>比べた所の呼び方：配列なら配列の名前（a・heap など）、ノードで作る書き方なら null（位置ではなくノードの値を出す）。</summary>
+        private string CellName()
+        {
+            if (Structure == null) return "a";
+            if (Structure.UsesLinks(Variant)) return null;
+            return Structure.ArrayName(Variant);
+        }
+
+        public static string VariableText(AlgoEvent e, ArrayState state, string cell)
         {
             if (e == null || e.Vars.Count == 0) return "—（この処理では、表示する変数の値の変化は無い）";
             var parts = e.Vars.Select(kv => kv.Key + " = " + kv.Value).ToList();
-            if ((e.Kind == EventKind.Compare || e.Kind == EventKind.Swap) && e.A >= 0 && e.B >= 0 && e.A < state.Count && e.B < state.Count)
-                parts.Add("a[" + e.A + "] = " + state[e.A] + "、a[" + e.B + "] = " + state[e.B] + (e.Kind == EventKind.Swap ? "（入れ替えた後）" : ""));
-            else if (e.Kind == EventKind.Compare && e.A >= 0 && e.A < state.Count)
-                parts.Add("a[" + e.A + "] = " + state[e.A]);
+            string Cell(int i) => cell == null ? "（" + state[i] + " のノード）" : cell + "[" + i + "] = " + state[i];
+            if ((e.Kind == EventKind.Compare || e.Kind == EventKind.Swap) && e.A >= 0 && e.B >= 0 && e.A < state.Count && e.B < state.Count && cell != null)
+                parts.Add(Cell(e.A) + "、" + Cell(e.B) + (e.Kind == EventKind.Swap ? "（入れ替えた後）" : ""));
+            else if (e.Kind == EventKind.Compare && e.A >= 0 && e.A < state.Count && !state.IsEmpty(e.A))
+                parts.Add(cell == null ? "比べたノードの値 = " + state[e.A] : Cell(e.A));
             return string.Join("　", parts);
         }
 

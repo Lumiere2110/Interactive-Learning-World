@@ -1,0 +1,812 @@
+{
+  "format": 1,
+  "id": "info.tree.traverse",
+  "room": "trees",
+  "title": "木の探索",
+  "status": "verified",
+  "summary": "木のすべてのノードを 1 回ずつ訪れる順番（たどり方）。深さ優先の行きがけ順・通りがけ順・帰りがけ順は再帰で、幅優先はキューで書き、同じ木で訪れる順を比べる。",
+  "variants": [
+    {
+      "id": "pre",
+      "label": "行きがけ順（自分 → 左 → 右、再帰）",
+      "code": "code-pre.c.txt",
+      "entry": "walk",
+      "harness": "harness-all.c.txt",
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "comparisons": "たどるときは値を比べない（add で木を作るときだけ、下りるノードごとに 1 回）",
+        "swaps": "値は動かさない",
+        "notes": "どのノードも 1 回ずつ訪れるので O(n)。関数を呼ぶのは、ノード n 個と NULL の子 n+1 個の 2n+1 回。再帰の深さ（呼び出しの積み重ねの記憶）は木の高さ＋2 まで。"
+      }
+    },
+    {
+      "id": "in",
+      "label": "通りがけ順（左 → 自分 → 右、再帰）",
+      "code": "code-in.c.txt",
+      "entry": "walk",
+      "harness": "harness-all.c.txt",
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "comparisons": "たどるときは値を比べない（add で木を作るときだけ、下りるノードごとに 1 回）",
+        "swaps": "値は動かさない",
+        "notes": "O(n)。二分探索木を通りがけ順にたどると、値が小さい順に並ぶ。"
+      }
+    },
+    {
+      "id": "post",
+      "label": "帰りがけ順（左 → 右 → 自分、再帰）",
+      "code": "code-post.c.txt",
+      "entry": "walk",
+      "harness": "harness-all.c.txt",
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "comparisons": "たどるときは値を比べない（add で木を作るときだけ、下りるノードごとに 1 回）",
+        "swaps": "値は動かさない",
+        "notes": "O(n)。子を先に済ませてから自分を訪れるので、木を消す（子から free する）・式の木を計算するのに使う。"
+      }
+    },
+    {
+      "id": "level",
+      "label": "幅優先（段ごとに左から、キュー）",
+      "code": "code-level.c.txt",
+      "entry": "walk",
+      "harness": "harness-all.c.txt",
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "comparisons": "たどるときは値を比べない（add で木を作るときだけ、下りるノードごとに 1 回）",
+        "swaps": "値は動かさない",
+        "notes": "どのノードも 1 回ずつキューに入れて取り出すので O(n)。キューの大きさは、1 つの段のノードの数ほどまで（多くて n）。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "木のすべてのノードを、決まった順に 1 回ずつ訪れること。下へ深く進んでから戻る「深さ優先」（行きがけ順・通りがけ順・帰りがけ順）と、根に近い段から順に訪れる「幅優先」がある。",
+    "purpose": "木の中身を全部調べる・書き出す・コピーする・消すときに使う。目的に合う順を選ぶ（例：二分探索木の値を小さい順に出すなら通りがけ順）。",
+    "principle": "深さ優先は、どのノードでも「自分を訪れる」「左の部分木をたどる」「右の部分木をたどる」の 3 つを行い、自分を訪れるのが先（行きがけ）・間（通りがけ）・後（帰りがけ）かで順が変わる。部分木をたどるのは同じ関数の再帰。幅優先は、取り出したノードの子をキューの後ろに入れていくので、根に近いノードから順に出てくる。",
+    "flow": [
+      "行きがけ順：t が NULL なら戻る。t を訪れる → 左の部分木をたどる → 右の部分木をたどる。",
+      "通りがけ順：左の部分木をたどる → t を訪れる → 右の部分木をたどる。",
+      "帰りがけ順：左の部分木をたどる → 右の部分木をたどる → t を訪れる。",
+      "幅優先：根をキューに入れる。キューが空になるまで、先頭のノード t を取り出して訪れ、t の左の子・右の子があればキューの後ろに入れる。",
+      "木は add x で作る（小さい値は左、そうでなければ右へ下り、空いた所につなぐ）。たどり方を比べるための作り方で、二分探索木と同じ規則。"
+    ],
+    "preconditions": [
+      "「訪れる」は、order[n] に値を書いて n を 1 増やすこととする（画面に出すなら printf にする）。",
+      "add は同じ値も入れる（右へ下りる）。ノードは 15 個まで。",
+      "幅優先のキューは、POOL（15）個の場所を持つ配列で、先頭 head と末尾 tail の位置で表す（入れたノードは取り出したあとも配列に残る）。"
+    ],
+    "scope": "木の全部のノードを調べる処理の基本。グラフの探索（深さ優先探索・幅優先探索）も同じ考え方で、すでに訪れたかの印を加えたもの。",
+    "pros": [
+      "どの順でも、どのノードも 1 回ずつで O(n)。",
+      "深さ優先は再帰で短く書ける。幅優先は根から近い順に見つかる。"
+    ],
+    "cons": [
+      "再帰は、木が深いと呼び出しの積み重ねの記憶を多く使う（一直線の木では n 段）。",
+      "幅優先はキューの記憶が要る。"
+    ],
+    "opExamples": [
+      [
+        "add 5",
+        "add 3",
+        "add 8",
+        "add 1",
+        "add 4",
+        "add 9",
+        "walk"
+      ],
+      [
+        "add 4",
+        "add 2",
+        "add 6",
+        "add 1",
+        "add 3",
+        "add 5",
+        "add 7",
+        "walk",
+        "add 8",
+        "walk"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（root = NULL、空の木）。下のボタンで操作を足すと、その操作を順に実行する。書き方を切り替えると、同じ操作をそのたどり方で行う。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "alloc": "malloc で新しいノード q を作り、値 {x} を入れる（left・right は NULL）。",
+    "isempty_yes": "条件 root == NULL は成り立つ。木は空なので root = q（新しいノードが根）。",
+    "isempty_no": "条件 root == NULL は成り立たない。根から置く場所を探す。",
+    "p_start": "p = root（{to}）。",
+    "aless_yes": "x = {x} は p->value = {v} より小さい。左へ。",
+    "aless_no": "x = {x} は p->value = {v} より小さくない。右へ。",
+    "lfree_yes": "{pv} のノードの左は空いている。p->left = q（{x} をつなぐ）。",
+    "lfree_no": "{pv} のノードの左は空いていない。",
+    "rfree_yes": "{pv} のノードの右は空いている。p->right = q（{x} をつなぐ）。",
+    "rfree_no": "{pv} のノードの右は空いていない。",
+    "go_left": "p = p->left（{to}）。",
+    "go_right": "p = p->right（{to}）。",
+    "reset": "n = 0。訪れた順を最初から書く。",
+    "tcall": "{f}(t = {to}) を呼ぶ。",
+    "tnull_yes": "条件 t == NULL は成り立つ。空の部分木なので何もせずに戻る。",
+    "tnull_no": "条件 t == NULL は成り立たない（{v} のノード）。",
+    "tret0": "{f}(NULL) から戻る。",
+    "tret": "{f}({v} のノード) が終わって戻る。",
+    "visit": "{v} のノードを訪れる（order[n] = {v}、{k} 番目）。",
+    "lempty_yes": "条件 root == NULL は成り立つ。空の木なので 0 を返す。",
+    "lempty_no": "条件 root == NULL は成り立たない。",
+    "qinit": "head = 0、tail = 0。キューを空にする。",
+    "enq_root": "根（{to}）をキューに入れる。",
+    "loop_yes": "条件 head < tail は成り立つ。キューに {c} つ入っている。",
+    "loop_no": "条件 head < tail は成り立たない。キューが空になったので終わる。",
+    "deq": "キューの先頭（{to}）を取り出す。",
+    "t_set": "t = {to}。",
+    "hasl_yes": "{v} のノードの左の子 {to} をキューの後ろに入れる。",
+    "hasl_no": "{v} のノードには左の子が無い。",
+    "hasr_yes": "{v} のノードの右の子 {to} をキューの後ろに入れる。",
+    "hasr_no": "{v} のノードには右の子が無い。",
+    "pass_word": "操作",
+    "q_compare": "add で、x = {x} と p->value = {v} を比べる（x < p->value か）",
+    "q_next_yes": "小さいので左へ（左が空いていればつなぐ）",
+    "q_next_no": "小さくないので右へ（右が空いていればつなぐ）",
+    "pointer_root": "根（root）",
+    "pointer_p": "add で下りていくノード（p）",
+    "pointer_t": "今たどっているノード（t。再帰では今の関数の引数で右の列の一番上、幅優先ではキューから取り出したノード）"
+  },
+  "variables": {
+    "struct node": "ノードの型。値 value と、左の子 left・右の子 right へのポインタを持つ。",
+    "root": "根のノードへのポインタ。空の木なら NULL。",
+    "order": "訪れた順に値を書く配列。",
+    "n": "訪れたノードの数（order の次に書く位置）。",
+    "q": "add で作る新しいノード。",
+    "p": "add で、置く場所を探して下りていくノード。",
+    "t": "今たどっているノード（部分木の根）。幅優先では、キューから取り出したノード。",
+    "queue": "幅優先で、これから訪れるノードを入れておくキュー（配列）。",
+    "head": "キューの先頭（次に取り出す位置）。",
+    "tail": "キューの末尾（次に入れる位置）。",
+    "x": "足す値。"
+  },
+  "lineNotes": [
+    {
+      "match": "#include <stdlib.h>",
+      "kind": "説明",
+      "text": "malloc・NULL を使うために読み込む。"
+    },
+    {
+      "match": "#define POOL 15",
+      "kind": "変数",
+      "text": "ノードの数の上限を 15 に決める（訪れた順とキューの大きさ）。"
+    },
+    {
+      "match": "struct node {",
+      "kind": "変数",
+      "text": "ノードの型を決める（構造体）。"
+    },
+    {
+      "match": "int value;",
+      "kind": "変数",
+      "text": "ノードが持つ値。"
+    },
+    {
+      "match": "struct node *left;",
+      "kind": "変数",
+      "text": "左の子へのポインタ。無ければ NULL。"
+    },
+    {
+      "match": "struct node *right;",
+      "kind": "変数",
+      "text": "右の子へのポインタ。無ければ NULL。"
+    },
+    {
+      "match": "};",
+      "kind": "説明",
+      "text": "構造体の決まりの終わり（; が要る）。"
+    },
+    {
+      "match": "struct node *root = NULL;",
+      "kind": "変数",
+      "text": "根へのポインタ。最初は空の木なので NULL。"
+    },
+    {
+      "match": "int order[POOL];",
+      "kind": "変数",
+      "text": "訪れた順に値を書く配列。"
+    },
+    {
+      "match": "int n = 0;",
+      "kind": "変数",
+      "text": "訪れたノードの数。最初は 0。"
+    },
+    {
+      "match": "int add(int x)",
+      "kind": "関数",
+      "text": "値 x のノードを木に足す関数。足せたら 1、記憶が足りなければ 0。"
+    },
+    {
+      "match": "struct node *q, *p;",
+      "kind": "変数",
+      "text": "新しいノード q と、下りていく p を用意する。"
+    },
+    {
+      "match": "q = malloc(sizeof(struct node));",
+      "kind": "データの更新",
+      "text": "ノード 1 つ分の記憶を確保する。確保できなければ NULL。"
+    },
+    {
+      "match": "if (q == NULL) {",
+      "kind": "条件分岐",
+      "text": "記憶を確保できなかったかを調べる。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "足せない（記憶が足りない）か、空の木なので 0 を返す。"
+    },
+    {
+      "match": "q->value = x;",
+      "kind": "データの更新",
+      "text": "値 x を入れる。"
+    },
+    {
+      "match": "q->left = NULL;",
+      "kind": "データの更新",
+      "text": "新しいノードは葉なので、左の子は無い。"
+    },
+    {
+      "match": "q->right = NULL;",
+      "kind": "データの更新",
+      "text": "右の子も無い。"
+    },
+    {
+      "match": "if (root == NULL) {",
+      "kind": "条件分岐",
+      "text": "木が空かを調べる。"
+    },
+    {
+      "match": "root = q;",
+      "kind": "データの更新",
+      "text": "新しいノードを根にする。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "足したので 1 を返す。"
+    },
+    {
+      "match": "p = root;",
+      "kind": "データの更新",
+      "text": "根から下り始める。"
+    },
+    {
+      "match": "while (1) {",
+      "kind": "繰り返し",
+      "text": "つなぐ場所が見つかって return するまで繰り返す。"
+    },
+    {
+      "match": "if (x < p->value) {",
+      "kind": "条件分岐",
+      "text": "x が今のノードの値より小さいかを調べる（比較の回数が 1 つ増える）。小さければ左、そうでなければ右へ。"
+    },
+    {
+      "match": "if (p->left == NULL) {",
+      "kind": "条件分岐",
+      "text": "左が空いているかを調べる。"
+    },
+    {
+      "match": "p->left = q;",
+      "kind": "データの更新",
+      "text": "空いている左に新しいノードをつなぐ。"
+    },
+    {
+      "match": "p = p->left;",
+      "kind": "データの更新",
+      "text": "左へ下りる。"
+    },
+    {
+      "match": "} else {",
+      "kind": "条件分岐",
+      "text": "上の条件が成り立たないとき。"
+    },
+    {
+      "match": "if (p->right == NULL) {",
+      "kind": "条件分岐",
+      "text": "右が空いているかを調べる。"
+    },
+    {
+      "match": "p->right = q;",
+      "kind": "データの更新",
+      "text": "空いている右に新しいノードをつなぐ。"
+    },
+    {
+      "match": "p = p->right;",
+      "kind": "データの更新",
+      "text": "右へ下りる。"
+    },
+    {
+      "match": "void preorder(struct node *t)",
+      "kind": "関数",
+      "text": "t を根とする部分木を、行きがけ順（自分 → 左 → 右）にたどる関数（再帰）。"
+    },
+    {
+      "match": "void inorder(struct node *t)",
+      "kind": "関数",
+      "text": "t を根とする部分木を、通りがけ順（左 → 自分 → 右）にたどる関数（再帰）。"
+    },
+    {
+      "match": "void postorder(struct node *t)",
+      "kind": "関数",
+      "text": "t を根とする部分木を、帰りがけ順（左 → 右 → 自分）にたどる関数（再帰）。"
+    },
+    {
+      "match": "if (t == NULL) {",
+      "kind": "条件分岐",
+      "text": "空の部分木かを調べる。再帰を止める場合。"
+    },
+    {
+      "match": "return;",
+      "kind": "関数",
+      "text": "空の部分木には何も無いので、何もせずに戻る（返す値は無い：void）。"
+    },
+    {
+      "match": "order[n] = t->value;",
+      "kind": "データの更新",
+      "text": "t を訪れる：値を order の n 番目に書く。"
+    },
+    {
+      "match": "n++;",
+      "kind": "データの更新",
+      "text": "訪れた数を 1 増やす。"
+    },
+    {
+      "match": "preorder(t->left);",
+      "kind": "関数",
+      "text": "左の部分木を、同じたどり方でたどる（再帰の呼び出し）。"
+    },
+    {
+      "match": "preorder(t->right);",
+      "kind": "関数",
+      "text": "右の部分木を、同じたどり方でたどる。"
+    },
+    {
+      "match": "inorder(t->left);",
+      "kind": "関数",
+      "text": "左の部分木を、同じたどり方でたどる（再帰の呼び出し）。"
+    },
+    {
+      "match": "inorder(t->right);",
+      "kind": "関数",
+      "text": "右の部分木を、同じたどり方でたどる。"
+    },
+    {
+      "match": "postorder(t->left);",
+      "kind": "関数",
+      "text": "左の部分木を、同じたどり方でたどる（再帰の呼び出し）。"
+    },
+    {
+      "match": "postorder(t->right);",
+      "kind": "関数",
+      "text": "右の部分木を、同じたどり方でたどる。"
+    },
+    {
+      "match": "int walk(void)",
+      "kind": "関数",
+      "text": "木全体をたどり、訪れたノードの数を返す関数。"
+    },
+    {
+      "match": "n = 0;",
+      "kind": "データの更新",
+      "text": "訪れた順を最初から書く。"
+    },
+    {
+      "match": "preorder(root);",
+      "kind": "関数",
+      "text": "根からたどる。"
+    },
+    {
+      "match": "inorder(root);",
+      "kind": "関数",
+      "text": "根からたどる。"
+    },
+    {
+      "match": "postorder(root);",
+      "kind": "関数",
+      "text": "根からたどる。"
+    },
+    {
+      "match": "return n;",
+      "kind": "関数",
+      "text": "訪れたノードの数を返す。"
+    },
+    {
+      "match": "struct node *queue[POOL];",
+      "kind": "変数",
+      "text": "これから訪れるノードを入れるキュー（ノードへのポインタの配列）。"
+    },
+    {
+      "match": "int head, tail;",
+      "kind": "変数",
+      "text": "キューの先頭 head（次に取り出す位置）と末尾 tail（次に入れる位置）。"
+    },
+    {
+      "match": "struct node *t;",
+      "kind": "変数",
+      "text": "取り出したノード t を用意する。"
+    },
+    {
+      "match": "head = 0;",
+      "kind": "データの更新",
+      "text": "先頭の位置を 0 にする。"
+    },
+    {
+      "match": "tail = 0;",
+      "kind": "データの更新",
+      "text": "末尾の位置を 0 にする（head == tail は空）。"
+    },
+    {
+      "match": "queue[tail] = root;",
+      "kind": "データの更新",
+      "text": "根をキューに入れる。"
+    },
+    {
+      "match": "tail++;",
+      "kind": "データの更新",
+      "text": "末尾を 1 つ進める。"
+    },
+    {
+      "match": "while (head < tail) {",
+      "kind": "繰り返し",
+      "text": "キューが空でない間、繰り返す。"
+    },
+    {
+      "match": "t = queue[head];",
+      "kind": "データの更新",
+      "text": "キューの先頭のノードを取り出す。"
+    },
+    {
+      "match": "head++;",
+      "kind": "データの更新",
+      "text": "先頭を 1 つ進める。"
+    },
+    {
+      "match": "if (t->left != NULL) {",
+      "kind": "条件分岐",
+      "text": "左の子があるかを調べる。"
+    },
+    {
+      "match": "queue[tail] = t->left;",
+      "kind": "データの更新",
+      "text": "左の子をキューの後ろに入れる。"
+    },
+    {
+      "match": "if (t->right != NULL) {",
+      "kind": "条件分岐",
+      "text": "右の子があるかを調べる。"
+    },
+    {
+      "match": "queue[tail] = t->right;",
+      "kind": "データの更新",
+      "text": "右の子をキューの後ろに入れる。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-inorder",
+      "kind": "choose",
+      "question": "add 5、3、8、1、4、9 で 5(3(1, 4), 8(・, 9)) の木を作った。通りがけ順にたどると、訪れる順は？",
+      "choices": [
+        {
+          "text": "1, 3, 4, 5, 8, 9",
+          "correct": true,
+          "reason": "左の部分木（1, 3, 4）を先に済ませてから 5、最後に右の部分木（8, 9）。小さい値を左に置く木なので、小さい順になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "in",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              6
+            ],
+            "dump": "5 3 1 . . 4 . . 8 . 9 . . / 1 3 4 5 8 9"
+          }
+        },
+        {
+          "text": "5, 3, 1, 4, 8, 9",
+          "correct": false,
+          "reason": "これは行きがけ順（自分を先に訪れる）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "pre",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "dump": "5 3 1 . . 4 . . 8 . 9 . . / 5 3 1 4 8 9"
+          }
+        },
+        {
+          "text": "5, 3, 8, 1, 4, 9",
+          "correct": false,
+          "reason": "これは幅優先（根に近い段から、段ごとに左から）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "level",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "dump": "5 3 1 . . 4 . . 8 . 9 . . / 5 3 8 1 4 9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-visit",
+      "kind": "fill",
+      "question": "行きがけ順の ＿＿ に入るものはどれ？（訪れたノードの値を書く）",
+      "code": {
+        "variant": "pre",
+        "replace": [
+          {
+            "from": "order[n] = t->value;                    /*@visit:t->value*/",
+            "to": "order[n] = ＿＿;                    /*@visit:t->value*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "t->value",
+          "correct": true,
+          "reason": "今たどっているノード t の値を書く。5(3(1, 4), 8(・, 9)) なら 5, 3, 1, 4, 8, 9。",
+          "verify": {
+            "mode": "c",
+            "variant": "pre",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "dump": "5 3 1 . . 4 . . 8 . 9 . . / 5 3 1 4 8 9"
+          }
+        },
+        {
+          "text": "root->value",
+          "correct": false,
+          "reason": "いつも根の値を書くので、5 が 6 回並ぶ。",
+          "verify": {
+            "mode": "c",
+            "variant": "pre",
+            "replace": [
+              {
+                "from": "order[n] = t->value;                    /*@visit:t->value*/",
+                "to": "order[n] = root->value;                    /*@visit:t->value*/"
+              }
+            ],
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "dump": "5 3 1 . . 4 . . 8 . 9 . . / 5 5 5 5 5 5"
+          }
+        },
+        {
+          "text": "n",
+          "correct": false,
+          "reason": "訪れた数を書いているだけで、どのノードかが分からない（0, 1, 2, 3, 4, 5）。",
+          "verify": {
+            "mode": "c",
+            "variant": "pre",
+            "replace": [
+              {
+                "from": "order[n] = t->value;                    /*@visit:t->value*/",
+                "to": "order[n] = n;                    /*@visit:t->value*/"
+              }
+            ],
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "dump": "5 3 1 . . 4 . . 8 . 9 . . / 0 1 2 3 4 5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-mirror",
+      "kind": "bug",
+      "question": "add 5、3、8、1、4、9 の後、通りがけ順にたどると 1, 3, 4, 5, 8, 9 になるはずが、9, 8, 5, 4, 3, 1 になった。誤りがあるのはどの行？",
+      "code": {
+        "variant": "in",
+        "replace": [
+          {
+            "from": "if (x < p->value) {                 /*@aless:p->value*/",
+            "to": "if (x > p->value) {                 /*@aless:p->value*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "if (x > p->value) {",
+          "correct": true,
+          "reason": "大きい値を左に置いているので、左右が逆（鏡に映した形）の木になる。通りがけ順は左から訪れるので、大きい順になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "in",
+            "replace": [
+              {
+                "from": "if (x < p->value) {                 /*@aless:p->value*/",
+                "to": "if (x > p->value) {                 /*@aless:p->value*/"
+              }
+            ],
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "dump": "5 8 9 . . . 3 4 . . 1 . . / 9 8 5 4 3 1"
+          }
+        },
+        {
+          "text": "inorder(t->left);",
+          "correct": false,
+          "reason": "左の部分木を先にたどる正しい行。正しいコードなら 1, 3, 4, 5, 8, 9 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "in",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "dump": "5 3 1 . . 4 . . 8 . 9 . . / 1 3 4 5 8 9"
+          }
+        },
+        {
+          "text": "order[n] = t->value;",
+          "correct": false,
+          "reason": "訪れたノードの値を書く正しい行。正しいコードなら 1, 3, 4, 5, 8, 9 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "in",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "dump": "5 3 1 . . 4 . . 8 . 9 . . / 1 3 4 5 8 9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-queue",
+      "kind": "problem",
+      "question": "5(3(1, 4), 8(・, 9))（ノード 6 つ）を幅優先でたどる。条件 head < tail を調べる回数は？",
+      "choices": [
+        {
+          "text": "7 回",
+          "correct": true,
+          "reason": "ノードを 1 つ取り出すたびに 1 回（成り立つのが 6 回）と、キューが空になって成り立たない最後の 1 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "level",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "line": "loop",
+            "count": 7
+          }
+        },
+        {
+          "text": "6 回",
+          "correct": false,
+          "reason": "成り立たない最後の 1 回も調べている。どのノードも 1 回ずつ入れて取り出すので、n 個なら n + 1 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "level",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "line": "loop",
+            "count": 7
+          }
+        },
+        {
+          "text": "3 回",
+          "correct": false,
+          "reason": "3 は段の数。段ごとではなく、ノードを 1 つ取り出すたびに調べる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "level",
+            "ops": [
+              "add 5",
+              "add 3",
+              "add 8",
+              "add 1",
+              "add 4",
+              "add 9",
+              "walk"
+            ],
+            "line": "loop",
+            "count": 7
+          }
+        }
+      ]
+    }
+  ]
+}

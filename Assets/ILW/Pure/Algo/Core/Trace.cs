@@ -32,10 +32,32 @@ namespace ILW.Algo.Core
         End,
         /// <summary>位置 A のマスを空にする（取り出した・消した・free した）。</summary>
         Erase,
-        /// <summary>ノード A の next を B にする（B = −1 は NULL）。</summary>
+        /// <summary>ノード A のつながりを B にする（B = −1 は NULL）。Name は、つながりの名前（null は next、木では left・right）。</summary>
         Link,
         /// <summary>1 つの操作（関数）が値 Result を返した（データ構造の操作。記録は続く）。</summary>
         Return,
+        /// <summary>関数 Name を呼んだ（呼び出しの積み重ねに 1 つ積む。A = 引数のノード、NULL は −1）。</summary>
+        Call,
+        /// <summary>関数から戻った（呼び出しの積み重ねから 1 つ外す。Result = 返す値）。</summary>
+        Leave,
+        /// <summary>名前 Name の並び（木の探索のキュー・訪れた順）の後ろに A を足す。</summary>
+        Push,
+        /// <summary>名前 Name の並びの先頭を外す（キューから取り出す）。</summary>
+        Shift,
+        /// <summary>名前 Name の並びを空にする。</summary>
+        Clear,
+    }
+
+    /// <summary>呼び出しの積み重ねの 1 段：関数の名前と、引数のノード（NULL は −1）。</summary>
+    public readonly struct CallFrame : IEquatable<CallFrame>
+    {
+        public CallFrame(string function, int node) { Function = function; Node = node; }
+        public string Function { get; }
+        public int Node { get; }
+        public bool Equals(CallFrame o) => Function == o.Function && Node == o.Node;
+        public override bool Equals(object obj) => obj is CallFrame o && Equals(o);
+        public override int GetHashCode() => (Function?.GetHashCode() ?? 0) * 31 + Node;
+        public override string ToString() => Function + "(" + Node + ")";
     }
 
     /// <summary>
@@ -119,13 +141,19 @@ namespace ILW.Algo.Core
         private readonly bool[] fixedFlags;
         private readonly bool[] empty;
         private readonly int[] next;
+        private readonly int[] left;
+        private readonly int[] right;
+        private readonly CallFrame[] frames;
+        private readonly Dictionary<string, int[]> lists;
         private readonly Dictionary<string, int> pointers;
 
         /// <summary>範囲（探す範囲など、lo〜hi。無ければ null。hi &lt; lo は空の範囲）。</summary>
         public (int lo, int hi)? Range { get; }
 
         public ArrayState(IReadOnlyList<int> values, IReadOnlyList<bool> fixedFlags = null, IReadOnlyDictionary<string, int> pointers = null,
-            (int lo, int hi)? range = null, IReadOnlyList<bool> empty = null, IReadOnlyList<int> next = null)
+            (int lo, int hi)? range = null, IReadOnlyList<bool> empty = null, IReadOnlyList<int> next = null,
+            IReadOnlyList<int> left = null, IReadOnlyList<int> right = null, IReadOnlyList<CallFrame> frames = null,
+            IReadOnlyDictionary<string, int[]> lists = null)
         {
             if (values == null) throw new ArgumentNullException(nameof(values));
             Range = range;
@@ -133,7 +161,13 @@ namespace ILW.Algo.Core
             this.fixedFlags = fixedFlags?.ToArray() ?? new bool[this.values.Length];
             this.empty = empty?.ToArray() ?? new bool[this.values.Length];
             this.next = next?.ToArray();
-            if (this.fixedFlags.Length != this.values.Length || this.empty.Length != this.values.Length || (this.next != null && this.next.Length != this.values.Length))
+            this.left = left?.ToArray();
+            this.right = right?.ToArray();
+            if ((this.left == null) != (this.right == null)) throw new ArgumentException("left と right は両方持つか、両方持たない。");
+            this.frames = frames?.ToArray() ?? new CallFrame[0];
+            this.lists = lists != null ? lists.ToDictionary(kv => kv.Key, kv => kv.Value.ToArray()) : new Dictionary<string, int[]>();
+            if (this.fixedFlags.Length != this.values.Length || this.empty.Length != this.values.Length || (this.next != null && this.next.Length != this.values.Length)
+                || (this.left != null && (this.left.Length != this.values.Length || this.right.Length != this.values.Length)))
                 throw new ArgumentException("印の数が値の数と違う。");
             this.pointers = pointers != null ? pointers.ToDictionary(kv => kv.Key, kv => kv.Value) : new Dictionary<string, int>();
         }
@@ -142,6 +176,11 @@ namespace ILW.Algo.Core
         public static ArrayState EmptyCells(int capacity, bool linked, IReadOnlyDictionary<string, int> pointers = null) =>
             new ArrayState(new int[capacity], null, pointers, null, Enumerable.Repeat(true, capacity).ToArray(),
                 linked ? Enumerable.Repeat(-1, capacity).ToArray() : null);
+
+        /// <summary>木の最初の状態：capacity 個のノードがすべて空で、left・right はすべて NULL。</summary>
+        public static ArrayState EmptyTree(int capacity, IReadOnlyDictionary<string, int> pointers = null) =>
+            new ArrayState(new int[capacity], null, pointers, null, Enumerable.Repeat(true, capacity).ToArray(), null,
+                Enumerable.Repeat(-1, capacity).ToArray(), Enumerable.Repeat(-1, capacity).ToArray());
 
         /// <summary>名前の付いた位置（無ければ空）。値が −1 のときは NULL・どこも指していない。</summary>
         public IReadOnlyDictionary<string, int> Pointers => pointers;
@@ -156,10 +195,20 @@ namespace ILW.Algo.Core
         public IReadOnlyList<bool> EmptyFlags => empty;
         /// <summary>つながり（連結リストのノードの next。−1 は NULL）。つながりを持たない状態では null。</summary>
         public IReadOnlyList<int> Next => next;
+        /// <summary>木のノードの左の子・右の子（−1 は NULL）。木でなければ null。</summary>
+        public IReadOnlyList<int> Left => left;
+        public IReadOnlyList<int> Right => right;
+        /// <summary>呼び出しの積み重ね（最初が一番外側の呼び出し、最後が今実行している関数）。</summary>
+        public IReadOnlyList<CallFrame> Frames => frames;
+        /// <summary>名前の付いた並び（木の探索のキュー・訪れた順）。無い名前は空の並び。</summary>
+        public IReadOnlyList<int> List(string name) => lists.TryGetValue(name, out var l) ? l : new int[0];
+        public IEnumerable<string> ListNames => lists.Keys;
 
         private ArrayState With(int[] v = null, bool[] f = null, Dictionary<string, int> p = null, bool[] em = null, int[] nx = null,
-            (int lo, int hi)? range = null, bool setRange = false) =>
-            new ArrayState(v ?? values, f ?? fixedFlags, p ?? pointers, setRange ? range : Range, em ?? empty, nx ?? next);
+            (int lo, int hi)? range = null, bool setRange = false, int[] lf = null, int[] rt = null, CallFrame[] fr = null,
+            Dictionary<string, int[]> ls = null) =>
+            new ArrayState(v ?? values, f ?? fixedFlags, p ?? pointers, setRange ? range : Range, em ?? empty, nx ?? next,
+                lf ?? left, rt ?? right, fr ?? frames, ls ?? lists);
 
         /// <summary>イベントを当てた次の状態（イベントで状態を進める唯一の場所。巻き戻しは前の状態を使う）。</summary>
         public ArrayState Apply(AlgoEvent e)
@@ -199,14 +248,40 @@ namespace ILW.Algo.Core
                     em[e.A] = true;
                     var nx = next?.ToArray();
                     if (nx != null) nx[e.A] = -1;
-                    return With(em: em, nx: nx);
+                    var lf = left?.ToArray();
+                    var rt = right?.ToArray();
+                    if (lf != null) { lf[e.A] = -1; rt[e.A] = -1; }
+                    return With(em: em, nx: nx, lf: lf, rt: rt);
                 }
                 case EventKind.Link:
                 {
+                    if (e.Name == "left" || e.Name == "right")
+                    {
+                        if (left == null) throw new InvalidOperationException("木でない状態に left・right の Link は使えない。");
+                        var lr = (e.Name == "left" ? left : right).ToArray();
+                        lr[e.A] = e.B;
+                        return e.Name == "left" ? With(lf: lr) : With(rt: lr);
+                    }
+                    if (e.Name != null) throw new InvalidOperationException("つながりの名前 " + e.Name + " は無い。");
                     if (next == null) throw new InvalidOperationException("つながりを持たない状態に Link は使えない。");
                     var nx = next.ToArray();
                     nx[e.A] = e.B;
                     return With(nx: nx);
+                }
+                case EventKind.Call:
+                    return With(fr: frames.Append(new CallFrame(e.Name, e.A)).ToArray());
+                case EventKind.Leave:
+                    if (frames.Length == 0) throw new InvalidOperationException("呼び出していないのに戻った（記録の誤り）。");
+                    return With(fr: frames.Take(frames.Length - 1).ToArray());
+                case EventKind.Push:
+                case EventKind.Shift:
+                case EventKind.Clear:
+                {
+                    var ls = new Dictionary<string, int[]>(lists);
+                    var cur = List(e.Name);
+                    if (e.Kind == EventKind.Shift && cur.Count == 0) throw new InvalidOperationException("空の並び " + e.Name + " から取り出した（記録の誤り）。");
+                    ls[e.Name] = e.Kind == EventKind.Push ? cur.Append(e.A).ToArray() : e.Kind == EventKind.Shift ? cur.Skip(1).ToArray() : new int[0];
+                    return With(ls: ls);
                 }
                 case EventKind.Point:
                 {
@@ -215,7 +290,7 @@ namespace ILW.Algo.Core
                 }
                 case EventKind.Done:
                     // 終わったら名前の付いた位置は消す（すべて確定）
-                    return new ArrayState(values, Enumerable.Repeat(true, values.Length).ToArray(), null, Range, empty, next);
+                    return new ArrayState(values, Enumerable.Repeat(true, values.Length).ToArray(), null, Range, empty, next, left, right, frames, lists);
                 default:
                     return this; // 比較・繰り返しの始まり・調べるだけの処理・返す処理は状態を変えない
             }

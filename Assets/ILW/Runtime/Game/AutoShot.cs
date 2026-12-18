@@ -323,6 +323,48 @@ namespace ILW.Game
                 lab.CloseLesson();
                 yield return Frames(3);
 
+                // 第 4 段階：木構造研究室（再帰の途中・子が 2 つのノードの削除・ヒープを下へ・たどり方）
+                foreach (var (id, example, variant, line, name) in new[]
+                         {
+                             ("info.tree.binary", 0, "", "csum", "32y1_binary_count"), ("info.tree.bst", 1, "", "copy", "32y2_bst_copy"),
+                             ("info.tree.heap", 1, "", "downswap", "32y3_heap_down"), ("info.tree.traverse", 0, "in", "visit", "32y4_traverse_in"),
+                             ("info.tree.traverse", 0, "level", "hasr", "32y5_traverse_level"),
+                         })
+                {
+                    lab.UseTerminal(lab.Lab.TerminalOf("trees"));
+                    yield return Frames(3);
+                    Press(lab, "Pick_" + id);
+                    yield return Seconds(1.2f);
+                    ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                    if (variant.Length > 0) Press(lab, "Var_" + variant);
+                    Press(lab, "Ex_" + example);
+                    var tr = ap.Player.Trace;
+                    ap.Player.JumpTo(tr.Events.Select((e, k) => (e, k)).First(x => x.e.LineId == line).k + 1);
+                    yield return Seconds(0.6f);
+                    yield return Shot(dir, name);
+                    lab.CloseLesson();
+                    yield return Frames(3);
+                }
+                lab.UseTerminal(lab.Lab.TerminalOf("trees"));
+                yield return Frames(3);
+                Press(lab, "Pick_info.tree.binary");
+                yield return Seconds(1.2f);
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Experiment);
+                ap.SetOpValue(5);
+                Press(lab, "Op_set_root");
+                foreach (var (p, x, op) in new[] { (5, 3, "Op_add_left"), (5, 8, "Op_add_right"), (3, 4, "Op_add_right") })
+                {
+                    ap.SetOpParent(p);
+                    ap.SetOpValue(x);
+                    Press(lab, op);
+                }
+                Press(lab, "Op_height");
+                ap.Player.JumpTo(ap.Player.Trace.Length);
+                yield return Seconds(0.6f);
+                yield return Shot(dir, "32y6_binary_experiment");
+                lab.CloseLesson();
+                yield return Frames(3);
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

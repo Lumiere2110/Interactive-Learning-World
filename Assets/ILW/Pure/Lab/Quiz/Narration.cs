@@ -4,6 +4,7 @@ using ILW.Algo.Basics;
 using ILW.Algo.Core;
 using ILW.Algo.Searching;
 using ILW.Algo.Structures;
+using ILW.Algo.Trees;
 using ILW.Algo.Sorting;
 using ILW.Lab.Content;
 
@@ -19,6 +20,7 @@ namespace ILW.Lab.Quiz
             BranchProgram.Instance, LoopProgram.Instance, LinearSearch.Instance, BinarySearch.Instance,
             BubbleSort.Instance, SelectionSort.Instance, InsertionSort.Instance, MergeSort.Instance, QuickSort.Instance,
             ArrayList.Instance, Stack.Instance, Queue.Instance, LinkedList.Instance, HashTable.Instance,
+            BinaryTree.Instance, BinarySearchTree.Instance, MinHeap.Instance, TreeTraversal.Instance,
         };
 
         public static IArrayAlgorithm Get(string id) =>

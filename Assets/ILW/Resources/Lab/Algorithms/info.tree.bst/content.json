@@ -1,0 +1,736 @@
+{
+  "format": 1,
+  "id": "info.tree.bst",
+  "room": "trees",
+  "title": "二分探索木",
+  "status": "verified",
+  "summary": "どのノードでも、左の子孫の値は小さく、右の子孫の値は大きくなるように置く二分木。値の大小で左右を選んで下りるので、探す・入れる・消すが、木の高さに比例する手間でできる。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "二分探索木（構造体とポインタ）",
+      "code": "code-basic.c.txt",
+      "entry": "insert",
+      "harness": "harness-basic.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(log n)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "comparisons": "下りるノードごとに x と値を比べる（== と < で 2 回。見つかったノードでは == の 1 回）。回数は通るノードの数＝木の高さで決まる",
+        "swaps": "値は入れ替えない。insert・remove_value はポインタを 1 か所つなぎ替える（子が 2 つのノードを消すときだけ値を 1 つ写す）",
+        "notes": "平均（ランダムな順に入れたとき）は高さが O(log n) で、探す・入れる・消すは O(log n)。小さい順など偏った順に入れると一直線の木になり O(n)。この教材の木は、高さをそろえ直す仕組み（平衡木）を持たない。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "二分木（どのノードも子が 2 つまで：左の子 left と右の子 right）で、どのノードについても「左の部分木の値はすべて小さく、右の部分木の値はすべて大きい」ようにしたもの。いちばん上のノードを根（root）という。",
+    "purpose": "値の追加・削除をしながら、速く探したいときに使う。小さい順に並べた配列の二分探索と同じように、比べるたびに調べる範囲を左右どちらかに絞る。",
+    "principle": "x を根の値と比べ、等しければ見つかった。小さければ左の子へ、大きければ右の子へ下りる。下りる先が NULL なら、その値は木に無い（入れるなら、そこに新しいノードをつなぐ）。どこまで下りても、左右の決まりが崩れない。",
+    "flow": [
+      "search x：p = root から、x == p->value なら 1 を返す。x < p->value なら左、そうでなければ右へ下りる。p が NULL になったら 0 を返す。",
+      "insert x：search と同じように下り、最後に通ったノード parent を覚える。同じ値があれば入れずに 0。NULL に着いたら新しいノード q を作り、木が空なら root = q、そうでなければ x と parent の値を比べて左か右につなぐ。",
+      "remove_value x：search と同じように下りて p（消すノード）と parent を見つける。子が 2 つなら、右の部分木の最小のノード s（右へ 1 つ下りてから左へ下りきる）の値を p に写し、代わりに s を消す。",
+      "消すノード p の子は 0 か 1 つになっているので、その子 child（無ければ NULL）を、parent の p があった側（p が根なら root）につなぎ、p を free する。"
+    ],
+    "preconditions": [
+      "同じ値は 2 つ入れない（insert は 0 を返す。この教材の決まり）。",
+      "malloc が失敗したときは 0 を返す（この教材の決まり）。",
+      "子が 2 つのノードを消すときは、右の部分木の最小の値で置き換える（左の部分木の最大の値で置き換える書き方もある）。"
+    ],
+    "scope": "追加・削除をしながら探す、値の数が前もって分からないときに向く。値を入れる順が偏ると遅くなるので、実用では高さをそろえる平衡木（AVL 木・赤黒木など）を使う。",
+    "pros": [
+      "入れる順が偏らなければ、探す・入れる・消すが O(log n)。",
+      "行きがけ・通りがけの順にたどると、値を小さい順に取り出せる（木の探索の教材）。"
+    ],
+    "cons": [
+      "小さい順に入れるなど偏ると一直線になり、O(n) になる。",
+      "ノードごとに 2 つのポインタの記憶が要る。",
+      "消すときの場合分け（子が 0・1・2 つ）が多い。"
+    ],
+    "opExamples": [
+      [
+        "insert 5",
+        "insert 3",
+        "insert 8",
+        "insert 4",
+        "search 4",
+        "search 6",
+        "insert 7"
+      ],
+      [
+        "insert 5",
+        "insert 3",
+        "insert 8",
+        "insert 2",
+        "insert 4",
+        "insert 7",
+        "insert 9",
+        "remove_value 2",
+        "remove_value 3",
+        "remove_value 5"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（root = NULL、空の木）。下のボタンで操作を足すと、その操作を順に実行する。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "p_start": "p = root（{to}）。根から調べ始める。",
+    "parent_start": "parent = NULL（まだ通ったノードは無い）。",
+    "scan_yes": "条件 p != NULL は成り立つ。{v} のノードを調べる。",
+    "scan_no": "条件 p != NULL は成り立たない。下りきったが見つからなかった。",
+    "iscan_no": "条件 p != NULL は成り立たない。新しいノードを置く場所（parent の下）に着いた。",
+    "rscan_no": "条件 p != NULL は成り立たない。下りきったが、消す値は無かった。",
+    "eq_yes": "x = {x} と p->value = {v} は等しい。見つかった。",
+    "eq_no": "x = {x} と p->value = {v} は等しくない。",
+    "lt_yes": "x = {x} は p->value = {v} より小さい。左の子へ下りる。",
+    "lt_no": "x = {x} は p->value = {v} より小さくない（大きい）。右の子へ下りる。",
+    "ieq_yes": "x = {x} と p->value = {v} は等しい。同じ値はもうあるので入れない。",
+    "ieq_no": "x = {x} と p->value = {v} は等しくない。",
+    "ilt_yes": "x = {x} は p->value = {v} より小さい。左の子へ下りる。",
+    "ilt_no": "x = {x} は p->value = {v} より小さくない（大きい）。右の子へ下りる。",
+    "req_yes": "x = {x} と p->value = {v} は等しい。消すノードが見つかった。",
+    "req_no": "x = {x} と p->value = {v} は等しくない。",
+    "rlt_yes": "x = {x} は p->value = {v} より小さい。左の子へ下りる。",
+    "rlt_no": "x = {x} は p->value = {v} より小さくない（大きい）。右の子へ下りる。",
+    "go_left": "p = p->left（{to}）。",
+    "go_right": "p = p->right（{to}）。",
+    "parent_move": "parent = p（{v} のノード）。下りる前に、今のノードを覚える。",
+    "alloc": "malloc で新しいノード q を作り、値 {x} を入れる（left・right は NULL。まだ木につながっていない）。",
+    "isroot_yes": "条件 parent == NULL は成り立つ。木は空だったので root = q（新しいノードが根）。",
+    "isroot_no": "条件 parent == NULL は成り立たない。parent（{pv} のノード）の下につなぐ。",
+    "side_yes": "x = {x} は parent->value = {v} より小さい。左の子にする。",
+    "side_no": "x = {x} は parent->value = {v} より小さくない。右の子にする。",
+    "link_left": "parent->left = q。{pv} のノードの左に {x} のノードをつなぐ。",
+    "link_right": "parent->right = q。{pv} のノードの右に {x} のノードをつなぐ。",
+    "notfound_yes": "条件 p == NULL は成り立つ。消す値は無いので 0 を返す。",
+    "notfound_no": "条件 p == NULL は成り立たない。{v} のノードを消す。",
+    "two_yes": "条件（左も右も NULL でない）は成り立つ。{v} のノードは子が 2 つある。右の部分木の最小の値で置き換える。",
+    "two_no": "条件（左も右も NULL でない）は成り立たない。{v} のノードの子は 0 か 1 つ。",
+    "sp_start": "sp = p（{v} のノード）。s の親を覚える。",
+    "s_start": "s = p->right（{to}）。右の部分木へ 1 つ下りる。",
+    "minwalk_yes": "条件 s->left != NULL は成り立つ。{v} より小さい値が左にある。",
+    "minwalk_no": "条件 s->left != NULL は成り立たない。{v} が右の部分木の最小の値。",
+    "sp_move": "sp = s（{v} のノード）。",
+    "s_move": "s = s->left（{to}）。左へ下りる。",
+    "copy": "p->value = s->value。{old} を {v} に書き換える（左右の決まりは崩れない）。",
+    "parent_succ": "parent = sp（{v} のノード）。",
+    "p_succ": "p = s（{v} のノード）。代わりにこのノードを消す（左の子は無い）。",
+    "pick_yes": "条件 p->left != NULL は成り立つ。child = p->left（{to}）。",
+    "pick_no": "条件 p->left != NULL は成り立たない。child = p->right（{to}）。",
+    "rroot_yes": "条件 parent == NULL は成り立つ。根を消すので root = child（{to}）。",
+    "rroot_no": "条件 parent == NULL は成り立たない。parent の p があった側を child にする。",
+    "which_yes": "条件 parent->left == p は成り立つ。parent->left = child（{pv} のノードの左を {to} に）。",
+    "which_no": "条件 parent->left == p は成り立たない。parent->right = child（{pv} のノードの右を {to} に）。",
+    "free": "free(p)。外した {v} のノードの記憶を返す。",
+    "pass_word": "操作",
+    "q_compare": "search で、x = {x} と p->value = {v} が等しいかを調べる",
+    "q_next_yes": "等しいので、1 を返す（見つかった）",
+    "q_next_no": "等しくないので、大小を比べて左右を選ぶ",
+    "q_compare_2": "search で、x = {x} が p->value = {v} より小さいかを調べる",
+    "q_next_yes_2": "小さいので、左の子へ下りる",
+    "q_next_no_2": "小さくないので、右の子へ下りる",
+    "q_compare_3": "insert で、x = {x} と p->value = {v} が等しいかを調べる",
+    "q_next_yes_3": "等しいので、入れずに 0 を返す",
+    "q_next_no_3": "等しくないので、parent を覚えて左右を選ぶ",
+    "q_compare_4": "insert で、x = {x} が p->value = {v} より小さいかを調べる",
+    "q_next_yes_4": "小さいので、左の子へ下りる",
+    "q_next_no_4": "小さくないので、右の子へ下りる",
+    "q_compare_5": "remove_value で、x = {x} と p->value = {v} が等しいかを調べる",
+    "q_next_yes_5": "等しいので、このノードを消しにかかる",
+    "q_next_no_5": "等しくないので、parent を覚えて左右を選ぶ",
+    "q_compare_6": "remove_value で、x = {x} が p->value = {v} より小さいかを調べる",
+    "q_next_yes_6": "小さいので、左の子へ下りる",
+    "q_next_no_6": "小さくないので、右の子へ下りる",
+    "pointer_root": "根（root）",
+    "pointer_p": "今のノード（p）",
+    "pointer_parent": "p の親（parent）",
+    "pointer_s": "右の部分木の最小の候補（s）",
+    "pointer_sp": "s の親（sp）",
+    "pointer_child": "消すノードの子（child）"
+  },
+  "variables": {
+    "struct node": "ノードの型。値 value と、左の子 left・右の子 right へのポインタを持つ。",
+    "root": "根のノードへのポインタ。空の木なら NULL。",
+    "p": "今調べているノード（remove_value では消すノード）へのポインタ。",
+    "parent": "p の親（最後に通ったノード）。新しいノードをつなぐ・消したノードの代わりをつなぐのに使う。",
+    "q": "insert で作る新しいノード。",
+    "s": "右の部分木の最小のノード（子が 2 つのノードを消すとき）。",
+    "sp": "s の親。",
+    "child": "消すノードの子（無ければ NULL）。消すノードの代わりにつなぐ。",
+    "x": "入れる・探す・消す値。"
+  },
+  "lineNotes": [
+    {
+      "match": "#include <stdlib.h>",
+      "kind": "説明",
+      "text": "malloc・free・NULL を使うために読み込む。"
+    },
+    {
+      "match": "struct node {",
+      "kind": "変数",
+      "text": "ノードの型を決める（構造体）。"
+    },
+    {
+      "match": "int value;",
+      "kind": "変数",
+      "text": "ノードが持つ値。"
+    },
+    {
+      "match": "struct node *left;",
+      "kind": "変数",
+      "text": "左の子へのポインタ。無ければ NULL。"
+    },
+    {
+      "match": "struct node *right;",
+      "kind": "変数",
+      "text": "右の子へのポインタ。無ければ NULL。"
+    },
+    {
+      "match": "};",
+      "kind": "説明",
+      "text": "構造体の決まりの終わり（; が要る）。"
+    },
+    {
+      "match": "struct node *root = NULL;",
+      "kind": "変数",
+      "text": "根へのポインタ。最初は空の木なので NULL。"
+    },
+    {
+      "match": "int search(int x)",
+      "kind": "関数",
+      "text": "x が木にあれば 1、無ければ 0 を返す関数。"
+    },
+    {
+      "match": "struct node *p;",
+      "kind": "変数",
+      "text": "今調べているノードへのポインタ p を用意する。"
+    },
+    {
+      "match": "p = root;",
+      "kind": "データの更新",
+      "text": "根から調べ始める。"
+    },
+    {
+      "match": "while (p != NULL) {",
+      "kind": "繰り返し",
+      "text": "p が NULL（下りる先が無い）になるまで下りる。"
+    },
+    {
+      "match": "if (x == p->value) {",
+      "kind": "条件分岐",
+      "text": "今のノードの値が x と等しいかを調べる（比較の回数が 1 つ増える）。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "できた（見つかった・入れた・消した）ので 1 を返す。"
+    },
+    {
+      "match": "if (x < p->value) {",
+      "kind": "条件分岐",
+      "text": "x が今のノードの値より小さいかを調べる（比較の回数が 1 つ増える）。小さければ左、そうでなければ右へ。"
+    },
+    {
+      "match": "p = p->left;",
+      "kind": "データの更新",
+      "text": "左の子へ下りる。"
+    },
+    {
+      "match": "} else {",
+      "kind": "条件分岐",
+      "text": "上の条件が成り立たないとき。"
+    },
+    {
+      "match": "p = p->right;",
+      "kind": "データの更新",
+      "text": "右の子へ下りる。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "できなかった（見つからない・同じ値がある・記憶が足りない）ので 0 を返す。"
+    },
+    {
+      "match": "int insert(int x)",
+      "kind": "関数",
+      "text": "x を木に入れる関数。入れたら 1、同じ値があるか記憶が足りなければ 0 を返す。"
+    },
+    {
+      "match": "struct node *p, *parent, *q;",
+      "kind": "変数",
+      "text": "今のノード p、その親 parent、新しいノード q を用意する。"
+    },
+    {
+      "match": "parent = NULL;",
+      "kind": "データの更新",
+      "text": "根には親が無いので NULL から始める。"
+    },
+    {
+      "match": "parent = p;",
+      "kind": "データの更新",
+      "text": "下りる前に、今のノードを親として覚える。"
+    },
+    {
+      "match": "q = malloc(sizeof(struct node));",
+      "kind": "データの更新",
+      "text": "ノード 1 つ分の記憶を確保して q に入れる。確保できなければ NULL。"
+    },
+    {
+      "match": "if (q == NULL) {",
+      "kind": "条件分岐",
+      "text": "記憶を確保できなかったかを調べる。"
+    },
+    {
+      "match": "q->value = x;",
+      "kind": "データの更新",
+      "text": "新しいノードに値 x を入れる。"
+    },
+    {
+      "match": "q->left = NULL;",
+      "kind": "データの更新",
+      "text": "新しいノードは葉（子が無い）なので、左は NULL。"
+    },
+    {
+      "match": "q->right = NULL;",
+      "kind": "データの更新",
+      "text": "右も NULL。"
+    },
+    {
+      "match": "if (parent == NULL) {",
+      "kind": "条件分岐",
+      "text": "親が無い＝木が空だった（insert）、または根を消す（remove_value）かを調べる。"
+    },
+    {
+      "match": "root = q;",
+      "kind": "データの更新",
+      "text": "新しいノードを根にする。"
+    },
+    {
+      "match": "if (x < parent->value) {",
+      "kind": "条件分岐",
+      "text": "x が親の値より小さいかを調べる（比較の回数が 1 つ増える）。小さければ左の子、そうでなければ右の子にする。"
+    },
+    {
+      "match": "parent->left = q;",
+      "kind": "データの更新",
+      "text": "親の左に新しいノードをつなぐ。"
+    },
+    {
+      "match": "parent->right = q;",
+      "kind": "データの更新",
+      "text": "親の右に新しいノードをつなぐ。"
+    },
+    {
+      "match": "int remove_value(int x)",
+      "kind": "関数",
+      "text": "x のノードを木から消す関数。消したら 1、無ければ 0 を返す。"
+    },
+    {
+      "match": "struct node *p, *parent, *child, *s, *sp;",
+      "kind": "変数",
+      "text": "消すノード p と親 parent、代わりにつなぐ子 child、右の部分木の最小のノード s とその親 sp を用意する。"
+    },
+    {
+      "match": "break;",
+      "kind": "繰り返し",
+      "text": "見つかったので繰り返しを抜ける（p が消すノード）。"
+    },
+    {
+      "match": "if (p == NULL) {",
+      "kind": "条件分岐",
+      "text": "下りきっても見つからなかったかを調べる。"
+    },
+    {
+      "match": "if (p->left != NULL && p->right != NULL) {",
+      "kind": "条件分岐",
+      "text": "消すノードに子が 2 つあるかを調べる。"
+    },
+    {
+      "match": "sp = p;",
+      "kind": "データの更新",
+      "text": "s の親を p から始める。"
+    },
+    {
+      "match": "s = p->right;",
+      "kind": "データの更新",
+      "text": "右の部分木へ 1 つ下りる（ここから左へ下りきると、右の部分木の最小）。"
+    },
+    {
+      "match": "while (s->left != NULL) {",
+      "kind": "繰り返し",
+      "text": "左の子がある間、左へ下りる。"
+    },
+    {
+      "match": "sp = s;",
+      "kind": "データの更新",
+      "text": "下りる前に、s を親として覚える。"
+    },
+    {
+      "match": "s = s->left;",
+      "kind": "データの更新",
+      "text": "左へ下りる。"
+    },
+    {
+      "match": "p->value = s->value;",
+      "kind": "データの更新",
+      "text": "消すノードの値を、右の部分木の最小の値に書き換える。左の子孫よりは大きく、右の残りよりは小さいので、決まりは崩れない。"
+    },
+    {
+      "match": "parent = sp;",
+      "kind": "データの更新",
+      "text": "代わりに消す s の親を parent にする。"
+    },
+    {
+      "match": "p = s;",
+      "kind": "データの更新",
+      "text": "代わりに s を消す（s には左の子が無いので、子は 0 か 1 つ）。"
+    },
+    {
+      "match": "if (p->left != NULL) {",
+      "kind": "条件分岐",
+      "text": "消すノードの子が左にあるかを調べる。"
+    },
+    {
+      "match": "child = p->left;",
+      "kind": "データの更新",
+      "text": "左の子を代わりにつなぐ子にする。"
+    },
+    {
+      "match": "child = p->right;",
+      "kind": "データの更新",
+      "text": "右の子（無ければ NULL）を代わりにつなぐ子にする。"
+    },
+    {
+      "match": "root = child;",
+      "kind": "データの更新",
+      "text": "根を消すので、子を新しい根にする。"
+    },
+    {
+      "match": "if (parent->left == p) {",
+      "kind": "条件分岐",
+      "text": "消すノードが親の左の子かを調べる。"
+    },
+    {
+      "match": "parent->left = child;",
+      "kind": "データの更新",
+      "text": "親の左を、消すノードの子につなぎ替える。"
+    },
+    {
+      "match": "parent->right = child;",
+      "kind": "データの更新",
+      "text": "親の右を、消すノードの子につなぎ替える。"
+    },
+    {
+      "match": "free(p);",
+      "kind": "データの更新",
+      "text": "外したノードの記憶を返す。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-shape",
+      "kind": "choose",
+      "question": "空の二分探索木に insert 5、insert 3、insert 8、insert 4 を順に行う。木の形は？（値(左, 右)、・は子が無い）",
+      "choices": [
+        {
+          "text": "5(3(・, 4), 8)",
+          "correct": true,
+          "reason": "4 は根の 5 より小さいので左の 3 へ。3 より大きいので 3 の右に入る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "insert 4"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "dump": "5 3 . 4 . . 8 . ."
+          }
+        },
+        {
+          "text": "5(3(4, ・), 8)",
+          "correct": false,
+          "reason": "3 の左に入るのは 3 より小さい値（例えば 2）。4 は 3 より大きいので右に入る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "insert 2"
+            ],
+            "dump": "5 3 2 . . . 8 . ."
+          }
+        },
+        {
+          "text": "3(・, 4(・, 5(・, 8)))",
+          "correct": false,
+          "reason": "これは 3、4、5、8 の順に入れた場合。最初に入れた値が根になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 3",
+              "insert 4",
+              "insert 5",
+              "insert 8"
+            ],
+            "dump": "3 . 4 . 5 . 8 . ."
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-less",
+      "kind": "fill",
+      "question": "search の ＿＿ に入るものはどれ？（左の子へ下りる条件）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "if (x < p->value) {                     /*@less:p->value*/",
+            "to": "if (＿＿) {                     /*@less:p->value*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "x < p->value",
+          "correct": true,
+          "reason": "小さい値は左にあるので、x が今の値より小さければ左へ下りる。5・3・8 の木から 3 を探すと 1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "search 3"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "text": "x > p->value",
+          "correct": false,
+          "reason": "左右が逆になる。3 を探すと 5 より大きくないので右の 8 へ下り、見つからずに 0 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "if (x < p->value) {                     /*@less:p->value*/",
+                "to": "if (x > p->value) {                     /*@less:p->value*/"
+              }
+            ],
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "search 3"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "text": "x == p->value",
+          "correct": false,
+          "reason": "等しいときは前の if で返しているので、ここではいつも成り立たず、いつも右へ下りる。3 は見つからず 0 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "if (x < p->value) {                     /*@less:p->value*/",
+                "to": "if (x == p->value) {                     /*@less:p->value*/"
+              }
+            ],
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "search 3"
+            ],
+            "returns": [
+              1,
+              1,
+              1,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-successor",
+      "kind": "bug",
+      "question": "5(3(2, 4), 8(7, 9)) から remove_value 5 を行うと、7(3(2, 4), 8(・, 9)) になるはずが、2(3(・, 4), 8(7, 9)) になった（根の左に、根より大きい 3 が残る）。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "s = p->right;                           /*@succ*/",
+            "to": "s = p->left;                           /*@succ*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "s = p->left;",
+          "correct": true,
+          "reason": "右の部分木ではなく左の部分木へ下りて、その最小の 2 を根に写している。左の子孫（3・4）が根より大きくなり、決まりが崩れる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "s = p->right;                           /*@succ*/",
+                "to": "s = p->left;                           /*@succ*/"
+              }
+            ],
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "insert 2",
+              "insert 4",
+              "insert 7",
+              "insert 9",
+              "remove_value 5"
+            ],
+            "dump": "2 3 . 4 . . 8 7 . . 9 . ."
+          }
+        },
+        {
+          "text": "while (s->left != NULL) {",
+          "correct": false,
+          "reason": "この行は左へ下りきって最小を探す正しい行。正しいコードなら根は 7 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "insert 2",
+              "insert 4",
+              "insert 7",
+              "insert 9",
+              "remove_value 5"
+            ],
+            "dump": "7 3 2 . . 4 . . 8 . 9 . ."
+          }
+        },
+        {
+          "text": "p->value = s->value;",
+          "correct": false,
+          "reason": "この行は見つけた最小の値を写す正しい行。正しいコードなら根は 7 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": [
+              "insert 5",
+              "insert 3",
+              "insert 8",
+              "insert 2",
+              "insert 4",
+              "insert 7",
+              "insert 9",
+              "remove_value 5"
+            ],
+            "dump": "7 3 2 . . 4 . . 8 . 9 . ."
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-skewed",
+      "kind": "problem",
+      "question": "空の木に insert 1、2、3、4、5 を順に行ってから search 5 を行う。search の条件 x == p->value を調べる回数は？",
+      "choices": [
+        {
+          "text": "5 回",
+          "correct": true,
+          "reason": "小さい順に入れると、どのノードも右の子だけの一直線の木になる。1・2・3・4・5 の全部のノードを通るので 5 回（O(n)）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 1",
+              "insert 2",
+              "insert 3",
+              "insert 4",
+              "insert 5",
+              "search 5"
+            ],
+            "line": "cmp",
+            "count": 5
+          }
+        },
+        {
+          "text": "3 回",
+          "correct": false,
+          "reason": "3 回で済むのは、3・2・4・1・5 のように高さがそろう順に入れた場合（3・4・5 を通る）。入れる順で手間が変わる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 3",
+              "insert 2",
+              "insert 4",
+              "insert 1",
+              "insert 5",
+              "search 5"
+            ],
+            "line": "cmp",
+            "count": 3
+          }
+        },
+        {
+          "text": "1 回",
+          "correct": false,
+          "reason": "1 回で見つかるのは根の値（ここでは 1）を探したとき。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": [
+              "insert 1",
+              "insert 2",
+              "insert 3",
+              "insert 4",
+              "insert 5",
+              "search 1"
+            ],
+            "line": "cmp",
+            "count": 1
+          }
+        }
+      ]
+    }
+  ]
+}
