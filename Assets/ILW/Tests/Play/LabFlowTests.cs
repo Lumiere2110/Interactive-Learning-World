@@ -138,7 +138,7 @@ namespace ILW.Tests.Play
             StringAssert.Contains("並べ替える", game.Menus.RoomLeadText);
             StringAssert.Contains("バブルソート（第2段階）：利用できます", game.Menus.RoomLeadText);
             StringAssert.Contains("選択ソート（第2段階）：利用できます", game.Menus.RoomLeadText);
-            StringAssert.Contains("挿入ソート（第2段階）：予定", game.Menus.RoomLeadText);
+            StringAssert.Contains("クイックソート（第2段階）：利用できます", game.Menus.RoomLeadText);
             Assert.IsNotNull(game.Menus.FindButton("Pick_info.sort.bubble"), "検証済みのバブルソートを選べる");
             Assert.AreEqual("", game.Menus.RoomEmptyText);
             Press("Pick_Cancel");

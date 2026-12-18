@@ -1,0 +1,468 @@
+{
+  "format": 1,
+  "id": "info.sort.insertion",
+  "room": "sorting",
+  "title": "挿入ソート",
+  "status": "verified",
+  "summary": "左側の並んだ部分に、次の値を正しい位置まで差し込むことを繰り返して、小さい順に並べる。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "基本形（key より大きい値を右へずらして差し込む）",
+      "code": "code-basic.c.txt",
+      "entry": "insertion_sort",
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(n²)",
+        "worst": "O(n²)",
+        "space": "O(1)",
+        "stable": true,
+        "inPlace": true,
+        "comparisons": "整列済みなら n−1 回（最良）。逆順なら n(n−1)/2 回（最悪）",
+        "swaps": "入れ替えは使わない。代わりに書き込みをする：右へずらす回数は転倒数（i < j で a[i] > a[j] となる組の数）と同じで、それに key を差し込む n−1 回を足した回数",
+        "notes": "ほとんど並んでいる（転倒数が少ない）データでは、比較もずらす回数も少なく、速く終わる。平均は、すべての並び方が同じ確率で現れるとした場合。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "配列の左側の並んだ部分に、次の値を、大小の順が保たれる位置まで差し込む（挿入する）ことを繰り返して、全体を小さい順（昇順）に並べる並べ替え（ソート）の方法。",
+    "purpose": "配列の値を小さい順に並べ替える。手に持ったトランプを 1 枚ずつ正しい位置へ差し込む並べ方に似ている。ほとんど並んでいるデータや、少ないデータを並べるときに使われる。",
+    "principle": "i 回目のパスの始めには、a[0]〜a[i−1] は（それまでの値の中で）小さい順に並んでいる。a[i] を key に取っておき、左の並んだ部分を右から見て、key より大きい値を 1 つずつ右へずらす。key 以下の値に出会うか、左端まで来たら、空いた位置に key を書き込む。これで a[0]〜a[i] が並ぶ。i = n−1 まで行うと全体が並ぶ。",
+    "flow": [
+      "i = 1 から始める（a[0] だけの部分は並んでいる）。",
+      "key = a[i] として、差し込む値を取っておく。j = i−1 にする。",
+      "j ≥ 0 の間、a[j] と key を比べる。a[j] ≤ key なら止める。a[j] > key なら a[j] を a[j+1] へずらし、j を 1 減らす。",
+      "止まった位置の右 a[j+1] に key を書き込む。",
+      "i を 1 増やし、i = n−1 まで繰り返す。"
+    ],
+    "preconditions": [
+      "並べる値どうしに大小が決まっていること（どの 2 つも比べられ、a < b かつ b < c なら a < c が成り立つ）。整数はこれを満たす。",
+      "配列のように、位置を指定して値を読み書きできること。",
+      "この教材では小さい順（昇順）に並べる。"
+    ],
+    "scope": "データが少ないとき、またはほとんど並んでいるとき（転倒数が少ないとき）に速い。逆順に近いデータが多いと遅い。多くのデータを並べる方法の中で、小さい部分を並べるために組み合わせて使われることもある。",
+    "pros": [
+      "整列済みのデータは n−1 回の比較で済む（最良 O(n)）。",
+      "安定：a[j] ≤ key で止まるので、等しい値を追い越さない。",
+      "追加の記憶領域は key・i・j の決まった数だけ。",
+      "データを先頭から順に受け取りながら並べていける。"
+    ],
+    "cons": [
+      "逆順に近いデータでは、比較もずらす回数も n² に比例して増える（最悪 O(n²)）。",
+      "データが多いと遅い。"
+    ],
+    "examples": [
+      [
+        5,
+        1,
+        4,
+        2,
+        8
+      ],
+      [
+        1,
+        2,
+        3,
+        5,
+        4
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 2,
+    "maxSize": 16,
+    "defaultSize": 8
+  },
+  "texts": {
+    "start": "まだ何もしていない。再生するか「1 歩進む」で始める。",
+    "pass": "{k} 回目のパス（i = {i}）。左の a[0]〜a[{last}] は並んでいる。ここに a[{i}] を差し込む。",
+    "key": "key = a[{i}] = {v} を取っておく。",
+    "compare_shift": "a[{j}] = {a} と key = {key} を比べる。{a} > {key} なので、a[{j}] を a[{j1}] へずらす。",
+    "compare_stop": "a[{j}] = {a} と key = {key} を比べる。{a} ≤ {key} なので、ずらすのをやめる。",
+    "shift": "a[{j}] = {a} を a[{j1}] へ書き込んだ（右へ 1 つずらした）。",
+    "insert": "空いた位置 a[{p}] に key = {v} を書き込んだ。a[0]〜a[{i}] が並んだ。",
+    "done": "終わり。すべての位置が小さい順に並んだ。",
+    "pass_word": "パス",
+    "q_compare": "a[{j}] = {a} と key = {key} を比べる",
+    "q_next_yes": "a[{j}] を a[{j1}] へずらす",
+    "q_next_no": "ずらすのをやめて、a[{j1}] に key を書き込む",
+    "pointer_i": "今差し込む値の元の位置（i）"
+  },
+  "variables": {
+    "a": "並べ替える配列（int の配列）。",
+    "n": "配列の要素の数。",
+    "i": "今差し込む値の位置。a[0]〜a[i−1] は並んでいる。",
+    "j": "key と比べる位置。右から左へ動く。",
+    "key": "差し込む値（a[i] を取っておいたもの）。ずらすときに a[i] は上書きされるので、先に取っておく。"
+  },
+  "lineNotes": [
+    {
+      "match": "void insertion_sort(int a[], int n)",
+      "kind": "関数",
+      "text": "関数の始まり。配列 a と要素の数 n を受け取り、a の中身を小さい順に並べ替える。"
+    },
+    {
+      "match": "int i, j, key;",
+      "kind": "変数",
+      "text": "使う変数を用意する。i は差し込む値の位置、j は比べる位置、key は差し込む値。"
+    },
+    {
+      "match": "for (i = 1; i < n; i++)",
+      "kind": "繰り返し",
+      "text": "外側の繰り返し（パス）。i = 1, 2, …, n−1 の n−1 回まわる。a[0] だけの部分は最初から並んでいるので i = 1 から。"
+    },
+    {
+      "match": "key = a[i];",
+      "kind": "データの更新",
+      "text": "差し込む値を key に取っておく（このあと a[i] はずらした値で上書きされることがある）。"
+    },
+    {
+      "match": "j = i - 1;",
+      "kind": "データの更新",
+      "text": "並んだ部分の右端から比べ始める。"
+    },
+    {
+      "match": "while (j >= 0)",
+      "kind": "繰り返し",
+      "text": "左端（j = 0）まで、比べてずらすことを繰り返す。"
+    },
+    {
+      "match": "if (a[j] <= key)",
+      "kind": "条件分岐",
+      "text": "a[j] と key を比べる（ここで比較の回数が 1 つ増える）。a[j] が key 以下なら、key はその右に入るので止める。等しいときも止めるので、等しい値を追い越さない（安定）。"
+    },
+    {
+      "match": "break;",
+      "kind": "処理の流れ",
+      "text": "while の繰り返しを抜ける。"
+    },
+    {
+      "match": "a[j + 1] = a[j];",
+      "kind": "データの更新",
+      "text": "a[j] を 1 つ右へずらす（書き込み）。"
+    },
+    {
+      "match": "j--;",
+      "kind": "データの更新",
+      "text": "1 つ左を比べに行く。"
+    },
+    {
+      "match": "a[j + 1] = key;",
+      "kind": "データの更新",
+      "text": "止まった位置の右に key を書き込む（ずらしていなければ元の位置に書き戻すことになる）。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-nearly-sorted",
+      "kind": "choose",
+      "question": "1, 2, 3, 4, 6, 5, 7, 8（2 つだけ順番が逆）を並べる。値どうしの比較が少ないのはどれ？",
+      "choices": [
+        {
+          "text": "挿入ソート",
+          "correct": true,
+          "reason": "ほとんどのパスは 1 回の比較で止まり、6 と 5 のところだけ 2 回比べる。比較は 8 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "input": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              5,
+              7,
+              8
+            ],
+            "comparisons": 8
+          }
+        },
+        {
+          "text": "選択ソート",
+          "correct": false,
+          "reason": "選択ソートは並び方によらず、いつも n(n−1)/2 = 28 回比べる。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.sort.selection",
+            "variant": "basic",
+            "input": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              5,
+              7,
+              8
+            ],
+            "comparisons": 28
+          }
+        },
+        {
+          "text": "バブルソート（基本形）",
+          "correct": false,
+          "reason": "基本形のバブルソートは並び方によらず、いつも 28 回比べる。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.sort.bubble",
+            "variant": "basic",
+            "input": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              5,
+              7,
+              8
+            ],
+            "comparisons": 28
+          }
+        }
+      ]
+    },
+    {
+      "id": "choose-stable",
+      "kind": "choose",
+      "question": "同じ点数の人の順番（名簿の順）を保ったまま、点数の小さい順に並べたい。この挿入ソートは使えるか？",
+      "choices": [
+        {
+          "text": "使える（安定）",
+          "correct": true,
+          "reason": "a[j] ≤ key で止まるので、key は等しい値の右に入り、等しい値を追い越さない。",
+          "verify": {
+            "mode": "stable",
+            "variant": "basic",
+            "input": [
+              2,
+              1,
+              2,
+              1,
+              2
+            ],
+            "expectStable": true
+          }
+        },
+        {
+          "text": "使えない（安定ではない）",
+          "correct": false,
+          "reason": "ずらすのは key より大きい値だけで、等しい値の順番は変わらない。",
+          "verify": {
+            "mode": "stable",
+            "variant": "basic",
+            "input": [
+              3,
+              1,
+              3,
+              2,
+              1,
+              3
+            ],
+            "expectStable": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-compare",
+      "kind": "fill",
+      "question": "コードの ＿＿ に入るものはどれ？（小さい順に並べ、等しい値を追い越さない）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "a[j] <= key",
+            "to": "a[j] ＿＿ key"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "<=",
+          "correct": true,
+          "reason": "key 以下の値で止まるので、等しい値は追い越さない。2, 2, 2 なら比較は 2 回。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              2,
+              2,
+              2
+            ],
+            "sorted": true,
+            "comparisons": 2
+          }
+        },
+        {
+          "text": "<",
+          "correct": false,
+          "reason": "小さい順には並ぶが、等しい値でも止まらずにずらすので、比較とずらす回数が増え、等しい値を追い越す。2, 2, 2 なら比較は 3 回（<= なら 2 回）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[j] <= key",
+                "to": "a[j] < key"
+              }
+            ],
+            "input": [
+              2,
+              2,
+              2
+            ],
+            "sorted": true,
+            "comparisons": 3
+          }
+        },
+        {
+          "text": ">=",
+          "correct": false,
+          "reason": "key 以上の値で止まり、小さい値をずらすので、大きい順に並ぶ。例：2, 5, 1, 4, 3 → 5, 4, 3, 2, 1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[j] <= key",
+                "to": "a[j] >= key"
+              }
+            ],
+            "input": [
+              2,
+              5,
+              1,
+              4,
+              3
+            ],
+            "output": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-shift",
+      "kind": "bug",
+      "question": "次のコードは小さい順に並ばない。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "a[j + 1] = a[j];",
+            "to": "a[j] = a[j + 1];"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "key = a[i];",
+          "correct": false,
+          "reason": "この行は、差し込む値を取っておく正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "text": "a[j] = a[j + 1];",
+          "correct": true,
+          "reason": "右へずらすには a[j] を a[j+1] へ書き込む（a[j + 1] = a[j]）。この行は逆向きに書いているので、大きい値が消えてしまう。例：2, 1 → 1, 1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[j + 1] = a[j];",
+                "to": "a[j] = a[j + 1];"
+              }
+            ],
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "text": "a[j + 1] = key;",
+          "correct": false,
+          "reason": "この行は、止まった位置の右に key を書き込む正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-writes",
+      "kind": "problem",
+      "question": "逆順（100, 99, …, 1）の 100 個を挿入ソートで並べる。配列への書き込み（ずらす・key を書き込む）は全部で何回か？",
+      "choices": [
+        {
+          "text": "5049 回",
+          "correct": true,
+          "reason": "どの値も左端まで動くので、ずらす回数は 1 + 2 + … + 99 = 4950 回。それに key を書き込む 99 回を足して 5049 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "reversed",
+            "n": 100,
+            "writes": 5049
+          }
+        },
+        {
+          "text": "4950 回",
+          "correct": false,
+          "reason": "これはずらす回数（比較の回数も 4950 回）。key を書き込む 99 回が抜けている。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "reversed",
+            "n": 100,
+            "comparisons": 4950,
+            "writes": 5049
+          }
+        },
+        {
+          "text": "99 回",
+          "correct": false,
+          "reason": "これは key を書き込む回数だけ。逆順ではどの値も左端までずらすので、ずらす 4950 回が加わる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "reversed",
+            "n": 100,
+            "writes": 5049
+          }
+        }
+      ]
+    }
+  ]
+}

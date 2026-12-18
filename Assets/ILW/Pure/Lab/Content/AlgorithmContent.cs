@@ -50,7 +50,7 @@ namespace ILW.Lab.Content
         public int N;
         public int[] Output;
         public bool? Sorted, Descending, ExpectStable;
-        public int? Comparisons, Swaps;
+        public int? Comparisons, Swaps, Writes;
         public string Op;
     }
 
@@ -92,7 +92,16 @@ namespace ILW.Lab.Content
             Variants.FirstOrDefault(v => v.Id == id) ?? throw new KeyNotFoundException("変種 " + id + " が無い。");
 
         /// <summary>行に付く説明（無ければ null）。</summary>
-        public LineNote NoteFor(string line) => LineNotes.FirstOrDefault(n => line.Contains(n.Match));
+        public LineNote NoteFor(string line) => NotesFor(LineNotes, line).FirstOrDefault();
+
+        /// <summary>行に合う説明：行とちょうど同じ match があればそれだけ、無ければ match を含むもの（{ や /* の付いた行のため）。</summary>
+        public static IEnumerable<LineNote> NotesFor(IEnumerable<LineNote> notes, string line)
+        {
+            line = line.Trim();
+            var bare = line.TrimEnd('{').TrimEnd(); // 行の終わりの「{」は比べない
+            var exact = notes.Where(n => n.Match != null && (n.Match == line || n.Match == bare)).ToList();
+            return exact.Count > 0 ? exact : notes.Where(n => n.Match != null && line.Contains(n.Match)).ToList();
+        }
 
         /// <summary>文章の {名前} に値を入れる。足りない名前・知らない鍵は例外（隠さない）。</summary>
         public string Text(string key, IReadOnlyDictionary<string, string> args)
@@ -210,7 +219,7 @@ namespace ILW.Lab.Content
                     catch (Exception e) when (e is FormatException || e is KeyNotFoundException) { p.Add(source + "：" + v.CodeFile + " を読めない：" + e.Message); continue; }
                     foreach (var line in code.Lines.Select(l => l.Trim()).Where(NeedsNote))
                     {
-                        var hits = notes.Count(n => n.Match != null && line.Contains(n.Match));
+                        var hits = NotesFor(notes, line).Count();
                         if (hits != 1) p.Add(source + "：" + v.CodeFile + " の行「" + line + "」に合う説明が " + hits + " 個（ちょうど1つにする）。");
                     }
                 }
@@ -266,7 +275,7 @@ namespace ILW.Lab.Content
         {
             if (v == null) return null;
             if (v.Kind != JsonKind.Object) { p.Add(path + " はオブジェクト。"); return null; }
-            Known(v, path, p, "mode", "algorithm", "variant", "replace", "input", "make", "n", "output", "sorted", "descending", "comparisons", "swaps", "op", "expectStable");
+            Known(v, path, p, "mode", "algorithm", "variant", "replace", "input", "make", "n", "output", "sorted", "descending", "comparisons", "swaps", "writes", "op", "expectStable");
             var r = new Verify { Mode = Str(v, "mode", path, p) };
             if (r.Mode != null && r.Mode != "engine" && r.Mode != "c" && r.Mode != "stable") p.Add(path + ".mode は engine・c・stable のどれか。");
             r.Variant = OptStr(v, "variant");
@@ -281,10 +290,11 @@ namespace ILW.Lab.Content
             r.ExpectStable = v["expectStable"] != null ? Bool(v, "expectStable", path, p) : (bool?)null;
             r.Comparisons = v["comparisons"] != null ? Int(v, "comparisons", path, p) : (int?)null;
             r.Swaps = v["swaps"] != null ? Int(v, "swaps", path, p) : (int?)null;
+            r.Writes = v["writes"] != null ? Int(v, "writes", path, p) : (int?)null;
             r.Op = OptStr(v, "op");
             if (r.Input == null && r.Make == null) p.Add(path + "：input か make が必要。");
-            if (r.Output == null && r.Sorted == null && r.Descending == null && r.ExpectStable == null && r.Comparisons == null && r.Swaps == null)
-                p.Add(path + "：確かめる結果（output・sorted・descending・expectStable・comparisons・swaps）が無い。");
+            if (r.Output == null && r.Sorted == null && r.Descending == null && r.ExpectStable == null && r.Comparisons == null && r.Swaps == null && r.Writes == null)
+                p.Add(path + "：確かめる結果（output・sorted・descending・expectStable・comparisons・swaps・writes）が無い。");
             return r;
         }
 

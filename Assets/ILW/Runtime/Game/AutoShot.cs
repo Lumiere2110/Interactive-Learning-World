@@ -264,6 +264,21 @@ namespace ILW.Game
                 lab.CloseLesson();
                 yield return Frames(3);
 
+                // Phase 5：挿入・マージ・クイックソート（途中の様子を 1 枚ずつ）
+                foreach (var (id, at, name) in new[] { ("info.sort.insertion", 9, "32l_insertion_shift"), ("info.sort.merge", 30, "32m_merge_write"), ("info.sort.quick", 12, "32n_quick_partition") })
+                {
+                    lab.UseTerminal(lab.Lab.TerminalOf("sorting"));
+                    yield return Frames(3);
+                    Press(lab, "Pick_" + id);
+                    yield return Seconds(1.2f);
+                    ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                    ap.Player.JumpTo(at);
+                    yield return Seconds(0.6f);
+                    yield return Shot(dir, name);
+                    lab.CloseLesson();
+                    yield return Frames(3);
+                }
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

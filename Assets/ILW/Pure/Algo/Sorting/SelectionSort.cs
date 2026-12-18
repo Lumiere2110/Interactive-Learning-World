@@ -23,7 +23,7 @@ namespace ILW.Algo.Sorting
         string IArrayAlgorithm.Id => Id;
         public IReadOnlyList<string> VariantIds { get; } = new[] { "basic" };
         public IReadOnlyList<string> PointerNames { get; } = new[] { PointerMin };
-        public EventKind CompareConsequence => EventKind.Point;
+        public (string yes, string no) CompareOutcomeKeys => ("compare_new", "compare_keep");
 
         public IReadOnlyDictionary<string, IReadOnlyCollection<string>> TextKeys { get; } =
             new Dictionary<string, IReadOnlyCollection<string>>
@@ -38,8 +38,6 @@ namespace ILW.Algo.Sorting
                 ["fix"] = new[] { "p", "v" },
                 ["fix_noswap"] = new[] { "p", "v" },
                 ["done"] = new string[0],
-                ["q_next_yes"] = new[] { "x", "y" },
-                ["q_next_no"] = new[] { "x", "y" },
             };
 
         private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);

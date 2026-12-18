@@ -230,7 +230,7 @@ namespace ILW.Lab.Runtime
                 if (e != null && (i == e.A || i == e.B) && !state.IsFixed(i))
                 {
                     if (e.Kind == EventKind.Compare) role = BarRole.Compared;
-                    else if (e.Kind == EventKind.Swap) role = BarRole.Swapped;
+                    else if (e.Kind == EventKind.Swap || (e.Kind == EventKind.Write && i == e.A)) role = BarRole.Swapped;
                 }
                 roles[i] = role;
                 var b = slots[i];
@@ -259,7 +259,7 @@ namespace ILW.Lab.Runtime
                     mark.SetParent(transform, false);
                     mark.gameObject.AddComponent<MeshFilter>().sharedMesh = pointer;
                     mark.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Palette.Get(PointedColor, 1.2f);
-                    mark.localRotation = Quaternion.Euler(180f, 0f, 0f); // ▼の形を逆さにして▲
+                    mark.gameObject.SetActive(false); // 形の印は使わない（名前だけを棒の上に出す）
                     var label = Fonts.CreateWorldText("PointerLabel_" + kv.Key, "", transform, Vector3.zero, 0.03f, PointedColor);
                     view = (mark, label);
                     pointerViews[kv.Key] = view;

@@ -147,10 +147,10 @@ namespace ILW.Tests.Pure.Lab
             Assert.AreEqual(10, plan.Rooms.Count);
             Assert.AreEqual(LabSlot.North2, plan.Room("library").Slot, "図書館は奥（入口の正面）");
             Assert.AreEqual(LabSlot.SouthEast, plan.Room("free-lab").Slot, "自由実験室は右手前");
-            // Phase 4：ソート研究室のバブルソートと選択ソートが検証済み（ほかは準備中）
+            // Phase 5：ソート研究室の 5 つのソートが検証済み（ほかの研究室は準備中）
             CollectionAssert.AreEqual(new[] { "sorting" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
             var verified = rooms.SelectMany(r => r.Topics).Where(t => t.Status == TopicStatus.Verified).Select(t => t.AlgorithmId).ToList();
-            CollectionAssert.AreEqual(new[] { "info.sort.bubble", "info.sort.selection" }, verified);
+            CollectionAssert.AreEqual(new[] { "info.sort.bubble", "info.sort.selection", "info.sort.insertion", "info.sort.merge", "info.sort.quick" }, verified);
             // 検証済みの題材は、どれもエンジンの一覧にある
             CollectionAssert.IsSubsetOf(verified, ILW.Lab.Quiz.AlgorithmCatalog.All.Select(x => x.Id).ToList());
         }

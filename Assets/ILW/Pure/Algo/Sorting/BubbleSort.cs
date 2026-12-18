@@ -34,7 +34,7 @@ namespace ILW.Algo.Sorting
         string IArrayAlgorithm.Id => Id;
         public IReadOnlyList<string> VariantIds { get; } = new[] { "basic", "early" };
         public IReadOnlyList<string> PointerNames { get; } = new string[0];
-        public EventKind CompareConsequence => EventKind.Swap;
+        public (string yes, string no) CompareOutcomeKeys => ("compare_swap", "compare_keep");
 
         public IReadOnlyDictionary<string, IReadOnlyCollection<string>> TextKeys { get; } =
             new Dictionary<string, IReadOnlyCollection<string>>
@@ -48,8 +48,6 @@ namespace ILW.Algo.Sorting
                 ["check_swapped"] = new[] { "k" },
                 ["check_none"] = new[] { "k" },
                 ["done"] = new string[0],
-                ["q_next_yes"] = new[] { "x", "y" },
-                ["q_next_no"] = new[] { "x", "y" },
             };
 
         public static BubbleVariant VariantOf(string id) =>

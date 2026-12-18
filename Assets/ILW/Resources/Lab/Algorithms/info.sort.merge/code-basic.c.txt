@@ -1,0 +1,42 @@
+/* マージソート（ボトムアップ）：a[0] 〜 a[n-1] を小さい順に並べる */
+void merge_sort(int a[], int n)
+{
+    static int b[1024];   /* 作業用の配列（この教材では n は 1024 以下） */
+    int width, lo, mid, hi, i, j, k;
+
+    for (width = 1; width < n; width *= 2) {           /*@pass:width>*/
+        for (lo = 0; lo < n - width; lo += 2 * width) {
+            mid = lo + width;
+            hi = lo + 2 * width;
+            if (hi > n) {
+                hi = n;
+            }
+            i = lo;                                    /*@merge:lo,mid,hi*/
+            j = mid;
+            k = lo;
+            while (i < mid && j < hi) {
+                if (a[i] <= a[j]) {                    /*@cmp:i,j*/
+                    b[k] = a[i];
+                    i++;
+                } else {
+                    b[k] = a[j];
+                    j++;
+                }
+                k++;
+            }
+            while (i < mid) {
+                b[k] = a[i];
+                i++;
+                k++;
+            }
+            while (j < hi) {
+                b[k] = a[j];
+                j++;
+                k++;
+            }
+            for (k = lo; k < hi; k++) {
+                a[k] = b[k];                           /*@write:k*/
+            }
+        }
+    }
+}

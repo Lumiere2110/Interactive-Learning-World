@@ -1,0 +1,29 @@
+/* クイックソート（末尾をピボットにする分け方）：a[lo] 〜 a[hi] を小さい順に並べる */
+static void quick(int a[], int lo, int hi)
+{
+    int pivot, i, j, tmp;
+
+    if (lo >= hi) {
+        return;
+    }
+    pivot = a[hi];                     /*@part:lo,hi*/
+    i = lo;
+    for (j = lo; j < hi; j++) {
+        if (a[j] < pivot) {            /*@cmp:j,i*/
+            tmp = a[i];                /*@swap:i,j*/
+            a[i] = a[j];
+            a[j] = tmp;
+            i++;
+        }
+    }
+    tmp = a[i];                        /*@place:i,hi*/
+    a[i] = a[hi];
+    a[hi] = tmp;
+    quick(a, lo, i - 1);
+    quick(a, i + 1, hi);
+}
+
+void quick_sort(int a[], int n)
+{
+    quick(a, 0, n - 1);
+}

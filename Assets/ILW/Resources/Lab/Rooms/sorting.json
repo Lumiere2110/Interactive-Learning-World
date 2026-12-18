@@ -20,17 +20,20 @@
     {
       "title": "挿入ソート",
       "stage": 2,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.sort.insertion"
     },
     {
       "title": "マージソート",
       "stage": 2,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.sort.merge"
     },
     {
       "title": "クイックソート",
       "stage": 2,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.sort.quick"
     }
   ]
 }

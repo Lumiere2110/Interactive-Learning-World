@@ -11,7 +11,10 @@ namespace ILW.Lab.Quiz
     /// </summary>
     public static class AlgorithmCatalog
     {
-        public static IReadOnlyList<IArrayAlgorithm> All { get; } = new IArrayAlgorithm[] { BubbleSort.Instance, SelectionSort.Instance };
+        public static IReadOnlyList<IArrayAlgorithm> All { get; } = new IArrayAlgorithm[]
+        {
+            BubbleSort.Instance, SelectionSort.Instance, InsertionSort.Instance, MergeSort.Instance, QuickSort.Instance,
+        };
 
         public static IArrayAlgorithm Get(string id) =>
             All.FirstOrDefault(a => a.Id == id) ?? throw new KeyNotFoundException("アルゴリズム " + id + " はエンジンに無い。");
@@ -27,6 +30,12 @@ namespace ILW.Lab.Quiz
         {
             var d = algorithm.TextKeys.ToDictionary(kv => kv.Key, kv => kv.Value);
             foreach (var p in algorithm.PointerNames) d["pointer_" + p] = new string[0];
+            // 問題に使う文：パスの呼び方（パス・分割など）と、「次の処理の予測」の問いと 2 つの答え（比較の処理と同じ値を使う）
+            d["pass_word"] = new string[0];
+            var compareArgs = algorithm.TextKeys[algorithm.CompareOutcomeKeys.yes];
+            d["q_compare"] = compareArgs;
+            d["q_next_yes"] = compareArgs;
+            d["q_next_no"] = compareArgs;
             return d;
         }
     }

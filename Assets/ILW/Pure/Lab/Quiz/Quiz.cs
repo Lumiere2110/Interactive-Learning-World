@@ -50,8 +50,10 @@ namespace ILW.Lab.Quiz
     /// <summary>出題する問題（不変）。Number は同じ問題をもう一度出すための番号。</summary>
     public sealed class QuizQuestion
     {
-        public QuizQuestion(string kind, int number, string prompt, IReadOnlyList<int> array, IReadOnlyList<string> code, IReadOnlyList<QuizChoice> choices)
+        public QuizQuestion(string kind, int number, string prompt, IReadOnlyList<int> array, IReadOnlyList<string> code, IReadOnlyList<QuizChoice> choices,
+            AlgoEvent source = null)
         {
+            Source = source;
             if (choices.Count < 2) throw new ArgumentException("選択肢は 2 つ以上。");
             if (choices.Count(c => c.Correct) != 1) throw new ArgumentException("正解はちょうど 1 つ。");
             if (choices.Any(c => string.IsNullOrWhiteSpace(c.Reason))) throw new ArgumentException("すべての選択肢に理由が要る。");
@@ -66,6 +68,8 @@ namespace ILW.Lab.Quiz
         /// <summary>問題で見せるコード（無ければ null）。</summary>
         public IReadOnlyList<string> Code { get; }
         public IReadOnlyList<QuizChoice> Choices { get; }
+        /// <summary>問題のもとになった処理（「次の処理の予測」の比較。テストで答えを別に確かめるため）。</summary>
+        public AlgoEvent Source { get; }
         public QuizChoice CorrectChoice => Choices.Single(c => c.Correct);
 
         /// <summary>採点：正解かどうかと、選んだものの理由・正解の理由（間違えたときは両方）。</summary>
@@ -109,9 +113,6 @@ namespace ILW.Lab.Quiz
 
         private static string Arr(IEnumerable<int> a) => string.Join(", ", a);
 
-        private static IReadOnlyList<int> FixIndices(Trace t) =>
-            t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Fix).Select(x => x.k).ToList();
-
         private static string FixedText(ArrayState s) =>
             string.Join("、", Enumerable.Range(0, s.Count).Where(s.IsFixed).Select(i => "a[" + i + "] = " + s[i]));
 
@@ -120,6 +121,7 @@ namespace ILW.Lab.Quiz
         {
             var variant = algorithm.VariantIds[0];
             var label = content.Variant(variant).Label;
+            var word = content.Text("pass_word", new Dictionary<string, string>());
             for (var attempt = 0; ; attempt++)
             {
                 var rng = new SplitMix64((ulong)(number * 7919 + attempt * 104729 + 17));
@@ -127,27 +129,28 @@ namespace ILW.Lab.Quiz
                 var input = Enumerable.Range(1, 9).OrderBy(_ => rng.Next()).Take(n).ToArray();
                 var pass = rng.NextInt(0, 1);
                 var t = algorithm.Run(input, variant);
-                var fixes = FixIndices(t);
-                if (fixes.Count < pass + 2) continue;
-                var after = t.StatesAfter[fixes[pass]];
+                var ends = t.PassEnds();
+                if (ends.Count < pass + 2) continue;
+                var after = t.StateAt(ends[pass]);
                 var correct = after.Values.ToArray();
+                var fixedNow = FixedText(after);
                 var candidates = new List<QuizChoice>
                 {
                     new QuizChoice("a", Arr(correct), true,
-                        (pass + 1) + " 回目のパスが終わった後の配列。このとき確定している位置は " + FixedText(after) + "。"),
+                        (pass + 1) + " 回目の" + word + "が終わった後の配列。" + (fixedNow.Length > 0 ? "このとき確定している位置は " + fixedNow + "。" : "")),
                     new QuizChoice("b", Arr(t.Final.Values), false,
-                        "これは最後まで並べ終えた後の配列。" + (pass + 1) + " 回のパスで確定するのは " + (pass + 1) + " か所だけ。"),
-                    new QuizChoice("c", Arr(t.StatesAfter[fixes[pass + 1]].Values), false,
-                        "これは " + (pass + 2) + " 回目のパスが終わった後の配列（1 回多い）。"),
-                    new QuizChoice("d", Arr(pass == 0 ? input : t.StatesAfter[fixes[pass - 1]].Values.ToArray()), false,
-                        pass == 0 ? "これは始める前の配列。1 回目のパスでも、少なくとも 1 か所は確定する。" : "これは " + pass + " 回目のパスが終わった後の配列（1 回少ない）。"),
+                        "これは最後まで並べ終えた後の配列。" + (pass + 1) + " 回目の" + word + "の後には、まだ続きがある。"),
+                    new QuizChoice("c", Arr(t.StateAt(ends[pass + 1]).Values), false,
+                        "これは " + (pass + 2) + " 回目の" + word + "が終わった後の配列（1 回多い）。"),
+                    new QuizChoice("d", Arr(pass == 0 ? input : t.StateAt(ends[pass - 1]).Values.ToArray()), false,
+                        pass == 0 ? "これは始める前の配列。" : "これは " + pass + " 回目の" + word + "が終わった後の配列（1 回少ない）。"),
                 };
                 var distinct = candidates.GroupBy(c => c.Text).Where(g => g.Count() == 1 || g.Any(c => c.Correct))
                     .Select(g => g.OrderByDescending(c => c.Correct).First()).ToList();
                 // 正解と同じ配列になる間違いの選択肢は出さない（そうなる入力では作り直す）
                 if (distinct.Count < 3 || candidates.Count(c => c.Text == Arr(correct)) > 1) continue;
                 return new QuizQuestion(QuizKinds.Predict, number,
-                    "配列 " + Arr(input) + " を" + content.Title + "（" + label + "）で並べる。" + (pass + 1) + " 回目のパス（i = " + pass + "）が終わった後の配列は？",
+                    "配列 " + Arr(input) + " を" + content.Title + "（" + label + "）で並べる。" + (pass + 1) + " 回目の" + word + "が終わった後の配列は？",
                     input, null, Shuffle(distinct, number));
             }
         }
@@ -162,8 +165,8 @@ namespace ILW.Lab.Quiz
             var compares = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Compare).ToList();
             var (e0, k0) = compares[rng.NextInt(0, compares.Count - 1)];
             var before = t.StateAt(k0);
-            var happens = k0 + 1 < t.Length && t.Events[k0 + 1].Kind == algorithm.CompareConsequence;
-            var args = new Dictionary<string, string> { ["x"] = e0.A.ToString(CultureInfo.InvariantCulture), ["y"] = e0.B.ToString(CultureInfo.InvariantCulture) };
+            var happens = e0.TextKey == algorithm.CompareOutcomeKeys.yes;
+            var args = e0.TextArgs;
             // 理由は、その比較の説明の文（エンジンの記録の値で、なぜそうなるかを言う）
             var why = Narration.Describe(content, t, k0 + 1);
             var choices = new List<QuizChoice>
@@ -173,9 +176,8 @@ namespace ILW.Lab.Quiz
             };
             var vars = string.Join("、", e0.Vars.Select(kv => kv.Key + " = " + kv.Value));
             return new QuizQuestion(QuizKinds.Next, number,
-                "今の配列は " + Arr(before.Values) + "（" + vars + "）。次に a[" + e0.A + "] = " + before[e0.A] +
-                " と a[" + e0.B + "] = " + before[e0.B] + " を比べる。この後に起きることは？",
-                before.Values.ToArray(), null, choices);
+                "今の配列は " + Arr(before.Values) + "（" + vars + "）。次に、" + content.Text("q_compare", args) + "。この後に起きることは？",
+                before.Values.ToArray(), null, choices, e0);
         }
 
         /// <summary>教材データの問題を出す（その種類の問題を番号で順に）。</summary>

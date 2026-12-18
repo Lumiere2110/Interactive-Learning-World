@@ -24,15 +24,31 @@ namespace ILW.Algo.Core
         IReadOnlyList<string> PointerNames { get; }
 
         /// <summary>
-        /// 比較の結果として起きる処理の種類（バブルソートなら入れ替え、選択ソートなら最小の候補の更新）。
-        /// 「次の処理の予測」の問題で、比較の直後にこの処理が来るかを問う。
+        /// 比較の処理の説明の文の鍵の 2 つ（「はい」の結果・「いいえ」の結果）。例：バブルソートは入れ替える／入れ替えない。
+        /// 「次の処理の予測」の問題で、比較の結果どちらになるかを問う。どちらの文も同じ値の名前を持つこと。
         /// </summary>
-        EventKind CompareConsequence { get; }
+        (string yes, string no) CompareOutcomeKeys { get; }
 
         /// <summary>記録を作る。入力は変えない。</summary>
         Trace Run(IReadOnlyList<int> input, string variantId);
 
         /// <summary>記録せずに回数だけ数える（大きな入力用。Run と同じ回数・結果になることをテストで確かめる）。</summary>
         (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId);
+    }
+
+    public static class TraceExtensions
+    {
+        /// <summary>
+        /// 各パス（Pass の処理から次の Pass の直前まで）が終わった時点の状態の位置（再生の位置 k）。最後のパスの終わりは記録の終わり。
+        /// 「パス」はアルゴリズムごとの区切り（バブルソートのパス、クイックソートの分割など）。
+        /// </summary>
+        public static IReadOnlyList<int> PassEnds(this Trace t)
+        {
+            var starts = new List<int>();
+            for (var k = 0; k < t.Length; k++) if (t.Events[k].Kind == EventKind.Pass) starts.Add(k);
+            var ends = new List<int>();
+            for (var m = 0; m < starts.Count; m++) ends.Add(m + 1 < starts.Count ? starts[m + 1] : t.Length);
+            return ends;
+        }
     }
 }

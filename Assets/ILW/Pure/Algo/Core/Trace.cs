@@ -24,6 +24,8 @@ namespace ILW.Algo.Core
         Done,
         /// <summary>名前の付いた位置（Name）を位置 A に置く（例：選択ソートの「最小の候補」）。</summary>
         Point,
+        /// <summary>位置 A に値 Result を書き込む（B は値をどこから持ってきたか。配列の外からなら -1）。</summary>
+        Write,
     }
 
     /// <summary>
@@ -85,7 +87,7 @@ namespace ILW.Algo.Core
         public Counters After(AlgoEvent e) => new Counters(
             Comparisons + (e.Kind == EventKind.Compare ? 1 : 0),
             Swaps + (e.Kind == EventKind.Swap ? 1 : 0),
-            Writes,
+            Writes + (e.Kind == EventKind.Write ? 1 : 0),
             Steps + 1);
 
         public bool Equals(Counters o) => Comparisons == o.Comparisons && Swaps == o.Swaps && Writes == o.Writes && Steps == o.Steps;
@@ -135,6 +137,12 @@ namespace ILW.Algo.Core
                     var f = fixedFlags.ToArray();
                     f[e.A] = true;
                     return new ArrayState(values, f, pointers);
+                }
+                case EventKind.Write:
+                {
+                    var v = values.ToArray();
+                    v[e.A] = e.Result;
+                    return new ArrayState(v, fixedFlags, pointers);
                 }
                 case EventKind.Point:
                 {

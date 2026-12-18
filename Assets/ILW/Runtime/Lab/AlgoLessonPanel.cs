@@ -272,20 +272,25 @@ namespace ILW.Lab.Runtime
         public static string ExampleText(IArrayAlgorithm algorithm, AlgorithmContent content, IReadOnlyList<int> input)
         {
             var t = algorithm.Run(input, algorithm.VariantIds[0]);
+            var word = content.Text("pass_word", new Dictionary<string, string>());
             var lines = new List<string> { "入力：" + string.Join(", ", input) };
-            var pass = 0;
-            for (var k = 0; k < t.Length; k++)
+            var ends = t.PassEnds();
+            var start = 0;
+            for (var m = 0; m < ends.Count; m++)
             {
-                if (t.Events[k].Kind != EventKind.Fix) continue;
-                pass++;
-                var s = t.StatesAfter[k];
-                lines.Add(pass + " 回目のパスの後：" + string.Join(", ", s.Values) + "（a[" + t.Events[k].A + "] = " + s[t.Events[k].A] + " が確定）");
+                var s = t.StateAt(ends[m]);
+                // この区切りの中で確定した位置
+                var fixedHere = new List<string>();
+                for (var k = start; k < ends[m]; k++)
+                    if (t.Events[k].Kind == EventKind.Fix) fixedHere.Add("a[" + t.Events[k].A + "] = " + s[t.Events[k].A]);
+                lines.Add((m + 1) + " 回目の" + word + "の後：" + string.Join(", ", s.Values) + (fixedHere.Count > 0 ? "（" + string.Join("、", fixedHere) + " が確定）" : ""));
+                start = ends[m];
             }
             foreach (var v in algorithm.VariantIds)
             {
                 var r = algorithm.Run(input, v);
-                lines.Add((algorithm.VariantIds.Count > 1 ? content.Variant(v).Label + "：" : "") + "比較 " + r.Totals.Comparisons + " 回・交換 " + r.Totals.Swaps +
-                          " 回（パス " + r.Events.Count(x => x.Kind == EventKind.Pass) + " 回）");
+                lines.Add((algorithm.VariantIds.Count > 1 ? content.Variant(v).Label + "：" : "") + CountText(r.Totals) +
+                          "（" + word + " " + r.Events.Count(x => x.Kind == EventKind.Pass) + " 回）");
             }
             return string.Join("\n", lines);
         }
@@ -345,7 +350,7 @@ namespace ILW.Lab.Runtime
             UiKit.Heading(parent, "装置の見方");
             UiKit.Label(parent, "Legend",
                 "<color=#FAD14D>■ 黄色・少し浮く・上に▼</color>：今比べている 2 つ\n" +
-                "<color=#FA8C40>■ 橙色・弧を描いて動く</color>：今入れ替えた 2 つ\n" +
+                "<color=#FA8C40>■ 橙色（入れ替えは弧を描いて動く）</color>：今入れ替えた 2 つ・今書き込んだ位置\n" +
                 "<color=#59CC80>■ 緑・台座も緑</color>：確定した位置\n" +
                 "<color=#8CC7FF>■ 床の青い帯</color>：まだ確定していない範囲\n" +
                 string.Concat(Algorithm.PointerNames.Select(p => "<color=#B885F2>■ 紫・棒の上に「" + p + "」</color>：" + content.Texts["pointer_" + p] + "\n")) +
@@ -604,7 +609,7 @@ namespace ILW.Lab.Runtime
 
             if (narration != null) narration.text = Narration.Describe(content, t, k);
             if (counters != null)
-                counters.text = "比較 " + Player.Counters.Comparisons + " 回・交換 " + Player.Counters.Swaps + " 回　（処理 " + k + " / " + t.Length + "）";
+                counters.text = CountText(Player.Counters) + "　（処理 " + k + " / " + t.Length + "）";
             if (variables != null) variables.text = VariableText(e, state);
             if (dataLine != null)
                 dataLine.text = "[" + string.Join(", ", state.Values) + "]　確定：" + state.FixedFlags.Count(f => f) + " / " + state.Count;
@@ -652,16 +657,19 @@ namespace ILW.Lab.Runtime
             return string.Join("　", parts);
         }
 
-        /// <summary>結果と、計算量の式で出した数との比較（式の値もここで計算するが、回数はエンジンの記録）。</summary>
+        /// <summary>回数（書き込みは、書き込みのあるアルゴリズムだけ出す）。</summary>
+        public static string CountText(Counters c) =>
+            "比較 " + c.Comparisons + " 回・交換 " + c.Swaps + " 回" + (c.Writes > 0 ? "・書き込み " + c.Writes + " 回" : "");
+
+        /// <summary>結果と、教材データの計算量の説明（回数はエンジンの記録）。</summary>
         private string ResultText(Trace t, int k)
         {
             var n = t.Initial.Count;
-            var formula = n * (n - 1) / 2;
             var cx = content.Variant(Variant).Complexity;
-            var text = "n = " + n + "：n(n−1)/2 = " + formula + "\n比較：" + cx.Comparisons + "\n交換：" + cx.Swaps;
+            var word = content.Text("pass_word", new Dictionary<string, string>());
+            var text = "n = " + n + "\n比較：" + cx.Comparisons + "\n交換：" + cx.Swaps;
             if (k >= t.Length)
-                text += "\n<b>結果：比較 " + t.Totals.Comparisons + " 回・交換 " + t.Totals.Swaps + " 回</b>" +
-                        "（パス " + t.Events.Count(x => x.Kind == EventKind.Pass) + " 回）";
+                text += "\n<b>結果：" + CountText(t.Totals) + "</b>（" + word + " " + t.Events.Count(x => x.Kind == EventKind.Pass) + " 回）";
             return text;
         }
 

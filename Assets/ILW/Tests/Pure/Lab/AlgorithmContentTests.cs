@@ -105,6 +105,7 @@ namespace ILW.Tests.Pure.Lab
                             if (v.Comparisons.HasValue) Assert.AreEqual(v.Comparisons.Value, cmp, where + "：比較の回数");
                             if (v.Swaps.HasValue) Assert.AreEqual(v.Swaps.Value, sw, where + "：入れ替えの回数");
                             if (v.Output != null) CollectionAssert.AreEqual(v.Output, sorted, where);
+                            if (v.Writes.HasValue) Assert.AreEqual(v.Writes.Value, algorithm.Run(input, v.Variant).Totals.Writes, where + "：書き込みの回数");
                             break;
                         case "stable":
                             var stable = v.Op != null ? BubbleWithOpIsStable(input, v.Op) : EngineIsStable(algorithm, v.Variant, input);
@@ -122,6 +123,7 @@ namespace ILW.Tests.Pure.Lab
                             if (v.Descending.HasValue) Assert.AreEqual(v.Descending.Value, output.SequenceEqual(output.OrderByDescending(x => x)), where);
                             if (v.Comparisons.HasValue) Assert.AreEqual(v.Comparisons.Value, run.Count(l => l.StartsWith("@cmp", StringComparison.Ordinal)), where + "：比較の回数");
                             if (v.Swaps.HasValue) Assert.AreEqual(v.Swaps.Value, run.Count(l => l.StartsWith("@swap", StringComparison.Ordinal)), where + "：入れ替えの回数");
+                            Assert.IsNull(v.Writes, where + "：書き込みの回数は engine で確かめる");
                             break;
                         default:
                             Assert.Fail(where + "：確かめ方 " + v.Mode + " を知らない");
@@ -145,16 +147,9 @@ namespace ILW.Tests.Pure.Lab
             }
         }
 
-        /// <summary>エンジンの入れ替えを、元の位置の印に当てて、同じ値どうしの順番が保たれるかを調べる。</summary>
-        public static bool EngineIsStable(IArrayAlgorithm a, string variant, int[] input)
-        {
-            var t = a.Run(input, variant);
-            var origin = Enumerable.Range(0, input.Length).ToArray();
-            foreach (var e in t.Events.Where(e => e.Kind == EventKind.Swap)) (origin[e.A], origin[e.B]) = (origin[e.B], origin[e.A]);
-            for (var p = 0; p + 1 < input.Length; p++)
-                if (t.Final[p] == t.Final[p + 1] && origin[p] > origin[p + 1]) return false;
-            return true;
-        }
+        /// <summary>同じ値どうしの元の順番が保たれるか（入れ替えと書き込みを、元の位置の印に当てて調べる）。</summary>
+        public static bool EngineIsStable(IArrayAlgorithm a, string variant, int[] input) =>
+            ILW.Tests.Pure.Algo.MoreSortsTests.Stable(a, input); // 入れ替えと書き込みの両方を追う（変種は basic だけを使う）
 
         /// <summary>
         /// 比較を op に変えたバブルソート（基本形）が安定かどうか（テストの中で別に書いた確認：値に元の順番の印を付けて並べ、
@@ -241,14 +236,15 @@ namespace ILW.Tests.Pure.Lab
                 Assert.AreEqual(1, q.Choices.Count(x => x.Correct));
                 Assert.GreaterOrEqual(q.Choices.Count, 3);
                 Assert.AreEqual(q.Choices.Count, q.Choices.Select(x => x.Text).Distinct().Count());
-                var pass = int.Parse(q.Prompt.Split(new[] { "（i = " }, StringSplitOptions.None)[1].Split('）')[0]);
+                var pass = int.Parse(System.Text.RegularExpressions.Regex.Match(q.Prompt, @"(\d+) 回目の").Groups[1].Value) - 1;
                 var t = a.Run(q.Array, a.VariantIds[0]);
-                var fix = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Fix).ElementAt(pass).k;
-                Assert.AreEqual(string.Join(", ", t.StatesAfter[fix].Values), q.CorrectChoice.Text, q.Prompt);
+                // パスの区切り（ここで別に数える）：Pass の処理の直前、または記録の終わり
+                var starts = Enumerable.Range(0, t.Length).Where(k => t.Events[k].Kind == EventKind.Pass).ToList();
+                var ends = starts.Skip(1).Concat(new[] { t.Length }).ToList();
+                Assert.AreEqual(string.Join(", ", t.StateAt(ends[pass]).Values), q.CorrectChoice.Text, q.Prompt);
                 // 間違いの選択肢は、同じ記録の中の本当の状態（理由の「1 回多い／少ない」「並べ終えた後」が正しい）
-                var fixes = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Fix).Select(x => x.k).ToList();
                 var real = new HashSet<string> { string.Join(", ", t.Final.Values), string.Join(", ", q.Array) };
-                foreach (var f in fixes) real.Add(string.Join(", ", t.StatesAfter[f].Values));
+                foreach (var e in ends) real.Add(string.Join(", ", t.StateAt(e).Values));
                 Assert.IsTrue(q.Choices.All(x => real.Contains(x.Text)), q.Prompt);
             }
         }
@@ -261,12 +257,21 @@ namespace ILW.Tests.Pure.Lab
             for (var number = 0; number < 200; number++)
             {
                 var q = AlgorithmQuiz.Next(a, c, number);
-                var nums = System.Text.RegularExpressions.Regex.Matches(q.Prompt, @"a\[(\d+)\] = (-?\d+)").Cast<System.Text.RegularExpressions.Match>()
-                    .Select(m => int.Parse(m.Groups[2].Value)).ToArray();
-                Assert.AreEqual(2, nums.Length, q.Prompt);
-                // バブルソートは左が大きいと入れ替え、選択ソートは左（a[j]）が候補より小さいと候補を変える
-                var yes = id == BubbleSort.Id ? nums[0] > nums[1] : nums[0] < nums[1];
+                var e = q.Source;
+                Assert.AreEqual(EventKind.Compare, e.Kind);
+                var s = q.Array;
+                bool yes;
+                switch (id)
+                {
+                    case BubbleSort.Id: yes = s[e.A] > s[e.B]; break;           // 左が大きいと入れ替える
+                    case SelectionSort.Id: yes = s[e.A] < s[e.B]; break;        // 候補より小さいと候補を変える
+                    case InsertionSort.Id: yes = s[e.A] > e.Vars["key"]; break; // key より大きいと右へずらす
+                    case MergeSort.Id: yes = s[e.A] <= s[e.B]; break;           // 左が右以下なら左から取る
+                    case QuickSort.Id: yes = s[e.A] < s[e.B]; break;            // ピボット（a[hi]）より小さいと左へ
+                    default: Assert.Fail("判定が無い：" + id); return;
+                }
                 Assert.AreEqual(yes ? "yes" : "no", q.CorrectChoice.Id, q.Prompt);
+                Assert.IsFalse(q.Prompt.Contains("{"), q.Prompt);
             }
         }
 

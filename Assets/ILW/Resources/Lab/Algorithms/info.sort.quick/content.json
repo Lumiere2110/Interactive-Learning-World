@@ -1,0 +1,483 @@
+{
+  "format": 1,
+  "id": "info.sort.quick",
+  "room": "sorting",
+  "title": "クイックソート",
+  "status": "verified",
+  "summary": "ピボットを決めて、それより小さい値と、それ以外に分けることを繰り返して、小さい順に並べる。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "末尾をピボットにする分け方（Lomuto の分割）",
+      "code": "code-basic.c.txt",
+      "entry": "quick_sort",
+      "complexity": {
+        "best": "O(n log n)",
+        "average": "O(n log n)",
+        "worst": "O(n²)",
+        "space": "O(log n)（平均）〜 O(n)（最悪）",
+        "stable": false,
+        "inPlace": true,
+        "comparisons": "1 回の分割で（区間の長さ − 1）回。整列済み・逆順など、ピボットが毎回最大か最小になると n(n−1)/2 回（最悪）",
+        "swaps": "1 回の分割で、ピボットより小さい値の数 ＋ 1 回（ピボットを置く分）。i と j が同じでも入れ替えの文を実行する（値は変わらない）ので、それも数える",
+        "notes": "平均は、すべての並び方が同じ確率で現れるとした場合。追加の記憶領域は再帰の深さの分で、平均 O(log n)、最悪 O(n)。末尾をピボットにすると、整列済みの入力で最悪になる。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "区間から 1 つの値（ピボット）を選び、ピボットより小さい値を左に、それ以外を右に集めてピボットを間に置く「分割」を行い、左右の部分に同じことを繰り返して、全体を小さい順（昇順）に並べる並べ替え（ソート）の方法。",
+    "purpose": "配列の値を小さい順に並べ替える。平均の比較の回数が n log n に比例する程度で、配列の中で並べ替えられるので、多くのデータを並べるときによく使われる。",
+    "principle": "分割が終わると、ピボットより左の値はすべてピボットより小さく、右の値はすべてピボット以上なので、ピボットの位置は確定する。左の部分と右の部分は互いに関係なく並べられるので、それぞれに同じ分割を繰り返す（再帰）。長さ 1 以下の部分は並んでいる。",
+    "flow": [
+      "a[lo]〜a[hi] を並べる。lo ≥ hi なら何もしない（長さ 1 以下）。",
+      "末尾の a[hi] をピボットにする。i = lo にする（i より左には、ピボットより小さい値を集める）。",
+      "j = lo から hi−1 まで、a[j] とピボットを比べる。a[j] < ピボット なら a[i] と a[j] を入れ替え、i を 1 増やす。",
+      "a[i] と a[hi] を入れ替えて、ピボットを i に置く。a[i] は確定する。",
+      "左の部分 a[lo]〜a[i−1]、右の部分 a[i+1]〜a[hi] の順に、同じことをする（この教材の「分割」の回数はこの順に数える）。"
+    ],
+    "preconditions": [
+      "並べる値どうしに大小が決まっていること（どの 2 つも比べられ、a < b かつ b < c なら a < c が成り立つ）。整数はこれを満たす。",
+      "配列のように、位置を指定して値を読み書きでき、離れた位置どうしを入れ替えられること。",
+      "再帰の深さの分の記憶領域（呼び出しの記録）が使えること。最悪では n 段の深さになる。",
+      "この教材では小さい順（昇順）に並べる。"
+    ],
+    "scope": "多くのデータを、配列の中で並べ替えたいときに使える（平均 O(n log n)）。ピボットの選び方によって、特定の入力で遅くなる（この教材の末尾のピボットでは、整列済みの入力で O(n²)）。安定が必要なときは使えない。",
+    "pros": [
+      "平均の時間計算量は O(n log n)。",
+      "配列の中で並べ替える（作業用の配列が要らない。ただし再帰の分の記憶領域は要る）。"
+    ],
+    "cons": [
+      "最悪の時間計算量は O(n²)（この教材の分け方では、整列済みや逆順の入力）。",
+      "安定ではない（離れた位置どうしを入れ替える）。例：1, 2, 2。",
+      "再帰が深くなると、その分の記憶領域が要る。"
+    ],
+    "examples": [
+      [
+        5,
+        1,
+        4,
+        2,
+        8,
+        7,
+        3,
+        6
+      ],
+      [
+        1,
+        2,
+        2
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 2,
+    "maxSize": 16,
+    "defaultSize": 8
+  },
+  "texts": {
+    "start": "まだ何もしていない。再生するか「1 歩進む」で始める。",
+    "part": "{k} 回目の分割：a[{lo}]〜a[{hi}] を分ける。ピボットは末尾の a[{hi}] = {v}。",
+    "pivot": "ピボットは a[{p}] = {v}。",
+    "i_start": "i = {i}：ここより左に、ピボットより小さい値を集めていく。",
+    "compare_less": "a[{j}] = {a} とピボット a[{p}] = {b} を比べる。{a} < {b} なので、a[{i}] と入れ替えて左に集める。",
+    "compare_notless": "a[{j}] = {a} とピボット a[{p}] = {b} を比べる。{a} ≥ {b} なので、そのまま（右側に残す）。",
+    "swap": "a[{i}] = {a} と a[{j}] = {b} を入れ替えた。",
+    "swap_same": "i と j が同じ位置 a[{i}] = {a} なので、入れ替えの文を実行しても値は変わらない。",
+    "i_move": "i = {i} に進めた。",
+    "place": "a[{i}] = {a} とピボット a[{p}] = {b} を入れ替えて、ピボットを a[{i}] に置いた。",
+    "fix_pivot": "a[{p}] = {v} が確定（左は {v} より小さく、右は {v} 以上）。",
+    "fix_single": "a[{p}] = {v} だけの部分なので、そのまま確定。",
+    "done": "終わり。すべての位置が確定し、小さい順に並んだ。",
+    "pass_word": "分割",
+    "q_compare": "a[{j}] = {a} とピボット a[{p}] = {b} を比べる",
+    "q_next_yes": "a[{j}] を a[{i}] と入れ替えて左に集める",
+    "q_next_no": "a[{j}] はそのまま右側に残す",
+    "pointer_pivot": "ピボット（pivot）",
+    "pointer_i": "小さい値を次に置く位置（i）"
+  },
+  "variables": {
+    "a": "並べ替える配列。",
+    "n": "配列の要素の数。",
+    "lo": "今並べる区間の始まり。",
+    "hi": "今並べる区間の終わり（ピボットの位置）。",
+    "pivot": "ピボットの値（a[hi]）。",
+    "i": "ピボットより小さい値を次に置く位置。a[lo]〜a[i−1] はピボットより小さい。",
+    "j": "ピボットと比べる位置。",
+    "tmp": "入れ替えのときに値を一時的に取っておく変数。"
+  },
+  "lineNotes": [
+    {
+      "match": "static void quick(int a[], int lo, int hi)",
+      "kind": "関数",
+      "text": "a[lo]〜a[hi] を並べる関数。自分自身を呼ぶ（再帰）。static はこのファイルの中だけで使う関数という意味。"
+    },
+    {
+      "match": "int pivot, i, j, tmp;",
+      "kind": "変数",
+      "text": "使う変数を用意する（意味は「変数の役割」を参照）。"
+    },
+    {
+      "match": "if (lo >= hi)",
+      "kind": "条件分岐",
+      "text": "区間の長さが 1 以下なら、並べることは無い。"
+    },
+    {
+      "match": "return;",
+      "kind": "処理の流れ",
+      "text": "この呼び出しを終えて、呼んだところへ戻る。"
+    },
+    {
+      "match": "pivot = a[hi];",
+      "kind": "データの更新",
+      "text": "末尾の値をピボットにする。"
+    },
+    {
+      "match": "i = lo;",
+      "kind": "データの更新",
+      "text": "ピボットより小さい値を置く位置を、区間の始まりにする。"
+    },
+    {
+      "match": "for (j = lo; j < hi; j++)",
+      "kind": "繰り返し",
+      "text": "ピボット以外のすべての値（a[lo]〜a[hi−1]）を順に調べる。"
+    },
+    {
+      "match": "if (a[j] < pivot)",
+      "kind": "条件分岐",
+      "text": "ピボットと比べる（ここで比較の回数が 1 つ増える）。ピボットより小さい値だけを左に集める。"
+    },
+    {
+      "match": "tmp = a[i];",
+      "kind": "データの更新",
+      "text": "入れ替え 1：a[i] を tmp に取っておく。"
+    },
+    {
+      "match": "a[i] = a[j];",
+      "kind": "データの更新",
+      "text": "入れ替え 2：小さい値を a[i] に置く。"
+    },
+    {
+      "match": "a[j] = tmp;",
+      "kind": "データの更新",
+      "text": "入れ替え 3：元の a[i] を a[j] に置く。"
+    },
+    {
+      "match": "i++;",
+      "kind": "データの更新",
+      "text": "小さい値を置く位置を 1 つ右へ。"
+    },
+    {
+      "match": "a[i] = a[hi];",
+      "kind": "データの更新",
+      "text": "ピボットを a[i] に置く（小さい値の右隣）。"
+    },
+    {
+      "match": "a[hi] = tmp;",
+      "kind": "データの更新",
+      "text": "a[i] にあった値を末尾に置く。これでピボットの位置が確定する。"
+    },
+    {
+      "match": "quick(a, lo, i - 1);",
+      "kind": "関数",
+      "text": "ピボットより左の部分を、同じ方法で並べる（再帰）。"
+    },
+    {
+      "match": "quick(a, i + 1, hi);",
+      "kind": "関数",
+      "text": "ピボットより右の部分を、同じ方法で並べる（再帰）。"
+    },
+    {
+      "match": "void quick_sort(int a[], int n)",
+      "kind": "関数",
+      "text": "配列全体を並べる入り口の関数。"
+    },
+    {
+      "match": "quick(a, 0, n - 1);",
+      "kind": "関数",
+      "text": "a[0]〜a[n−1] 全体を並べる。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-sorted-input",
+      "kind": "choose",
+      "question": "整列済みの 16 個を並べる。値どうしの比較が多いのはどれ？",
+      "choices": [
+        {
+          "text": "クイックソート（末尾をピボット）",
+          "correct": true,
+          "reason": "整列済みでは末尾のピボットが毎回最大になり、分割しても右の部分が空になる。比較は 15 + 14 + … + 1 = 120 回（最悪）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 16,
+            "comparisons": 120
+          }
+        },
+        {
+          "text": "マージソート",
+          "correct": false,
+          "reason": "整列済みでは、どの併合でも左の区間が先に尽きるので、比較は各パス 8 回 × 4 パス = 32 回。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.sort.merge",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 16,
+            "comparisons": 32
+          }
+        },
+        {
+          "text": "挿入ソート",
+          "correct": false,
+          "reason": "整列済みでは、どのパスも 1 回の比較で止まるので 15 回。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.sort.insertion",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 16,
+            "comparisons": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "choose-stable",
+      "kind": "choose",
+      "question": "同じ点数の人の順番（名簿の順）を保ったまま並べたい。このクイックソートは使えるか？",
+      "choices": [
+        {
+          "text": "使えない（安定ではない）",
+          "correct": true,
+          "reason": "ピボットを置くときなどに離れた位置どうしを入れ替えるので、等しい値の順番が変わることがある。例：1, 2, 2 では、末尾の 2 がピボットとして前の 2 より前に置かれる。",
+          "verify": {
+            "mode": "stable",
+            "variant": "basic",
+            "input": [
+              1,
+              2,
+              2
+            ],
+            "expectStable": false
+          }
+        },
+        {
+          "text": "使える（安定）",
+          "correct": false,
+          "reason": "等しい値の順番が変わることがある。例：1, 2, 2。",
+          "verify": {
+            "mode": "stable",
+            "variant": "basic",
+            "input": [
+              1,
+              2,
+              2
+            ],
+            "expectStable": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-compare",
+      "kind": "fill",
+      "question": "分割のコードの ＿＿ に入るものはどれ？（小さい順に並べ、要らない入れ替えをしない）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "a[j] < pivot",
+            "to": "a[j] ＿＿ pivot"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "<",
+          "correct": true,
+          "reason": "ピボットより小さい値だけを左に集める。2, 2, 2 なら j のループの中の入れ替えは 0 回。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              2,
+              2,
+              2
+            ],
+            "sorted": true,
+            "swaps": 0
+          }
+        },
+        {
+          "text": "<=",
+          "correct": false,
+          "reason": "小さい順には並ぶが、ピボットと等しい値も左に集めるので、入れ替えが増える。2, 2, 2 なら j のループの中の入れ替えは 3 回（< なら 0 回）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[j] < pivot",
+                "to": "a[j] <= pivot"
+              }
+            ],
+            "input": [
+              2,
+              2,
+              2
+            ],
+            "sorted": true,
+            "swaps": 3
+          }
+        },
+        {
+          "text": ">",
+          "correct": false,
+          "reason": "ピボットより大きい値を左に集めるので、大きい順に並ぶ。例：2, 5, 1, 4, 3 → 5, 4, 3, 2, 1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[j] < pivot",
+                "to": "a[j] > pivot"
+              }
+            ],
+            "input": [
+              2,
+              5,
+              1,
+              4,
+              3
+            ],
+            "output": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-place",
+      "kind": "bug",
+      "question": "次のコードは並ばない。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "a[hi] = tmp;",
+            "to": "a[hi] = a[i];"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "pivot = a[hi];",
+          "correct": false,
+          "reason": "この行は、末尾の値をピボットにする正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "text": "i = lo;",
+          "correct": false,
+          "reason": "この行は、小さい値を置く位置を区間の始まりにする正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "text": "a[hi] = a[i];",
+          "correct": true,
+          "reason": "直前の行で a[i] はすでにピボットに書き換わっているので、元の a[i] が失われる。取っておいた tmp を入れる必要がある。例：2, 1 → 1, 1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[hi] = tmp;",
+                "to": "a[hi] = a[i];"
+              }
+            ],
+            "input": [
+              2,
+              1
+            ],
+            "output": [
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-sorted",
+      "kind": "problem",
+      "question": "整列済みの 1000 個を、このクイックソート（末尾をピボット）で並べると、比較は何回か？",
+      "choices": [
+        {
+          "text": "499500 回",
+          "correct": true,
+          "reason": "ピボットが毎回最大なので、分割のたびに区間が 1 つしか短くならない。999 + 998 + … + 1 = 499500 回（最悪の O(n²)）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "comparisons": 499500
+          }
+        },
+        {
+          "text": "約 10000 回（n log n 程度）",
+          "correct": false,
+          "reason": "n log n に比例するのは平均の場合。整列済みでは末尾のピボットが毎回最大になり、最悪の 499500 回になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "comparisons": 499500
+          }
+        },
+        {
+          "text": "999 回",
+          "correct": false,
+          "reason": "これは 1 回目の分割だけの比較の回数。そのあと 998 個、997 個…の区間の分割が続く。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "comparisons": 499500
+          }
+        }
+      ]
+    }
+  ]
+}

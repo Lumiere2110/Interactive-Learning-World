@@ -1,0 +1,18 @@
+/* 挿入ソート：a[0] 〜 a[n-1] を小さい順に並べる */
+void insertion_sort(int a[], int n)
+{
+    int i, j, key;
+
+    for (i = 1; i < n; i++) {              /*@pass:i>*/
+        key = a[i];                        /*@key:i*/
+        j = i - 1;
+        while (j >= 0) {
+            if (a[j] <= key) {             /*@cmp:i,j,key*/
+                break;
+            }
+            a[j + 1] = a[j];               /*@shift:i,j*/
+            j--;
+        }
+        a[j + 1] = key;                    /*@insert:i,j*/
+    }
+}
