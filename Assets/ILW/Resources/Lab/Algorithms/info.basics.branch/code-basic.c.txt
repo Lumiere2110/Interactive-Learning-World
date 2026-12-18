@@ -1,0 +1,15 @@
+/* 条件分岐：点数 a[i] を、80 点以上は 3、60 点以上は 2、それ以外は 1 の評価に書き換える */
+void grade(int a[], int n)
+{
+    int i;
+
+    for (i = 0; i < n; i++) {          /*@pass:i>*/
+        if (a[i] >= 80) {              /*@cmpa:i?*/
+            a[i] = 3;                  /*@seta:i*/
+        } else if (a[i] >= 60) {       /*@cmpb:i?*/
+            a[i] = 2;                  /*@setb:i*/
+        } else {
+            a[i] = 1;                  /*@setc:i*/
+        }
+    }
+}

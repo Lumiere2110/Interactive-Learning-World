@@ -10,7 +10,8 @@ namespace ILW.Lab.Content
     public sealed class Complexity
     {
         public string Best, Average, Worst, Space, Comparisons, Swaps, Notes;
-        public bool Stable, InPlace;
+        /// <summary>安定か・その場で並べ替えるか（並べ替えの教材だけ。それ以外は null）。</summary>
+        public bool? Stable, InPlace;
     }
 
     /// <summary>アルゴリズムの書き方（変種）1つ：表示する C のコードと計算量。</summary>
@@ -28,6 +29,8 @@ namespace ILW.Lab.Content
         public string Definition, Purpose, Principle, Scope;
         public IReadOnlyList<string> Flow, Preconditions, Pros, Cons;
         public IReadOnlyList<int[]> Examples;
+        /// <summary>例ごとの探す値（探索の教材だけ。無ければ null）。</summary>
+        public IReadOnlyList<int> Targets;
     }
 
     /// <summary>コードの行の説明（STEP 4）。Match を含む行に付く。</summary>
@@ -51,7 +54,12 @@ namespace ILW.Lab.Content
         public int[] Output;
         public bool? Sorted, Descending, ExpectStable;
         public int? Comparisons, Swaps, Writes;
+        /// <summary>探す値（探索）と、返す値の期待。</summary>
+        public int? Target, Result;
         public string Op;
+        /// <summary>行の印 Line の処理（C では記録の行）が Count 回あること。</summary>
+        public string Line;
+        public int? LineCount;
     }
 
     public sealed class QuizChoiceData
@@ -153,7 +161,8 @@ namespace ILW.Lab.Content
                         Worst = Str(cx, "worst", path + ".complexity", p), Space = Str(cx, "space", path + ".complexity", p),
                         Comparisons = Str(cx, "comparisons", path + ".complexity", p), Swaps = Str(cx, "swaps", path + ".complexity", p),
                         Notes = OptStr(cx, "notes"),
-                        Stable = Bool(cx, "stable", path + ".complexity", p), InPlace = Bool(cx, "inPlace", path + ".complexity", p),
+                        Stable = cx["stable"] != null ? Bool(cx, "stable", path + ".complexity", p) : (bool?)null,
+                        InPlace = cx["inPlace"] != null ? Bool(cx, "inPlace", path + ".complexity", p) : (bool?)null,
                     };
                 }
                 var entry = Str(v, "entry", path, p);
@@ -168,7 +177,7 @@ namespace ILW.Lab.Content
             if (th != null)
             {
                 var tp = source + ".theory";
-                Known(th, tp, p, "definition", "purpose", "principle", "flow", "preconditions", "scope", "pros", "cons", "examples");
+                Known(th, tp, p, "definition", "purpose", "principle", "flow", "preconditions", "scope", "pros", "cons", "examples", "targets");
                 c.Theory = new Theory
                 {
                     Definition = Str(th, "definition", tp, p), Purpose = Str(th, "purpose", tp, p),
@@ -176,9 +185,12 @@ namespace ILW.Lab.Content
                     Flow = Strings(th, "flow", tp, p), Preconditions = Strings(th, "preconditions", tp, p),
                     Pros = Strings(th, "pros", tp, p), Cons = Strings(th, "cons", tp, p),
                     Examples = Arrays(th, "examples", tp, p),
+                    Targets = th["targets"] != null ? IntArray(th["targets"], tp + ".targets", p) : null,
                 };
             }
 
+            if (c.Theory?.Targets != null && c.Theory.Targets.Count != c.Theory.Examples.Count)
+                p.Add(source + ".theory：targets の数は examples の数と同じにする。");
             var ex = Obj(root, "experiment", source, p);
             if (ex != null)
             {
@@ -275,7 +287,7 @@ namespace ILW.Lab.Content
         {
             if (v == null) return null;
             if (v.Kind != JsonKind.Object) { p.Add(path + " はオブジェクト。"); return null; }
-            Known(v, path, p, "mode", "algorithm", "variant", "replace", "input", "make", "n", "output", "sorted", "descending", "comparisons", "swaps", "writes", "op", "expectStable");
+            Known(v, path, p, "mode", "algorithm", "variant", "replace", "input", "make", "n", "output", "sorted", "descending", "comparisons", "swaps", "writes", "op", "expectStable", "target", "result", "line", "count");
             var r = new Verify { Mode = Str(v, "mode", path, p) };
             if (r.Mode != null && r.Mode != "engine" && r.Mode != "c" && r.Mode != "stable") p.Add(path + ".mode は engine・c・stable のどれか。");
             r.Variant = OptStr(v, "variant");
@@ -291,10 +303,15 @@ namespace ILW.Lab.Content
             r.Comparisons = v["comparisons"] != null ? Int(v, "comparisons", path, p) : (int?)null;
             r.Swaps = v["swaps"] != null ? Int(v, "swaps", path, p) : (int?)null;
             r.Writes = v["writes"] != null ? Int(v, "writes", path, p) : (int?)null;
+            r.Target = v["target"] != null ? Int(v, "target", path, p) : (int?)null;
+            r.Result = v["result"] != null ? Int(v, "result", path, p) : (int?)null;
+            r.Line = OptStr(v, "line");
+            r.LineCount = v["count"] != null ? Int(v, "count", path, p) : (int?)null;
+            if ((r.Line == null) != (r.LineCount == null)) p.Add(path + "：line と count は両方書く。");
             r.Op = OptStr(v, "op");
             if (r.Input == null && r.Make == null) p.Add(path + "：input か make が必要。");
-            if (r.Output == null && r.Sorted == null && r.Descending == null && r.ExpectStable == null && r.Comparisons == null && r.Swaps == null && r.Writes == null)
-                p.Add(path + "：確かめる結果（output・sorted・descending・expectStable・comparisons・swaps・writes）が無い。");
+            if (r.Output == null && r.Sorted == null && r.Descending == null && r.ExpectStable == null && r.Comparisons == null && r.Swaps == null && r.Writes == null && r.Result == null && r.LineCount == null)
+                p.Add(path + "：確かめる結果（output・sorted・descending・expectStable・comparisons・swaps・writes・result・count）が無い。");
             return r;
         }
 

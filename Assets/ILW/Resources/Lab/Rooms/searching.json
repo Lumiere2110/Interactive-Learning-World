@@ -8,12 +8,14 @@
     {
       "title": "線形探索",
       "stage": 1,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.search.linear"
     },
     {
       "title": "二分探索",
       "stage": 1,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.search.binary"
     },
     {
       "title": "KMP法",

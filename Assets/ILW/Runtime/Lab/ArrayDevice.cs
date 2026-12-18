@@ -43,6 +43,10 @@ namespace ILW.Lab.Runtime
 
         /// <summary>名前の付いた位置の、画面に出す名前（教材データの pointer_名前）。</summary>
         public System.Func<string, string> PointerLabel { get; set; } = name => name;
+        /// <summary>範囲（探す範囲など）の名前の文（lo, hi → 文）。教材データの range_label から。</summary>
+        public System.Func<int, int, string> RangeLabel { get; set; } = (lo, hi) => "範囲 a[" + lo + "]〜a[" + hi + "]";
+        /// <summary>範囲を持たないアルゴリズムで「まだ確定していない範囲」を出すか（並べ替えだけ）。</summary>
+        public bool ShowUnfixed { get; set; } = true;
         private readonly Dictionary<string, (Transform mark, TextMeshPro label)> pointerViews = new Dictionary<string, (Transform, TextMeshPro)>();
 
         /// <summary>名前の付いた位置の表示（テスト用）：位置と、出している名前。表示していなければ (-1, "")。</summary>
@@ -277,17 +281,29 @@ namespace ILW.Lab.Runtime
         /// <summary>まだ確定していない範囲を床の帯と文字で示す。</summary>
         private void ApplyRange(ArrayState state)
         {
-            var last = -1;
-            for (var i = 0; i < state.Count; i++) if (!state.IsFixed(i)) last = i;
-            var show = last >= 0 && last < state.Count && state.Count > 0;
+            int first = 0, last = -1;
+            string label;
+            if (state.Range.HasValue)
+            {
+                // 記録の範囲（探す範囲など）。hi < lo は空の範囲で、帯を出さない
+                first = Mathf.Max(0, state.Range.Value.lo);
+                last = Mathf.Min(state.Count - 1, state.Range.Value.hi);
+                label = RangeLabel(state.Range.Value.lo, state.Range.Value.hi);
+            }
+            else
+            {
+                if (ShowUnfixed) for (var i = 0; i < state.Count; i++) if (!state.IsFixed(i)) last = i;
+                label = "未確定の範囲 a[0]〜a[" + last + "]";
+            }
+            var show = last >= first && state.Count > 0;
             rangeBand.gameObject.SetActive(show);
             rangeLabel.gameObject.SetActive(show);
             if (!show) return;
-            var x0 = SlotX(0) - Spacing / 2f;
+            var x0 = SlotX(first) - Spacing / 2f;
             var x1 = SlotX(last) + Spacing / 2f;
             rangeBand.localPosition = new Vector3((x0 + x1) / 2f, BaseY - 0.13f, 0f);
             rangeBand.localScale = new Vector3(x1 - x0, 1f, 1f);
-            rangeLabel.text = "未確定の範囲 a[0]〜a[" + last + "]";
+            rangeLabel.text = label;
             rangeLabel.transform.localPosition = new Vector3((x0 + x1) / 2f, BaseY - 0.45f, -0.2f);
         }
 

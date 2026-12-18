@@ -20,7 +20,7 @@ namespace ILW.Algo.Sorting
     /// 出す処理（イベント）と行の印は、表示する C のコード（Resources/Lab/Algorithms/info.sort.bubble/code-*.c.txt）と一対一。
     /// この対応は、C のコードを gcc で実行して処理の列が一致することをテストで確かめている。
     /// </summary>
-    public sealed class BubbleSort : IArrayAlgorithm
+    public sealed class BubbleSort : SortAlgorithmBase, IArrayAlgorithm
     {
         public const string Id = "info.sort.bubble";
         public static readonly BubbleSort Instance = new BubbleSort();
@@ -34,7 +34,7 @@ namespace ILW.Algo.Sorting
         string IArrayAlgorithm.Id => Id;
         public IReadOnlyList<string> VariantIds { get; } = new[] { "basic", "early" };
         public IReadOnlyList<string> PointerNames { get; } = new string[0];
-        public (string yes, string no) CompareOutcomeKeys => ("compare_swap", "compare_keep");
+        public IReadOnlyList<(string yes, string no)> Outcomes { get; } = new[] { ("compare_swap", "compare_keep") };
 
         public IReadOnlyDictionary<string, IReadOnlyCollection<string>> TextKeys { get; } =
             new Dictionary<string, IReadOnlyCollection<string>>
@@ -54,8 +54,8 @@ namespace ILW.Algo.Sorting
             id == "basic" ? BubbleVariant.Basic : id == "early" ? BubbleVariant.EarlyExit
                 : throw new ArgumentException("バブルソートの変種 " + id + " は無い（basic・early）。");
 
-        public Trace Run(IReadOnlyList<int> input, string variantId) => Run(input, VariantOf(variantId));
-        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId) => Count(input, VariantOf(variantId));
+        public Trace Run(IReadOnlyList<int> input, string variantId, int target = 0) => Run(input, VariantOf(variantId));
+        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId, int target = 0) => Count(input, VariantOf(variantId));
 
         private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
 

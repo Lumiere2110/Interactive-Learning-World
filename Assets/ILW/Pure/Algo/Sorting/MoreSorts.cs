@@ -11,7 +11,7 @@ namespace ILW.Algo.Sorting
     /// 空いた位置に key を書き込む。比較は「a[j] &lt;= key ならやめる」（等しい値は追い越さない：安定）。
     /// 処理と行の印は表示する C のコード（code-basic.c.txt）と一対一で、gcc で一致をテストしている。
     /// </summary>
-    public sealed class InsertionSort : IArrayAlgorithm
+    public sealed class InsertionSort : SortAlgorithmBase, IArrayAlgorithm
     {
         public const string Id = "info.sort.insertion";
         public static readonly InsertionSort Instance = new InsertionSort();
@@ -19,7 +19,7 @@ namespace ILW.Algo.Sorting
         string IArrayAlgorithm.Id => Id;
         public IReadOnlyList<string> VariantIds { get; } = new[] { "basic" };
         public IReadOnlyList<string> PointerNames { get; } = new[] { "i" };
-        public (string yes, string no) CompareOutcomeKeys => ("compare_shift", "compare_stop");
+        public IReadOnlyList<(string yes, string no)> Outcomes { get; } = new[] { ("compare_shift", "compare_stop") };
 
         public IReadOnlyDictionary<string, IReadOnlyCollection<string>> TextKeys { get; } =
             new Dictionary<string, IReadOnlyCollection<string>>
@@ -36,7 +36,7 @@ namespace ILW.Algo.Sorting
 
         private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
 
-        public Trace Run(IReadOnlyList<int> input, string variantId)
+        public Trace Run(IReadOnlyList<int> input, string variantId, int target = 0)
         {
             Basic(variantId);
             var a = Copy(input);
@@ -70,7 +70,7 @@ namespace ILW.Algo.Sorting
             return new Trace(new ArrayState(input), events);
         }
 
-        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId)
+        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId, int target = 0)
         {
             Basic(variantId);
             var a = Copy(input);
@@ -111,7 +111,7 @@ namespace ILW.Algo.Sorting
     /// 再帰で書く形（トップダウン）とは併合する区間の組み方が違うことがある（比較の回数も違うことがある）。
     /// 処理と行の印は表示する C のコードと一対一で、gcc で一致をテストしている。
     /// </summary>
-    public sealed class MergeSort : IArrayAlgorithm
+    public sealed class MergeSort : SortAlgorithmBase, IArrayAlgorithm
     {
         public const string Id = "info.sort.merge";
         public static readonly MergeSort Instance = new MergeSort();
@@ -119,7 +119,7 @@ namespace ILW.Algo.Sorting
         string IArrayAlgorithm.Id => Id;
         public IReadOnlyList<string> VariantIds { get; } = new[] { "basic" };
         public IReadOnlyList<string> PointerNames { get; } = new[] { "lo", "mid" };
-        public (string yes, string no) CompareOutcomeKeys => ("compare_left", "compare_right");
+        public IReadOnlyList<(string yes, string no)> Outcomes { get; } = new[] { ("compare_left", "compare_right") };
 
         public IReadOnlyDictionary<string, IReadOnlyCollection<string>> TextKeys { get; } =
             new Dictionary<string, IReadOnlyCollection<string>>
@@ -136,7 +136,7 @@ namespace ILW.Algo.Sorting
 
         private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
 
-        public Trace Run(IReadOnlyList<int> input, string variantId)
+        public Trace Run(IReadOnlyList<int> input, string variantId, int target = 0)
         {
             InsertionSort.Basic(variantId);
             var a = InsertionSort.Copy(input);
@@ -178,7 +178,7 @@ namespace ILW.Algo.Sorting
             return new Trace(new ArrayState(input), events);
         }
 
-        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId)
+        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId, int target = 0)
         {
             InsertionSort.Basic(variantId);
             var a = InsertionSort.Copy(input);
@@ -211,7 +211,7 @@ namespace ILW.Algo.Sorting
     /// C のコードは i と j が同じでも入れ替えの文を実行するので、その入れ替え（値は変わらない）も交換の回数に数える。
     /// 処理と行の印は表示する C のコードと一対一で、gcc で一致をテストしている。
     /// </summary>
-    public sealed class QuickSort : IArrayAlgorithm
+    public sealed class QuickSort : SortAlgorithmBase, IArrayAlgorithm
     {
         public const string Id = "info.sort.quick";
         public static readonly QuickSort Instance = new QuickSort();
@@ -219,7 +219,7 @@ namespace ILW.Algo.Sorting
         string IArrayAlgorithm.Id => Id;
         public IReadOnlyList<string> VariantIds { get; } = new[] { "basic" };
         public IReadOnlyList<string> PointerNames { get; } = new[] { "pivot", "i" };
-        public (string yes, string no) CompareOutcomeKeys => ("compare_less", "compare_notless");
+        public IReadOnlyList<(string yes, string no)> Outcomes { get; } = new[] { ("compare_less", "compare_notless") };
 
         public IReadOnlyDictionary<string, IReadOnlyCollection<string>> TextKeys { get; } =
             new Dictionary<string, IReadOnlyCollection<string>>
@@ -241,7 +241,7 @@ namespace ILW.Algo.Sorting
 
         private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
 
-        public Trace Run(IReadOnlyList<int> input, string variantId)
+        public Trace Run(IReadOnlyList<int> input, string variantId, int target = 0)
         {
             InsertionSort.Basic(variantId);
             var a = InsertionSort.Copy(input);
@@ -287,7 +287,7 @@ namespace ILW.Algo.Sorting
             Quick(a, i + 1, hi, events, ref parts);
         }
 
-        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId)
+        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId, int target = 0)
         {
             InsertionSort.Basic(variantId);
             var a = InsertionSort.Copy(input);

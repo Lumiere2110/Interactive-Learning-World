@@ -61,6 +61,8 @@ namespace ILW.Lab.Runtime
         public ulong Seed { get; private set; } = 1;
         public int ExampleIndex { get; private set; }
         public int SelectedCell { get; private set; }
+        /// <summary>探す値 x（探索の教材だけ使う）。</summary>
+        public int Target { get; private set; }
         public AlgorithmContent Content => content;
         public string Title => title.text;
         public string NarrationText => narration != null ? narration.text : "";
@@ -149,12 +151,16 @@ namespace ILW.Lab.Runtime
             Device = ArrayDevice.Create(stage);
             // 装置の上には短い名前（C の変数名）だけを出す。何を表すかは「装置の見方」に書く（長い名前は隣の棒に重なるため）
             Device.PointerLabel = name => name;
+            Device.RangeLabel = (lo, hi) => content.Texts.ContainsKey("range_label")
+                ? content.Text("range_label", new Dictionary<string, string> { ["lo"] = lo.ToString(), ["hi"] = hi.ToString() }) : "範囲";
             Algorithm = AlgorithmCatalog.Get(content.Id);
             Variant = Algorithm.VariantIds[0];
+            Device.ShowUnfixed = !Algorithm.ReturnsValue && !Algorithm.UsesRange && content.Room == "sorting";
             ExampleIndex = 0;
             Seed = 1;
-            ExperimentKind = InputKind.Random;
-            ExperimentInput = ArrayInputs.Make(ExperimentKind, content.DefaultSize, Seed);
+            ExperimentKind = Algorithm.NeedsSortedInput ? InputKind.Sorted : InputKind.Random;
+            ExperimentInput = MakeInput(ExperimentKind, content.DefaultSize, Seed);
+            Target = ExampleTarget(0);
             Player = new TracePlayer(Run(content.Theory.Examples[0]));
             Player.Moved += OnMoved;
             quizNumbers.Clear();
@@ -173,7 +179,30 @@ namespace ILW.Lab.Runtime
             canvas.enabled = false;
         }
 
-        private Trace Run(IReadOnlyList<int> input) => Algorithm.Run(input, Variant);
+        private Trace Run(IReadOnlyList<int> input) => Algorithm.Run(input, Variant, Target);
+
+        private int ExampleTarget(int index) => content.Theory.Targets != null ? content.Theory.Targets[index] : 0;
+
+        /// <summary>例 index を装置に出す（探す値も例のもの）。</summary>
+        private void LoadExample(int index)
+        {
+            ExampleIndex = index;
+            Target = ExampleTarget(index);
+            Load(content.Theory.Examples[index]);
+        }
+
+        /// <summary>実験の入力。整列済みが前提のアルゴリズムでは小さい順にする（前提を満たす入力だけを作る）。</summary>
+        private int[] MakeInput(InputKind kind, int n, ulong seed)
+        {
+            var a = ArrayInputs.Make(kind, n, seed);
+            return Algorithm.NeedsSortedInput ? a.OrderBy(v => v).ToArray() : a;
+        }
+
+        private static bool IsSorted(IReadOnlyList<int> a)
+        {
+            for (var k = 0; k + 1 < a.Count; k++) if (a[k] > a[k + 1]) return false;
+            return true;
+        }
 
         private void Load(IReadOnlyList<int> input)
         {
@@ -226,11 +255,11 @@ namespace ILW.Lab.Runtime
             controls.gameObject.SetActive(tab == Tab.Animation || tab == Tab.Experiment || tab == Tab.Code);
             switch (tab)
             {
-                case Tab.Theory: BuildTheory(); Load(content.Theory.Examples[ExampleIndex]); break;
-                case Tab.Animation: BuildAnimation(); Load(content.Theory.Examples[ExampleIndex]); break;
+                case Tab.Theory: BuildTheory(); LoadExample(ExampleIndex); break;
+                case Tab.Animation: BuildAnimation(); LoadExample(ExampleIndex); break;
                 case Tab.Experiment: BuildExperiment(); Load(ExperimentInput); break;
                 case Tab.Code: BuildCode(); Load(ExperimentInput); break;
-                case Tab.Quiz: BuildQuiz(); Load(content.Theory.Examples[0]); NewQuestion(); break;
+                case Tab.Quiz: BuildQuiz(); LoadExample(0); NewQuestion(); break;
             }
         }
 
@@ -255,25 +284,33 @@ namespace ILW.Lab.Runtime
                 var c = v.Complexity;
                 Section(r, "計算量：" + v.Label,
                     "最良 " + c.Best + "　平均 " + c.Average + "　最悪 " + c.Worst + "\n" +
-                    "追加の記憶領域 " + c.Space + "　安定 " + (c.Stable ? "はい" : "いいえ") + "　その場で並べ替える " + (c.InPlace ? "はい" : "いいえ") + "\n" +
+                    "追加の記憶領域 " + c.Space + (c.Stable.HasValue ? "　安定 " + (c.Stable.Value ? "はい" : "いいえ") : "") +
+                    (c.InPlace.HasValue ? "　その場で並べ替える " + (c.InPlace.Value ? "はい" : "いいえ") : "") + "\n" +
                     "比較の回数：" + c.Comparisons + "\n交換の回数：" + c.Swaps + (string.IsNullOrEmpty(c.Notes) ? "" : "\n" + c.Notes));
             }
             // 具体例：パスごとの結果と回数は、その場でエンジンを動かして出す（手書きの数値を使わない）
-            for (var e = 0; e < th.Examples.Count; e++) Section(r, "具体例 " + (e + 1), ExampleText(Algorithm, content, th.Examples[e]));
+            for (var e = 0; e < th.Examples.Count; e++) Section(r, "具体例 " + (e + 1), ExampleText(Algorithm, content, th.Examples[e], ExampleTarget(e)));
             var row = UiKit.Row(r, "ExampleButtons", 48);
             for (var e = 0; e < th.Examples.Count; e++)
             {
                 var index = e;
-                UiKit.Button(row, "Ex_" + e, "例 " + (e + 1) + " を装置に出す", () => { ExampleIndex = index; Load(content.Theory.Examples[index]); }, 20);
+                UiKit.Button(row, "Ex_" + e, "例 " + (e + 1) + " を装置に出す", () => LoadExample(index), 20);
             }
         }
 
         /// <summary>具体例の説明（最初の変種のパスごとの結果、すべての変種の回数）。数値はすべてエンジンの結果。</summary>
-        public static string ExampleText(IArrayAlgorithm algorithm, AlgorithmContent content, IReadOnlyList<int> input)
+        public static string ExampleText(IArrayAlgorithm algorithm, AlgorithmContent content, IReadOnlyList<int> input, int target = 0)
         {
-            var t = algorithm.Run(input, algorithm.VariantIds[0]);
+            var t = algorithm.Run(input, algorithm.VariantIds[0], target);
             var word = content.Text("pass_word", new Dictionary<string, string>());
-            var lines = new List<string> { "入力：" + string.Join(", ", input) };
+            var lines = new List<string> { "入力：" + string.Join(", ", input) + (algorithm.UsesTarget ? "　探す値 x = " + target : "") };
+            if (algorithm.ReturnsValue)
+            {
+                // 値を返すプログラム：返す値と、そのときの説明（数値はエンジンの結果）
+                lines.Add("返す値：" + t.ReturnValue() + "（" + Narration.Describe(content, t, t.Length) + "）");
+                lines.Add(CountText(t.Totals));
+                return string.Join("\n", lines);
+            }
             var ends = t.PassEnds();
             var start = 0;
             for (var m = 0; m < ends.Count; m++)
@@ -288,7 +325,7 @@ namespace ILW.Lab.Runtime
             }
             foreach (var v in algorithm.VariantIds)
             {
-                var r = algorithm.Run(input, v);
+                var r = algorithm.Run(input, v, target);
                 lines.Add((algorithm.VariantIds.Count > 1 ? content.Variant(v).Label + "：" : "") + CountText(r.Totals) +
                           "（" + word + " " + r.Events.Count(x => x.Kind == EventKind.Pass) + " 回）");
             }
@@ -313,11 +350,10 @@ namespace ILW.Lab.Runtime
                 var index = e;
                 UiKit.Button(ex, "Ex_" + e, "例 " + (e + 1) + "：" + string.Join(", ", content.Theory.Examples[e]), () =>
                 {
-                    ExampleIndex = index;
-                    Load(content.Theory.Examples[index]);
+                    LoadExample(index);
                 }, 18);
             }
-            VariantRow(left, () => Load(content.Theory.Examples[ExampleIndex]));
+            VariantRow(left, () => LoadExample(ExampleIndex));
             Legend(left);
             Table(left);
             InfoColumn(right, false);
@@ -352,7 +388,8 @@ namespace ILW.Lab.Runtime
                 "<color=#FAD14D>■ 黄色・少し浮く・上に▼</color>：今比べている 2 つ\n" +
                 "<color=#FA8C40>■ 橙色（入れ替えは弧を描いて動く）</color>：今入れ替えた 2 つ・今書き込んだ位置\n" +
                 "<color=#59CC80>■ 緑・台座も緑</color>：確定した位置\n" +
-                "<color=#8CC7FF>■ 床の青い帯</color>：まだ確定していない範囲\n" +
+                (Algorithm.UsesRange ? "<color=#8CC7FF>■ 床の青い帯</color>：帯の下に書いた範囲（探す範囲など）\n"
+                    : Device.ShowUnfixed ? "<color=#8CC7FF>■ 床の青い帯</color>：まだ確定していない範囲\n" : "") +
                 string.Concat(Algorithm.PointerNames.Select(p => "<color=#B885F2>■ 紫・棒の上に「" + p + "」</color>：" + content.Texts["pointer_" + p] + "\n")) +
                 "棒の高さと上の数字が値、下の数字が位置（添字）。", 19, UiKit.TextColor);
         }
@@ -402,8 +439,19 @@ namespace ILW.Lab.Runtime
             var kinds = UiKit.Row(left, "Kinds", 44);
             foreach (InputKind k in Enum.GetValues(typeof(InputKind)))
             {
+                if (Algorithm.NeedsSortedInput && k == InputKind.Reversed) continue; // 前提（小さい順）を満たさない
                 var kind = k;
-                UiKit.Button(kinds, "Init_" + k, ArrayInputs.Label(k), () => { ExperimentKind = kind; Remake(); }, 18);
+                UiKit.Button(kinds, "Init_" + k, ArrayInputs.Label(k) + (Algorithm.NeedsSortedInput && k != InputKind.Sorted ? "（並べて使う）" : ""),
+                    () => { ExperimentKind = kind; Remake(); }, 18);
+            }
+            if (Algorithm.UsesTarget)
+            {
+                UiKit.Heading(left, "探す値 x");
+                var tr = UiKit.Row(left, "TargetRow", 46);
+                UiKit.Button(tr, "Target_Minus", "−1", () => SetTarget(Target - 1), 20);
+                UiKit.CreateText("TargetText", tr, "", 22, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                UiKit.Button(tr, "Target_Plus", "+1", () => SetTarget(Target + 1), 20);
+                UiKit.Button(tr, "Target_Pick", "選んだ位置の値", () => { if (SelectedCell < ExperimentInput.Length) SetTarget(ExperimentInput[SelectedCell]); }, 18);
             }
             UiKit.Height(UiKit.Button(left, "Init_Reseed", "別の乱数で作り直す", () => { Seed++; Remake(); }, 20), 42);
             VariantRow(left, () => Load(ExperimentInput));
@@ -426,9 +474,16 @@ namespace ILW.Lab.Runtime
             InfoColumn(right, true);
         }
 
+        /// <summary>探す値を変える（0〜100）。変えたら最初から。</summary>
+        public void SetTarget(int x)
+        {
+            Target = Mathf.Clamp(x, 0, ArrayInputs.MaxValue + 1);
+            Load(ExperimentInput);
+        }
+
         private void Remake()
         {
-            ExperimentInput = ArrayInputs.Make(ExperimentKind, ExperimentInput.Length, Seed);
+            ExperimentInput = MakeInput(ExperimentKind, ExperimentInput.Length, Seed);
             SelectedCell = Mathf.Min(SelectedCell, ExperimentInput.Length - 1);
             Load(ExperimentInput);
         }
@@ -441,7 +496,7 @@ namespace ILW.Lab.Runtime
                 if (resultLine != null) resultLine.text = "データの数は " + content.MinSize + "〜" + content.MaxSize + " 個（装置に並べられる数）。";
                 return;
             }
-            ExperimentInput = ArrayInputs.Make(ExperimentKind, n, Seed);
+            ExperimentInput = MakeInput(ExperimentKind, n, Seed);
             SelectedCell = Mathf.Min(SelectedCell, n - 1);
             Load(ExperimentInput);
         }
@@ -452,6 +507,14 @@ namespace ILW.Lab.Runtime
             if (SelectedCell < 0 || SelectedCell >= ExperimentInput.Length) return;
             var a = ExperimentInput.ToArray();
             a[SelectedCell] = Mathf.Clamp(a[SelectedCell] + delta, ArrayInputs.MinValue, ArrayInputs.MaxValue);
+            if (Algorithm.NeedsSortedInput && !IsSorted(a))
+            {
+                // 前提を崩す変更は受け付けない（黙って並べ替えない）
+                if (resultLine != null)
+                    resultLine.text = "この変更はできない：" + content.Title + "は小さい順に並んだ配列が前提。a[" + SelectedCell + "] を " + a[SelectedCell] +
+                                      " にすると小さい順でなくなる（前提は「理論」の前提条件を参照）。";
+                return;
+            }
             ExperimentInput = a;
             Load(ExperimentInput);
         }
@@ -565,7 +628,8 @@ namespace ILW.Lab.Runtime
                 UiKit.Height(b, 56f);
             }
             quizResult.text = "選択肢を押すと答え合わせをする。";
-            if (Question.Array != null) Load(Question.Array);
+            // 問題の配列を装置に出す（探す値を使う問題は、答えを先に見せないよう出さない）
+            if (Question.Array != null && !Algorithm.UsesTarget) Load(Question.Array);
             RefreshScore();
         }
 
@@ -612,7 +676,10 @@ namespace ILW.Lab.Runtime
                 counters.text = CountText(Player.Counters) + "　（処理 " + k + " / " + t.Length + "）";
             if (variables != null) variables.text = VariableText(e, state);
             if (dataLine != null)
-                dataLine.text = "[" + string.Join(", ", state.Values) + "]　確定：" + state.FixedFlags.Count(f => f) + " / " + state.Count;
+                dataLine.text = "[" + string.Join(", ", state.Values) + "]" + (Algorithm.UsesTarget ? "　x = " + Target : "") +
+                                (Device.ShowUnfixed ? "　確定：" + state.FixedFlags.Count(f => f) + " / " + state.Count : "");
+            var targetText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "TargetText");
+            if (targetText != null) targetText.text = "x = " + Target;
             if (resultLine != null) resultLine.text = ResultText(t, k);
 
             // 2D の表：役割の色と、選んだ位置の枠（同じ記録から作る）
@@ -654,6 +721,8 @@ namespace ILW.Lab.Runtime
             var parts = e.Vars.Select(kv => kv.Key + " = " + kv.Value).ToList();
             if ((e.Kind == EventKind.Compare || e.Kind == EventKind.Swap) && e.A >= 0 && e.B >= 0 && e.A < state.Count && e.B < state.Count)
                 parts.Add("a[" + e.A + "] = " + state[e.A] + "、a[" + e.B + "] = " + state[e.B] + (e.Kind == EventKind.Swap ? "（入れ替えた後）" : ""));
+            else if (e.Kind == EventKind.Compare && e.A >= 0 && e.A < state.Count)
+                parts.Add("a[" + e.A + "] = " + state[e.A]);
             return string.Join("　", parts);
         }
 
@@ -669,7 +738,8 @@ namespace ILW.Lab.Runtime
             var word = content.Text("pass_word", new Dictionary<string, string>());
             var text = "n = " + n + "\n比較：" + cx.Comparisons + "\n交換：" + cx.Swaps;
             if (k >= t.Length)
-                text += "\n<b>結果：" + CountText(t.Totals) + "</b>（" + word + " " + t.Events.Count(x => x.Kind == EventKind.Pass) + " 回）";
+                text += "\n<b>結果：" + (Algorithm.ReturnsValue ? "返す値 " + t.ReturnValue() + "・" : "") + CountText(t.Totals) + "</b>" +
+                        (Algorithm.ReturnsValue ? "" : "（" + word + " " + t.Events.Count(x => x.Kind == EventKind.Pass) + " 回）");
             return text;
         }
 

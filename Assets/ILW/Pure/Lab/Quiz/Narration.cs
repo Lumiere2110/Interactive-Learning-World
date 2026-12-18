@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using ILW.Algo.Basics;
 using ILW.Algo.Core;
+using ILW.Algo.Searching;
 using ILW.Algo.Sorting;
 using ILW.Lab.Content;
 
@@ -13,6 +15,7 @@ namespace ILW.Lab.Quiz
     {
         public static IReadOnlyList<IArrayAlgorithm> All { get; } = new IArrayAlgorithm[]
         {
+            BranchProgram.Instance, LoopProgram.Instance, LinearSearch.Instance, BinarySearch.Instance,
             BubbleSort.Instance, SelectionSort.Instance, InsertionSort.Instance, MergeSort.Instance, QuickSort.Instance,
         };
 
@@ -32,10 +35,12 @@ namespace ILW.Lab.Quiz
             foreach (var p in algorithm.PointerNames) d["pointer_" + p] = new string[0];
             // 問題に使う文：パスの呼び方（パス・分割など）と、「次の処理の予測」の問いと 2 つの答え（比較の処理と同じ値を使う）
             d["pass_word"] = new string[0];
-            var compareArgs = algorithm.TextKeys[algorithm.CompareOutcomeKeys.yes];
+            var compareArgs = algorithm.TextKeys[algorithm.Outcomes[0].yes];
             d["q_compare"] = compareArgs;
             d["q_next_yes"] = compareArgs;
             d["q_next_no"] = compareArgs;
+            if (algorithm.ReturnsValue) d["q_predict"] = new[] { "arr", "x" };
+            if (algorithm.UsesRange) d["range_label"] = new[] { "lo", "hi" };
             return d;
         }
     }

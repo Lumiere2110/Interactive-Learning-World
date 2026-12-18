@@ -1,0 +1,11 @@
+/* 繰り返し：a[0] 〜 a[n-1] の合計を求めて返す */
+int sum_array(int a[], int n)
+{
+    int i, sum;
+
+    sum = 0;                           /*@init*/
+    for (i = 0; i < n; i++) {          /*@loop:i,sum?*/
+        sum = sum + a[i];              /*@add:i,sum*/
+    }
+    return sum;
+}

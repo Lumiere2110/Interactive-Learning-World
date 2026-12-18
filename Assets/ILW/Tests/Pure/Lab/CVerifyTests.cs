@@ -42,8 +42,16 @@ namespace ILW.Tests.Pure.Lab
             return list;
         }
 
+        /// <summary>アルゴリズムに合わせたケース：整列済みが前提なら小さい順にする。</summary>
+        public static List<int[]> CasesFor(IArrayAlgorithm a) =>
+            Cases().Select(c => a.NeedsSortedInput ? c.OrderBy(v => v).ToArray() : c).ToList();
+
+        /// <summary>ケースごとの探す値：配列にある値と無い値を交互に（決まった選び方）。</summary>
+        public static List<int> TargetsFor(IReadOnlyList<int[]> cases) =>
+            cases.Select((c, i) => i % 2 == 0 && c.Length > 0 ? c[(i / 2) % c.Length] : 100 + i % 7 - (i % 3 == 0 ? 210 : 0)).ToList();
+
         /// <summary>エンジンの記録から、C の記録用の出力と同じ形の行を作る（印のある処理だけ。値は処理の直前の状態）。</summary>
-        public static List<string> Expected(Trace t, CCode code)
+        public static List<string> Expected(Trace t, CCode code, bool returns = false)
         {
             var lines = new List<string>();
             for (var k = 0; k < t.Length; k++)
@@ -56,6 +64,7 @@ namespace ILW.Tests.Pure.Lab
                 lines.Add("@" + e.LineId + string.Concat(mark.Vars.Select(v => " " + v + "=" + e.Vars[v])) + " |" +
                           string.Concat(before.Values.Select(x => " " + x)));
             }
+            if (returns) lines.Add("ret " + t.ReturnValue().Value);
             lines.Add("end |" + string.Concat(t.Final.Values.Select(x => " " + x)));
             return lines;
         }
@@ -67,12 +76,13 @@ namespace ILW.Tests.Pure.Lab
             var algorithm = AlgorithmCatalog.Get(algorithmId);
             var v = Content(algorithm).Variant(variant);
             var code = LoadCode(algorithmId, v.CodeFile);
-            var cases = Cases();
-            var actual = Gcc.RunSort(code.Instrumented(), cases, true, v.Entry);
+            var cases = CasesFor(algorithm);
+            var targets = TargetsFor(cases);
+            var actual = Gcc.RunSort(code.Instrumented(), cases, true, v.Entry, algorithm.ReturnsValue, algorithm.UsesTarget ? targets : null);
             Assert.AreEqual(cases.Count, actual.Count);
             for (var c = 0; c < cases.Count; c++)
-                CollectionAssert.AreEqual(Expected(algorithm.Run(cases[c], variant), code), actual[c],
-                    algorithmId + " " + variant + " 入力 [" + string.Join(", ", cases[c]) + "]");
+                CollectionAssert.AreEqual(Expected(algorithm.Run(cases[c], variant, targets[c]), code, algorithm.ReturnsValue), actual[c],
+                    algorithmId + " " + variant + " 入力 [" + string.Join(", ", cases[c]) + "]" + (algorithm.UsesTarget ? " x = " + targets[c] : ""));
         }
 
         [TestCaseSource(nameof(AlgorithmVariants))]
@@ -80,7 +90,9 @@ namespace ILW.Tests.Pure.Lab
         {
             var algorithm = AlgorithmCatalog.Get(algorithmId);
             var code = LoadCode(algorithmId, Content(algorithm).Variant(variant).CodeFile);
-            var used = Cases().SelectMany(c => algorithm.Run(c, variant).Events).Where(e => e.LineId != null).Select(e => e.LineId).Distinct();
+            var cases = CasesFor(algorithm);
+            var targets = TargetsFor(cases);
+            var used = cases.SelectMany((c, i) => algorithm.Run(c, variant, targets[i]).Events).Where(e => e.LineId != null).Select(e => e.LineId).Distinct();
             CollectionAssert.AreEquivalent(code.Marks.Select(m => m.Id), used);
             Assert.IsFalse(code.Lines.Any(l => l.Contains("/*@")), "表示する行に印が残らない");
         }

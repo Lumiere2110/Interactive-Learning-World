@@ -1,0 +1,427 @@
+{
+  "format": 1,
+  "id": "info.search.binary",
+  "room": "searching",
+  "title": "二分探索",
+  "status": "verified",
+  "summary": "小さい順に並んだ配列で、探す範囲の真ん中と x を比べ、範囲を半分ずつ狭めて探す。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "閉区間 [lo, hi] で探す（mid = lo + (hi − lo) / 2）",
+      "code": "code-basic.c.txt",
+      "entry": "binary_search",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(log n)",
+        "worst": "O(log n)",
+        "space": "O(1)",
+        "comparisons": "1 回の絞り込みで 1 回（等しいとき）か 2 回（== と <）。絞り込みは多くても、n を 2 で割っていって 0 になるまでの回数（n = 1000 なら 10 回）",
+        "swaps": "入れ替え・書き込みは無い（配列は変えない）",
+        "notes": "同じ値が複数あるとき、どの位置が見つかるかは並び方による（最初の位置とは限らない）。mid = lo + (hi − lo) / 2 は (lo + hi) / 2 と同じ値だが、lo + hi が int の範囲を超えるのを防ぐ書き方。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "小さい順に並んだ配列で、探す範囲 a[lo]〜a[hi] の真ん中 a[mid] と x を比べ、x がある可能性の無い半分を範囲から除くことを繰り返して探す方法。",
+    "purpose": "整列済みの多くのデータから、少ない比較で値を探す。",
+    "principle": "a[mid] < x なら、並んでいるので a[lo]〜a[mid] はすべて x より小さく、x があるなら右半分にある。a[mid] > x なら左半分。1 回比べるごとに範囲がほぼ半分になるので、n 個でも約 log n 回の絞り込みで終わる。範囲が空（lo > hi）になったら x は無い。",
+    "flow": [
+      "lo = 0、hi = n−1 にする（全体が探す範囲）。",
+      "条件 lo <= hi を調べる。成り立たなければ（範囲が空）-1 を返す。",
+      "mid = lo + (hi − lo) / 2 とする（小数点以下は切り捨て）。",
+      "a[mid] == x なら mid を返す。",
+      "a[mid] < x なら lo = mid + 1（右半分へ）。そうでなければ hi = mid − 1（左半分へ）。2 に戻る。"
+    ],
+    "preconditions": [
+      "配列が小さい順に並んでいること（並んでいないと、ある値を見落とすことがある）。この教材の操作実験では、並びを崩す変更はできない。",
+      "位置を指定してすぐ読めること（配列）。",
+      "mid は lo と hi の真ん中を、小数点以下を切り捨てて求める（C の整数の割り算）。"
+    ],
+    "scope": "整列済みのデータで何度も探すときに速い。並んでいないデータには、先に並べ替えが要る。真ん中をすぐ読めないデータ（連結リストなど）には向かない。",
+    "pros": [
+      "比較の回数が少ない（最悪 O(log n)）。1000 個でも絞り込みは 10 回以内。"
+    ],
+    "cons": [
+      "小さい順に並んでいることが前提。",
+      "同じ値が複数あると、どの位置が見つかるかが決まらない（最初の位置が欲しければ、書き方を変える必要がある）。"
+    ],
+    "examples": [
+      [
+        1,
+        3,
+        4,
+        6,
+        8,
+        9,
+        11
+      ],
+      [
+        2,
+        2,
+        2,
+        5
+      ]
+    ],
+    "targets": [
+      8,
+      3
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 16,
+    "defaultSize": 8
+  },
+  "texts": {
+    "start": "まだ何もしていない。再生するか「1 歩進む」で始める。",
+    "loop_yes": "条件 lo <= hi（{lo} <= {hi}）は成り立つ。探す範囲は a[{lo}]〜a[{hi}]。",
+    "loop_no": "条件 lo <= hi（{lo} <= {hi}）は成り立たない。探す範囲が空になった。",
+    "mid": "真ん中 mid = {lo} + ({hi} − {lo}) / 2 = {m}（小数点以下は切り捨て）。",
+    "eq_yes": "a[{m}] = {v} と x = {x} を比べる（{v} {op} {x}）。等しいので見つかった。",
+    "eq_no": "a[{m}] = {v} と x = {x} を比べる（{v} {op} {x} か）。等しくない。",
+    "lt_yes": "a[{m}] = {v} {op} {x} が成り立つ。並んでいるので x があるなら右側。lo = mid + 1 にする（左半分を除く）。",
+    "lt_no": "a[{m}] = {v} {op} {x} は成り立たない（{v} > {x}）。x があるなら左側。hi = mid − 1 にする（右半分を除く）。",
+    "ret_found": "位置 {i} を返す（a[{i}] = {x}）。",
+    "ret_none": "{x} は配列に無いので -1 を返す。",
+    "q_wrong_none": "{x} は a[{r}] にあるので、-1（見つからない）にはならない。",
+    "q_wrong_index": "a[{k}] = {v} は {x} と等しくない。",
+    "q_wrong_other": "a[{k}] も {x} だが、この二分探索が先に調べて見つけるのは a[{r}]（範囲の真ん中から調べるため）。",
+    "q_wrong_insert": "{v} は、x = {x} を小さい順を保って入れるとしたら入る位置（x より小さい値の数）。見つからないときは -1 を返す。",
+    "pass_word": "絞り込み",
+    "q_compare": "a[{m}] = {v} と x = {x} について、条件 a[mid] {op} x（{v} {op} {x}）を調べる",
+    "q_next_yes": "条件が成り立つ（真）",
+    "q_next_no": "条件が成り立たない（偽）",
+    "q_predict": "小さい順に並んだ配列 {arr} から x = {x} を二分探索で探す。返す値は？",
+    "range_label": "探す範囲 a[{lo}]〜a[{hi}]",
+    "pointer_mid": "範囲の真ん中（mid）"
+  },
+  "variables": {
+    "a": "小さい順に並んだ配列。",
+    "n": "配列の要素の数。",
+    "x": "探す値。",
+    "lo": "探す範囲の左端。",
+    "hi": "探す範囲の右端。",
+    "mid": "範囲の真ん中の位置。"
+  },
+  "lineNotes": [
+    {
+      "match": "int binary_search(int a[], int n, int x)",
+      "kind": "関数",
+      "text": "関数の始まり。小さい順に並んだ配列 a、要素の数 n、探す値 x を受け取り、見つかった位置（無ければ -1）を返す。"
+    },
+    {
+      "match": "int lo, hi, mid;",
+      "kind": "変数",
+      "text": "探す範囲の左端 lo・右端 hi・真ん中 mid を用意する。"
+    },
+    {
+      "match": "lo = 0;",
+      "kind": "データの更新",
+      "text": "最初は配列全体が探す範囲（左端は 0）。"
+    },
+    {
+      "match": "hi = n - 1;",
+      "kind": "データの更新",
+      "text": "右端は n−1。"
+    },
+    {
+      "match": "while (lo <= hi)",
+      "kind": "繰り返し",
+      "text": "範囲が空でない（lo <= hi）間、絞り込みを繰り返す。lo = hi（1 つだけ）のときも調べる。"
+    },
+    {
+      "match": "mid = lo + (hi - lo) / 2;",
+      "kind": "データの更新",
+      "text": "範囲の真ん中。整数の割り算なので小数点以下は切り捨て。(lo + hi) / 2 と同じ値だが、足し算が int の範囲を超えにくい。"
+    },
+    {
+      "match": "if (a[mid] == x)",
+      "kind": "条件分岐",
+      "text": "真ん中の値が x と等しいかを調べる（比較の回数が 1 つ増える）。"
+    },
+    {
+      "match": "return mid;",
+      "kind": "関数",
+      "text": "見つかった位置を返して終える。"
+    },
+    {
+      "match": "} else if (a[mid] < x)",
+      "kind": "条件分岐",
+      "text": "真ん中の値が x より小さいかを調べる（比較の回数が 1 つ増える）。小さければ、x があるのは右側。"
+    },
+    {
+      "match": "lo = mid + 1;",
+      "kind": "データの更新",
+      "text": "左端を mid の右に動かす（a[lo]〜a[mid] を範囲から除く）。"
+    },
+    {
+      "match": "} else {",
+      "kind": "条件分岐",
+      "text": "真ん中の値が x より大きいとき。"
+    },
+    {
+      "match": "hi = mid - 1;",
+      "kind": "データの更新",
+      "text": "右端を mid の左に動かす（a[mid]〜a[hi] を範囲から除く）。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "範囲が空になったので、x は無い。-1 を返す。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-sorted-many",
+      "kind": "choose",
+      "question": "1, 2, …, 1000 の配列から 1001（配列に無い）を探す。比較が少ないのはどれ？",
+      "choices": [
+        {
+          "text": "二分探索",
+          "correct": true,
+          "reason": "範囲が 1000 → 500 → … と半分ずつになり、絞り込み 10 回・比較 20 回で無いと分かる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 1001,
+            "comparisons": 20,
+            "line": "mid",
+            "count": 10,
+            "result": -1
+          }
+        },
+        {
+          "text": "線形探索",
+          "correct": false,
+          "reason": "線形探索は前から全部調べるので 1000 回比べる。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.search.linear",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 1001,
+            "comparisons": 1000
+          }
+        },
+        {
+          "text": "どちらも同じ",
+          "correct": false,
+          "reason": "二分探索は 20 回、線形探索は 1000 回で同じではない。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 1001,
+            "comparisons": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-loop",
+      "kind": "fill",
+      "question": "コードの ＿＿ に入るものはどれ？（ある値を見落とさない）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "lo <= hi",
+            "to": "lo ＿＿ hi"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "<=",
+          "correct": true,
+          "reason": "範囲が 1 つ（lo = hi）のときも調べる。1, 3, 5 から 5 を探すと 2。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              1,
+              3,
+              5
+            ],
+            "target": 5,
+            "result": 2
+          }
+        },
+        {
+          "text": "<",
+          "correct": false,
+          "reason": "範囲が 1 つになったとき（lo = hi）に調べずに終わるので、見落とすことがある。1, 3, 5 から 5 を探すと -1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "lo <= hi",
+                "to": "lo < hi"
+              }
+            ],
+            "input": [
+              1,
+              3,
+              5
+            ],
+            "target": 5,
+            "result": -1
+          }
+        },
+        {
+          "text": ">=",
+          "correct": false,
+          "reason": "最初（lo = 0、hi = 2）から条件が成り立たず、何も調べずに -1 を返す。1, 3, 5 から 1 を探しても -1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "lo <= hi",
+                "to": "lo >= hi"
+              }
+            ],
+            "input": [
+              1,
+              3,
+              5
+            ],
+            "target": 1,
+            "result": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-direction",
+      "kind": "bug",
+      "question": "ある値が見つからない。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "} else if (a[mid] < x) {",
+            "to": "} else if (a[mid] > x) {"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "lo = mid + 1;",
+          "correct": false,
+          "reason": "この行は、左半分を除く正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ],
+            "target": 7,
+            "result": 3
+          }
+        },
+        {
+          "text": "} else if (a[mid] > x) {",
+          "correct": true,
+          "reason": "真ん中の値が x より大きいときに右半分へ進んでしまい、x のある側を除いてしまう。1, 3, 5, 7, 9 から 7 を探すと -1。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "} else if (a[mid] < x) {",
+                "to": "} else if (a[mid] > x) {"
+              }
+            ],
+            "input": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ],
+            "target": 7,
+            "result": -1
+          }
+        },
+        {
+          "text": "hi = mid - 1;",
+          "correct": false,
+          "reason": "この行は、右半分を除く正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ],
+            "target": 3,
+            "result": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-steps",
+      "kind": "problem",
+      "question": "1, 2, …, 1000 の配列から 1001（配列に無い）を二分探索で探す。絞り込み（while の中身）は何回？",
+      "choices": [
+        {
+          "text": "10 回",
+          "correct": true,
+          "reason": "範囲の大きさが 1000 → 500 → 250 → 125 → 62 → 31 → 15 → 7 → 3 → 1 → 0 と変わる。中身を実行するのは 10 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 1001,
+            "line": "mid",
+            "count": 10
+          }
+        },
+        {
+          "text": "1000 回",
+          "correct": false,
+          "reason": "1000 回は線形探索の比較の回数。二分探索は 1 回ごとに範囲がほぼ半分になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 1001,
+            "line": "mid",
+            "count": 10
+          }
+        },
+        {
+          "text": "500 回",
+          "correct": false,
+          "reason": "1 回目の絞り込みで範囲は 500 になるが、そのあとも半分ずつ減るので、全部で 10 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 1001,
+            "line": "mid",
+            "count": 10
+          }
+        }
+      ]
+    }
+  ]
+}

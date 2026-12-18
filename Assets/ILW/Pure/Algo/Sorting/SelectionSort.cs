@@ -14,7 +14,7 @@ namespace ILW.Algo.Sorting
     /// 処理と行の印は、表示する C のコード（Resources/Lab/Algorithms/info.sort.selection/code-basic.c.txt）と一対一で、
     /// gcc で実行した処理の列と一致することをテストで確かめている。
     /// </summary>
-    public sealed class SelectionSort : IArrayAlgorithm
+    public sealed class SelectionSort : SortAlgorithmBase, IArrayAlgorithm
     {
         public const string Id = "info.sort.selection";
         public static readonly SelectionSort Instance = new SelectionSort();
@@ -23,7 +23,7 @@ namespace ILW.Algo.Sorting
         string IArrayAlgorithm.Id => Id;
         public IReadOnlyList<string> VariantIds { get; } = new[] { "basic" };
         public IReadOnlyList<string> PointerNames { get; } = new[] { PointerMin };
-        public (string yes, string no) CompareOutcomeKeys => ("compare_new", "compare_keep");
+        public IReadOnlyList<(string yes, string no)> Outcomes { get; } = new[] { ("compare_new", "compare_keep") };
 
         public IReadOnlyDictionary<string, IReadOnlyCollection<string>> TextKeys { get; } =
             new Dictionary<string, IReadOnlyCollection<string>>
@@ -42,7 +42,7 @@ namespace ILW.Algo.Sorting
 
         private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
 
-        public Trace Run(IReadOnlyList<int> input, string variantId)
+        public Trace Run(IReadOnlyList<int> input, string variantId, int target = 0)
         {
             Check(variantId);
             if (input == null) throw new ArgumentNullException(nameof(input));
@@ -85,7 +85,7 @@ namespace ILW.Algo.Sorting
             return new Trace(new ArrayState(input), events);
         }
 
-        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId)
+        public (int comparisons, int swaps, int[] sorted) Count(IReadOnlyList<int> input, string variantId, int target = 0)
         {
             Check(variantId);
             var a = new int[input.Count];

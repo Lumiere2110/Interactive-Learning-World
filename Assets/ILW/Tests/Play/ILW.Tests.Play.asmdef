@@ -13,6 +13,8 @@
         "ILW.Lab.Runtime",
         "ILW.Algo.Core",
         "ILW.Algo.Sorting",
+        "ILW.Algo.Basics",
+        "ILW.Algo.Searching",
         "ILW.Visualization",
         "ILW.LearningUI",
         "ILW.Game",

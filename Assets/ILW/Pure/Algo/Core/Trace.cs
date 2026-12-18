@@ -26,6 +26,10 @@ namespace ILW.Algo.Core
         Point,
         /// <summary>位置 A に値 Result を書き込む（B は値をどこから持ってきたか。配列の外からなら -1）。</summary>
         Write,
+        /// <summary>配列を変えない処理（変数の更新・条件を調べるなど）。何をしたかは説明の文と変数で表す。</summary>
+        Step,
+        /// <summary>関数が値を返して終わる（Result = 返す値）。並べ替えではないので位置は確定させない。</summary>
+        End,
     }
 
     /// <summary>
@@ -36,8 +40,9 @@ namespace ILW.Algo.Core
     {
         public AlgoEvent(EventKind kind, int a = -1, int b = -1, int result = 0, string lineId = null,
             IReadOnlyDictionary<string, int> vars = null, string textKey = null, IReadOnlyDictionary<string, string> textArgs = null,
-            string name = null)
+            string name = null, (int lo, int hi)? setRange = null)
         {
+            SetRange = setRange;
             Kind = kind;
             A = a;
             B = b;
@@ -55,6 +60,8 @@ namespace ILW.Algo.Core
         public IReadOnlyDictionary<string, string> TextArgs { get; }
         /// <summary>Point の位置の名前（それ以外は null）。</summary>
         public string Name { get; }
+        /// <summary>この処理で「範囲」（探す範囲など、lo〜hi）を決め直すなら、その範囲（hi &lt; lo は空）。</summary>
+        public (int lo, int hi)? SetRange { get; }
 
         public EventKind Kind { get; }
         public int A { get; }
@@ -103,8 +110,13 @@ namespace ILW.Algo.Core
         private readonly bool[] fixedFlags;
         private readonly Dictionary<string, int> pointers;
 
-        public ArrayState(IReadOnlyList<int> values, IReadOnlyList<bool> fixedFlags = null, IReadOnlyDictionary<string, int> pointers = null)
+        /// <summary>範囲（探す範囲など、lo〜hi。無ければ null。hi &lt; lo は空の範囲）。</summary>
+        public (int lo, int hi)? Range { get; private set; }
+
+        public ArrayState(IReadOnlyList<int> values, IReadOnlyList<bool> fixedFlags = null, IReadOnlyDictionary<string, int> pointers = null,
+            (int lo, int hi)? range = null)
         {
+            Range = range;
             if (values == null) throw new ArgumentNullException(nameof(values));
             this.values = values.ToArray();
             this.fixedFlags = fixedFlags?.ToArray() ?? new bool[this.values.Length];
@@ -124,36 +136,43 @@ namespace ILW.Algo.Core
         /// <summary>イベントを当てた次の状態（イベントで状態を進める唯一の場所。巻き戻しは前の状態を使う）。</summary>
         public ArrayState Apply(AlgoEvent e)
         {
+            var next = ApplyKind(e);
+            if (e.SetRange == null) return next;
+            return new ArrayState(next.values, next.fixedFlags, next.pointers, e.SetRange);
+        }
+
+        private ArrayState ApplyKind(AlgoEvent e)
+        {
             switch (e.Kind)
             {
                 case EventKind.Swap:
                 {
                     var v = values.ToArray();
                     (v[e.A], v[e.B]) = (v[e.B], v[e.A]);
-                    return new ArrayState(v, fixedFlags, pointers);
+                    return new ArrayState(v, fixedFlags, pointers, Range);
                 }
                 case EventKind.Fix:
                 {
                     var f = fixedFlags.ToArray();
                     f[e.A] = true;
-                    return new ArrayState(values, f, pointers);
+                    return new ArrayState(values, f, pointers, Range);
                 }
                 case EventKind.Write:
                 {
                     var v = values.ToArray();
                     v[e.A] = e.Result;
-                    return new ArrayState(v, fixedFlags, pointers);
+                    return new ArrayState(v, fixedFlags, pointers, Range);
                 }
                 case EventKind.Point:
                 {
                     var p = new Dictionary<string, int>(pointers) { [e.Name] = e.A };
-                    return new ArrayState(values, fixedFlags, p);
+                    return new ArrayState(values, fixedFlags, p, Range);
                 }
                 case EventKind.Done:
                     // 終わったら名前の付いた位置は消す（すべて確定）
                     return new ArrayState(values, Enumerable.Repeat(true, values.Length).ToArray());
                 default:
-                    return this; // 比較・繰り返しの始まり・調べるだけの処理は状態を変えない
+                    return this; // 比較・繰り返しの始まり・調べるだけの処理・返して終わる処理は状態を変えない
             }
         }
 

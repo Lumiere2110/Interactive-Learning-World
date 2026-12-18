@@ -1,0 +1,392 @@
+{
+  "format": 1,
+  "id": "info.search.linear",
+  "room": "searching",
+  "title": "線形探索",
+  "status": "verified",
+  "summary": "配列の先頭から順に探す値 x と比べ、最初に等しかった位置を返す（無ければ -1）。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "前から順に調べる（最初に見つかった位置を返す）",
+      "code": "code-basic.c.txt",
+      "entry": "linear_search",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(1)",
+        "comparisons": "見つかった位置 + 1 回。見つからなければ n 回",
+        "swaps": "入れ替え・書き込みは無い（配列は変えない）",
+        "notes": "最良は先頭で見つかるとき。同じ値が複数あれば、最も前の位置を返す。平均は、x が配列のどの位置にも同じ確率である場合で、約 n/2 回比べる。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "配列の先頭から順に、探す値 x と等しいかを 1 つずつ調べ、最初に等しかった位置を返す探索の方法。最後まで調べて無ければ -1 を返す（この教材の決まり）。",
+    "purpose": "配列から値を探す。並んでいない配列でも使える。",
+    "principle": "前から順に調べるので、x と等しい値が複数あれば、最も前の位置が見つかる。最後まで調べて等しい値が無ければ、x は配列に無い。",
+    "flow": [
+      "i = 0 から始める。",
+      "条件 i < n を調べる。成り立たなければ（最後まで調べた）-1 を返す。",
+      "a[i] と x を比べる。等しければ i を返して終わる。",
+      "等しくなければ i を 1 増やして、2 に戻る。"
+    ],
+    "preconditions": [
+      "値どうしが等しいかを調べられること。",
+      "並び方の前提は無い（並んでいなくてよい）。",
+      "見つからないことを -1 で表す（位置は 0 以上なので区別できる）。"
+    ],
+    "scope": "データが少ないとき、並んでいないとき、1 回だけ探すときに使える。整列済みのデータで何度も探すなら、二分探索の方が比較が少ない。",
+    "pros": [
+      "並んでいない配列でも使える。",
+      "仕組みが単純で、コードが短い。"
+    ],
+    "cons": [
+      "見つからないときは n 回比べる（最悪 O(n)）。データが多いと遅い。"
+    ],
+    "examples": [
+      [
+        5,
+        1,
+        4,
+        2,
+        8
+      ],
+      [
+        3,
+        7,
+        3,
+        9
+      ]
+    ],
+    "targets": [
+      2,
+      6
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 16,
+    "defaultSize": 8
+  },
+  "texts": {
+    "start": "まだ何もしていない。再生するか「1 歩進む」で始める。",
+    "loop_yes": "条件 i < n（{i} < {n}）は成り立つ。a[{i}] を調べる。",
+    "loop_no": "条件 i < n（{i} < {n}）は成り立たない。最後まで調べ終えた。",
+    "eq_yes": "a[{i}] = {v} と x = {x} を比べる（{v} {op} {x}）。等しいので見つかった。",
+    "eq_no": "a[{i}] = {v} と x = {x} を比べる（{v} {op} {x}）。等しくないので、次の位置へ。",
+    "ret_found": "位置 {i} を返す（a[{i}] = {x}）。",
+    "ret_none": "{x} は配列に無いので -1 を返す。",
+    "q_wrong_none": "{x} は a[{r}] にあるので、-1（見つからない）にはならない。",
+    "q_wrong_index": "a[{k}] = {v} は {x} と等しくない。",
+    "q_wrong_later": "a[{k}] も {x} だが、前から調べるので先に a[{r}] で見つかって終わる。",
+    "pass_word": "繰り返し",
+    "q_compare": "a[{i}] = {v} と x = {x} を比べる（{v} {op} {x} か）",
+    "q_next_yes": "等しいので、位置 {i} を返す",
+    "q_next_no": "等しくないので、次の位置を調べる",
+    "q_predict": "配列 {arr} から x = {x} を線形探索で探す。返す値は？",
+    "range_label": "まだ調べていない範囲 a[{lo}]〜a[{hi}]",
+    "pointer_i": "今調べる位置（i）"
+  },
+  "variables": {
+    "a": "探す配列。",
+    "n": "配列の要素の数。",
+    "x": "探す値。",
+    "i": "今調べる位置。"
+  },
+  "lineNotes": [
+    {
+      "match": "int linear_search(int a[], int n, int x)",
+      "kind": "関数",
+      "text": "関数の始まり。配列 a、要素の数 n、探す値 x を受け取り、見つかった位置（無ければ -1）を返す。"
+    },
+    {
+      "match": "int i;",
+      "kind": "変数",
+      "text": "調べる位置 i を用意する。"
+    },
+    {
+      "match": "for (i = 0; i < n; i++)",
+      "kind": "繰り返し",
+      "text": "先頭から順に、i = 0, 1, …, n−1 を調べる。i = n で条件が成り立たなくなる。"
+    },
+    {
+      "match": "if (a[i] == x)",
+      "kind": "条件分岐",
+      "text": "a[i] と x が等しいかを調べる（比較の回数が 1 つ増える）。== は「等しいか」、= は代入なので間違えないようにする。"
+    },
+    {
+      "match": "return i;",
+      "kind": "関数",
+      "text": "見つかった位置を返して、関数をすぐ終える（残りは調べない）。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "最後まで見つからなかったので -1 を返す。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-unsorted",
+      "kind": "choose",
+      "question": "並んでいない配列 5, 1, 4, 2, 8 から 2 を探したい。正しく見つけられるのはどれ？",
+      "choices": [
+        {
+          "text": "線形探索",
+          "correct": true,
+          "reason": "並び方の前提が無いので、前から順に調べて位置 3 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4,
+              2,
+              8
+            ],
+            "target": 2,
+            "result": 3
+          }
+        },
+        {
+          "text": "二分探索",
+          "correct": false,
+          "reason": "二分探索は小さい順に並んでいることが前提。並んでいない配列では見落とすことがあり、この例では 2 があるのに -1 を返す。",
+          "verify": {
+            "mode": "c",
+            "algorithm": "info.search.binary",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4,
+              2,
+              8
+            ],
+            "target": 2,
+            "result": -1
+          }
+        },
+        {
+          "text": "どちらも使えない",
+          "correct": false,
+          "reason": "線形探索は並んでいなくても使え、位置 3 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4,
+              2,
+              8
+            ],
+            "target": 2,
+            "result": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-eq",
+      "kind": "fill",
+      "question": "コードの ＿＿ に入るものはどれ？（a[i] と x が等しいときに位置を返す）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "a[i] == x",
+            "to": "a[i] ＿＿ x"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "==",
+          "correct": true,
+          "reason": "== は等しいかを調べる。5, 1, 4 から 4 を探すと 2。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "target": 4,
+            "result": 2
+          }
+        },
+        {
+          "text": "=",
+          "correct": false,
+          "reason": "= は代入なので、a[i] に x を入れてしまう。x が 0 でなければ条件はいつも成り立ち、位置 0 を返す（a[0] も 4 に書き換わる）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[i] == x",
+                "to": "(a[i] = x)"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "target": 4,
+            "result": 0,
+            "output": [
+              4,
+              1,
+              4
+            ]
+          }
+        },
+        {
+          "text": ">=",
+          "correct": false,
+          "reason": "x 以上の最初の値の位置を返してしまう。5, 1, 4 から 4 を探すと 0（5 ≥ 4）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[i] == x",
+                "to": "a[i] >= x"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "target": 4,
+            "result": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-return",
+      "kind": "bug",
+      "question": "見つからないとき -1 を返すはずが、別の値を返す。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "return -1;",
+            "to": "return n;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "for (i = 0; i < n; i++) {",
+          "correct": false,
+          "reason": "この行は先頭から最後まで調べる正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "target": 9,
+            "result": -1
+          }
+        },
+        {
+          "text": "return i;",
+          "correct": false,
+          "reason": "この行は見つかった位置を返す正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "target": 4,
+            "result": 2
+          }
+        },
+        {
+          "text": "return n;",
+          "correct": true,
+          "reason": "見つからないとき、配列の外の位置 n を返してしまう。-1 を返す決まり。5, 1, 4 から 9 を探すと 3。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "return -1;",
+                "to": "return n;"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "target": 9,
+            "result": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-worst",
+      "kind": "problem",
+      "question": "1, 2, …, 1000 の配列から 0（配列に無い）を線形探索で探す。比較は何回？",
+      "choices": [
+        {
+          "text": "1000 回",
+          "correct": true,
+          "reason": "見つからないので、すべての値と 1 回ずつ比べる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 0,
+            "comparisons": 1000,
+            "result": -1
+          }
+        },
+        {
+          "text": "10 回",
+          "correct": false,
+          "reason": "10 回は、整列済みの 1000 個で二分探索の絞り込みが最も多いときの回数。線形探索は全部調べる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 0,
+            "comparisons": 1000
+          }
+        },
+        {
+          "text": "500 回",
+          "correct": false,
+          "reason": "約 n/2 回は、x がどこかにあり、どの位置にも同じ確率である場合の平均。無いときは全部の 1000 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 1000,
+            "target": 0,
+            "comparisons": 1000
+          }
+        }
+      ]
+    }
+  ]
+}

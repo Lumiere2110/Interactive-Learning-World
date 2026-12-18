@@ -1,0 +1,380 @@
+{
+  "format": 1,
+  "id": "info.basics.loop",
+  "room": "basics",
+  "title": "繰り返し：配列の合計",
+  "status": "verified",
+  "summary": "for 文で a[0]〜a[n−1] を 1 つずつ足して、合計を求める。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "for 文（for (i = 0; i < n; i++)）",
+      "code": "code-basic.c.txt",
+      "entry": "sum_array",
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(1)",
+        "comparisons": "データの値どうしの比較はしない（条件 i < n は添字の比較で、比較の回数には数えない）。条件は n + 1 回調べる",
+        "swaps": "入れ替え・書き込みは無い（配列は変えない）",
+        "notes": "足し算は n 回。時間は n に比例する（O(n)）。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "同じ処理を、条件が成り立つ間くり返すしくみ。C 言語の for 文 for (初期化; 条件; 更新) は、初期化を 1 回行い、条件が成り立つ間「中身を実行 → 更新」をくり返す。",
+    "purpose": "配列のすべての値に同じ処理をする（合計を求める、値を数えるなど）。この教材では合計を求める。",
+    "principle": "for (i = 0; i < n; i++) は、i = 0, 1, …, n−1 の n 回、中身を実行する。条件 i < n は中身の前に調べ、i が n になったときに成り立たなくなって終わる（条件は n + 1 回調べる）。sum には「それまでに足した値の合計」が入っていて、1 回ごとに a[i] を足す。",
+    "flow": [
+      "sum = 0 にする（まだ何も足していない合計は 0）。",
+      "i = 0 にする。",
+      "条件 i < n を調べる。成り立たなければ繰り返しを終える。",
+      "sum に a[i] を足す。",
+      "i を 1 増やして、3 に戻る。",
+      "sum を返す。"
+    ],
+    "preconditions": [
+      "n は配列の要素の数（0 以上）。n = 0 なら一度も足さずに 0 を返す。",
+      "合計が int に入りきる大きさであること（この教材の値なら入りきる）。"
+    ],
+    "scope": "配列のすべての値を 1 回ずつ見る処理に使える。途中でやめたいときは、条件を変えるか break を使う。",
+    "pros": [
+      "決まった回数のくり返しを 1 行で書ける（初期化・条件・更新が 1 か所にまとまる）。"
+    ],
+    "cons": [
+      "条件の書き間違い（i <= n、i < n − 1 など）で、1 回多い・少ないくり返しになりやすい。"
+    ],
+    "examples": [
+      [
+        5,
+        1,
+        4,
+        2,
+        8
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 16,
+    "defaultSize": 8
+  },
+  "texts": {
+    "start": "まだ何もしていない。再生するか「1 歩進む」で始める。",
+    "init": "sum = 0 にした（まだ何も足していない）。",
+    "loop_yes": "条件 i < n（{i} < {n}）は成り立つ。繰り返しの中身を実行する。",
+    "loop_no": "条件 i < n（{i} < {n}）は成り立たない。繰り返しを終える（sum = {s}）。",
+    "add": "sum に a[{i}] = {v} を足した：{old} + {v} = {s}。",
+    "ret": "sum = {s} を返す。",
+    "q_wrong_skiplast": "{v} は a[0]〜a[{k1}] だけの合計。条件を i < n − 1 にすると、最後の a[{k}] を足さずに終わる。",
+    "q_wrong_lastonly": "{v} は最後の a[{k}] だけ。sum = sum + a[i] でなく sum = a[i] と書くと、こうなる。",
+    "q_wrong_count": "{v} は繰り返した回数（n）。返すのは合計 sum。",
+    "pass_word": "繰り返し",
+    "q_compare": "条件 i < n（{i} < {n}）を調べる",
+    "q_next_yes": "繰り返しの中身を実行する（sum に a[{i}] を足す）",
+    "q_next_no": "繰り返しを終える（sum = {s} のまま）",
+    "q_predict": "配列 {arr} の合計を、このプログラムで求める。返す値は？",
+    "pointer_i": "今足す値の位置（i）"
+  },
+  "variables": {
+    "a": "合計を求める配列。",
+    "n": "配列の要素の数。",
+    "i": "今足す値の位置。0 から n−1 まで増える。",
+    "sum": "それまでに足した値の合計。"
+  },
+  "lineNotes": [
+    {
+      "match": "int sum_array(int a[], int n)",
+      "kind": "関数",
+      "text": "関数の始まり。配列 a と要素の数 n を受け取り、合計を int で返す。"
+    },
+    {
+      "match": "int i, sum;",
+      "kind": "変数",
+      "text": "位置 i と合計 sum を用意する。"
+    },
+    {
+      "match": "sum = 0;",
+      "kind": "データの更新",
+      "text": "合計を 0 から始める（何も足していない合計は 0）。"
+    },
+    {
+      "match": "for (i = 0; i < n; i++)",
+      "kind": "繰り返し",
+      "text": "i = 0 から始め、条件 i < n が成り立つ間、中身を実行して i を 1 増やす。i = n で条件が成り立たなくなって終わる。"
+    },
+    {
+      "match": "sum = sum + a[i];",
+      "kind": "データの更新",
+      "text": "今の合計に a[i] を足して、sum に入れ直す。"
+    },
+    {
+      "match": "return sum;",
+      "kind": "関数",
+      "text": "合計を返して関数を終える。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-condition",
+      "kind": "choose",
+      "question": "a[0]〜a[n−1] をすべて足したい。正しい for 文の条件はどれ？",
+      "choices": [
+        {
+          "text": "i < n",
+          "correct": true,
+          "reason": "i = 0, 1, …, n−1 の n 回足す。5, 1, 4 なら 10（足し算 3 回）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "result": 10,
+            "line": "add",
+            "count": 3
+          }
+        },
+        {
+          "text": "i <= n",
+          "correct": false,
+          "reason": "i = n のときも中身を実行して、配列の外の a[n] を読んでしまう（足し算が n + 1 回）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "i < n",
+                "to": "i <= n"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "line": "add",
+            "count": 4
+          }
+        },
+        {
+          "text": "i < n - 1",
+          "correct": false,
+          "reason": "最後の a[n−1] を足さない。5, 1, 4 なら 6（正しくは 10）。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "i < n",
+                "to": "i < n - 1"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "result": 6,
+            "line": "add",
+            "count": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-init",
+      "kind": "fill",
+      "question": "コードの ＿＿ に入るものはどれ？（合計を正しく求める）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "sum = 0;",
+            "to": "sum = ＿＿;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "0",
+          "correct": true,
+          "reason": "何も足していない合計は 0。5, 1, 4 なら 10。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "result": 10
+          }
+        },
+        {
+          "text": "a[0]",
+          "correct": false,
+          "reason": "繰り返しで a[0] をもう一度足すので、a[0] が 2 回入る。5, 1, 4 なら 15。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "sum = 0;",
+                "to": "sum = a[0];"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "result": 15
+          }
+        },
+        {
+          "text": "1",
+          "correct": false,
+          "reason": "合計が 1 多くなる。5, 1, 4 なら 11。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "sum = 0;",
+                "to": "sum = 1;"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "result": 11
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-overwrite",
+      "kind": "bug",
+      "question": "5, 1, 4 の合計が 4 になってしまう。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "sum = sum + a[i];",
+            "to": "sum = a[i];"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "sum = 0;",
+          "correct": false,
+          "reason": "この行は合計を 0 から始める正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "result": 10
+          }
+        },
+        {
+          "text": "for (i = 0; i < n; i++) {",
+          "correct": false,
+          "reason": "この行は n 回くり返す正しい行。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "result": 10,
+            "line": "add",
+            "count": 3
+          }
+        },
+        {
+          "text": "sum = a[i];",
+          "correct": true,
+          "reason": "前の合計を足さずに上書きするので、最後の値だけが残る。5, 1, 4 なら 4。sum = sum + a[i] とする。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "sum = sum + a[i];",
+                "to": "sum = a[i];"
+              }
+            ],
+            "input": [
+              5,
+              1,
+              4
+            ],
+            "result": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-sum",
+      "kind": "problem",
+      "question": "1, 2, …, 100 が入った配列の合計は？ また、条件 i < n は何回調べる？",
+      "choices": [
+        {
+          "text": "5050（条件は 101 回）",
+          "correct": true,
+          "reason": "1 + 2 + … + 100 = 100 × 101 ÷ 2 = 5050。条件は i = 0〜99 の 100 回成り立ち、i = 100 で成り立たないことを確かめて終わるので 101 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 100,
+            "result": 5050,
+            "line": "loop",
+            "count": 101
+          }
+        },
+        {
+          "text": "5050（条件は 100 回）",
+          "correct": false,
+          "reason": "条件は i = 100 のときにも調べ、成り立たないことを確かめてから終わる。だから 101 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 100,
+            "line": "loop",
+            "count": 101
+          }
+        },
+        {
+          "text": "4950（条件は 100 回）",
+          "correct": false,
+          "reason": "4950 は 1〜99 の合計。100 も足すので 5050。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "make": "sorted",
+            "n": 99,
+            "result": 4950
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+/* 二分探索：小さい順に並んだ a[0] 〜 a[n-1] から x を探し、見つかった位置を返す（無ければ -1） */
+int binary_search(int a[], int n, int x)
+{
+    int lo, hi, mid;
+
+    lo = 0;
+    hi = n - 1;
+    while (lo <= hi) {                 /*@loop:lo,hi?*/
+        mid = lo + (hi - lo) / 2;      /*@mid:lo,hi*/
+        if (a[mid] == x) {             /*@cmp:mid*/
+            return mid;
+        } else if (a[mid] < x) {       /*@cmplt:mid?*/
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return -1;
+}

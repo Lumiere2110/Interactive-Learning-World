@@ -265,9 +265,14 @@ namespace ILW.Game
                 yield return Frames(3);
 
                 // Phase 5：挿入・マージ・クイックソート（途中の様子を 1 枚ずつ）
-                foreach (var (id, at, name) in new[] { ("info.sort.insertion", 9, "32l_insertion_shift"), ("info.sort.merge", 30, "32m_merge_write"), ("info.sort.quick", 12, "32n_quick_partition") })
+                foreach (var (labRoom, id, at, name) in new[]
+                         {
+                             ("sorting", "info.sort.insertion", 9, "32l_insertion_shift"), ("sorting", "info.sort.merge", 30, "32m_merge_write"),
+                             ("sorting", "info.sort.quick", 12, "32n_quick_partition"), ("basics", "info.basics.branch", 4, "32o_branch_condition"),
+                             ("searching", "info.search.binary", 6, "32p_binary_range"),
+                         })
                 {
-                    lab.UseTerminal(lab.Lab.TerminalOf("sorting"));
+                    lab.UseTerminal(lab.Lab.TerminalOf(labRoom));
                     yield return Frames(3);
                     Press(lab, "Pick_" + id);
                     yield return Seconds(1.2f);

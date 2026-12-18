@@ -117,7 +117,55 @@ namespace ILW.Lab.Quiz
             string.Join("、", Enumerable.Range(0, s.Count).Where(s.IsFixed).Select(i => "a[" + i + "] = " + s[i]));
 
         /// <summary>処理結果の予測：「k 回目のパスが終わった後の配列は？」</summary>
-        public static QuizQuestion Predict(IArrayAlgorithm algorithm, AlgorithmContent content, int number)
+        /// <summary>
+        /// 問題に使う入力（同じ番号なら同じ）。値は 1〜9。探す値を使うなら、配列にある値か無い値を半々で選ぶ。
+        /// 整列済みが前提のアルゴリズムでは、小さい順にする（前提を満たさない入力では出題しない）。
+        /// </summary>
+        public static (int[] input, int target) QuizInput(IArrayAlgorithm algorithm, SplitMix64 rng, int n, bool distinct)
+        {
+            var input = distinct ? Enumerable.Range(1, 9).OrderBy(_ => rng.Next()).Take(n).ToArray()
+                                 : Enumerable.Range(0, n).Select(_ => rng.NextInt(1, 9)).ToArray();
+            if (algorithm.NeedsSortedInput) input = input.OrderBy(v => v).ToArray();
+            var target = 0;
+            if (algorithm.UsesTarget)
+            {
+                var absent = Enumerable.Range(0, 11).Where(v => !input.Contains(v)).ToList();
+                target = rng.NextInt(0, 1) == 0 || absent.Count == 0 ? input[rng.NextInt(0, input.Length - 1)] : absent[rng.NextInt(0, absent.Count - 1)];
+            }
+            return (input, target);
+        }
+
+        private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>処理結果の予測：値を返すアルゴリズムは「返す値は？」、それ以外は「k 回目の区切りの後の配列は？」。</summary>
+        public static QuizQuestion Predict(IArrayAlgorithm algorithm, AlgorithmContent content, int number) =>
+            algorithm.ReturnsValue ? PredictReturn(algorithm, content, number) : PredictPass(algorithm, content, number);
+
+        /// <summary>
+        /// 返す値の予測。正解の理由は、返すときの処理の説明の文。間違いの答えと理由はエンジンが記録から出す（WrongReturns）。
+        /// </summary>
+        public static QuizQuestion PredictReturn(IArrayAlgorithm algorithm, AlgorithmContent content, int number)
+        {
+            var variant = algorithm.VariantIds[0];
+            for (var attempt = 0; ; attempt++)
+            {
+                var rng = new SplitMix64((ulong)(number * 7919 + attempt * 104729 + 29));
+                var (input, target) = QuizInput(algorithm, rng, rng.NextInt(5, 7), false);
+                var t = algorithm.Run(input, variant, target);
+                var r = t.ReturnValue().Value;
+                var choices = new List<QuizChoice> { new QuizChoice("a", S(r), true, Narration.Describe(content, t, t.Length) + "（" + CountText(t) + "）") };
+                foreach (var (value, key, args) in algorithm.WrongReturns(t, target))
+                    if (choices.All(c => c.Text != S(value)))
+                        choices.Add(new QuizChoice(((char)('b' + choices.Count - 1)).ToString(), S(value), false, content.Text(key, args)));
+                if (choices.Count < 3) continue;
+                var prompt = content.Text("q_predict", new Dictionary<string, string> { ["arr"] = Arr(input), ["x"] = S(target) });
+                return new QuizQuestion(QuizKinds.Predict, number, prompt, input, null, Shuffle(choices, number));
+            }
+        }
+
+        private static string CountText(Trace t) => "比較 " + t.Totals.Comparisons + " 回";
+
+        public static QuizQuestion PredictPass(IArrayAlgorithm algorithm, AlgorithmContent content, int number)
         {
             var variant = algorithm.VariantIds[0];
             var label = content.Variant(variant).Label;
@@ -159,13 +207,15 @@ namespace ILW.Lab.Quiz
         public static QuizQuestion Next(IArrayAlgorithm algorithm, AlgorithmContent content, int number)
         {
             var rng = new SplitMix64((ulong)(number * 6151 + 3));
-            var n = rng.NextInt(5, 7);
-            var input = Enumerable.Range(0, n).Select(_ => rng.NextInt(1, 9)).ToArray();
-            var t = algorithm.Run(input, algorithm.VariantIds[0]);
-            var compares = t.Events.Select((e, k) => (e, k)).Where(x => x.e.Kind == EventKind.Compare).ToList();
-            var (e0, k0) = compares[rng.NextInt(0, compares.Count - 1)];
+            var (input, target) = QuizInput(algorithm, rng, rng.NextInt(5, 7), false);
+            var t = algorithm.Run(input, algorithm.VariantIds[0], target);
+            // 条件を調べる処理（結果の鍵が Outcomes にある処理）から 1 つ選ぶ
+            var yesKeys = algorithm.Outcomes.Select(o => o.yes).ToList();
+            var keys = yesKeys.Concat(algorithm.Outcomes.Select(o => o.no)).ToList();
+            var decisions = t.Events.Select((e, k) => (e, k)).Where(x => x.e.TextKey != null && keys.Contains(x.e.TextKey)).ToList();
+            var (e0, k0) = decisions[rng.NextInt(0, decisions.Count - 1)];
             var before = t.StateAt(k0);
-            var happens = e0.TextKey == algorithm.CompareOutcomeKeys.yes;
+            var happens = yesKeys.Contains(e0.TextKey);
             var args = e0.TextArgs;
             // 理由は、その比較の説明の文（エンジンの記録の値で、なぜそうなるかを言う）
             var why = Narration.Describe(content, t, k0 + 1);

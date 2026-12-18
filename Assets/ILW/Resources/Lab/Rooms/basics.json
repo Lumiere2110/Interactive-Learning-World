@@ -8,12 +8,14 @@
     {
       "title": "条件分岐",
       "stage": 1,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.basics.branch"
     },
     {
       "title": "繰り返し",
       "stage": 1,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.basics.loop"
     },
     {
       "title": "再帰",

@@ -37,24 +37,29 @@ namespace ILW.Tests.Pure.Lab
         /// 入力は配列の並び。出力は「各ケースの行の列」と最後の「end | 配列」。
         /// </summary>
         /// <param name="entry">呼ぶ関数の名前（引数は (int a[], int n)）。</param>
-        public static List<List<string>> RunSort(string functionSource, IReadOnlyList<int[]> cases, bool instrumented, string entry = "bubble_sort")
+        /// <param name="returns">関数が値を返すなら、その値を「ret 値」の行で出す。</param>
+        /// <param name="targets">探す値（ケースごと）。null なら関数の引数は (a, n)、あれば (a, n, x)。</param>
+        public static List<List<string>> RunSort(string functionSource, IReadOnlyList<int[]> cases, bool instrumented, string entry = "bubble_sort",
+            bool returns = false, IReadOnlyList<int> targets = null)
         {
             var sb = new StringBuilder();
             if (!instrumented) sb.Append("#include <stdio.h>\nstatic int *ilw_a; static int ilw_n;\n");
             sb.Append(functionSource).Append('\n');
             sb.Append("#define ENTRY ").Append(entry).Append('\n');
+            var call = targets != null ? "ENTRY(a, n, x)" : "ENTRY(a, n)";
             sb.Append(@"
 int main(void)
 {
-    int t, c, n, k;
+    int t, c, n, k, x;
     static int a[4096];
     if (scanf(""%d"", &t) != 1) return 2;
     for (c = 0; c < t; c++) {
-        if (scanf(""%d"", &n) != 1) return 3;
+        if (scanf(""%d %d"", &n, &x) != 2) return 3;
         for (k = 0; k < n; k++) if (scanf(""%d"", &a[k]) != 1) return 4;
         ilw_a = a; ilw_n = n;
         printf(""case\n"");
-        ENTRY(a, n);
+        " + (returns ? "printf(\"ret %d\\n\", " + call + ");" : call + ";") + @"
+        (void)x;
         printf(""end |"");
         for (k = 0; k < n; k++) printf("" %d"", a[k]);
         printf(""\n"");
@@ -73,7 +78,8 @@ int main(void)
                 if (code != 0) Assert.Fail("gcc でコンパイルできない：\n" + err + "\n" + sb);
                 var input = new StringBuilder();
                 input.Append(cases.Count).Append('\n');
-                foreach (var a in cases) input.Append(a.Length).Append(' ').Append(string.Join(" ", a)).Append('\n');
+                for (var i = 0; i < cases.Count; i++)
+                    input.Append(cases[i].Length).Append(' ').Append(targets != null ? targets[i] : 0).Append(' ').Append(string.Join(" ", cases[i])).Append('\n');
                 var (runCode, output, runErr) = Exec(exe, "", input.ToString());
                 if (runCode != 0) Assert.Fail("実行に失敗（終了コード " + runCode + "）：" + runErr);
                 var result = new List<List<string>>();
