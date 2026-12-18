@@ -24,6 +24,8 @@ namespace ILW.Game
         {
             var dir = ArgumentValue(Environment.GetCommandLineArgs(), Argument);
             if (dir == null) return;
+            // ほかのウィンドウが前に出ても撮影を続ける（ふつうに遊ぶときは、切り替えると止まる＝Unity の標準のまま）
+            Application.runInBackground = true;
             var game = FindAnyObjectByType<GameBootstrap>();
             if (game == null) { Debug.LogError("[ILW] AutoShot: GameBootstrap が無い"); Application.Quit(1); return; }
             // シーンを切り替えても撮影を続けるよう、自分の GameObject に置いて残す

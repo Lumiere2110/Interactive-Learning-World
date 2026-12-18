@@ -95,26 +95,76 @@ namespace ILW.World
             Interactable = focus.AddComponent<Interactable>();
             Interactable.Prompt = "ドアを開ける（" + label + "）";
             Interactable.Range = 2.2f;
-            Interactable.Interacted += Open;
+            Interactable.Interacted += Toggle;
+            panelWidth = w;
+        }
+
+        private float panelWidth;
+
+        /// <summary>閉め終わった（板が止まった）。</summary>
+        public bool IsFullyClosed => !IsOpen && angle <= 0f;
+
+        /// <summary>ドアが閉められた。</summary>
+        public event Action<CampusDoor> Closed;
+        /// <summary>閉めようとしたが、板が動く範囲に人がいたので閉めなかった。</summary>
+        public event Action<CampusDoor> CloseBlocked;
+
+        /// <summary>調べたとき：閉まっていれば開け、開いていれば閉める。</summary>
+        public void Toggle()
+        {
+            if (IsOpen) Close();
+            else Open();
         }
 
         public void Open()
         {
             if (IsOpen) return;
             IsOpen = true;
-            Interactable.enabled = false; // 開いたら調べる対象から外す
+            UpdatePrompt();
             Opened?.Invoke(this);
+        }
+
+        /// <summary>
+        /// 閉める。板が回る範囲（部屋の内側の 1/4 円を囲む箱）に人（CharacterController）がいれば閉めず、
+        /// CloseBlocked で知らせる（板が人を通り抜けたり、人を閉じ込めたりしないように）。
+        /// </summary>
+        public bool Close()
+        {
+            if (!IsOpen) return true;
+            if (SwingBlocked())
+            {
+                CloseBlocked?.Invoke(this);
+                return false;
+            }
+            IsOpen = false;
+            UpdatePrompt();
+            Closed?.Invoke(this);
+            return true;
+        }
+
+        private void UpdatePrompt() => Interactable.Prompt = (IsOpen ? "ドアを閉める（" : "ドアを開ける（") + Label + "）";
+
+        /// <summary>板が回る範囲に人がいるか。</summary>
+        public bool SwingBlocked()
+        {
+            var center = transform.TransformPoint(new Vector3(0f, PanelHeight / 2f, panelWidth / 2f + 0.05f));
+            var half = new Vector3(panelWidth / 2f + 0.1f, PanelHeight / 2f - 0.1f, panelWidth / 2f + 0.1f);
+            foreach (var c in Physics.OverlapBox(center, half, transform.rotation, ~0, QueryTriggerInteraction.Ignore))
+                if (c is CharacterController) return true;
+            return false;
         }
 
         private void Update() => Animate(Time.deltaTime);
 
-        /// <summary>板を回す（テストから時間を進められるよう公開）。</summary>
+        /// <summary>板を回す（開ける・閉める。テストから時間を進められるよう公開）。</summary>
         public void Animate(float dt)
         {
-            if (!IsOpen || angle >= OpenAngle) return;
-            angle = Mathf.Min(OpenAngle, angle + dt * OpenAngle / OpenSeconds);
+            var goal = IsOpen ? OpenAngle : 0f;
+            if (Mathf.Approximately(angle, goal)) return;
+            angle = Mathf.MoveTowards(angle, goal, dt * OpenAngle / OpenSeconds);
             var k = angle / OpenAngle;
-            var eased = 1f - (1f - k) * (1f - k); // 最後はゆっくり
+            // 開くときも閉めるときも、止まる手前でゆっくりにする
+            var eased = IsOpen ? 1f - (1f - k) * (1f - k) : k * k;
             hinge.localRotation = Quaternion.Euler(0f, sign * OpenAngle * eased, 0f);
         }
     }

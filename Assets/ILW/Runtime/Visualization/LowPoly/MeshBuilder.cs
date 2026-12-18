@@ -6,6 +6,8 @@ namespace ILW.Visualization.LowPoly
     /// <summary>
     /// ロープリ（面ごとに平らな陰影）のメッシュを組み立てる。
     /// 頂点を面ごとに独立させるので、法線が面の向きそのままになり、角ばった見た目になる。
+    /// ただし丸いもの（6 角以上の柱・すい、球）は、細かく分けて陰影もなめらかにする（2026-12-18、ユーザーの希望）。
+    /// 角ばったままにするもの：箱・4 角以下の柱（▼の印など）・宝石。
     /// 形は自作（外部のモデルを使わない — 設計書 D2）。
     /// </summary>
     public sealed class MeshBuilder
@@ -25,6 +27,20 @@ namespace ILW.Visualization.LowPoly
             normals.Add(n); normals.Add(n); normals.Add(n);
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
         }
+
+        /// <summary>三角形 1 枚（頂点ごとの法線：なめらかな陰影）。</summary>
+        public void SmoothTriangle(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc)
+        {
+            var i = vertices.Count;
+            vertices.Add(a); vertices.Add(b); vertices.Add(c);
+            normals.Add(na.normalized); normals.Add(nb.normalized); normals.Add(nc.normalized);
+            triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
+        }
+
+        /// <summary>丸いものとして扱う角の数（これ以上は細かく・なめらかにする）。</summary>
+        public const int RoundFrom = 6;
+        /// <summary>丸いものの周りの分け方。</summary>
+        public const int RoundSegments = 24;
 
         /// <summary>四角形（a→b→c→d の順に外から見て時計回り）。</summary>
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
@@ -54,6 +70,7 @@ namespace ILW.Visualization.LowPoly
         public void Prism(Vector3 bottomCenter, float radiusBottom, float radiusTop, float height, int segments, float angleOffset = 0f)
         {
             segments = Mathf.Max(3, segments);
+            if (segments >= RoundFrom) { Round(bottomCenter, radiusBottom, radiusTop, height); return; }
             var top = bottomCenter + Vector3.up * height;
             for (var i = 0; i < segments; i++)
             {
@@ -64,6 +81,30 @@ namespace ILW.Visualization.LowPoly
                 var bb0 = bottomCenter + d0 * radiusBottom; var bb1 = bottomCenter + d1 * radiusBottom;
                 var tt0 = top + d0 * radiusTop; var tt1 = top + d1 * radiusTop;
                 Quad(bb0, tt0, tt1, bb1);
+                if (radiusTop > 0f) Triangle(top, tt1, tt0);
+                if (radiusBottom > 0f) Triangle(bottomCenter, bb0, bb1);
+            }
+        }
+
+        /// <summary>円柱・円すい台（側面はなめらかな陰影、上下のふたは平ら）。</summary>
+        private void Round(Vector3 bottomCenter, float radiusBottom, float radiusTop, float height)
+        {
+            var n = RoundSegments;
+            var top = bottomCenter + Vector3.up * height;
+            // 側面の法線：半径方向に、上下の半径の差の分だけ傾ける
+            var slope = height > 1e-6f ? (radiusBottom - radiusTop) / height : 0f;
+            for (var i = 0; i < n; i++)
+            {
+                var a0 = Mathf.PI * 2f * i / n;
+                var a1 = Mathf.PI * 2f * (i + 1) / n;
+                var d0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0));
+                var d1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
+                var n0 = d0 + Vector3.up * slope;
+                var n1 = d1 + Vector3.up * slope;
+                var bb0 = bottomCenter + d0 * radiusBottom; var bb1 = bottomCenter + d1 * radiusBottom;
+                var tt0 = top + d0 * radiusTop; var tt1 = top + d1 * radiusTop;
+                SmoothTriangle(bb0, tt0, tt1, n0, n0, n1);
+                SmoothTriangle(bb0, tt1, bb1, n0, n1, n1);
                 if (radiusTop > 0f) Triangle(top, tt1, tt0);
                 if (radiusBottom > 0f) Triangle(bottomCenter, bb0, bb1);
             }
@@ -88,8 +129,9 @@ namespace ILW.Visualization.LowPoly
         /// <summary>低ポリの球（緯度 rings 段 × 経度 segments 分割）。</summary>
         public void Sphere(Vector3 center, float radius, int rings = 4, int segments = 8)
         {
-            rings = Mathf.Max(2, rings);
-            segments = Mathf.Max(3, segments);
+            // 球は丸いもの：細かく分け、陰影をなめらかにする（法線は中心からの向き）
+            rings = Mathf.Max(12, rings);
+            segments = Mathf.Max(RoundSegments, segments);
             Vector3 At(int r, int s)
             {
                 var lat = Mathf.PI * r / rings - Mathf.PI / 2f;
@@ -100,9 +142,34 @@ namespace ILW.Visualization.LowPoly
                 for (var s = 0; s < segments; s++)
                 {
                     var a = At(r, s); var b = At(r + 1, s); var c = At(r + 1, s + 1); var d = At(r, s + 1);
-                    if (r == 0) Triangle(a, b, c);
-                    else if (r == rings - 1) Triangle(a, b, d);
-                    else Quad(a, b, c, d);
+                    if (r == 0) SmoothTriangle(a, b, c, a - center, b - center, c - center);
+                    else if (r == rings - 1) SmoothTriangle(a, b, d, a - center, b - center, d - center);
+                    else
+                    {
+                        SmoothTriangle(a, b, c, a - center, b - center, c - center);
+                        SmoothTriangle(a, c, d, a - center, c - center, d - center);
+                    }
+                }
+        }
+
+        /// <summary>なめらかな輪（xy 平面のドーナツ）。major は輪の半径、minor は管の半径。</summary>
+        public void Torus(Vector3 center, float major, float minor, int segments = 40, int sides = 12)
+        {
+            Vector3 Ring(int i) { var a = Mathf.PI * 2f * i / segments; return new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f); }
+            Vector3 Point(int i, int j, out Vector3 normal)
+            {
+                var r = Ring(i);
+                var b = Mathf.PI * 2f * j / sides;
+                normal = r * Mathf.Cos(b) + Vector3.forward * Mathf.Sin(b);
+                return center + r * major + normal * minor;
+            }
+            for (var i = 0; i < segments; i++)
+                for (var j = 0; j < sides; j++)
+                {
+                    var p0 = Point(i, j, out var n0); var p1 = Point(i + 1, j, out var n1);
+                    var p2 = Point(i + 1, j + 1, out var n2); var p3 = Point(i, j + 1, out var n3);
+                    SmoothTriangle(p0, p1, p2, n0, n1, n2);
+                    SmoothTriangle(p0, p2, p3, n0, n2, n3);
                 }
         }
 

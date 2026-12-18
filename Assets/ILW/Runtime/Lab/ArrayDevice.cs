@@ -44,6 +44,7 @@ namespace ILW.Lab.Runtime
             public MeshRenderer BodyRenderer, BaseRenderer;
             public TextMeshPro Label;
             public int Value;
+            public float Lift; // 目標の持ち上げ（比べている棒は 0.12 m）
         }
 
         private readonly List<Bar> slots = new List<Bar>();
@@ -200,7 +201,7 @@ namespace ILW.Lab.Runtime
                 b.Label.text = state[i].ToString();
                 b.Label.transform.localPosition = new Vector3(0f, h + 0.18f, -0.16f);
                 b.Marker.localPosition = new Vector3(0f, h + 0.55f, 0f);
-                b.Root.localPosition = new Vector3(SlotX(i), BaseY, 0f);
+                b.Root.localPosition = new Vector3(SlotX(i), b.Root.localPosition.y, 0f); // 上下は Animate がなめらかに
             }
         }
 
@@ -220,9 +221,10 @@ namespace ILW.Lab.Runtime
                     : role == BarRole.Fixed ? FixedColor : NormalColor, role == BarRole.Compared || role == BarRole.Swapped ? 0.35f : 0f);
                 b.BaseRenderer.sharedMaterial = Palette.Get(role == BarRole.Fixed ? FixedColor : Palette.Trim, role == BarRole.Fixed ? 0.6f : 0f);
                 b.Marker.gameObject.SetActive(role == BarRole.Compared);
-                // 比べている棒は少し持ち上げる（色が見分けにくくても分かる）
+                // 比べている棒は少し持ち上げる（色が見分けにくくても分かる）。上下はなめらかに動かす（Animate）
+                b.Lift = role == BarRole.Compared ? 0.12f : 0f;
                 if (moveA == null || (b != moveA && b != moveB))
-                    b.Root.localPosition = new Vector3(SlotX(i), BaseY + (role == BarRole.Compared ? 0.12f : 0f), 0f);
+                    b.Root.localPosition = new Vector3(SlotX(i), b.Root.localPosition.y, 0f);
             }
         }
 
@@ -248,6 +250,13 @@ namespace ILW.Lab.Runtime
         /// <summary>入れ替えの動きを進める（テストから時間を進められるよう公開）。</summary>
         public void Animate(float dt)
         {
+            // 持ち上げ・下ろし（入れ替えで動いている棒以外）
+            foreach (var b in slots)
+            {
+                if (b == moveA || b == moveB) continue;
+                var p = b.Root.localPosition;
+                b.Root.localPosition = new Vector3(p.x, Mathf.MoveTowards(p.y, BaseY + b.Lift, dt * 1.2f), 0f);
+            }
             if (moveA == null) return;
             moveT = Mathf.Min(1f, moveT + dt / moveSeconds);
             var s = moveT * moveT * (3f - 2f * moveT);
@@ -264,7 +273,7 @@ namespace ILW.Lab.Runtime
             if (moveA == null) return;
             moveA = moveB = null;
             for (var i = 0; i < slots.Count; i++)
-                slots[i].Root.localPosition = new Vector3(SlotX(i), BaseY + (roles.Length > i && roles[i] == BarRole.Compared ? 0.12f : 0f), 0f);
+                slots[i].Root.localPosition = new Vector3(SlotX(i), BaseY, 0f);
         }
     }
 }

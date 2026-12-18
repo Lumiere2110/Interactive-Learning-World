@@ -427,34 +427,10 @@ namespace ILW.Visualization.Graph
             b.Sphere(Vector3.zero, NodeRadius, 5, 10);
             sphereMesh = b.Build("GraphNode");
 
-            // 輪（xy 平面のドーナツ）。12 個の短い角柱をつなぐ
+            // 輪（xy 平面のドーナツ）。なめらかな輪にする
             b = new MeshBuilder();
-            const int seg = 14;
-            for (var i = 0; i < seg; i++)
-            {
-                var a0 = 2f * Mathf.PI * i / seg;
-                var a1 = 2f * Mathf.PI * (i + 1) / seg;
-                var p0 = new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0f) * LoopRadius;
-                var p1 = new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0f) * LoopRadius;
-                Tube(b, p0, p1, ShaftRadius);
-            }
+            b.Torus(Vector3.zero, LoopRadius, ShaftRadius);
             loopMesh = b.Build("GraphLoop");
-        }
-
-        // 2点を結ぶ四角い管
-        private static void Tube(MeshBuilder b, Vector3 p0, Vector3 p1, float r)
-        {
-            var dir = (p1 - p0).normalized;
-            var u = Vector3.forward * r;
-            var v = Vector3.Cross(dir, Vector3.forward).normalized * r;
-            Vector3[] c0 = { p0 + u + v, p0 + u - v, p0 - u - v, p0 - u + v };
-            Vector3[] c1 = { p1 + u + v, p1 + u - v, p1 - u - v, p1 - u + v };
-            for (var i = 0; i < 4; i++)
-            {
-                var j = (i + 1) % 4;
-                b.Quad(c0[i], c1[i], c1[j], c0[j]);
-                b.Quad(c0[j], c1[j], c1[i], c0[i]); // 裏側も（向きを気にしなくてよいように）
-            }
         }
     }
 }

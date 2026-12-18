@@ -22,6 +22,7 @@ namespace ILW.Player
         private float idleTime;
         private float reachTime = -1f;
         private float hipsBaseY;
+        private float airBlend;
 
         /// <summary>歩行の位相（ラジアン）。テスト・足音などから参照する。</summary>
         public float Phase => phase;
@@ -72,6 +73,18 @@ namespace ILW.Player
             var p = avatar.Hips.localPosition;
             avatar.Hips.localPosition = new Vector3(p.x, hipsBaseY + bob + breath, p.z);
             avatar.Torso.localRotation = Quaternion.Euler(4f * moveBlend + 6f * runT, s * 4f * moveBlend, 0f);
+
+            // 空中：脚を少し曲げ、腕を広げる（地面に戻るとすぐ戻す）
+            airBlend = Mathf.MoveTowards(airBlend, motor.IsGrounded ? 0f : 1f, dt * 8f);
+            if (airBlend > 0f)
+            {
+                avatar.LeftHip.localRotation = Quaternion.Slerp(avatar.LeftHip.localRotation, Quaternion.Euler(-35f, 0f, 0f), airBlend);
+                avatar.RightHip.localRotation = Quaternion.Slerp(avatar.RightHip.localRotation, Quaternion.Euler(-10f, 0f, 0f), airBlend);
+                avatar.LeftKnee.localRotation = Quaternion.Slerp(avatar.LeftKnee.localRotation, Quaternion.Euler(50f, 0f, 0f), airBlend);
+                avatar.RightKnee.localRotation = Quaternion.Slerp(avatar.RightKnee.localRotation, Quaternion.Euler(30f, 0f, 0f), airBlend);
+                avatar.LeftShoulder.localRotation = Quaternion.Slerp(avatar.LeftShoulder.localRotation, Quaternion.Euler(-20f, 0f, -35f), airBlend);
+                avatar.RightShoulder.localRotation = Quaternion.Slerp(avatar.RightShoulder.localRotation, Quaternion.Euler(-20f, 0f, 35f), airBlend);
+            }
 
             if (reachTime >= 0f)
             {

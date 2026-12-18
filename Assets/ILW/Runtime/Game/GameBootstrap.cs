@@ -34,6 +34,9 @@ namespace ILW.Game
         private RoomTerminal presenting;
         private RoomTerminal choosingAt;
         private bool hadPointerLock;
+        private float lockedSince = -1f;
+        /// <summary>閉じ込めがこの秒数続いたら「閉じ込めていた」と数える（Web 版）。</summary>
+        public const float PointerLockSettle = 0.25f;
 
     /// <summary>このシーンで組み立てる施設。</summary>
     public enum Facility
@@ -142,6 +145,9 @@ namespace ILW.Game
         private void Awake()
         {
             autoShot = AutoShot.ArgumentValue(Environment.GetCommandLineArgs(), AutoShot.Argument) != null;
+            // 縁のギザギザを減らす（4 倍のマルチサンプリング）。Windows 版は画面の書き換えを表示に合わせて、動きのちらつきを防ぐ
+            QualitySettings.antiAliasing = 4;
+            if (!BrowserBridge.IsWeb) QualitySettings.vSyncCount = 1;
             CurrentFacility = FacilityOverride ?? facility;
             ArrivedAs = NextArrival;
             NextArrival = Arrival.Default;
@@ -188,7 +194,7 @@ namespace ILW.Game
             Plan = CampusLayout.Plan(Catalog.Lessons.Select(l => new CampusLesson(l.Id, l.Unit)));
             Campus = CampusBuilder.Build(Plan);
             foreach (var t in Campus.Terminals) t.Used += UseTerminal;
-            foreach (var d in Campus.Doors) d.Opened += _ => Sfx.Play(Sfx.Kind.Door);
+            foreach (var d in Campus.Doors) WireDoor(d);
             if (Campus.LabGate != null) Campus.LabGate.Interacted += GoToLab;
             if (ArrivedAs == Arrival.FromLab && Plan.LabGateArrival.HasValue)
             {
@@ -201,6 +207,14 @@ namespace ILW.Game
                 spawnPosition = CampusBuilder.V(Plan.Spawn);
                 spawnYaw = Plan.SpawnYaw;
             }
+        }
+
+        /// <summary>ドアの音と、閉められなかったときのお知らせ。</summary>
+        private void WireDoor(CampusDoor d)
+        {
+            d.Opened += _ => Sfx.Play(Sfx.Kind.Door);
+            d.Closed += _ => Sfx.Play(Sfx.Kind.Door);
+            d.CloseBlocked += _ => Hud?.ShowNotice("ドアの近く（ドアが動く所）から離れてから閉めてください。");
         }
 
         public const string LabRoomsFolder = "Lab/Rooms";
@@ -222,7 +236,7 @@ namespace ILW.Game
             LoadLabAlgorithms();
             Lab = LabBuilder.Build(LabPlan, LabRooms.ToDictionary(r => r.Id, r => r.IsPreparing));
             foreach (var t in Lab.Terminals) t.Used += UseTerminal;
-            foreach (var d in Lab.Doors) d.Opened += _ => Sfx.Play(Sfx.Kind.Door);
+            foreach (var d in Lab.Doors) WireDoor(d);
             spawnPosition = CampusBuilder.V(LabPlan.Spawn);
             spawnYaw = LabPlan.SpawnYaw;
         }
@@ -440,13 +454,26 @@ namespace ILW.Game
                     if (ReadDeviceInput)
                     {
                         if (input.BackPressed) { Pause(); return; }
-                        if (BrowserBridge.IsWeb && WatchPointerLock()) return;
-                        CameraRig.ApplyLook(input.LookDegrees);
+                        if (BrowserBridge.IsWeb)
+                        {
+                            // Web 版：画面をクリックしたときだけマウスを閉じ込める（メニューを Esc で閉じた直後に、その Esc の続きで閉じ込めない）
+                            if (input.ClickPressed && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
+                                Cursor.lockState = CursorLockMode.Locked;
+                            if (WatchPointerLock()) return;
+                        }
+                        // 視点はマウスを閉じ込めているときだけ回す（Web 版でクリックしに行く間に回らないように）
+                        if (!BrowserBridge.IsWeb || BrowserBridge.PointerLocked) CameraRig.ApplyLook(input.LookDegrees);
                         if (input.ToggleViewPressed) ToggleView();
                         if (input.InteractPressed && Interactor.TryInteract()) Animator.PlayReach();
-                        Motor.Step(input.Move, CameraRig.FlatForward, input.Run, CameraRig.Mode == ViewMode.FirstPerson, dt);
+                        Motor.Step(input.Move, CameraRig.FlatForward, input.Run, CameraRig.Mode == ViewMode.FirstPerson, dt, input.JumpPressed);
                     }
-                    if (States.State == GameState.Exploring) CheckExit();
+                    if (States.State == GameState.Exploring)
+                    {
+                        // 案内の文は対象が同じでも変わる（ドアの「開ける／閉める」）ので毎回出し直す
+                        var current = Interactor.Current;
+                        Hud.SetPrompt(current != null ? current.Prompt : null);
+                        CheckExit();
+                    }
                     break;
 
                 case GameState.ChoosingLesson:
@@ -483,9 +510,17 @@ namespace ILW.Game
         {
             var locked = BrowserBridge.PointerLocked;
             Hud.SetHint(locked ? null : "画面をクリックすると、マウスで視点を動かせます（Esc：メニュー）");
-            if (locked) { hadPointerLock = true; return false; }
+            if (locked)
+            {
+                // 少しの間続いた閉じ込めだけを数える（すぐ外れたものでメニューを開かない）
+                if (lockedSince < 0f) lockedSince = Time.unscaledTime;
+                if (Time.unscaledTime - lockedSince >= PointerLockSettle) hadPointerLock = true;
+                return false;
+            }
+            lockedSince = -1f;
             if (!hadPointerLock) return false;
             hadPointerLock = false;
+            Cursor.lockState = CursorLockMode.None; // もう一度閉じ込めるのは、次に画面をクリックしたとき
             Pause();
             return true;
         }
@@ -770,8 +805,13 @@ namespace ILW.Game
                 Interactor.Refresh();
                 Hud.SetPrompt(Interactor.Current != null ? Interactor.Current.Prompt : null);
             }
-            Cursor.lockState = exploring ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = !exploring;
+            // Windows 版は歩いている間マウスを閉じ込める。Web 版は画面をクリックしたときに閉じ込める（Update）
+            var lockNow = exploring && !BrowserBridge.IsWeb;
+            Cursor.lockState = lockNow ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !lockNow;
+            lockedSince = -1f;
+            // メニューのボタンが選ばれたままだと、Space（ジャンプ）でそのボタンが押されてしまうので外す
+            if (exploring && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
             // メニューの間は時間を止める（教材の自動再生・歩く動きも止まる）
             Time.timeScale = to == GameState.Paused ? 0f : 1f;
 

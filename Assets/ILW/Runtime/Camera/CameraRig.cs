@@ -24,6 +24,7 @@ namespace ILW.Camera
         [SerializeField] private float collisionRadius = 0.25f;
 
         private float smoothedDistance;
+        private float smoothedY;
 
         // 観察（教材中）：対象の周りを回って見る
         public const float MinObserveDistance = 2.5f;
@@ -162,14 +163,17 @@ namespace ILW.Camera
             }
             if (target == null) return;
             var rotation = Quaternion.Euler(Pitch, Yaw, 0f);
+            // 上下（ジャンプ・段差）はなめらかに追う。左右・前後はそのまま追う（操作が遅れて感じないように）
+            smoothedY = snap ? target.position.y : Mathf.Lerp(smoothedY, target.position.y, 1f - Mathf.Exp(-14f * dt));
+            var basePos = new Vector3(target.position.x, smoothedY, target.position.z);
             if (Mode == ViewMode.FirstPerson)
             {
-                transform.SetPositionAndRotation(target.position + Vector3.up * eyeHeight + FlatForward * FirstPersonForward, rotation);
+                transform.SetPositionAndRotation(basePos + Vector3.up * eyeHeight + FlatForward * FirstPersonForward, rotation);
                 smoothedDistance = thirdPersonDistance;
                 return;
             }
 
-            var pivot = target.position + Vector3.up * thirdPersonHeight + (rotation * Vector3.right) * shoulderOffset;
+            var pivot = basePos + Vector3.up * thirdPersonHeight + (rotation * Vector3.right) * shoulderOffset;
             var back = rotation * Vector3.back;
             var wanted = thirdPersonDistance;
             if (Physics.SphereCast(pivot, collisionRadius, back, out var hit, thirdPersonDistance, ~0, QueryTriggerInteraction.Ignore)

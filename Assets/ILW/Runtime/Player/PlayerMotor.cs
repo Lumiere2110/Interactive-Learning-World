@@ -13,6 +13,9 @@ namespace ILW.Player
         private const float Gravity = -20f;
         private const float TurnSpeed = 720f; // 度/秒
         private const float Acceleration = 18f;
+        /// <summary>ジャンプの高さ（m）。速さは √(2gh)。</summary>
+        public const float JumpHeight = 1.0f;
+        public static float JumpSpeed => Mathf.Sqrt(2f * -Gravity * JumpHeight);
 
         private CharacterController controller;
         private Vector3 horizontalVelocity;
@@ -21,6 +24,10 @@ namespace ILW.Player
         /// <summary>水平の速さ（m/s）。アニメーションの歩幅に使う。</summary>
         public float Speed => horizontalVelocity.magnitude;
         public bool IsRunning { get; private set; }
+        /// <summary>地面に立っている（直前の移動の結果）。</summary>
+        public bool IsGrounded { get; private set; } = true;
+        /// <summary>上下の速さ（m/s、上向きが正）。</summary>
+        public float VerticalVelocity => verticalVelocity;
         /// <summary>false の間は入力を受け付けない（教材を開いている間など）。</summary>
         public bool InputEnabled { get; set; } = true;
 
@@ -38,9 +45,10 @@ namespace ILW.Player
         /// 1フレーム分動かす。input は (左右, 前後) で長さ1以下、forward は進む基準の水平方向。
         /// faceForward が true なら移動方向に関係なく forward を向く（一人称）。
         /// </summary>
-        public void Step(Vector2 input, Vector3 forward, bool run, bool faceForward, float dt)
+        /// <param name="jump">ジャンプする（地面に立っているときだけ跳ぶ）。</param>
+        public void Step(Vector2 input, Vector3 forward, bool run, bool faceForward, float dt, bool jump = false)
         {
-            if (!InputEnabled) input = Vector2.zero;
+            if (!InputEnabled) { input = Vector2.zero; jump = false; }
             input = Vector2.ClampMagnitude(input, 1f);
             forward.y = 0f;
             forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : transform.forward;
@@ -51,10 +59,14 @@ namespace ILW.Player
             var target = wish * (IsRunning ? RunSpeed : WalkSpeed);
             horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, target, Acceleration * dt);
 
-            if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -1f;
+            if (IsGrounded && verticalVelocity < 0f) verticalVelocity = -1f;
+            if (jump && IsGrounded) verticalVelocity = JumpSpeed;
             verticalVelocity += Gravity * dt;
 
-            controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
+            var flags = controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
+            IsGrounded = controller.isGrounded;
+            // 天井に頭をぶつけたら上向きの速さを消す（張り付かない）
+            if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f) verticalVelocity = 0f;
 
             var face = faceForward ? forward : (wish.sqrMagnitude > 0.01f ? wish : Vector3.zero);
             if (face.sqrMagnitude > 0.01f)
@@ -73,6 +85,7 @@ namespace ILW.Player
             controller.enabled = true;
             horizontalVelocity = Vector3.zero;
             verticalVelocity = 0f;
+            IsGrounded = true;
         }
     }
 }

@@ -22,6 +22,8 @@ namespace ILW.Game
         private readonly InputAction back;
         private readonly InputAction orbitHold;
         private readonly InputAction zoom;
+        private readonly InputAction jump;
+        private readonly InputAction click;
 
         public GameInput()
         {
@@ -40,6 +42,8 @@ namespace ILW.Game
             back = map.AddAction("Back", InputActionType.Button, "<Keyboard>/escape");
             orbitHold = map.AddAction("OrbitHold", InputActionType.Button, "<Mouse>/rightButton");
             zoom = map.AddAction("Zoom", InputActionType.Value, "<Mouse>/scroll/y");
+            jump = map.AddAction("Jump", InputActionType.Button, "<Keyboard>/space");
+            click = map.AddAction("Click", InputActionType.Button, "<Mouse>/leftButton");
             map.Enable();
         }
 
@@ -50,6 +54,9 @@ namespace ILW.Game
         public bool InteractPressed => interact.WasPressedThisFrame();
         public bool ToggleViewPressed => toggleView.WasPressedThisFrame();
         public bool BackPressed => back.WasPressedThisFrame();
+        public bool JumpPressed => jump.WasPressedThisFrame();
+        /// <summary>マウスの左ボタンを押した（Web 版：画面をクリックしたらマウスを閉じ込める）。</summary>
+        public bool ClickPressed => click.WasPressedThisFrame();
         /// <summary>右ボタンを押している間だけ、観察の視点を回す。</summary>
         public bool OrbitHeld => orbitHold.IsPressed();
         /// <summary>ホイール1目盛りで 0.5 m（目盛りの値の大きさは環境で違う（±1 か ±120）ので向きだけ使う）。</summary>

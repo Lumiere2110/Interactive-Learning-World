@@ -19,6 +19,8 @@ namespace ILW.Game
         private Text help;
         private Text warnings;
         private Text hint;
+        private Text notice;
+        private float noticeUntil;
 
         public string PromptText => prompt.text;
         public bool PromptVisible => promptBack.enabled;
@@ -45,14 +47,17 @@ namespace ILW.Game
             SetPrompt(null);
 
             help = UiKit.CreateText("Help", t,
-                "WASD：移動　Shift：走る　マウス：視点　V：一人称／三人称　E：調べる　Esc：メニュー", 22, UiKit.SubTextColor,
-                TextAnchor.LowerRight, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-1000, 16), new Vector2(-24, 56));
+                "WASD：移動　Shift：走る　マウス：視点　Space：ジャンプ　V：一人称／三人称　E：調べる　Esc：メニュー", 22, UiKit.SubTextColor,
+                TextAnchor.LowerRight, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-1300, 16), new Vector2(-24, 56));
             var helpShadow = help.gameObject.AddComponent<Shadow>();
             helpShadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
 
             hint = UiKit.CreateText("Hint", t, "", 26, UiKit.TextColor, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-600, -120), new Vector2(600, -70));
             hint.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.7f);
+            notice = UiKit.CreateText("Notice", t, "", 26, UiKit.WarningColor, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-600, 250), new Vector2(600, 300));
+            notice.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
 
             warnings = UiKit.CreateText("Warnings", t, "", 22, UiKit.WarningColor, TextAnchor.UpperLeft,
                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -400), new Vector2(1100, -20));
@@ -77,6 +82,8 @@ namespace ILW.Game
         public void SetPrompt(string text)
         {
             var show = !string.IsNullOrEmpty(text);
+            var next = show ? "<color=#66AEFF>[E]</color>  " + text : "";
+            if (prompt.text == next && promptBack.enabled == show) return; // 同じなら書き換えない
             promptBack.enabled = show;
             prompt.enabled = show;
             prompt.text = show ? "<color=#66AEFF>[E]</color>  " + text : "";
@@ -85,6 +92,20 @@ namespace ILW.Game
         /// <summary>画面上部の短い案内（Web 版の「クリックで視点」など）。null で隠す。</summary>
         public void SetHint(string text) => hint.text = text ?? "";
         public string HintText => hint.text;
+
+        /// <summary>短いお知らせ（seconds 秒で消える）。</summary>
+        public void ShowNotice(string text, float seconds = 2.5f)
+        {
+            notice.text = text ?? "";
+            noticeUntil = Time.unscaledTime + seconds;
+        }
+
+        public string NoticeText => notice.text;
+
+        private void Update()
+        {
+            if (notice.text.Length > 0 && Time.unscaledTime > noticeUntil) notice.text = "";
+        }
 
         public void SetExploringVisible(bool visible)
         {

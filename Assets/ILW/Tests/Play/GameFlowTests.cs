@@ -78,6 +78,12 @@ namespace ILW.Tests.Play
             });
         }
 
+        /// <summary>置き直した直後は床から少し浮いているので、何歩か止まって床に落ち着かせる。</summary>
+        private IEnumerator Settle()
+        {
+            yield return Simulate(0.3f, () => { game.Motor.Step(Vector2.zero, Vector3.forward, false, false, Dt); return false; }, 1);
+        }
+
         private static float FlatDistance(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
         private static Vec2 Flat(Vector3 p) => new Vec2(p.x, p.z);
         private CampusRoom MathRoom => game.Plan.RoomOf(LessonId.Parse(MathId));
@@ -427,6 +433,88 @@ namespace ILW.Tests.Play
 
             rig.ToggleMode();
             Assert.AreEqual(ViewMode.ThirdPerson, rig.Mode);
+        }
+
+        [UnityTest]
+        public IEnumerator ジャンプは約1m跳んで着地し_空中ではもう一度跳べない()
+        {
+            game.StartGame();
+            yield return Settle();
+            var y0 = game.Motor.transform.position.y;
+            var top = y0;
+            var landed = false;
+            var frames = 0;
+            yield return Simulate(2f, () =>
+            {
+                // 最初の 1 歩と、空中（0.2 秒後）で跳ぶ指示を出す
+                var jump = frames == 0 || frames == 12;
+                game.Motor.Step(Vector2.zero, Vector3.forward, false, false, Dt, jump);
+                frames++;
+                top = Mathf.Max(top, game.Motor.transform.position.y);
+                if (frames > 20 && game.Motor.IsGrounded) { landed = true; return true; }
+                return false;
+            }, 1);
+            Assert.AreEqual(PlayerMotor.JumpHeight, top - y0, 0.15f, "跳ぶ高さ（空中の指示で高くならない）");
+            Assert.IsTrue(landed, "着地する");
+            // 着地した高さは、キャラクターの当たり判定の「皮」（skinWidth）の分だけ違うことがある
+            var skin = game.Motor.GetComponent<CharacterController>().skinWidth;
+            Assert.AreEqual(y0, game.Motor.transform.position.y, skin + 0.02f, "床に戻る");
+        }
+
+        [UnityTest]
+        public IEnumerator 教材を開いている間は跳ばない()
+        {
+            game.StartGame();
+            yield return null;
+            game.OpenLesson(LessonId.Parse(MathId));
+            yield return Settle();
+            var y0 = game.Motor.transform.position.y;
+            yield return Simulate(0.5f, () => { game.Motor.Step(Vector2.zero, Vector3.forward, false, false, Dt, true); return false; }, 1);
+            Assert.AreEqual(y0, game.Motor.transform.position.y, 0.05f);
+        }
+
+        [UnityTest]
+        public IEnumerator ドアはEでもう一度調べると閉まり_閉まると通れない_人がいると閉めない()
+        {
+            game.StartGame();
+            var room = MathRoom;
+            var into = CampusBuilder.V(Directions.Unit(room.Into));
+            var door = game.Campus.DoorOf(room);
+            var front = CampusBuilder.V(room.Door) - into * 1.2f;
+            game.Motor.Teleport(front, room.StageYaw);
+            game.CameraRig.SetYaw(room.StageYaw);
+            yield return null;
+            game.Interactor.Refresh();
+            StringAssert.Contains("ドアを開ける", game.Hud.PromptText);
+            Assert.IsTrue(game.Interactor.TryInteract());
+            Assert.IsTrue(door.IsOpen);
+            yield return Simulate(1f, () => door.IsFullyOpen, 1);
+            game.Interactor.Refresh();
+            StringAssert.Contains("ドアを閉める", game.Hud.PromptText, "開いたドアは閉められる");
+
+            // 板が動く範囲に人がいると閉めない
+            game.Motor.Teleport(CampusBuilder.V(room.Door) + into * 0.6f, room.StageYaw);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(door.Close());
+            Assert.IsTrue(door.IsOpen);
+            StringAssert.Contains("離れて", game.Hud.NoticeText);
+
+            // 廊下に戻って E で閉める
+            game.Motor.Teleport(front, room.StageYaw);
+            yield return new WaitForFixedUpdate();
+            game.Interactor.Refresh();
+            Assert.IsTrue(game.Interactor.TryInteract());
+            Assert.IsFalse(door.IsOpen);
+            Assert.AreEqual(Sfx.Kind.Door, Sfx.LastPlayed);
+            yield return Simulate(1f, () => door.IsFullyClosed, 1);
+            Assert.IsTrue(door.IsFullyClosed);
+            yield return Simulate(1.2f, () =>
+            {
+                game.CameraRig.SetYaw(room.StageYaw);
+                game.Motor.Step(Vector2.up, game.CameraRig.FlatForward, false, false, Dt);
+                return false;
+            });
+            Assert.Less(Vector3.Dot(game.Motor.transform.position - CampusBuilder.V(room.Door), into), 0.1f, "閉めたドアは通れない");
         }
 
         [Test]
