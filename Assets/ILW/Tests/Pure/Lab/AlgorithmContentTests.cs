@@ -311,6 +311,11 @@ namespace ILW.Tests.Pure.Lab
                     CheckGraphQuestion(graph, c, q);
                     continue;
                 }
+                if (a is IGridAlgorithm grid)
+                {
+                    CheckOptimizationQuestion(grid, q);
+                    continue;
+                }
                 if (a is IRecursionAlgorithm || a is IStringSearchAlgorithm)
                 {
                     CheckAppliedQuestion(a, c, q);
@@ -352,6 +357,70 @@ namespace ILW.Tests.Pure.Lab
         /// <summary>
         /// 第 6 段階の予測の問題：正解と間違いの理由の計算を、エンジンとは別の計算（定義どおりの式・.NET の文字列の比較）で確かめる。
         /// </summary>
+        /// <summary>
+        /// 最適化研究室の予測の問題：正解と、間違いの理由に書いた勘違いの計算を、総当たりの計算（OptimizationModels）で確かめる。
+        /// </summary>
+        private static void CheckOptimizationQuestion(IGridAlgorithm g, QuizQuestion q)
+        {
+            string R(int v) => v < 0 ? "−1（払えない）" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var d = q.Array.Select(StructureOps.Decode).ToList();
+            var last = d.Last();
+            var wrong = q.Choices.Where(x => !x.Correct).ToList();
+            StringAssert.EndsWith(StructureOps.Format(g, q.Array.Last()) + " が返す値は？", q.Prompt);
+            void Wrong(string key, int value)
+            {
+                var w = wrong.Where(x => x.Reason.Contains(key)).ToList();
+                Assert.LessOrEqual(w.Count, 1, key);
+                // 正解や別の間違いと同じ値になった選択肢は出さない（その場合は見つからなくてよい）
+                if (w.Count == 1) Assert.AreEqual(R(value), w[0].Text, q.Prompt + "：" + key);
+            }
+            if (g is ILW.Algo.Applied.Queens)
+            {
+                var n = last.a;
+                Assert.AreEqual(R(ILW.Tests.Pure.Algo.OptimizationModels.QueensByPermutations(n).Count), q.CorrectChoice.Text, q.Prompt);
+                Wrong("斜めを調べず", ILW.Tests.Pure.Algo.OptimizationModels.Factorial(n));
+                Wrong("片方の向き", ILW.Tests.Pure.Algo.OptimizationModels.QueensByPermutations(n, true).Count);
+                Wrong("最初の解", 1);
+                Assert.AreEqual(wrong.Count, wrong.Count(x => x.Reason.Contains("斜めを調べず") || x.Reason.Contains("片方の向き") || x.Reason.Contains("最初の解")));
+                return;
+            }
+            if (last.code == 2)
+            {
+                var coins = d.Where(x => x.code == 1).Select(x => x.a).ToList();
+                var x0 = last.a;
+                StringAssert.Contains("硬貨 " + string.Join("・", coins) + " で " + x0 + " を払う", q.Prompt);
+                var min = ILW.Tests.Pure.Algo.OptimizationModels.MinCoinsBrute(coins, x0);
+                var largest = ILW.Tests.Pure.Algo.OptimizationModels.LargestFirst(coins, x0);
+                Wrong("小さい硬貨から", ILW.Tests.Pure.Algo.OptimizationModels.SmallestFirst(coins, x0));
+                if (g is ILW.Algo.Applied.Greedy)
+                {
+                    Assert.AreEqual(R(largest), q.CorrectChoice.Text, q.Prompt);
+                    Wrong("最少の枚数", min);
+                    Wrong("いちばん大きい硬貨の枚数だけ", x0 / coins.Max());
+                    return;
+                }
+                Assert.AreEqual(R(min), q.CorrectChoice.Text, q.Prompt);
+                Wrong("大きい硬貨から", largest);
+                Wrong("dp[0] = 1", min < 0 ? -1 : min + 1);
+                return;
+            }
+            if (last.code == 4 && g is ILW.Algo.Applied.Greedy)
+            {
+                var tasks = d.Where(x => x.code == 3).Select(x => (x.a, x.b)).ToList();
+                Assert.AreEqual(R(ILW.Tests.Pure.Algo.OptimizationModels.MaxIntervals(tasks)), q.CorrectChoice.Text, q.Prompt);
+                Wrong("開始がいちばん早い", ILW.Tests.Pure.Algo.OptimizationModels.PickInOrder(tasks, (s, t) => s.a != t.a ? s.a.CompareTo(t.a) : s.b.CompareTo(t.b)));
+                Wrong("いちばん短い", ILW.Tests.Pure.Algo.OptimizationModels.PickInOrder(tasks, (s, t) => s.b - s.a != t.b - t.a ? (s.b - s.a).CompareTo(t.b - t.a) : s.a.CompareTo(t.a)));
+                Wrong("予定の数", tasks.Count);
+                return;
+            }
+            var items = d.Where(x => x.code == 3).Select(x => (x.a, x.b)).ToList();
+            var cap = last.a;
+            Assert.AreEqual(R(ILW.Tests.Pure.Algo.OptimizationModels.KnapsackBrute(items, cap)), q.CorrectChoice.Text, q.Prompt);
+            Wrong("価値の大きい", ILW.Tests.Pure.Algo.OptimizationModels.KnapInOrder(items, cap, (s, t) => s.Item2 != t.Item2 ? t.Item2.CompareTo(s.Item2) : s.Item1.CompareTo(t.Item1)));
+            Wrong("重さあたり", ILW.Tests.Pure.Algo.OptimizationModels.KnapInOrder(items, cap, (s, t) => (t.Item2 * s.Item1).CompareTo(s.Item2 * t.Item1)));
+            Wrong("何個でも", ILW.Tests.Pure.Algo.OptimizationModels.UnboundedBrute(items, cap));
+        }
+
         private static void CheckAppliedQuestion(IArrayAlgorithm a, AlgorithmContent c, QuizQuestion q)
         {
             string Text(QuizChoice x) => x.Text;
@@ -566,6 +635,24 @@ namespace ILW.Tests.Pure.Lab
                         Assert.AreEqual(spec.Text[ti].ToString(), e.TextArgs["a"], q.Prompt);
                         Assert.AreEqual(spec.Pattern[pj].ToString(), e.TextArgs["b"], q.Prompt);
                         yes = spec.Text[ti] == spec.Pattern[pj];
+                        break;
+                    }
+                    // 最適化研究室（最初の書き方）：文に入れた値から条件を別に計算する（∞ は INF = 99）
+                    case ILW.Algo.Applied.Greedy.Id:
+                        yes = int.Parse(e.TextArgs["c"]) <= int.Parse(e.TextArgs["r"]); // coins[i] <= r
+                        break;
+                    case ILW.Algo.Applied.DynamicProgramming.Id:
+                    {
+                        int Num(string k) => e.TextArgs[k] == "∞" ? 99 : int.Parse(e.TextArgs[k]);
+                        Assert.IsTrue(int.Parse(e.TextArgs["c"]) <= int.Parse(e.TextArgs["v"]), "使えない硬貨は問題にしない（use_big は結果の鍵ではない）");
+                        yes = Num("d") + 1 < Num("cur"); // dp[v - c] + 1 < dp[v]
+                        break;
+                    }
+                    case ILW.Algo.Applied.Queens.Id:
+                    {
+                        int row = int.Parse(e.TextArgs["row"]), col = int.Parse(e.TextArgs["col"]), r = int.Parse(e.TextArgs["r"]), qr = int.Parse(e.TextArgs["q"]);
+                        Assert.Less(r, row, q.Prompt);
+                        yes = qr == col || System.Math.Abs(qr - col) == row - r; // 同じ列か、同じ斜め
                         break;
                     }
                     default: Assert.Fail("判定が無い：" + id); return;

@@ -1,0 +1,43 @@
+/* バックトラッキング（N クイーン）：1 行ずつクイーンを置き、置けなければ戻って次の列を試す */
+#define MAXN 6
+#define MAXS 10
+
+int n = 0;              /* 盤の大きさ（n × n） */
+int count = 0;          /* 見つけた解の数 */
+int q[MAXN];            /* q[row] は row 行目のクイーンの列 */
+int sol[MAXS];          /* 見つけた解（q[0] q[1] … を 10 進の桁にした数） */
+
+void place(int row)
+{
+    int col, r, ok, k, code;
+
+    if (row == n) {                     /*@full:row?*/
+        code = 0;
+        for (k = 0; k < n; k++) {
+            code = code * 10 + q[k];
+        }
+        sol[count] = code;              /*@solve:code*/
+        count++;
+        return;
+    }
+    for (col = 0; col < n; col++) {     /*@try:row,col?*/
+        ok = 1;
+        for (r = 0; r < row && ok; r++) {  /*@chk:row,col,r?*/
+            if (q[r] == col || q[r] - col == row - r || col - q[r] == row - r) {  /*@hit:row,col,r?*/
+                ok = 0;
+            }
+        }
+        if (ok) {                       /*@ok:row,col?*/
+            q[row] = col;               /*@put:row,col*/
+            place(row + 1);             /*@down:row,col*/
+        }
+    }
+}
+
+int queens(int m)
+{
+    n = m;                              /*@setn:m*/
+    count = 0;
+    place(0);
+    return count;                       /*@done:count*/
+}

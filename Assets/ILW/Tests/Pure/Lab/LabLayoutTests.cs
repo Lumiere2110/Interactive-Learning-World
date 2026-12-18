@@ -147,10 +147,10 @@ namespace ILW.Tests.Pure.Lab
             Assert.AreEqual(10, plan.Rooms.Count);
             Assert.AreEqual(LabSlot.North2, plan.Room("library").Slot, "図書館は奥（入口の正面）");
             Assert.AreEqual(LabSlot.SouthEast, plan.Room("free-lab").Slot, "自由実験室は右手前");
-            // 第 6 段階①：基礎（3）・ソート（5）・探索（3）・データ構造（5）・木構造（4）・グラフ（4）が検証済み（最適化研究室とグラフの A* は予定）
-            CollectionAssert.AreEqual(new[] { "basics", "sorting", "searching", "data-structures", "trees", "graphs" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
+            // 第 6 段階②：基礎（3）・ソート（5）・探索（3）・データ構造（5）・木構造（4）・グラフ（4）・最適化（3）が検証済み（グラフの A* は予定）
+            CollectionAssert.AreEqual(new[] { "basics", "sorting", "searching", "data-structures", "trees", "graphs", "optimization" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
             var verified = rooms.SelectMany(r => r.Topics).Where(t => t.Status == TopicStatus.Verified).Select(t => t.AlgorithmId).ToList();
-            CollectionAssert.AreEqual(new[] { "info.basics.branch", "info.basics.loop", "info.basics.recursion", "info.sort.bubble", "info.sort.selection", "info.sort.insertion", "info.sort.merge", "info.sort.quick", "info.search.linear", "info.search.binary", "info.search.kmp", "info.ds.array", "info.ds.stack", "info.ds.queue", "info.ds.list", "info.ds.hash", "info.tree.binary", "info.tree.bst", "info.tree.heap", "info.tree.traverse", "info.graph.bfs", "info.graph.dfs", "info.graph.dijkstra", "info.graph.mst" }, verified);
+            CollectionAssert.AreEqual(new[] { "info.basics.branch", "info.basics.loop", "info.basics.recursion", "info.sort.bubble", "info.sort.selection", "info.sort.insertion", "info.sort.merge", "info.sort.quick", "info.search.linear", "info.search.binary", "info.search.kmp", "info.ds.array", "info.ds.stack", "info.ds.queue", "info.ds.list", "info.ds.hash", "info.tree.binary", "info.tree.bst", "info.tree.heap", "info.tree.traverse", "info.graph.bfs", "info.graph.dfs", "info.graph.dijkstra", "info.graph.mst", "info.opt.greedy", "info.opt.dp", "info.opt.queens" }, verified);
             // 検証済みの題材は、どれもエンジンの一覧にある
             CollectionAssert.IsSubsetOf(verified, ILW.Lab.Quiz.AlgorithmCatalog.All.Select(x => x.Id).ToList());
         }

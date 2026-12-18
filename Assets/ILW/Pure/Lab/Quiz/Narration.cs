@@ -24,6 +24,7 @@ namespace ILW.Lab.Quiz
             ArrayList.Instance, Stack.Instance, Queue.Instance, LinkedList.Instance, HashTable.Instance,
             BinaryTree.Instance, BinarySearchTree.Instance, MinHeap.Instance, TreeTraversal.Instance,
             BreadthFirst.Instance, DepthFirst.Instance, Dijkstra.Instance, SpanningTree.Instance,
+            Greedy.Instance, DynamicProgramming.Instance, Queens.Instance,
         };
 
         public static IArrayAlgorithm Get(string id) =>

@@ -23,9 +23,11 @@ namespace ILW.Lab.Runtime
         public bool StringBoardShown => StringBoard != null && StringBoard.gameObject.activeSelf;
         public IRecursionAlgorithm RecursionAlgorithm => Algorithm as IRecursionAlgorithm;
         public IStringSearchAlgorithm StringAlgorithm => Algorithm as IStringSearchAlgorithm;
-        private bool IsApplied => RecursionAlgorithm != null || StringAlgorithm != null;
+        private bool IsApplied => RecursionAlgorithm != null || StringAlgorithm != null || GridAlgorithm != null;
         /// <summary>再帰の操作実験の引数 n。</summary>
         public int RecursionArg { get; private set; } = 4;
+        /// <summary>印の付いた書き方のボタン（テスト用）。</summary>
+        public string SelectedVariantButton => variantButtons.Where(kv => kv.Value != null && UiKit.IsSelected(kv.Value)).Select(kv => kv.Key).FirstOrDefault();
         /// <summary>文字列の操作実験で作っている T と P。実験の入力はこれを操作の並びにしたもの。</summary>
         public StringSpec Strings { get; private set; }
 
@@ -36,6 +38,7 @@ namespace ILW.Lab.Runtime
             StringBoard = StringDevice.Create(stage);
             StringBoard.ViewOf = s => StringAlgorithm.View(s, Variant);
             StringBoard.gameObject.SetActive(false);
+            CreateGridBoard();
         }
 
         private void DestroyAppliedBoards()
@@ -44,6 +47,7 @@ namespace ILW.Lab.Runtime
             CallBoard = null;
             if (StringBoard != null) Destroy(StringBoard.gameObject);
             StringBoard = null;
+            DestroyGridBoard();
         }
 
         /// <summary>実験の入力を、例 1 から作る（再帰は例 1 の n、文字列は例 1 の T と P）。</summary>
@@ -57,6 +61,11 @@ namespace ILW.Lab.Runtime
             else if (StringAlgorithm != null)
             {
                 Strings = StringSpec.FromOps(StringAlgorithm, ExampleInput(0));
+                ExperimentInput = AppliedOps();
+            }
+            else if (GridAlgorithm != null)
+            {
+                InitGridExperiment();
                 ExperimentInput = AppliedOps();
             }
         }
@@ -82,6 +91,7 @@ namespace ILW.Lab.Runtime
                 RecursionArg = Mathf.Clamp(RecursionArg, 0, RecursionAlgorithm.MaxArg(Variant));
                 return new[] { StructureOps.Encode(RecursionAlgorithm.RunCode(Variant), RecursionArg) };
             }
+            if (GridAlgorithm != null) return GridOps();
             return Strings.ToOps(StringAlgorithm, Variant);
         }
 
@@ -90,14 +100,17 @@ namespace ILW.Lab.Runtime
         {
             var rec = RecursionAlgorithm != null;
             var str = StringAlgorithm != null;
+            var grid = GridAlgorithm != null;
             CallBoard.gameObject.SetActive(rec);
             StringBoard.gameObject.SetActive(str);
-            if (!rec && !str) return false;
+            GridBoard.gameObject.SetActive(grid);
+            if (!rec && !str && !grid) return false;
             Device.gameObject.SetActive(false);
             Chain.gameObject.SetActive(false);
             Tree.gameObject.SetActive(false);
             GraphBoard.gameObject.SetActive(false);
             if (rec) CallBoard.Show(Player.Trace, k);
+            else if (grid) GridBoard.Show(Player.Trace, k);
             else StringBoard.Show(Player.Trace, k);
             return true;
         }
@@ -136,6 +149,7 @@ namespace ILW.Lab.Runtime
         /// <summary>アニメーションの例のボタンの文字。</summary>
         private string AppliedExampleButton(int e)
         {
+            if (GridAlgorithm != null) return GridExampleButton(e);
             if (RecursionAlgorithm != null) return "例 " + (e + 1) + "（n = " + StructureOps.Decode(RawExample(e)[0]).a + "）"; // 関数は書き方で選ぶ（上限を超える n は上限にする）
             var s = StringSpec.FromOps(StringAlgorithm, ExampleInput(e));
             return "例 " + (e + 1) + "（T " + s.Text.Length + " 文字・P " + s.Pattern.Length + " 文字）";
@@ -146,7 +160,8 @@ namespace ILW.Lab.Runtime
             if (!IsApplied) return false;
             UiKit.Heading(parent, "装置の見方");
             var l = UiKit.Label(parent, "Legend", "", 17, UiKit.TextColor);
-            if (RecursionAlgorithm != null)
+            if (GridAlgorithm != null) GridLegend(l);
+            else if (RecursionAlgorithm != null)
                 UiKit.SetWrapped(l,
                     "箱が関数の呼び出し（中が関数と引数）、線が「呼んだ側 → 呼ばれた側」。下の段ほど深い呼び出し。\n" +
                     "<color=#FAD14D>■ 黄色・少し浮く</color>：今動いている呼び出し\n" +
@@ -307,6 +322,9 @@ namespace ILW.Lab.Runtime
 
         private void RefreshApplied()
         {
+            // 例のボタンで書き方が変わることがあるので、書き方のボタンの印をいつも今の書き方に合わせる
+            foreach (var kv in variantButtons)
+                if (kv.Value != null) UiKit.SetSelected(kv.Value, kv.Key == Variant);
             var recText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "RecArgText");
             if (recText != null && RecursionAlgorithm != null) recText.text = RecursionAlgorithm.Function(Variant) + "(" + RecursionArg + ")";
         }

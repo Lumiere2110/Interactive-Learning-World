@@ -1,0 +1,34 @@
+/* 動的計画法（硬貨の最少枚数）：dp[v] = 金額 v を払う最少枚数を、v の小さい順に表へ書く */
+#define MAXK 4
+#define MAXX 20
+#define INF 99
+
+int coins[MAXK];        /* 硬貨の種類（小さい順） */
+int nc = 0;             /* 硬貨の種類の数 */
+int dp[MAXX + 1];       /* dp[v] は金額 v を払う最少枚数（INF は払えない） */
+
+void coin(int v)
+{
+    coins[nc] = v;                      /*@cadd:v*/
+    nc++;
+}
+
+int pay(int x)
+{
+    int v, i, c;
+
+    dp[0] = 0;                          /*@base*/
+    for (v = 1; v <= x; v++) {          /*@amount:v?*/
+        dp[v] = INF;                    /*@inf:v*/
+        for (i = 0; i < nc; i++) {      /*@kind:v,i?*/
+            c = coins[i];
+            if (c <= v && dp[v - c] + 1 < dp[v]) {  /*@use:v,i?*/
+                dp[v] = dp[v - c] + 1;  /*@set:v,i*/
+            }
+        }
+    }
+    if (dp[x] == INF) {                 /*@check:x?*/
+        return -1;                      /*@fail:x*/
+    }
+    return dp[x];                       /*@done:x*/
+}

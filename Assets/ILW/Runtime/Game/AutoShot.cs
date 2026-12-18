@@ -453,6 +453,42 @@ namespace ILW.Game
                 lab.CloseLesson();
                 yield return Frames(3);
 
+                // 第 6 段階②：最適化研究室（表の装置。硬貨・予定の帯・dp の表・N クイーンの盤）
+                foreach (var (id, example, variant, line, nth, name) in new[]
+                         {
+                             ("info.opt.greedy", 0, "coin", "fit", 3, "32zh_greedy_coin"), ("info.opt.greedy", 0, "coin", "done", 0, "32zi_greedy_done"),
+                             ("info.opt.greedy", 1, "interval", "cand", 6, "32zj_interval"), ("info.opt.dp", 0, "coin", "use", 9, "32zk_dp_coin"),
+                             ("info.opt.dp", 1, "knap", "take", 13, "32zl_knap"), ("info.opt.dp", 1, "knap", "done", 0, "32zm_knap_done"),
+                             ("info.opt.queens", 0, "all", "hit", 40, "32zn_queens"), ("info.opt.queens", 0, "all", "done", 0, "32zo_queens_done"),
+                         })
+                {
+                    lab.UseTerminal(lab.Lab.TerminalOf("optimization"));
+                    yield return Frames(3);
+                    Press(lab, "Pick_" + id);
+                    yield return Seconds(1.2f);
+                    ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                    Press(lab, "Ex_" + example);
+                    var tr = ap.Player.Trace;
+                    var hits = tr.Events.Select((e, k) => (e, k)).Where(x => x.e.LineId == line).ToList();
+                    ap.Player.JumpTo(hits.Count == 0 ? tr.Length : hits[System.Math.Min(nth, hits.Count - 1)].k + 1);
+                    yield return Seconds(0.6f);
+                    yield return Shot(dir, name);
+                    lab.CloseLesson();
+                    yield return Frames(3);
+                }
+                lab.UseTerminal(lab.Lab.TerminalOf("optimization"));
+                yield return Frames(3);
+                Press(lab, "Pick_info.opt.dp");
+                yield return Seconds(1.2f);
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Experiment);
+                Press(lab, "Var_knap");
+                Press(lab, "Grid_Plus_11");
+                ap.Player.JumpTo(ap.Player.Trace.Length);
+                yield return Seconds(0.6f);
+                yield return Shot(dir, "32zp_knap_experiment");
+                lab.CloseLesson();
+                yield return Frames(3);
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

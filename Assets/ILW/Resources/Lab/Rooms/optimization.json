@@ -8,17 +8,20 @@
     {
       "title": "貪欲法",
       "stage": 6,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.opt.greedy"
     },
     {
       "title": "動的計画法",
       "stage": 6,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.opt.dp"
     },
     {
       "title": "バックトラッキング",
       "stage": 6,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.opt.queens"
     }
   ]
 }

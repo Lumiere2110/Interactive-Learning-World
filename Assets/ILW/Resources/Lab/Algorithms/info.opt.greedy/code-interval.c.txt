@@ -1,0 +1,38 @@
+/* 貪欲法（区間スケジューリング）：選べる予定のうち、いちばん早く終わるものを選び続ける */
+#define MAXN 6
+
+int s[MAXN];            /* s[i] は予定 i の開始の時刻 */
+int e[MAXN];            /* e[i] は予定 i の終了の時刻 */
+int n = 0;              /* 予定の数 */
+int pick[MAXN];         /* 選んだ予定の番号（選んだ順） */
+int cnt = 0;            /* 選んだ予定の数 */
+
+void task(int a, int b)
+{
+    s[n] = a;                           /*@tadd:a,b*/
+    e[n] = b;
+    n++;
+}
+
+int schedule(void)
+{
+    int last, best, i;
+
+    cnt = 0;                            /*@reset*/
+    last = 0;
+    while (1) {
+        best = -1;                      /*@round:last*/
+        for (i = 0; i < n; i++) {       /*@scan:i?*/
+            if (s[i] >= last && (best < 0 || e[i] < e[best])) {  /*@cand:i,best?*/
+                best = i;               /*@better:i*/
+            }
+        }
+        if (best < 0) {                 /*@none:best?*/
+            break;
+        }
+        pick[cnt] = best;               /*@pick:best*/
+        cnt++;
+        last = e[best];                 /*@last:best*/
+    }
+    return cnt;
+}

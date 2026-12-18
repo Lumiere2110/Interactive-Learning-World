@@ -1,0 +1,20 @@
+static void ilw_dump(void) { int ilw_k; ilw_k = 0; printf(" | %d %d /", n, count); for (ilw_k = 0; ilw_k < MAXN; ilw_k++) printf(" %d", q[ilw_k]); printf(" /"); for (ilw_k = 0; ilw_k < count; ilw_k++) printf(" %d", sol[ilw_k]); printf("\n"); }
+int main(void)
+{
+    int ilw_t, ilw_c, ilw_m, ilw_j, ilw_op, ilw_x, ilw_y, ilw_i;
+    if (scanf("%d", &ilw_t) != 1) return 2;
+    for (ilw_c = 0; ilw_c < ilw_t; ilw_c++) {
+        if (scanf("%d", &ilw_m) != 1) return 3;
+        /* テスト用：前のケースの値を、エンジンの最初の状態（すべて 0）に戻す */
+        for (ilw_i = 0; ilw_i < MAXN; ilw_i++) q[ilw_i] = 0; for (ilw_i = 0; ilw_i < MAXS; ilw_i++) sol[ilw_i] = 0; n = 0; count = 0; (void)ilw_y;
+        printf("case\n");
+        for (ilw_j = 0; ilw_j < ilw_m; ilw_j++) {
+            if (scanf("%d %d %d", &ilw_op, &ilw_x, &ilw_y) != 3) return 4;
+            if (ilw_op == 1) printf("ret %d\n", queens(ilw_x));
+            else return 5;
+        }
+        printf("end");
+        ilw_dump();
+    }
+    return 0;
+}

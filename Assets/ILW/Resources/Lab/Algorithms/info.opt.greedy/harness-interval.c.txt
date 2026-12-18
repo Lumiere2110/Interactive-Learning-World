@@ -1,0 +1,21 @@
+static void ilw_dump(void) { int ilw_k; ilw_k = 0; printf(" | %d %d /", n, cnt); for (ilw_k = 0; ilw_k < n; ilw_k++) printf(" %d", s[ilw_k]); printf(" /"); for (ilw_k = 0; ilw_k < n; ilw_k++) printf(" %d", e[ilw_k]); printf(" /"); for (ilw_k = 0; ilw_k < cnt; ilw_k++) printf(" %d", pick[ilw_k]); printf("\n"); }
+int main(void)
+{
+    int ilw_t, ilw_c, ilw_m, ilw_j, ilw_op, ilw_x, ilw_y, ilw_i;
+    if (scanf("%d", &ilw_t) != 1) return 2;
+    for (ilw_c = 0; ilw_c < ilw_t; ilw_c++) {
+        if (scanf("%d", &ilw_m) != 1) return 3;
+        /* テスト用：前のケースの値を、エンジンの最初の状態（すべて 0）に戻す */
+        for (ilw_i = 0; ilw_i < MAXN; ilw_i++) { s[ilw_i] = 0; e[ilw_i] = 0; pick[ilw_i] = 0; } n = 0; cnt = 0;
+        printf("case\n");
+        for (ilw_j = 0; ilw_j < ilw_m; ilw_j++) {
+            if (scanf("%d %d %d", &ilw_op, &ilw_x, &ilw_y) != 3) return 4;
+            if (ilw_op == 3) { task(ilw_x, ilw_y); printf("ret 0\n"); }
+            else if (ilw_op == 4) printf("ret %d\n", schedule());
+            else return 5;
+        }
+        printf("end");
+        ilw_dump();
+    }
+    return 0;
+}

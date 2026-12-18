@@ -203,5 +203,8 @@ namespace ILW.LearningUI
 
         /// <summary>選ばれている状態の見た目にする。</summary>
         public static void SetSelected(Button b, bool selected) => SetButtonColor(b, selected ? ButtonSelectedColor : ButtonColor);
+
+        /// <summary>選ばれている状態の見た目か。</summary>
+        public static bool IsSelected(Button b) => ((Image)b.targetGraphic).color == ButtonSelectedColor;
     }
 }

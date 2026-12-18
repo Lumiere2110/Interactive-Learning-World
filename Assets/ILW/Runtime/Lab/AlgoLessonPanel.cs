@@ -247,6 +247,7 @@ namespace ILW.Lab.Runtime
             if (Structure == null) return content.Theory.Examples[index].ToArray();
             var ops = RawExample(index);
             if (RecursionAlgorithm != null) return RecursionExample(ops); // 再帰は今の書き方の関数で、例の n を呼ぶ
+            if (GridAlgorithm != null) return GridExample(ops);           // 最適化研究室は、今の書き方の例
             // グラフは、今の書き方の実行の操作にする（最小全域木は prim s と kruskal で違う）
             return GraphAlgorithm != null ? GraphSpec.FromOps(GraphAlgorithm, ops).ToOps(GraphAlgorithm, Variant) : ops;
         }
@@ -276,7 +277,7 @@ namespace ILW.Lab.Runtime
         {
             Player.Load(Run(input));
             // グラフは、作る操作（init・add_edge）を済ませた所から（調べる操作の始まり）。作る所は「1 歩戻る」で見られる
-            var start = GraphAlgorithm != null || StringAlgorithm != null ? RunStart(Player.Trace) : 0;
+            var start = GraphAlgorithm != null || StringAlgorithm != null || GridAlgorithm != null ? RunStart(Player.Trace) : 0;
             if (start > 0) Player.JumpTo(start);
             ShowDevices(Player.Position, false);
             Refresh();
@@ -413,7 +414,7 @@ namespace ILW.Lab.Runtime
             // 具体例：パスごとの結果と回数は、その場でエンジンを動かして出す（手書きの数値を使わない）
             // 再帰の例は関数ごと（例のとおりの関数で出し、装置に出すときは書き方もその関数にする）
             for (var e = 0; e < ExampleCount; e++)
-                Section(r, "具体例 " + (e + 1), ExampleText(Algorithm, content, RecursionAlgorithm != null ? RawExample(e) : ExampleInput(e), ExampleTarget(e)));
+                Section(r, "具体例 " + (e + 1), ExampleText(Algorithm, content, RecursionAlgorithm != null || GridAlgorithm != null ? RawExample(e) : ExampleInput(e), ExampleTarget(e)));
             var row = UiKit.Row(r, "ExampleButtons", 48);
             for (var e = 0; e < ExampleCount; e++)
             {
@@ -421,6 +422,7 @@ namespace ILW.Lab.Runtime
                 UiKit.Button(row, "Ex_" + e, "例 " + (e + 1) + " を装置に出す", () =>
                 {
                     if (RecursionAlgorithm != null) Variant = RecursionVariantOf(RawExample(index)[0]);
+                    if (GridAlgorithm != null) Variant = GridVariantOf(RawExample(index));
                     LoadExample(index);
                 }, 20);
             }
@@ -432,6 +434,7 @@ namespace ILW.Lab.Runtime
             if (algorithm is IGraphAlgorithm g) return GraphExampleText(g, content, input);
             if (algorithm is IRecursionAlgorithm rec) return RecursionExampleText(rec, content, input);
             if (algorithm is IStringSearchAlgorithm str) return StringExampleText(str, content, input);
+            if (algorithm is IGridAlgorithm grid) return GridExampleText(grid, content, input);
             if (algorithm is IStructureAlgorithm st) return StructureExampleText(st, content, input);
             var t = algorithm.Run(input, algorithm.VariantIds[0], target);
             var word = content.Text("pass_word", new Dictionary<string, string>());
@@ -524,6 +527,7 @@ namespace ILW.Lab.Runtime
                     : Structure != null ? "例 " + (e + 1) + "（操作 " + content.Theory.OpExamples[e].Count + " 個）" : "例 " + (e + 1) + "：" + string.Join(", ", content.Theory.Examples[e]);
                 UiKit.Button(ex, "Ex_" + e, text, () =>
                 {
+                    if (GridAlgorithm != null) Variant = GridVariantOf(RawExample(index)); // 例の書き方に切り替える
                     LoadExample(index);
                 }, 18);
             }
@@ -698,6 +702,7 @@ namespace ILW.Lab.Runtime
             if (GraphAlgorithm != null) { BuildGraphExperiment(); return; }
             if (RecursionAlgorithm != null) { BuildRecursionExperiment(); return; }
             if (StringAlgorithm != null) { BuildStringExperiment(); return; }
+            if (GridAlgorithm != null) { BuildGridExperiment(); return; }
             if (Structure != null) { BuildStructureExperiment(); return; }
             UiKit.Heading(left, "データの数");
             var size = UiKit.Row(left, "SizeRow", 46);
@@ -1234,6 +1239,7 @@ namespace ILW.Lab.Runtime
             {
                 // 再帰の予測は、問題の関数の書き方で出す
                 if (RecursionAlgorithm != null && QuizKind == QuizKinds.Predict) Variant = RecursionVariantOf(Question.Array[0]);
+                if (GridAlgorithm != null && QuizKind == QuizKinds.Predict) Variant = GridVariantOf(Question.Array);
                 Load(Question.Array);
             }
             RefreshScore();
@@ -1376,7 +1382,7 @@ namespace ILW.Lab.Runtime
                         "操作 " + rets.Count + " 個\n比較：" + cx.Comparisons + "\n書き込み：" + cx.Swaps + "\n" + cx.Notes;
                 // グラフは作る操作（init・add_edge は 0 を返す）を除き、調べる操作の返す値と、そのときの結果を出す
                 if (k >= t.Length && rets.Count > 0)
-                    s += GraphAlgorithm != null || StringAlgorithm != null
+                    s += GraphAlgorithm != null || StringAlgorithm != null || GridAlgorithm != null
                         ? "\n<b>結果：" + StructureOps.Format(Structure, ExperimentInput[ExperimentInput.Length - 1]) + " は " + rets[rets.Count - 1] + " を返す・" + CountText(t.Totals) + "</b>"
                         : "\n<b>結果：返す値 " + string.Join(", ", rets) + "・" + CountText(t.Totals) + "</b>";
                 return s;

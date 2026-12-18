@@ -47,6 +47,7 @@ namespace ILW.Tests.Pure.Lab
             a is IGraphAlgorithm g ? GraphCases(g, variant ?? g.VariantIds[0])
             : a is IRecursionAlgorithm rec ? RecursionCases(rec, variant ?? rec.VariantIds[0])
             : a is IStringSearchAlgorithm str ? StringCases(str, variant ?? str.VariantIds[0])
+            : a is IGridAlgorithm grid ? GridCases(grid, variant ?? grid.VariantIds[0])
             : a is IStructureAlgorithm st ? StructureCases(st) : Cases().Select(c => a.NeedsSortedInput ? c.OrderBy(v => v).ToArray() : c).ToList();
 
         /// <summary>再帰のケース：n = 0〜上限を 1 回ずつ、続けて呼ぶ（calls が足されていく）、と乱数。</summary>
@@ -56,6 +57,57 @@ namespace ILW.Tests.Pure.Lab
             list.Add(new[] { 3, 0, r.MaxArg(variant), 1 }.Select(n => StructureOps.Encode(r.RunCode(variant), n)).ToArray());
             var rng = new SplitMix64(6060);
             for (var t = 0; t < 60; t++) list.Add(r.RandomOps(rng, 0, variant));
+            return list;
+        }
+
+        /// <summary>
+        /// 表で見せる教材のケース（書き方ごと）：貪欲法が最少にならない硬貨・払えない金額・0 を払う・続けて払う、
+        /// 重なる予定・予定が無い・続けて 2 回選ぶ、容量 0・品物が入らない・最大の大きさ、盤の大きさ 1〜6 と続けて呼ぶ、と乱数。
+        /// </summary>
+        public static List<int[]> GridCases(IGridAlgorithm g, string variant)
+        {
+            int E(int code, int a = 0, int b = 0) => StructureOps.Encode(code, a, b);
+            int[] Coins(int x, params int[] cs) => cs.Select(c => E(1, c)).Append(E(2, x)).ToArray();
+            int[] Tasks(params int[] ab) => Enumerable.Range(0, ab.Length / 2).Select(k => E(3, ab[2 * k], ab[2 * k + 1])).Append(E(4)).ToArray();
+            int[] Items(int cap, params int[] wv) => Enumerable.Range(0, wv.Length / 2).Select(k => E(3, wv[2 * k], wv[2 * k + 1])).Append(E(4, cap)).ToArray();
+            var list = new List<int[]>();
+            if (variant == "coin")
+            {
+                list.Add(Coins(6, 1, 3, 4));
+                list.Add(Coins(18, 1, 5, 10));
+                list.Add(Coins(7, 3, 5));
+                list.Add(Coins(0, 2));
+                list.Add(Coins(20, 4));
+                list.Add(Coins(19, 1, 2, 7, 20));
+                list.Add(Coins(1, 2, 3));
+                list.Add(Coins(6, 1, 3, 4).Append(E(2, 20)).Append(E(2, 2)).ToArray());
+            }
+            else if (variant == "interval")
+            {
+                list.Add(Tasks(0, 6, 1, 3, 3, 5, 5, 8, 6, 9));
+                list.Add(Tasks());
+                list.Add(Tasks(0, 12));
+                list.Add(Tasks(2, 4, 2, 4, 2, 4));
+                list.Add(Tasks(0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6));
+                list.Add(Tasks(5, 7, 0, 3, 3, 5, 1, 12, 7, 11, 0, 2));
+                list.Add(Tasks(1, 3, 2, 5).Append(E(3, 6, 7)).Append(E(4)).ToArray());
+            }
+            else if (variant == "knap")
+            {
+                list.Add(Items(5, 2, 3, 3, 4, 4, 5, 5, 6));
+                list.Add(Items(0, 1, 5));
+                list.Add(Items(3, 4, 9, 6, 2));
+                list.Add(Items(10, 6, 30, 5, 20, 4, 19, 3, 12, 2, 9));
+                list.Add(Items(10, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1));
+                list.Add(Items(4, 2, 3, 2, 4).Append(E(4, 2)).ToArray());
+            }
+            else
+            {
+                for (var n = 1; n <= 6; n++) list.Add(new[] { E(1, n) });
+                list.Add(new[] { E(1, 4), E(1, 3), E(1, 5) });
+            }
+            var rng = new SplitMix64(variant == "all" ? 8181UL : 8080UL);
+            for (var t = 0; t < (variant == "all" ? 12 : 150); t++) list.Add(g.RandomOps(rng, 0, variant));
             return list;
         }
 

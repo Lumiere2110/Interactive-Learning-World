@@ -1,0 +1,32 @@
+/* 貪欲法（硬貨の両替）：大きい硬貨から、払える限り使う */
+#define MAXK 4
+
+int coins[MAXK];        /* 硬貨の種類（小さい順） */
+int nc = 0;             /* 硬貨の種類の数 */
+int used[MAXK];         /* used[i] は硬貨 coins[i] を使った枚数 */
+
+void coin(int v)
+{
+    coins[nc] = v;                      /*@cadd:v*/
+    nc++;
+}
+
+int pay(int x)
+{
+    int r, i, cnt;
+
+    r = x;                              /*@start:x*/
+    cnt = 0;
+    for (i = nc - 1; i >= 0; i--) {     /*@kind:i?*/
+        used[i] = 0;                    /*@zero:i*/
+        while (coins[i] <= r) {         /*@fit:i,r?*/
+            r = r - coins[i];           /*@take:i,r*/
+            used[i]++;
+            cnt++;
+        }
+    }
+    if (r > 0) {                        /*@left:r?*/
+        return -1;                      /*@fail:r*/
+    }
+    return cnt;                         /*@done:cnt*/
+}

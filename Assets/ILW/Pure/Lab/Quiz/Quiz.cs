@@ -148,6 +148,7 @@ namespace ILW.Lab.Quiz
             algorithm is IGraphAlgorithm g ? PredictGraph(g, content, number)
             : algorithm is IRecursionAlgorithm rec ? PredictRecursion(rec, content, number)
             : algorithm is IStringSearchAlgorithm str ? PredictString(str, content, number)
+            : algorithm is IGridAlgorithm grid ? PredictGrid(grid, content, number)
             : algorithm.ReturnsValue ? PredictReturn(algorithm, content, number) : PredictPass(algorithm, content, number);
 
         /// <summary>

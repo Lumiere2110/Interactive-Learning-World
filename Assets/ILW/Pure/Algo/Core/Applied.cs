@@ -144,3 +144,104 @@ namespace ILW.Algo.Core
         }
     }
 }
+
+namespace ILW.Algo.Core
+{
+    /// <summary>
+    /// 表で見せる応用の教材（第 6 段階②：貪欲法・動的計画法・バックトラッキング）。操作の並びの形で、最後の操作（pay・schedule・pack・queens）が答えを求めて返す。
+    /// 書き方ごとに使う操作が違ってよい（硬貨と区間、硬貨とナップサック）。表示は、エンジンが状態と今の処理から作る表（<see cref="GridView"/>）。
+    /// </summary>
+    public interface IGridAlgorithm : IStructureAlgorithm
+    {
+        /// <summary>この書き方の、答えを求める操作の種類の番号。</summary>
+        int RunCode(string variantId);
+
+        /// <summary>この書き方で使う操作の種類の番号（ほかの書き方の操作は使えない）。</summary>
+        IReadOnlyList<int> OpCodes(string variantId);
+
+        /// <summary>装置に出す表（状態と、今の処理。処理の前なら null）。</summary>
+        GridView View(ArrayState state, AlgoEvent current, string variantId);
+
+        /// <summary>問題の文（例「硬貨 {1, 3, 4} で 6 を払う」）。</summary>
+        string ProblemText(IReadOnlyList<int> ops, string variantId);
+
+        /// <summary>具体例に添える文（硬貨の両替なら最少の枚数とくらべる。無ければ空）。</summary>
+        string ExampleNote(IReadOnlyList<int> ops, string variantId);
+
+        /// <summary>操作実験で変える値（数の欄 count より後ろの品物は出さない）。</summary>
+        IReadOnlyList<GridParam> Params(string variantId);
+
+        /// <summary>操作の並びから値へ（Params と同じ並び）。</summary>
+        int[] ParamsOf(IReadOnlyList<int> ops, string variantId);
+
+        /// <summary>値から操作の並びへ（最後が答えを求める操作）。</summary>
+        int[] OpsOf(IReadOnlyList<int> values, string variantId);
+    }
+
+    /// <summary>操作実験の値の欄。同じ Row の欄は 1 行に並べる。Item が数の欄（Name = "count"）の値以上なら出さない。</summary>
+    public sealed class GridParam
+    {
+        public string Row;
+        public string Name;
+        public int Min, Max;
+        public int Item = -1;
+
+        public GridParam(string row, string name, int min, int max, int item = -1)
+        {
+            Row = row; Name = name; Min = min; Max = max; Item = item;
+        }
+    }
+
+    /// <summary>表のマスの役割（色）。</summary>
+    public enum GridRole
+    {
+        /// <summary>まだ使っていない（空の台）。</summary>
+        Empty,
+        Normal,
+        /// <summary>今比べている・調べている（黄色）。</summary>
+        Compared,
+        /// <summary>今書いた（橙色）。</summary>
+        Written,
+        /// <summary>選んだ・置いた（緑）。</summary>
+        Chosen,
+        /// <summary>今の候補・今のマス（紫）。</summary>
+        Pointed,
+        /// <summary>もう使えない（暗い）。</summary>
+        Dim,
+    }
+
+    /// <summary>表の装置に出すもの。</summary>
+    public sealed class GridView
+    {
+        public int Rows, Cols;
+        public string[,] Cells;
+        public GridRole[,] Roles;
+        public string[] RowLabels;
+        public string[] ColLabels;
+        /// <summary>マスの文字を大きく出すか（クイーンの Q など）。</summary>
+        public bool BigText;
+        /// <summary>表の下の行。</summary>
+        public List<string> Lines = new List<string>();
+
+        public static GridView Make(int rows, int cols)
+        {
+            var g = new GridView { Rows = rows, Cols = cols, Cells = new string[rows, cols], Roles = new GridRole[rows, cols], RowLabels = new string[rows], ColLabels = new string[cols] };
+            for (var r = 0; r < rows; r++) { g.RowLabels[r] = ""; for (var c = 0; c < cols; c++) g.Cells[r, c] = ""; }
+            for (var c = 0; c < cols; c++) g.ColLabels[c] = "";
+            return g;
+        }
+
+        public void Put(int r, int c, string text, GridRole role)
+        {
+            if (r < 0 || r >= Rows || c < 0 || c >= Cols) return;
+            Cells[r, c] = text;
+            Roles[r, c] = role;
+        }
+
+        public void Mark(int r, int c, GridRole role)
+        {
+            if (r < 0 || r >= Rows || c < 0 || c >= Cols) return;
+            Roles[r, c] = role;
+        }
+    }
+}

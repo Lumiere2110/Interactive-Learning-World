@@ -1,0 +1,35 @@
+/* 動的計画法（0/1 ナップサック）：dp[i][c] = 品物 1〜i から選び、重さの合計が c 以下のときの価値の最大 */
+#define MAXI 5
+#define MAXC 10
+
+int w[MAXI];            /* w[k] は品物 k+1 の重さ */
+int val[MAXI];          /* val[k] は品物 k+1 の価値 */
+int n = 0;              /* 品物の数 */
+int dp[MAXI + 1][MAXC + 1];
+
+void item(int a, int b)
+{
+    w[n] = a;                           /*@iadd:a,b*/
+    val[n] = b;
+    n++;
+}
+
+int pack(int cap)
+{
+    int i, c, wi, vi;
+
+    for (c = 0; c <= cap; c++) {        /*@init:c?*/
+        dp[0][c] = 0;                   /*@zero:c*/
+    }
+    for (i = 1; i <= n; i++) {          /*@item:i?*/
+        wi = w[i - 1];
+        vi = val[i - 1];
+        for (c = 0; c <= cap; c++) {    /*@cap:i,c?*/
+            dp[i][c] = dp[i - 1][c];    /*@skip:i,c*/
+            if (wi <= c && dp[i - 1][c - wi] + vi > dp[i][c]) {  /*@take:i,c?*/
+                dp[i][c] = dp[i - 1][c - wi] + vi;  /*@put:i,c*/
+            }
+        }
+    }
+    return dp[n][cap];                  /*@done:cap*/
+}
