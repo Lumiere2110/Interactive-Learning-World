@@ -20,7 +20,8 @@
     {
       "title": "KMP法",
       "stage": 6,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.search.kmp"
     }
   ]
 }

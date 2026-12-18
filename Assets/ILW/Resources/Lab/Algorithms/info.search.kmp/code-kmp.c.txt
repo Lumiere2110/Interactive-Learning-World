@@ -1,0 +1,64 @@
+/* KMP 法：先にパターンの失敗関数 fail を作り、違ったときは T を戻らずに P だけをずらす */
+#define MAXT 16
+#define MAXP 6
+
+char t[MAXT];           /* 文字列 T（文字は a・b・c） */
+int tn = 0;             /* T の長さ */
+char p[MAXP];           /* パターン P */
+int pn = 0;             /* P の長さ */
+int fail[MAXP];         /* fail[j]：P[0..j] の、全体ではない接頭辞で接尾辞でもあるものの最長の長さ */
+int found[MAXT];        /* 見つかった位置（P の先頭が T の何文字目に来るか） */
+int fcnt = 0;           /* 見つかった数 */
+
+void text(char c)
+{
+    t[tn] = c;                          /*@tadd:c*/
+    tn++;
+}
+
+void pattern(char c)
+{
+    p[pn] = c;                          /*@padd:c*/
+    pn++;
+}
+
+/* P だけを見て fail を作る（k は、今そろっている接頭辞の長さ） */
+void build_fail(void)
+{
+    int j, k;
+
+    fail[0] = 0;                        /*@fstart*/
+    k = 0;
+    for (j = 1; j < pn; j++) {          /*@fj:j?*/
+        while (k > 0 && p[j] != p[k]) { /*@fback:j,k?*/
+            k = fail[k - 1];
+        }
+        if (p[j] == p[k]) {             /*@fsame:j,k?*/
+            k++;
+        }
+        fail[j] = k;                    /*@fset:j,k*/
+    }
+}
+
+int search(void)
+{
+    int i, j;
+
+    build_fail();                       /*@build*/
+    fcnt = 0;                           /*@reset*/
+    j = 0;
+    for (i = 0; i < tn; i++) {          /*@scan:i?*/
+        while (j > 0 && t[i] != p[j]) { /*@back:i,j?*/
+            j = fail[j - 1];
+        }
+        if (t[i] == p[j]) {             /*@cmp:i,j?*/
+            j++;
+        }
+        if (j == pn) {                  /*@hit:i,j?*/
+            found[fcnt] = i - pn + 1;   /*@found:i*/
+            fcnt++;
+            j = fail[j - 1];
+        }
+    }
+    return fcnt;
+}

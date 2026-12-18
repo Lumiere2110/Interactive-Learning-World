@@ -1,0 +1,15 @@
+/* フィボナッチ数（再帰）：fib(n) = fib(n-1) + fib(n-2)、fib(0) = 0、fib(1) = 1 */
+int calls = 0;          /* 関数を呼んだ回数 */
+
+int fib(int n)
+{
+    int a, b;
+
+    calls++;                            /*@enter:n*/
+    if (n <= 1) {                       /*@base:n?*/
+        return n;                       /*@small:n*/
+    }
+    a = fib(n - 1);                     /*@left:n*/
+    b = fib(n - 2);                     /*@right:n,a*/
+    return a + b;                       /*@add:n,a,b*/
+}

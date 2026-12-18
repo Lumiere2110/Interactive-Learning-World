@@ -404,6 +404,55 @@ namespace ILW.Game
                 lab.CloseLesson();
                 yield return Frames(3);
 
+                // 第 6 段階①：基礎研究室の再帰（呼び出しの木）・探索研究室の KMP 法（文字列の装置。fail を作る所と探す所）
+                foreach (var (labRoom, id, example, variant, line, nth, name) in new[]
+                         {
+                             ("basics", "info.basics.recursion", 0, "fact", "mul", 1, "32za_fact"), ("basics", "info.basics.recursion", 1, "fib", "add", 4, "32zb_fib"),
+                             ("searching", "info.search.kmp", 0, "kmp", "fback", 0, "32zc_kmp_build"), ("searching", "info.search.kmp", 0, "kmp", "back", 0, "32zd_kmp_scan"),
+                             ("searching", "info.search.kmp", 1, "naive", "cmp", 14, "32ze_naive"),
+                         })
+                {
+                    lab.UseTerminal(lab.Lab.TerminalOf(labRoom));
+                    yield return Frames(3);
+                    Press(lab, "Pick_" + id);
+                    yield return Seconds(1.2f);
+                    ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                    Press(lab, "Var_" + variant);
+                    Press(lab, "Ex_" + example);
+                    var tr = ap.Player.Trace;
+                    var hits = tr.Events.Select((e, k) => (e, k)).Where(x => x.e.LineId == line && x.e.Kind != ILW.Algo.Core.EventKind.Point).ToList();
+                    if (hits.Any(x => x.e.Kind == ILW.Algo.Core.EventKind.Compare)) hits = hits.Where(x => x.e.Kind == ILW.Algo.Core.EventKind.Compare).ToList(); // 比べる行は、比べた所
+                    ap.Player.JumpTo(hits.Count == 0 ? tr.Length : hits[System.Math.Min(nth, hits.Count - 1)].k + 1);
+                    yield return Seconds(0.6f);
+                    yield return Shot(dir, name);
+                    lab.CloseLesson();
+                    yield return Frames(3);
+                }
+                lab.UseTerminal(lab.Lab.TerminalOf("searching"));
+                yield return Frames(3);
+                Press(lab, "Pick_info.search.kmp");
+                yield return Seconds(1.2f);
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Experiment);
+                Press(lab, "Var_kmp");
+                Press(lab, "StrP_4");
+                ap.Player.JumpTo(ap.Player.Trace.Length);
+                yield return Seconds(0.6f);
+                yield return Shot(dir, "32zf_kmp_experiment");
+                lab.CloseLesson();
+                yield return Frames(3);
+                lab.UseTerminal(lab.Lab.TerminalOf("basics"));
+                yield return Frames(3);
+                Press(lab, "Pick_info.basics.recursion");
+                yield return Seconds(1.2f);
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Experiment);
+                Press(lab, "Var_fib");
+                for (var i = 0; i < 4; i++) Press(lab, "Rec_Plus");
+                ap.Player.JumpTo(ap.Player.Trace.Length);
+                yield return Seconds(0.6f);
+                yield return Shot(dir, "32zg_fib7_experiment");
+                lab.CloseLesson();
+                yield return Frames(3);
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

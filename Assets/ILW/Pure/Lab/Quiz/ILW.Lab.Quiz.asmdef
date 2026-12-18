@@ -1,7 +1,7 @@
 {
     "name": "ILW.Lab.Quiz",
     "rootNamespace": "ILW.Lab.Quiz",
-    "references": ["ILW.Algo.Core", "ILW.Algo.Sorting", "ILW.Algo.Basics", "ILW.Algo.Searching", "ILW.Algo.Structures", "ILW.Algo.Trees", "ILW.Algo.Graphs", "ILW.Lab.Content"],
+    "references": ["ILW.Algo.Core", "ILW.Algo.Sorting", "ILW.Algo.Basics", "ILW.Algo.Searching", "ILW.Algo.Structures", "ILW.Algo.Trees", "ILW.Algo.Graphs", "ILW.Algo.Applied", "ILW.Lab.Content"],
     "autoReferenced": true,
     "noEngineReferences": true
 }

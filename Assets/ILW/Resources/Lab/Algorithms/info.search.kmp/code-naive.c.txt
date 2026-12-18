@@ -1,0 +1,40 @@
+/* 素朴な文字列探索：パターン P を文字列 T のすべての位置に当て、先頭から 1 文字ずつ比べる */
+#define MAXT 16
+#define MAXP 6
+
+char t[MAXT];           /* 文字列 T（文字は a・b・c） */
+int tn = 0;             /* T の長さ */
+char p[MAXP];           /* パターン P */
+int pn = 0;             /* P の長さ */
+int found[MAXT];        /* 見つかった位置（P の先頭が T の何文字目に来るか） */
+int fcnt = 0;           /* 見つかった数 */
+
+void text(char c)
+{
+    t[tn] = c;                          /*@tadd:c*/
+    tn++;
+}
+
+void pattern(char c)
+{
+    p[pn] = c;                          /*@padd:c*/
+    pn++;
+}
+
+int search(void)
+{
+    int s, j;
+
+    fcnt = 0;                           /*@reset*/
+    for (s = 0; s + pn <= tn; s++) {    /*@shift:s?*/
+        j = 0;
+        while (j < pn && t[s + j] == p[j]) {  /*@cmp:s,j?*/
+            j++;
+        }
+        if (j == pn) {                  /*@hit:s,j?*/
+            found[fcnt] = s;            /*@found:s*/
+            fcnt++;
+        }
+    }
+    return fcnt;
+}

@@ -311,6 +311,11 @@ namespace ILW.Tests.Pure.Lab
                     CheckGraphQuestion(graph, c, q);
                     continue;
                 }
+                if (a is IRecursionAlgorithm || a is IStringSearchAlgorithm)
+                {
+                    CheckAppliedQuestion(a, c, q);
+                    continue;
+                }
                 if (a.ReturnsValue)
                 {
                     CheckReturnQuestion(a, q);
@@ -344,6 +349,59 @@ namespace ILW.Tests.Pure.Lab
         /// <summary>
         /// グラフの予測の問題：正解と、間違いの理由に書いた計算を、エンジンとは別の計算（GraphModels）で確かめる。
         /// </summary>
+        /// <summary>
+        /// 第 6 段階の予測の問題：正解と間違いの理由の計算を、エンジンとは別の計算（定義どおりの式・.NET の文字列の比較）で確かめる。
+        /// </summary>
+        private static void CheckAppliedQuestion(IArrayAlgorithm a, AlgorithmContent c, QuizQuestion q)
+        {
+            string Text(QuizChoice x) => x.Text;
+            var wrong = q.Choices.Where(x => !x.Correct).ToList();
+            if (a is IRecursionAlgorithm r)
+            {
+                var (code, n, _) = StructureOps.Decode(q.Array[0]);
+                Assert.AreEqual(1, q.Array.Count);
+                if (code == 1)
+                {
+                    StringAssert.Contains("返す値", q.Prompt);
+                    Assert.AreEqual(ILW.Tests.Pure.Algo.AppliedModels.Factorial(n).ToString(), q.CorrectChoice.Text, q.Prompt);
+                    foreach (var w in wrong)
+                    {
+                        var v = long.Parse(w.Text);
+                        if (w.Reason.Contains("足し算")) Assert.AreEqual(n * (n + 1) / 2, v, q.Prompt);
+                        else if (w.Reason.Contains("掛けるのを忘れて")) Assert.AreEqual(ILW.Tests.Pure.Algo.AppliedModels.Factorial(n - 1), v, q.Prompt);
+                        else { StringAssert.Contains("1 つ多く", w.Reason); Assert.AreEqual(ILW.Tests.Pure.Algo.AppliedModels.Factorial(n + 1), v, q.Prompt); }
+                    }
+                    return;
+                }
+                StringAssert.Contains("calls", q.Prompt);
+                Assert.AreEqual(ILW.Tests.Pure.Algo.AppliedModels.FibCallsByCounting(n).ToString(), q.CorrectChoice.Text, q.Prompt);
+                foreach (var w in wrong)
+                {
+                    var v = int.Parse(w.Text);
+                    if (w.Reason.Contains("1 回ずつ")) Assert.AreEqual(n + 1, v, q.Prompt);
+                    else if (w.Reason.Contains("返す値")) Assert.AreEqual(ILW.Tests.Pure.Algo.AppliedModels.Fib(n), v, q.Prompt);
+                    else { StringAssert.Contains("2^", w.Reason); Assert.AreEqual((1 << n) - 1, v, q.Prompt); }
+                }
+                return;
+            }
+            var g = (IStringSearchAlgorithm)a;
+            var spec = StringSpec.FromOps(g, q.Array.ToArray());
+            StringAssert.Contains("\"" + spec.Text + "\"", q.Prompt);
+            var occ = ILW.Tests.Pure.Algo.AppliedModels.Occurrences(spec.Text, spec.Pattern);
+            string P(IEnumerable<int> x) => x.Any() ? string.Join(", ", x) : "なし";
+            Assert.AreEqual(P(occ), q.CorrectChoice.Text, q.Prompt);
+            foreach (var w in wrong)
+            {
+                if (w.Reason.Contains("飛ばした")) Assert.AreEqual(P(ILW.Tests.Pure.Algo.AppliedModels.NonOverlapping(spec.Text, spec.Pattern)), Text(w), q.Prompt);
+                else if (w.Reason.Contains("最後の文字")) Assert.AreEqual(P(occ.Select(s => s + spec.Pattern.Length - 1)), Text(w), q.Prompt);
+                else
+                {
+                    StringAssert.Contains("1 文字目", w.Reason);
+                    Assert.AreEqual(P(Enumerable.Range(0, spec.Text.Length - spec.Pattern.Length + 1).Where(i => spec.Text[i] == spec.Pattern[0])), Text(w), q.Prompt);
+                }
+            }
+        }
+
         private static void CheckGraphQuestion(ILW.Algo.Core.IGraphAlgorithm g, AlgorithmContent c, QuizQuestion q)
         {
             var spec = ILW.Algo.Core.GraphSpec.FromOps(g, q.Array.ToArray());
@@ -491,6 +549,23 @@ namespace ILW.Tests.Pure.Lab
                         Assert.AreEqual(id == ILW.Algo.Graphs.Dijkstra.Id ? Num("du") + Num("w") : Num("w"), Num("nd"), q.Prompt);
                         Assert.IsTrue(Num("w") >= 1 && Num("w") <= 9, q.Prompt);
                         yes = Num("nd") < Num("dv");
+                        break;
+                    }
+                    // 第 6 段階：条件を、処理に付いた変数・文に入れた文字からここで別に計算する
+                    case ILW.Algo.Applied.Recursion.Id:
+                        yes = e.TextKey.StartsWith("fact", StringComparison.Ordinal) ? e.Vars["n"] == 0 : e.Vars["n"] <= 1;
+                        break;
+                    case ILW.Algo.Applied.StringSearch.Id:
+                    {
+                        // T[i] と P[j] が同じか（文の文字が、操作で作った文字列の文字と合っていることも確かめる）
+                        // 今の中身（問題の文の T と P）から読む
+                        var m = System.Text.RegularExpressions.Regex.Match(q.Prompt, "T = \"([abc]*)\"、パターン P = \"([abc]*)\"");
+                        Assert.IsTrue(m.Success, q.Prompt);
+                        var spec = new StringSpec { Text = m.Groups[1].Value, Pattern = m.Groups[2].Value };
+                        int ti = int.Parse(e.TextArgs["i"]), pj = int.Parse(e.TextArgs["j"]);
+                        Assert.AreEqual(spec.Text[ti].ToString(), e.TextArgs["a"], q.Prompt);
+                        Assert.AreEqual(spec.Pattern[pj].ToString(), e.TextArgs["b"], q.Prompt);
+                        yes = spec.Text[ti] == spec.Pattern[pj];
                         break;
                     }
                     default: Assert.Fail("判定が無い：" + id); return;

@@ -13,4 +13,6 @@
 
 **グラフ（IGraphAlgorithm）**：`Pure/Algo/Graphs/GraphBase.cs` を継ぐ（init・add_edge と調べる操作。操作の引数は 3 つまで：種類 × 1000000 ＋ 種類内 × 10000 ＋ a × 100 ＋ b、3 つ目は `StructureOps.Third`）。書き方の ID を「持ち方.方法」（matrix.rec など）にすると、教材画面で 2 列のボタンになる（名前は「持ち方・方法」）。`View` で装置への読み方（頂点の値・印・木の辺・並び・行）を返すと、グラフの装置（`GraphDevice`）に出る。配列のマスに書くのは Assign（A が位置、Result が値）、まとめて埋めるのは Fill、スタックの一番上を取り出すのは Pop、並びの塊を入れ替えるのは SwapItems。C の検証は 3 つの引数を読む main（`Gcc.RunProgram` の threeArgs）。問題の確かめ方の dump を「…」で始めると、中身の出し方の後ろだけを比べる。問題の出し方は `Pure/Lab/Quiz/GraphQuiz.cs`（正解はエンジン、誤りの選択肢はほかのエンジンや、よくある誤解の計算）
 
+**再帰（IRecursionAlgorithm）・文字列の探索（IStringSearchAlgorithm）**：`Pure/Algo/Applied/` に置く（アセンブリ `ILW.Algo.Applied`）。記録は `OpRecorder` の Call（関数と引数）・Leave（返す値）で呼び出しを残すと、`CallTree.Build` が呼び出しの木を作り、呼び出しの木の装置（`CallTreeDevice`）に出る。書き方ごとに呼ぶ操作が違ってよい（`RunCode`・`MaxArg`・`Function`）。文字列の教材は `StringSpec`（T と P ⇔ 操作の並び）と `View`（`StringView`：ずれ・j・fail・見つかった位置）を返すと、文字列の装置（`StringDevice`）に出る。比べる処理（Compare）の A・B は T の位置と P の位置（fail を作る間は P の位置 j と k）。問題の出し方は `Pure/Lab/Quiz/AppliedQuiz.cs`。テストは `Tests/Pure/Algo/StageSixTests.cs`（別に書いた模型は `AppliedModels`）
+
 6. **確認**：純C#・EditMode・PlayMode のテスト、自動撮影（`-ilw-autoshot`）で 5 段階の画面を見る

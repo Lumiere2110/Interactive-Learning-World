@@ -45,7 +45,43 @@ namespace ILW.Tests.Pure.Lab
         /// <summary>アルゴリズムに合わせたケース：整列済みが前提なら小さい順にする。</summary>
         public static List<int[]> CasesFor(IArrayAlgorithm a, string variant = null) =>
             a is IGraphAlgorithm g ? GraphCases(g, variant ?? g.VariantIds[0])
+            : a is IRecursionAlgorithm rec ? RecursionCases(rec, variant ?? rec.VariantIds[0])
+            : a is IStringSearchAlgorithm str ? StringCases(str, variant ?? str.VariantIds[0])
             : a is IStructureAlgorithm st ? StructureCases(st) : Cases().Select(c => a.NeedsSortedInput ? c.OrderBy(v => v).ToArray() : c).ToList();
+
+        /// <summary>再帰のケース：n = 0〜上限を 1 回ずつ、続けて呼ぶ（calls が足されていく）、と乱数。</summary>
+        public static List<int[]> RecursionCases(IRecursionAlgorithm r, string variant)
+        {
+            var list = Enumerable.Range(0, r.MaxArg(variant) + 1).Select(n => new[] { StructureOps.Encode(r.RunCode(variant), n) }).ToList();
+            list.Add(new[] { 3, 0, r.MaxArg(variant), 1 }.Select(n => StructureOps.Encode(r.RunCode(variant), n)).ToArray());
+            var rng = new SplitMix64(6060);
+            for (var t = 0; t < 60; t++) list.Add(r.RandomOps(rng, 0, variant));
+            return list;
+        }
+
+        /// <summary>
+        /// 文字列の探索のケース：P が T より長い・1 文字・T 全体・重なる現れ方・fail が大きく戻る並び・最長の T、
+        /// 探した後に文字を足して 2 回目を探す、と乱数。
+        /// </summary>
+        public static List<int[]> StringCases(IStringSearchAlgorithm g, string variant)
+        {
+            int[] O(string t, string p) => new StringSpec { Text = t, Pattern = p }.ToOps(g, variant);
+            var list = new List<int[]>
+            {
+                O("", "a"), O("ab", "abc"), O("a", "a"), O("abc", "c"), O("aaaaaaaaaaaaaaaa", "a"), O("aaaaaaaaaaaaaaaa", "aaaaaa"),
+                O("abababa", "aba"), O("abababcab", "ababc"), O("aaaaaaaab", "aaab"), O("abcabcabcabcabca", "abcabc"),
+                O("aabaabaaabaabaaa", "aabaaa"), O("abacabab", "abab"), O("cbacbacbcbacbacb", "acbacb"), O("bbbbbbbb", "a"),
+            };
+            var twice = O("abab", "ab").ToList();
+            twice.Add(StructureOps.Encode(1, 97));
+            twice.Add(StructureOps.Encode(1, 98));
+            twice.Add(StructureOps.Encode(2, 97));
+            twice.Add(StructureOps.Encode(g.RunCode(variant)));
+            list.Add(twice.ToArray());
+            var rng = new SplitMix64(7070);
+            for (var t = 0; t < 250; t++) list.Add(g.RandomOps(rng, 0, variant));
+            return list;
+        }
 
         /// <summary>
         /// グラフのケース（書き方ごと。最小全域木はプリム法とクラスカル法で実行の操作が違う）：頂点 1 個・つながっていない・一方通行・

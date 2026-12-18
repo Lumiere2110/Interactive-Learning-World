@@ -146,6 +146,8 @@ namespace ILW.Lab.Quiz
         /// <summary>処理結果の予測：値を返すアルゴリズムは「返す値は？」、それ以外は「k 回目の区切りの後の配列は？」。</summary>
         public static QuizQuestion Predict(IArrayAlgorithm algorithm, AlgorithmContent content, int number) =>
             algorithm is IGraphAlgorithm g ? PredictGraph(g, content, number)
+            : algorithm is IRecursionAlgorithm rec ? PredictRecursion(rec, content, number)
+            : algorithm is IStringSearchAlgorithm str ? PredictString(str, content, number)
             : algorithm.ReturnsValue ? PredictReturn(algorithm, content, number) : PredictPass(algorithm, content, number);
 
         /// <summary>

@@ -1,0 +1,24 @@
+static void ilw_dump(void) { int ilw_k; ilw_k = 0; printf(" | %d %d /", tn, pn); for (ilw_k = 0; ilw_k < tn; ilw_k++) printf(" %d", t[ilw_k]); printf(" /"); for (ilw_k = 0; ilw_k < pn; ilw_k++) printf(" %d", p[ilw_k]); printf(" /"); for (ilw_k = 0; ilw_k < pn; ilw_k++) printf(" %d", fail[ilw_k]); printf(" /"); for (ilw_k = 0; ilw_k < fcnt; ilw_k++) printf(" %d", found[ilw_k]); printf("\n"); }
+int main(void)
+{
+    int ilw_t, ilw_c, ilw_m, ilw_j, ilw_op, ilw_x, ilw_y, ilw_i;
+    if (scanf("%d", &ilw_t) != 1) return 2;
+    for (ilw_c = 0; ilw_c < ilw_t; ilw_c++) {
+        if (scanf("%d", &ilw_m) != 1) return 3;
+        /* テスト用：前のケースの値を、エンジンの最初の状態（すべて 0）に戻す */
+        for (ilw_i = 0; ilw_i < MAXT; ilw_i++) { t[ilw_i] = 0; found[ilw_i] = 0; }
+        for (ilw_i = 0; ilw_i < MAXP; ilw_i++) { p[ilw_i] = 0; fail[ilw_i] = 0; }
+        tn = 0; pn = 0; fcnt = 0;
+        printf("case\n");
+        for (ilw_j = 0; ilw_j < ilw_m; ilw_j++) {
+            if (scanf("%d %d %d", &ilw_op, &ilw_x, &ilw_y) != 3) return 4;
+            if (ilw_op == 1) { text((char)ilw_x); printf("ret 0\n"); }
+            else if (ilw_op == 2) { pattern((char)ilw_x); printf("ret 0\n"); }
+            else if (ilw_op == 3) printf("ret %d\n", search());
+            else return 5;
+        }
+        printf("end");
+        ilw_dump();
+    }
+    return 0;
+}

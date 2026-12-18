@@ -1,0 +1,445 @@
+{
+  "format": 1,
+  "id": "info.basics.recursion",
+  "room": "basics",
+  "title": "再帰",
+  "status": "verified",
+  "summary": "関数の中で、同じ関数を小さな問題に対して呼び出す書き方。階乗（呼び出しが 1 列に並ぶ）とフィボナッチ数（呼び出しが木のように枝分かれし、同じ計算を何度もする）を切り替えて、呼び出しと戻りの順を観察する。",
+  "variants": [
+    {
+      "id": "fact",
+      "label": "階乗",
+      "code": "code-fact.c.txt",
+      "entry": "fact",
+      "harness": "harness-fact.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "comparisons": "呼び出し 1 回ごとに、条件 n == 0 を 1 回調べる（全部で n + 1 回）",
+        "swaps": "配列には書かない（呼んだ回数 calls を 1 回ずつ増やす）",
+        "notes": "fact(n) は fact(n-1)、fact(n-2)…fact(0) と 1 列に呼ぶので、呼び出しは n + 1 回、呼び出しの深さ（同時に覚えておく呼び出しの数）も n + 1。いちばん少ないのは n = 0（1 回）。int で正しく求められるのは 12! まで（この教材は 10 まで）。"
+      }
+    },
+    {
+      "id": "fib",
+      "label": "フィボナッチ数",
+      "code": "code-fib.c.txt",
+      "entry": "fib",
+      "harness": "harness-fib.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1.62^n)",
+        "worst": "O(1.62^n)",
+        "space": "O(n)",
+        "comparisons": "呼び出し 1 回ごとに、条件 n <= 1 を 1 回調べる（全部で 2 × fib(n+1) − 1 回）",
+        "swaps": "配列には書かない（呼んだ回数 calls を 1 回ずつ増やす）",
+        "notes": "1 回の呼び出しから fib(n-1) と fib(n-2) の 2 回を呼ぶので、呼び出しは木の形に枝分かれする。呼ぶ回数は 2 × fib(n+1) − 1 回で、n が 1 増えるとおよそ 1.6 倍（φ ≈ 1.618）になる。同じ fib(k) を何度も求めているのが原因で、求めた値を表に覚えて使い回す（動的計画法・メモ化）と n + 1 回の計算で済む。呼び出しの深さは n。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "関数の中で、その関数自身を呼び出すこと（再帰呼び出し）。大きな問題を「同じ形の、少し小さな問題」に分けて解く。",
+    "purpose": "階乗・数列のように自分自身を使って定義されるものや、木のたどり方・分割統治（マージソートなど）・バックトラッキングを短く書く。",
+    "principle": "再帰の関数は 2 つの部分でできている。それ以上分けずに答えを返す「基底の場合」（fact(0) = 1、fib(0) = 0・fib(1) = 1）と、小さな問題の答えを使って今の答えを作る「再帰の場合」。呼び出すたびに引数が基底へ近づくので、必ず止まる。呼び出した関数が戻るまで、呼んだ側は途中で待っている（呼び出しの積み重ね）。",
+    "flow": [
+      "calls を 1 増やす（呼ばれた回数を数える）。",
+      "基底の場合（階乗は n == 0、フィボナッチ数は n <= 1）なら、すぐ答えを返す。",
+      "そうでなければ、小さな n で自分を呼ぶ（階乗は fact(n-1) の 1 回、フィボナッチ数は fib(n-1) と fib(n-2) の 2 回）。",
+      "戻ってきた値から答えを作って返す（n × fact(n-1)、fib(n-1) + fib(n-2)）。"
+    ],
+    "preconditions": [
+      "n は 0 以上（階乗は 10 まで、フィボナッチ数は呼び出しの木を表示できる 7 まで）。",
+      "calls は呼び出しの回数を数えるための大域変数で、実行の前は 0。",
+      "基底の場合が無い、または引数が基底へ近づかない再帰は止まらない（呼び出しの記憶があふれる）。"
+    ],
+    "scope": "問題を同じ形の小さな問題に分けられるときに使う。同じ小さな問題を何度も解く場合（フィボナッチ数）は、そのままでは遅いので動的計画法を使う。",
+    "pros": [
+      "定義（漸化式）をそのまま書けるので、短く正しく書きやすい。",
+      "木のたどり方・分割統治など、繰り返しで書くと複雑になる処理を自然に書ける。"
+    ],
+    "cons": [
+      "呼び出しのたびに引数や戻る場所を覚える記憶が要る（深い再帰は記憶があふれることがある）。",
+      "同じ計算を何度も繰り返すことがある（フィボナッチ数は呼ぶ回数が指数的に増える）。"
+    ],
+    "opExamples": [
+      [
+        "fact 4"
+      ],
+      [
+        "fib 5"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 10,
+    "defaultSize": 4
+  },
+  "texts": {
+    "start": "まだ何もしていない。fact n（または fib n）で関数を呼ぶ。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "enter": "{f}({n}) を呼ぶ（呼び出しの深さ {d}）。",
+    "count": "calls = {c}（これまでに関数を呼んだ回数）。",
+    "leave": "{f}({n}) は {r} を返して、呼んだ側へ戻る。",
+    "fact_base_yes": "条件 n == 0 は成り立つ（n = {n}）。基底の場合なので、これ以上呼ばない。",
+    "fact_base_no": "条件 n == 0 は成り立たない（n = {n}）。小さな問題に分ける。",
+    "one": "return 1。0! = 1。",
+    "call": "fact({m}) を呼んで、その答えを r に入れる（fact({n}) はここで待つ）。",
+    "mul": "r = {r} が戻ってきた。{n} × {r} = {v} を返す。",
+    "fib_base_yes": "条件 n <= 1 は成り立つ（n = {n}）。基底の場合なので、これ以上呼ばない。",
+    "fib_base_no": "条件 n <= 1 は成り立たない（n = {n}）。2 つの小さな問題に分ける。",
+    "small": "return n。fib({n}) = {n}。",
+    "left": "fib({m}) を呼んで、その答えを a に入れる（fib({n}) はここで待つ）。",
+    "right": "a = {a} が戻ってきた。次に fib({m}) を呼んで、その答えを b に入れる。",
+    "add": "b = {b} が戻ってきた。{a} + {b} = {v} を返す。",
+    "pass_word": "操作",
+    "q_compare": "fact の中で、n = {n} のとき条件 n == 0 を調べる",
+    "q_next_yes": "1 を返して、呼んだ側へ戻る",
+    "q_next_no": "fact(n-1) を呼ぶ",
+    "q_compare_2": "fib の中で、n = {n} のとき条件 n <= 1 を調べる",
+    "q_next_yes_2": "n を返して、呼んだ側へ戻る",
+    "q_next_no_2": "fib(n-1) を呼ぶ"
+  },
+  "variables": {
+    "calls": "関数を呼んだ回数（大域変数）。",
+    "n": "今の呼び出しの引数。",
+    "r": "fact(n-1) の答え。",
+    "a": "fib(n-1) の答え。",
+    "b": "fib(n-2) の答え。",
+    "fact": "階乗を求める関数。",
+    "fib": "フィボナッチ数を求める関数。"
+  },
+  "quiz": [
+    {
+      "id": "choose-calls",
+      "kind": "choose",
+      "question": "fib 5 を行う（calls は 0 から）。終わったときの calls（fib を呼んだ回数）は？",
+      "choices": [
+        {
+          "text": "15 回",
+          "correct": true,
+          "reason": "fib(5) は fib(4) と fib(3) を呼び、それぞれがまた 2 回ずつ呼ぶ。同じ fib(k) を何度も求めるので、全部で 2 × fib(6) − 1 = 2 × 8 − 1 = 15 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "fib",
+            "ops": [
+              "fib 5"
+            ],
+            "returns": [
+              5
+            ],
+            "dump": "15"
+          }
+        },
+        {
+          "text": "6 回",
+          "correct": false,
+          "reason": "fib(5)、fib(4)、…、fib(0) を 1 回ずつ呼ぶと思った場合（階乗の fact 5 なら 6 回）。フィボナッチ数は 1 回の呼び出しから 2 回呼ぶので、もっと多い。",
+          "verify": {
+            "mode": "engine",
+            "variant": "fact",
+            "ops": [
+              "fact 5"
+            ],
+            "returns": [
+              120
+            ],
+            "dump": "6"
+          }
+        },
+        {
+          "text": "5 回",
+          "correct": false,
+          "reason": "これは fib(5) の値（返す値）。呼んだ回数とは違う。",
+          "verify": {
+            "mode": "engine",
+            "variant": "fib",
+            "ops": [
+              "fib 5"
+            ],
+            "returns": [
+              5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-base",
+      "kind": "fill",
+      "question": "階乗の基底の場合で返す値の ＿＿ に入るものはどれ？（fact 4 は 24 を返すはず）",
+      "code": {
+        "variant": "fact",
+        "replace": [
+          {
+            "from": "return 1;",
+            "to": "return ＿＿;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "1",
+          "correct": true,
+          "reason": "0! = 1。fact(4) = 4 × 3 × 2 × 1 × 1 = 24。",
+          "verify": {
+            "mode": "c",
+            "variant": "fact",
+            "ops": [
+              "fact 4"
+            ],
+            "returns": [
+              24
+            ]
+          }
+        },
+        {
+          "text": "0",
+          "correct": false,
+          "reason": "0 を返すと、かけ算の最後に 0 をかけるので、どの n でも 0 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "fact",
+            "replace": [
+              {
+                "from": "return 1;",
+                "to": "return 0;"
+              }
+            ],
+            "ops": [
+              "fact 4"
+            ],
+            "returns": [
+              0
+            ]
+          }
+        },
+        {
+          "text": "-1",
+          "correct": false,
+          "reason": "4 × 3 × 2 × 1 × (-1) = -24 になる。基底の場合の値が、全体の答えにそのままかかる。",
+          "verify": {
+            "mode": "c",
+            "variant": "fact",
+            "replace": [
+              {
+                "from": "return 1;",
+                "to": "return -1;"
+              }
+            ],
+            "ops": [
+              "fact 4"
+            ],
+            "returns": [
+              -24
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-add",
+      "kind": "bug",
+      "question": "fib 5 は 5 を返すはずが、16 を返した。誤りがあるのはどの行？",
+      "code": {
+        "variant": "fib",
+        "replace": [
+          {
+            "from": "return a + b;",
+            "to": "return a + a;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "return a + a;",
+          "correct": true,
+          "reason": "fib(n-2) の答え b を使わず、a を 2 回足している。fib(n) = 2 × fib(n-1) になり、1、2、4、8、16 と倍になる。正しくは a + b。",
+          "verify": {
+            "mode": "c",
+            "variant": "fib",
+            "replace": [
+              {
+                "from": "return a + b;",
+                "to": "return a + a;"
+              }
+            ],
+            "ops": [
+              "fib 5"
+            ],
+            "returns": [
+              16
+            ]
+          }
+        },
+        {
+          "text": "b = fib(n - 2);",
+          "correct": false,
+          "reason": "fib(n-2) を求める正しい行。この誤りのコードでも b は求めているが、使われていない（返す値は 16 のまま）。",
+          "verify": {
+            "mode": "c",
+            "variant": "fib",
+            "replace": [
+              {
+                "from": "return a + b;",
+                "to": "return a + a;"
+              }
+            ],
+            "ops": [
+              "fib 5"
+            ],
+            "returns": [
+              16
+            ]
+          }
+        },
+        {
+          "text": "return n;",
+          "correct": false,
+          "reason": "fib(0) = 0、fib(1) = 1 を返す正しい行。正しいコードなら fib 5 は 5。",
+          "verify": {
+            "mode": "c",
+            "variant": "fib",
+            "ops": [
+              "fib 5"
+            ],
+            "returns": [
+              5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-depth",
+      "kind": "problem",
+      "question": "fact 10 を行う（calls は 0 から）。fact を呼ぶ回数は？",
+      "choices": [
+        {
+          "text": "11 回",
+          "correct": true,
+          "reason": "fact(10)、fact(9)、…、fact(1)、fact(0) の 11 回。fact(0) で基底の場合になり、そこから順に戻る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "fact",
+            "ops": [
+              "fact 10"
+            ],
+            "returns": [
+              3628800
+            ],
+            "dump": "11"
+          }
+        },
+        {
+          "text": "10 回",
+          "correct": false,
+          "reason": "n = 10〜1 の 10 回だけを数えた場合。基底の場合の fact(0) も 1 回呼ぶ（10 回になるのは fact 9 のとき）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "fact",
+            "ops": [
+              "fact 9"
+            ],
+            "dump": "10"
+          }
+        },
+        {
+          "text": "3628800 回",
+          "correct": false,
+          "reason": "これは返す値（10! = 3628800）。呼んだ回数とは違う。",
+          "verify": {
+            "mode": "engine",
+            "variant": "fact",
+            "ops": [
+              "fact 10"
+            ],
+            "returns": [
+              3628800
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "lineNotes": [
+    {
+      "match": "int calls = 0;          /* 関数を呼んだ回数 */",
+      "kind": "変数",
+      "text": "関数を呼んだ回数を数える大域変数（最初は 0）。"
+    },
+    {
+      "match": "int fact(int n)",
+      "kind": "関数",
+      "text": "n の階乗 n! = n × (n-1) × … × 1 を返す関数。自分自身を呼ぶ。"
+    },
+    {
+      "match": "int r;",
+      "kind": "変数",
+      "text": "fact(n-1) の答えを入れる変数。呼び出しごとに別の r がある。"
+    },
+    {
+      "match": "calls++;",
+      "kind": "データの更新",
+      "text": "呼ばれた回数を 1 増やす。"
+    },
+    {
+      "match": "if (n == 0)",
+      "kind": "条件分岐",
+      "text": "基底の場合（0! = 1。これ以上分けない）かを調べる。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "0! = 1 を返す。"
+    },
+    {
+      "match": "r = fact(n - 1);",
+      "kind": "関数",
+      "text": "1 小さな問題 fact(n-1) を自分で呼んで解く。戻ってくるまで、この呼び出しは待つ。"
+    },
+    {
+      "match": "return n * r;",
+      "kind": "関数",
+      "text": "n × (n-1)! = n! を返す。"
+    },
+    {
+      "match": "int fib(int n)",
+      "kind": "関数",
+      "text": "n 番目のフィボナッチ数を返す関数。自分自身を 2 回呼ぶ。"
+    },
+    {
+      "match": "int a, b;",
+      "kind": "変数",
+      "text": "fib(n-1) と fib(n-2) の答えを入れる変数。呼び出しごとに別の a、b がある。"
+    },
+    {
+      "match": "if (n <= 1)",
+      "kind": "条件分岐",
+      "text": "基底の場合（fib(0) = 0、fib(1) = 1。これ以上分けない）かを調べる。"
+    },
+    {
+      "match": "return n;",
+      "kind": "関数",
+      "text": "n が 0 か 1 なら、答えは n そのもの。"
+    },
+    {
+      "match": "a = fib(n - 1);",
+      "kind": "関数",
+      "text": "fib(n-1) を呼んで解く。戻ってくるまで、この呼び出しは待つ。"
+    },
+    {
+      "match": "b = fib(n - 2);",
+      "kind": "関数",
+      "text": "続けて fib(n-2) を呼んで解く。"
+    },
+    {
+      "match": "return a + b;",
+      "kind": "関数",
+      "text": "fib(n-1) + fib(n-2) = fib(n) を返す。"
+    }
+  ]
+}

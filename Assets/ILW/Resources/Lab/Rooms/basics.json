@@ -20,7 +20,8 @@
     {
       "title": "再帰",
       "stage": 6,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.basics.recursion"
     }
   ]
 }

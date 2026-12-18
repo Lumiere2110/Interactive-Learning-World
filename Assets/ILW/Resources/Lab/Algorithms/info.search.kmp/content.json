@@ -1,0 +1,853 @@
+{
+  "format": 1,
+  "id": "info.search.kmp",
+  "room": "searching",
+  "title": "KMP法",
+  "status": "verified",
+  "summary": "文字列 T の中から、パターン P と同じ並びの場所をすべて探す。素朴な方法（P をすべての位置に当てて比べ直す）と、P の「失敗関数」を先に作って T を戻らずに探す KMP 法を切り替えて、比べる回数を比べる。",
+  "variants": [
+    {
+      "id": "naive",
+      "label": "素朴な方法",
+      "code": "code-naive.c.txt",
+      "entry": "search",
+      "harness": "harness-naive.c.txt",
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(nm)",
+        "worst": "O(nm)",
+        "space": "O(1)",
+        "comparisons": "当てる位置 s ごとに、違う文字が出るまで（そろえば m 回）文字を比べる。多くて (n − m + 1) × m 回",
+        "swaps": "見つけた位置を found に書くだけ",
+        "notes": "n は T の長さ、m は P の長さ。違ったら P を 1 つずらして先頭から比べ直すので、T の同じ文字を何度も比べる（\"aaaaaaaab\" から \"aaab\" を探すときなど）。いちばん少ないのは毎回 1 文字目で違うとき（n − m + 1 回）。"
+      }
+    },
+    {
+      "id": "kmp",
+      "label": "KMP 法",
+      "code": "code-kmp.c.txt",
+      "entry": "search",
+      "harness": "harness-kmp.c.txt",
+      "complexity": {
+        "best": "O(n + m)",
+        "average": "O(n + m)",
+        "worst": "O(n + m)",
+        "space": "O(m)",
+        "comparisons": "fail を作るのに多くて 2m 回、T を調べるのに多くて 2n 回、文字を比べる",
+        "swaps": "fail に m 回、見つけた位置を found に書く",
+        "notes": "T の位置 i は戻らない（for で 1 つずつ進むだけ）。違ったときは、そろっていた部分の「接頭辞でもあり接尾辞でもある部分」の長さ fail[j-1] まで j だけを戻すので、そろっていた文字を比べ直さない。j が戻る回数は、それまでに j が増えた回数より多くならないので、比べる回数は全部で 2n 回まで。fail を覚える記憶 m 個が要る。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "文字列 T の中から、パターン P と同じ並びが現れる場所を探す方法の 1 つ（Knuth・Morris・Pratt の 3 人の名前から KMP 法）。",
+    "purpose": "文章の中の単語の検索、DNA の配列の中の決まった並びの検索などで、長い文字列を何度も読み直さずに探す。",
+    "principle": "P の先頭から j 文字がそろったところで違ったとき、そろっていた P[0..j-1] は T の直前の j 文字と同じとわかっている。その中で「先頭から読んでも後ろから読んでも同じ部分（接頭辞と接尾辞が一致する部分）」の最長の長さ fail[j-1] だけ、P をそろえたまま続けられる。fail は P だけから先に作れる（P を P 自身の中で探す形で、同じ考え方で作る）。",
+    "flow": [
+      "（KMP 法）fail を作る：fail[0] = 0。j = 1〜m-1 について、そろっている長さ k を、P[j] と P[k] が違う間 fail[k-1] へ戻し、同じなら k を 1 増やして fail[j] = k。",
+      "（KMP 法）T の文字 i = 0〜n-1 を順に見る。P[j] と違う間は j = fail[j-1] へ戻し（j が 0 なら戻らない）、同じなら j を 1 増やす。",
+      "j が m になったら、位置 i - m + 1 で見つけた。続けて重なった次の候補を探すため j = fail[j-1] にする。",
+      "（素朴な方法）位置 s = 0〜n-m に P を当て、先頭から違う文字が出るまで比べる。m 文字そろえば見つけた。"
+    ],
+    "preconditions": [
+      "文字は a・b・c の 3 種類。T は 16 文字まで、P は 1〜6 文字。",
+      "重なった現れ方も数える（\"abababa\" の中の \"aba\" は位置 0・2・4 の 3 回）。",
+      "見つかった位置を found に書き、見つかった数を返す。"
+    ],
+    "scope": "決まった 1 つのパターンを探すときに使う。たくさんの単語をまとめて探すとき、あいまいな検索のときは別の方法を使う。",
+    "pros": [
+      "T の文字を戻って読み直さないので、比べる回数が T の長さに比例する（最悪でも O(n + m)）。",
+      "T を前から 1 回読むだけなので、流れてくるデータを順に調べるのにも使える。"
+    ],
+    "cons": [
+      "fail を作る手間と記憶が要る。",
+      "短い P や、文字の種類が多くて 1 文字目でほとんど違う場合は、素朴な方法とあまり変わらない。"
+    ],
+    "opExamples": [
+      [
+        "text 97",
+        "text 98",
+        "text 97",
+        "text 98",
+        "text 97",
+        "text 98",
+        "text 99",
+        "text 97",
+        "text 98",
+        "pattern 97",
+        "pattern 98",
+        "pattern 97",
+        "pattern 98",
+        "pattern 99",
+        "search"
+      ],
+      [
+        "text 97",
+        "text 97",
+        "text 97",
+        "text 97",
+        "text 97",
+        "text 97",
+        "text 97",
+        "text 97",
+        "text 98",
+        "pattern 97",
+        "pattern 97",
+        "pattern 97",
+        "pattern 98",
+        "search"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 16,
+    "defaultSize": 9
+  },
+  "texts": {
+    "start": "まだ何もしていない。text と pattern で文字列 T とパターン P を作り、search で探す。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "tadd": "T の後ろに '{c}' を足す（{n} 文字目）。",
+    "tn_up": "tn = {n}。",
+    "padd": "P の後ろに '{c}' を足す（{n} 文字目）。",
+    "pn_up": "pn = {n}。",
+    "reset": "fcnt = 0。見つかった数を 0 にする。",
+    "j0": "j = 0。P の先頭から比べる。",
+    "j_up": "j = {j}。そろった文字が 1 つ増えた。",
+    "cmp_yes": "T[{i}] = '{a}' と P[{j}] = '{b}' は同じ。",
+    "cmp_no": "T[{i}] = '{a}' と P[{j}] = '{b}' は違う。",
+    "cmp_all": "j = {j} で P の文字を全部比べ終えた（文字は比べない）。",
+    "found": "found[fcnt] = {s}。位置 {s} で P を見つけた。",
+    "fcnt_up": "fcnt = {c}。",
+    "shift_yes": "条件 s + pn <= tn は成り立つ（s = {s}、最後の位置は {last}）。P を位置 {s} に当てる。",
+    "shift_no": "条件 s + pn <= tn は成り立たない（s = {s}、最後の位置は {last}）。全部の位置を調べ終えた。",
+    "hit_yes": "条件 j == pn は成り立つ。位置 {s} で {m} 文字すべてそろった。",
+    "hit_no": "条件 j == pn は成り立たない（j = {j}、pn = {m}）。位置 {s} では見つからない。",
+    "build": "build_fail() を呼んで、先に P の失敗関数 fail を作る。",
+    "f0": "fail[0] = 0。1 文字だけなら、全体ではない接頭辞は空。",
+    "k0": "k = 0。今そろっている接頭辞の長さ。",
+    "fj_yes": "条件 j < pn は成り立つ（j = {j}、pn = {m}）。fail[{j}] を求める。",
+    "fj_no": "条件 j < pn は成り立たない（j = {j}、pn = {m}）。fail を作り終えた。",
+    "fback_yes": "P[{j}] = '{a}' と P[{k}] = '{b}' は違う。k を fail[{k}-1] へ戻す。",
+    "fback_no": "P[{j}] = '{a}' と P[{k}] = '{b}' は同じ。戻さない。",
+    "fback_zero": "k = 0 なので、これ以上戻さない（P[{j}] は先頭の文字と比べる）。",
+    "fback_set": "k = {k}。",
+    "fsame_yes": "P[{j}] = '{a}' と P[{k}] = '{b}' は同じ。そろった長さを 1 増やす。",
+    "fsame_no": "P[{j}] = '{a}' と P[{k}] = '{b}' は違う。そろった長さは増えない。",
+    "k_up": "k = {k}。",
+    "fset": "fail[{j}] = {k}。P[0..{j}] の、接頭辞でも接尾辞でもある部分の最長の長さ。",
+    "scan_yes": "条件 i < tn は成り立つ（i = {i}、tn = {n}）。T[{i}] を調べる。",
+    "scan_no": "条件 i < tn は成り立たない（i = {i}、tn = {n}）。T を最後まで読み終えた。",
+    "back_yes": "T[{i}] = '{a}' と P[{j}] = '{b}' は違う。j を fail[{j}-1] へ戻す（T の位置 i は戻さない）。",
+    "back_no": "T[{i}] = '{a}' と P[{j}] = '{b}' は同じ。戻さない。",
+    "back_zero": "j = 0 なので戻さない（T[{i}] は P の先頭と比べる）。",
+    "back_set": "j = {j}。そろっていた部分の後ろ {j} 文字は P の先頭 {j} 文字と同じなので、そこから続ける。",
+    "khit_yes": "条件 j == pn は成り立つ。T[{i}] までで {m} 文字そろった。位置 {s} で見つけた。",
+    "khit_no": "条件 j == pn は成り立たない（j = {j}、pn = {m}）。",
+    "hit_back": "j = {j}。重なった次の候補を探すため、fail を使って j を戻す。",
+    "pass_word": "操作",
+    "q_compare": "T[{i}] = '{a}' と P[{j}] = '{b}' を比べる",
+    "q_next_yes": "j を 1 増やして、次の文字へ進む",
+    "q_next_no": "そろった文字の数を増やさずに、P をずらす（または j を戻す）"
+  },
+  "variables": {
+    "MAXT": "T の長さの上限（16）。",
+    "MAXP": "P の長さの上限（6）。",
+    "t": "文字列 T。",
+    "tn": "T の長さ。",
+    "p": "パターン P。",
+    "pn": "P の長さ。",
+    "found": "見つかった位置の一覧。",
+    "fcnt": "見つかった数。",
+    "fail": "失敗関数（KMP 法）。",
+    "c": "足す文字。",
+    "s": "P を当てている位置（素朴な方法）。",
+    "i": "T の今の位置（KMP 法）。",
+    "j": "P の何文字目まで比べたか（そろった文字の数）。",
+    "k": "fail を作るときの、そろっている接頭辞の長さ。"
+  },
+  "quiz": [
+    {
+      "id": "choose-overlap",
+      "kind": "choose",
+      "question": "T = \"abababa\"、P = \"aba\" で search を行う。found に書かれる位置は？",
+      "choices": [
+        {
+          "text": "0, 2, 4",
+          "correct": true,
+          "reason": "位置 0・2・4 で \"aba\" がそろう。この教材は重なった現れ方も数える（位置 0 の最後の a と位置 2 の最初の a は同じ文字）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "naive",
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "pattern 97",
+              "pattern 98",
+              "pattern 97",
+              "search"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            "dump": "…/ 0 2 4"
+          }
+        },
+        {
+          "text": "0, 4",
+          "correct": false,
+          "reason": "見つけたら P の長さだけ先へ飛ばした場合（s += pn - 1 を足したコード）。重なった現れ方（位置 2）を数えない。",
+          "verify": {
+            "mode": "c",
+            "variant": "naive",
+            "replace": [
+              {
+                "from": "fcnt++;",
+                "to": "fcnt++;\n            s += pn - 1;"
+              }
+            ],
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "pattern 97",
+              "pattern 98",
+              "pattern 97",
+              "search"
+            ],
+            "dump": "…/ 0 4"
+          }
+        },
+        {
+          "text": "2, 4, 6",
+          "correct": false,
+          "reason": "P の最後の文字の位置（s + pn - 1）を書いた場合。found には P の先頭の位置を書く。",
+          "verify": {
+            "mode": "c",
+            "variant": "naive",
+            "replace": [
+              {
+                "from": "found[fcnt] = s;",
+                "to": "found[fcnt] = s + pn - 1;"
+              }
+            ],
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "pattern 97",
+              "pattern 98",
+              "pattern 97",
+              "search"
+            ],
+            "dump": "…/ 2 4 6"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-back",
+      "kind": "fill",
+      "question": "KMP 法で、T[i] と P[j] が違ったときに j を戻す行の ＿＿ に入るものはどれ？（T = \"abababcab\"、P = \"ababc\" なら位置 2 で見つかり、1 を返すはず）",
+      "code": {
+        "variant": "kmp",
+        "replace": [
+          {
+            "from": "            j = fail[j - 1];\n        }\n        if (t[i] == p[j]) {",
+            "to": "            j = ＿＿;\n        }\n        if (t[i] == p[j]) {"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "fail[j - 1]",
+          "correct": true,
+          "reason": "そろっていた P[0..j-1] の、接頭辞でも接尾辞でもある最長の長さまで戻す。i = 4 で 'a' と 'c' が違ったとき、そろっていた \"abab\" の後ろの \"ab\" を P の先頭として続けるので、位置 2 で見つかる。",
+          "verify": {
+            "mode": "c",
+            "variant": "kmp",
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 99",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 98",
+              "pattern 97",
+              "pattern 98",
+              "pattern 99",
+              "search"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "dump": "…/ 0 0 1 2 0 / 2"
+          }
+        },
+        {
+          "text": "0",
+          "correct": false,
+          "reason": "いつも P の先頭から比べ直すと、そろっていた \"ab\" を捨ててしまい、T の位置 i は戻らないので位置 2 の現れ方を見落とす（0 を返す）。",
+          "verify": {
+            "mode": "c",
+            "variant": "kmp",
+            "replace": [
+              {
+                "from": "            j = fail[j - 1];\n        }\n        if (t[i] == p[j]) {",
+                "to": "            j = 0;\n        }\n        if (t[i] == p[j]) {"
+              }
+            ],
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 99",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 98",
+              "pattern 97",
+              "pattern 98",
+              "pattern 99",
+              "search"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "text": "fail[j]",
+          "correct": false,
+          "reason": "fail[j] は P[j] までの値で、まだそろっていない P[j] を含めてしまう。この例では fail[4] = 0 に戻り、位置 2 を見落とす（0 を返す）。",
+          "verify": {
+            "mode": "c",
+            "variant": "kmp",
+            "replace": [
+              {
+                "from": "            j = fail[j - 1];\n        }\n        if (t[i] == p[j]) {",
+                "to": "            j = fail[j];\n        }\n        if (t[i] == p[j]) {"
+              }
+            ],
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 97",
+              "text 98",
+              "text 99",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 98",
+              "pattern 97",
+              "pattern 98",
+              "pattern 99",
+              "search"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-last",
+      "kind": "bug",
+      "question": "素朴な方法で T = \"abcab\"、P = \"ab\" を探すと、2 を返すはずが 1 を返した（位置 3 が見つからない）。誤りがあるのはどの行？",
+      "code": {
+        "variant": "naive",
+        "replace": [
+          {
+            "from": "s + pn <= tn",
+            "to": "s + pn < tn"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "for (s = 0; s + pn < tn; s++) {",
+          "correct": true,
+          "reason": "P の最後の文字が T の最後の文字に重なる位置 s = tn - pn も当てる必要がある。< では最後の位置（3）を調べない。正しくは s + pn <= tn。",
+          "verify": {
+            "mode": "c",
+            "variant": "naive",
+            "replace": [
+              {
+                "from": "s + pn <= tn",
+                "to": "s + pn < tn"
+              }
+            ],
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 99",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 98",
+              "search"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "dump": "…/ 0"
+          }
+        },
+        {
+          "text": "if (j == pn) {",
+          "correct": false,
+          "reason": "m 文字すべてそろったかを調べる正しい行。正しいコードなら位置 0 と 3 で見つかり 2 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "naive",
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 99",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 98",
+              "search"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2
+            ],
+            "dump": "…/ 0 3"
+          }
+        },
+        {
+          "text": "j = 0;",
+          "correct": false,
+          "reason": "位置 s ごとに P の先頭から比べ直す正しい行。誤りのコードでも位置 0 は見つかる（1 を返す）ので、比べ方ではなく当てる位置の範囲が違う。",
+          "verify": {
+            "mode": "c",
+            "variant": "naive",
+            "replace": [
+              {
+                "from": "s + pn <= tn",
+                "to": "s + pn < tn"
+              }
+            ],
+            "ops": [
+              "text 97",
+              "text 98",
+              "text 99",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 98",
+              "search"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-count",
+      "kind": "problem",
+      "question": "T = \"aaaaaaaab\"、P = \"aaab\" を素朴な方法で探す。条件 j < pn && t[s + j] == p[j] を調べる回数は？",
+      "choices": [
+        {
+          "text": "25 回",
+          "correct": true,
+          "reason": "位置 s = 0〜4 では、3 文字そろって 4 文字目で違うので 4 回ずつ（20 回）。位置 5 では 4 文字そろい、j < pn が成り立たなくなる 1 回を足して 5 回。合わせて 25 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "naive",
+            "ops": [
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 97",
+              "pattern 97",
+              "pattern 98",
+              "search"
+            ],
+            "line": "cmp",
+            "count": 25
+          }
+        },
+        {
+          "text": "9 回",
+          "correct": false,
+          "reason": "これは KMP 法の if (t[i] == p[j]) を調べる回数（T の文字ごとに 1 回）。KMP 法は T の位置を戻らない。",
+          "verify": {
+            "mode": "engine",
+            "variant": "kmp",
+            "ops": [
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 97",
+              "pattern 97",
+              "pattern 98",
+              "search"
+            ],
+            "line": "cmp",
+            "count": 9
+          }
+        },
+        {
+          "text": "7 回",
+          "correct": false,
+          "reason": "これは for の条件 s + pn <= tn を調べる回数（当てる位置 6 個と、終わりの 1 回）。位置ごとに文字を何回も比べる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "naive",
+            "ops": [
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 97",
+              "text 98",
+              "pattern 97",
+              "pattern 97",
+              "pattern 97",
+              "pattern 98",
+              "search"
+            ],
+            "line": "shift",
+            "count": 7
+          }
+        }
+      ]
+    }
+  ],
+  "lineNotes": [
+    {
+      "match": "#define MAXT 16",
+      "kind": "変数",
+      "text": "文字列 T の長さの上限を 16 に決める。"
+    },
+    {
+      "match": "#define MAXP 6",
+      "kind": "変数",
+      "text": "パターン P の長さの上限を 6 に決める。"
+    },
+    {
+      "match": "char t[MAXT];           /* 文字列 T（文字は a・b・c） */",
+      "kind": "変数",
+      "text": "文字列 T を入れる配列（文字は a・b・c）。"
+    },
+    {
+      "match": "int tn = 0;             /* T の長さ */",
+      "kind": "変数",
+      "text": "T の長さ（最初は 0）。"
+    },
+    {
+      "match": "char p[MAXP];           /* パターン P */",
+      "kind": "変数",
+      "text": "パターン P を入れる配列。"
+    },
+    {
+      "match": "int pn = 0;             /* P の長さ */",
+      "kind": "変数",
+      "text": "P の長さ（最初は 0）。"
+    },
+    {
+      "match": "int found[MAXT];        /* 見つかった位置（P の先頭が T の何文字目に来るか） */",
+      "kind": "変数",
+      "text": "見つかった位置（P の先頭が T の何文字目か）を書いていく配列。"
+    },
+    {
+      "match": "int fcnt = 0;           /* 見つかった数 */",
+      "kind": "変数",
+      "text": "見つかった数。"
+    },
+    {
+      "match": "void text(char c)",
+      "kind": "関数",
+      "text": "T の後ろに文字 c を 1 つ足す関数。"
+    },
+    {
+      "match": "t[tn] = c;",
+      "kind": "データの更新",
+      "text": "T の tn 文字目（0 から数える）に c を書く。"
+    },
+    {
+      "match": "tn++;",
+      "kind": "データの更新",
+      "text": "T の長さを 1 増やす。"
+    },
+    {
+      "match": "void pattern(char c)",
+      "kind": "関数",
+      "text": "P の後ろに文字 c を 1 つ足す関数。"
+    },
+    {
+      "match": "p[pn] = c;",
+      "kind": "データの更新",
+      "text": "P の pn 文字目に c を書く。"
+    },
+    {
+      "match": "pn++;",
+      "kind": "データの更新",
+      "text": "P の長さを 1 増やす。"
+    },
+    {
+      "match": "int search(void)",
+      "kind": "関数",
+      "text": "T の中から P を探し、見つかった位置を found に書いて、見つかった数を返す関数。"
+    },
+    {
+      "match": "int s, j;",
+      "kind": "変数",
+      "text": "P を当てる位置 s と、P の何文字目まで比べたか j を用意する。"
+    },
+    {
+      "match": "fcnt = 0;",
+      "kind": "データの更新",
+      "text": "見つかった数を 0 にする。"
+    },
+    {
+      "match": "for (s = 0; s + pn <= tn; s++)",
+      "kind": "繰り返し",
+      "text": "P を当てる位置 s を 0 から、P が T からはみ出さない最後の位置 tn - pn まで 1 つずつずらす。"
+    },
+    {
+      "match": "j = 0;",
+      "kind": "データの更新",
+      "text": "P の先頭から比べる（そろった文字の数を 0 にする）。"
+    },
+    {
+      "match": "while (j < pn && t[s + j] == p[j])",
+      "kind": "繰り返し",
+      "text": "P を最後まで比べ終えるか、違う文字が出るまで、T[s+j] と P[j] を比べて進む。"
+    },
+    {
+      "match": "j++;",
+      "kind": "データの更新",
+      "text": "そろった文字の数を 1 増やす（次の文字へ）。"
+    },
+    {
+      "match": "if (j == pn)",
+      "kind": "条件分岐",
+      "text": "P の文字が全部そろったかを調べる。"
+    },
+    {
+      "match": "found[fcnt] = s;",
+      "kind": "データの更新",
+      "text": "見つけた位置 s を書く。"
+    },
+    {
+      "match": "fcnt++;",
+      "kind": "データの更新",
+      "text": "見つかった数を 1 増やす。"
+    },
+    {
+      "match": "return fcnt;",
+      "kind": "関数",
+      "text": "見つかった数を返す。"
+    },
+    {
+      "match": "int fail[MAXP];         /* fail[j]：P[0..j] の、全体ではない接頭辞で接尾辞でもあるものの最長の長さ */",
+      "kind": "変数",
+      "text": "失敗関数。fail[j] は P[0..j] の、全体ではない接頭辞で接尾辞でもある部分の最長の長さ。"
+    },
+    {
+      "match": "void build_fail(void)",
+      "kind": "関数",
+      "text": "P だけを見て失敗関数 fail を作る関数。"
+    },
+    {
+      "match": "int j, k;",
+      "kind": "変数",
+      "text": "fail を求める位置 j と、そろっている接頭辞の長さ k を用意する。"
+    },
+    {
+      "match": "fail[0] = 0;",
+      "kind": "データの更新",
+      "text": "1 文字だけの P[0..0] には、全体ではない接頭辞で接尾辞でもあるもの（空でない）は無い。"
+    },
+    {
+      "match": "k = 0;",
+      "kind": "データの更新",
+      "text": "そろっている接頭辞の長さを 0 にする。"
+    },
+    {
+      "match": "for (j = 1; j < pn; j++)",
+      "kind": "繰り返し",
+      "text": "fail[1]〜fail[pn-1] を順に求める。"
+    },
+    {
+      "match": "while (k > 0 && p[j] != p[k])",
+      "kind": "繰り返し",
+      "text": "そろっている接頭辞の次の文字 P[k] が P[j] と違う間、もっと短い接頭辞へ戻す。"
+    },
+    {
+      "match": "k = fail[k - 1];",
+      "kind": "データの更新",
+      "text": "P[0..k-1] の中で、接頭辞でも接尾辞でもある部分の長さまで戻す（もう作った fail を使う）。"
+    },
+    {
+      "match": "if (p[j] == p[k])",
+      "kind": "条件分岐",
+      "text": "P[j] が、そろっている接頭辞の次の文字 P[k] と同じかを調べる。"
+    },
+    {
+      "match": "k++;",
+      "kind": "データの更新",
+      "text": "そろった接頭辞を 1 文字のばす。"
+    },
+    {
+      "match": "fail[j] = k;",
+      "kind": "データの更新",
+      "text": "P[0..j] の、接頭辞でも接尾辞でもある部分の最長の長さを書く。"
+    },
+    {
+      "match": "int i, j;",
+      "kind": "変数",
+      "text": "T の位置 i と、P のそろった文字の数 j を用意する。"
+    },
+    {
+      "match": "build_fail();",
+      "kind": "関数",
+      "text": "先に fail を作る。"
+    },
+    {
+      "match": "for (i = 0; i < tn; i++)",
+      "kind": "繰り返し",
+      "text": "T の文字を前から 1 つずつ見る。i は戻らない。"
+    },
+    {
+      "match": "while (j > 0 && t[i] != p[j])",
+      "kind": "繰り返し",
+      "text": "T[i] が、そろった部分の次の文字 P[j] と違う間、j を戻す（T の位置 i はそのまま）。"
+    },
+    {
+      "match": "j = fail[j - 1];",
+      "kind": "データの更新",
+      "text": "そろっていた P[0..j-1] の、接頭辞でも接尾辞でもある部分の長さまで j を戻す（その文字はもうそろっているので比べ直さない）。"
+    },
+    {
+      "match": "if (t[i] == p[j])",
+      "kind": "条件分岐",
+      "text": "T[i] と P[j] が同じかを調べる。"
+    },
+    {
+      "match": "found[fcnt] = i - pn + 1;",
+      "kind": "データの更新",
+      "text": "T[i] で P の最後の文字がそろったので、P の先頭の位置 i - pn + 1 を書く。"
+    }
+  ]
+}

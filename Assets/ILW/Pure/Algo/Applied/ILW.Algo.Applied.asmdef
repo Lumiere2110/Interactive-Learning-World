@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Algo.Applied",
+    "rootNamespace": "ILW.Algo.Applied",
+    "references": ["ILW.Algo.Core"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

@@ -1,0 +1,14 @@
+/* 階乗（再帰）：fact(n) = n × fact(n-1)、fact(0) = 1 */
+int calls = 0;          /* 関数を呼んだ回数 */
+
+int fact(int n)
+{
+    int r;
+
+    calls++;                            /*@enter:n*/
+    if (n == 0) {                       /*@base:n?*/
+        return 1;                       /*@one*/
+    }
+    r = fact(n - 1);                    /*@call:n*/
+    return n * r;                       /*@mul:n,r*/
+}
