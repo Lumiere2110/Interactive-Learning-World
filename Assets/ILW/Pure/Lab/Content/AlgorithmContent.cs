@@ -18,6 +18,8 @@ namespace ILW.Lab.Content
     public sealed class AlgorithmVariant
     {
         public string Id, Label, CodeFile;
+        /// <summary>データ構造の教材：テスト用の main（操作を読んで関数を呼び、中身を出す）の C のファイル。表示はしない。</summary>
+        public string Harness;
         /// <summary>C のコードの関数の名前（gcc の検証で呼ぶ。引数は (int a[], int n)）。</summary>
         public string Entry;
         public Complexity Complexity;
@@ -31,6 +33,8 @@ namespace ILW.Lab.Content
         public IReadOnlyList<int[]> Examples;
         /// <summary>例ごとの探す値（探索の教材だけ。無ければ null）。</summary>
         public IReadOnlyList<int> Targets;
+        /// <summary>データ構造の教材の例（操作の文字の並び）。</summary>
+        public IReadOnlyList<IReadOnlyList<string>> OpExamples;
     }
 
     /// <summary>コードの行の説明（STEP 4）。Match を含む行に付く。</summary>
@@ -56,6 +60,10 @@ namespace ILW.Lab.Content
         public int? Comparisons, Swaps, Writes;
         /// <summary>探す値（探索）と、返す値の期待。</summary>
         public int? Target, Result;
+        /// <summary>データ構造：操作の並び（文字）・返す値の並び・最後の中身（C の main が出す形、例 "3 5"）。</summary>
+        public IReadOnlyList<string> Ops;
+        public int[] Returns;
+        public string Dump;
         public string Op;
         /// <summary>行の印 Line の処理（C では記録の行）が Count 回あること。</summary>
         public string Line;
@@ -149,7 +157,7 @@ namespace ILW.Lab.Content
             var variants = new List<AlgorithmVariant>();
             foreach (var (v, path) in Objects(root, "variants", source, p))
             {
-                Known(v, path, p, "id", "label", "code", "entry", "complexity");
+                Known(v, path, p, "id", "label", "code", "entry", "harness", "complexity");
                 var cx = Obj(v, "complexity", path, p);
                 Complexity complexity = null;
                 if (cx != null)
@@ -167,7 +175,7 @@ namespace ILW.Lab.Content
                 }
                 var entry = Str(v, "entry", path, p);
                 if (entry != null && !Regex.IsMatch(entry, "^[a-z_][a-z0-9_]*$")) p.Add(path + ".entry は C の関数名（英小文字・数字・_）。");
-                variants.Add(new AlgorithmVariant { Id = Str(v, "id", path, p), Label = Str(v, "label", path, p), CodeFile = Str(v, "code", path, p), Entry = entry, Complexity = complexity });
+                variants.Add(new AlgorithmVariant { Id = Str(v, "id", path, p), Label = Str(v, "label", path, p), CodeFile = Str(v, "code", path, p), Entry = entry, Harness = OptStr(v, "harness"), Complexity = complexity });
             }
             if (variants.Count == 0) p.Add(source + "：variants が 1 つも無い。");
             c.Variants = variants;
@@ -177,14 +185,16 @@ namespace ILW.Lab.Content
             if (th != null)
             {
                 var tp = source + ".theory";
-                Known(th, tp, p, "definition", "purpose", "principle", "flow", "preconditions", "scope", "pros", "cons", "examples", "targets");
+                Known(th, tp, p, "definition", "purpose", "principle", "flow", "preconditions", "scope", "pros", "cons", "examples", "targets", "opExamples");
                 c.Theory = new Theory
                 {
                     Definition = Str(th, "definition", tp, p), Purpose = Str(th, "purpose", tp, p),
                     Principle = Str(th, "principle", tp, p), Scope = Str(th, "scope", tp, p),
                     Flow = Strings(th, "flow", tp, p), Preconditions = Strings(th, "preconditions", tp, p),
                     Pros = Strings(th, "pros", tp, p), Cons = Strings(th, "cons", tp, p),
-                    Examples = Arrays(th, "examples", tp, p),
+                    // データ構造の教材は examples の代わりに opExamples（操作の並び。例 ["push 3", "pop"]）
+                    Examples = th["opExamples"] != null && th["examples"] == null ? new int[0][] : Arrays(th, "examples", tp, p),
+                    OpExamples = th["opExamples"] != null ? StringLists(th["opExamples"], tp + ".opExamples", p) : null,
                     Targets = th["targets"] != null ? IntArray(th["targets"], tp + ".targets", p) : null,
                 };
             }
@@ -287,7 +297,7 @@ namespace ILW.Lab.Content
         {
             if (v == null) return null;
             if (v.Kind != JsonKind.Object) { p.Add(path + " はオブジェクト。"); return null; }
-            Known(v, path, p, "mode", "algorithm", "variant", "replace", "input", "make", "n", "output", "sorted", "descending", "comparisons", "swaps", "writes", "op", "expectStable", "target", "result", "line", "count");
+            Known(v, path, p, "mode", "algorithm", "variant", "replace", "input", "make", "n", "output", "sorted", "descending", "comparisons", "swaps", "writes", "op", "expectStable", "target", "result", "line", "count", "ops", "returns", "dump");
             var r = new Verify { Mode = Str(v, "mode", path, p) };
             if (r.Mode != null && r.Mode != "engine" && r.Mode != "c" && r.Mode != "stable") p.Add(path + ".mode は engine・c・stable のどれか。");
             r.Variant = OptStr(v, "variant");
@@ -309,8 +319,16 @@ namespace ILW.Lab.Content
             r.LineCount = v["count"] != null ? Int(v, "count", path, p) : (int?)null;
             if ((r.Line == null) != (r.LineCount == null)) p.Add(path + "：line と count は両方書く。");
             r.Op = OptStr(v, "op");
-            if (r.Input == null && r.Make == null) p.Add(path + "：input か make が必要。");
-            if (r.Output == null && r.Sorted == null && r.Descending == null && r.ExpectStable == null && r.Comparisons == null && r.Swaps == null && r.Writes == null && r.Result == null && r.LineCount == null)
+            if (v["ops"] != null)
+            {
+                var list = v["ops"];
+                if (list.Kind != JsonKind.Array || list.Items.Any(x => x.Kind != JsonKind.String)) p.Add(path + ".ops は文字列の配列。");
+                else r.Ops = list.Items.Select(x => x.AsString).ToList();
+            }
+            r.Returns = v["returns"] != null ? IntArray(v["returns"], path + ".returns", p) : null;
+            r.Dump = OptStr(v, "dump");
+            if (r.Input == null && r.Make == null && r.Ops == null) p.Add(path + "：input か make か ops が必要。");
+            if (r.Output == null && r.Sorted == null && r.Descending == null && r.ExpectStable == null && r.Comparisons == null && r.Swaps == null && r.Writes == null && r.Result == null && r.LineCount == null && r.Returns == null && r.Dump == null)
                 p.Add(path + "：確かめる結果（output・sorted・descending・expectStable・comparisons・swaps・writes・result・count）が無い。");
             return r;
         }
@@ -372,6 +390,16 @@ namespace ILW.Lab.Content
                 return new string[0];
             }
             return v.Items.Select(x => x.AsString).ToList();
+        }
+
+        private static IReadOnlyList<IReadOnlyList<string>> StringLists(JsonValue v, string path, List<string> p)
+        {
+            if (v.Kind != JsonKind.Array || v.Items.Count == 0 || v.Items.Any(x => x.Kind != JsonKind.Array || x.Items.Any(y => y.Kind != JsonKind.String)))
+            {
+                p.Add(path + " は文字列の配列の配列（1 つ以上）。");
+                return new IReadOnlyList<string>[0];
+            }
+            return v.Items.Select(x => (IReadOnlyList<string>)x.Items.Select(y => y.AsString).ToList()).ToList();
         }
 
         private static IReadOnlyList<int[]> Arrays(JsonValue o, string key, string path, List<string> p)

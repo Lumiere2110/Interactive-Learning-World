@@ -1,0 +1,429 @@
+{
+  "format": 1,
+  "id": "info.ds.array",
+  "room": "data-structures",
+  "title": "配列",
+  "status": "verified",
+  "summary": "a[0]〜a[n−1] に値を詰めて並べる。位置を指定した読み出しはすぐできるが、途中への追加・削除では後ろの値をずらす。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "詰めて並べる配列（CAP = 8）",
+      "code": "code-basic.c.txt",
+      "entry": "insert_at",
+      "harness": "harness-basic.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(CAP)",
+        "comparisons": "値どうしは比べない。ずらすための繰り返しの条件を、ずらす数 + 1 回調べる",
+        "swaps": "insert_at(i, x) は n − i 回ずらして 1 回入れる。delete_at(i) は n − 1 − i 回ずらす",
+        "notes": "get は位置からすぐ読めるので O(1)。insert_at・delete_at は末尾なら O(1)（ずらさない）、先頭なら n 回近くずらすので O(n)。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "同じ型の値を、番号（添字）で区別して連続した場所に並べて持つデータ構造。ここでは a[0]〜a[n−1] に隙間なく詰めて使い、n を値の数とする。",
+    "purpose": "位置を指定して値をすぐ読み書きしたいときに使う。並べ替え・二分探索など、多くのアルゴリズムの土台になる。",
+    "principle": "a[i] の場所は先頭の場所から計算で分かるので、どの位置でも 1 回で読める。一方、詰めて並べる決まりを守るため、途中に入れるときは a[i] 以降を 1 つずつ右へ、途中を消すときは a[i+1] 以降を 1 つずつ左へずらす。",
+    "flow": [
+      "get i：i が 0〜n−1 でなければ -1 を返す。そうでなければ a[i] を返す。",
+      "insert_at i, x：満杯（n == CAP）か、i が 0〜n でなければ 0 を返す。",
+      "k = n から k > i の間、a[k] = a[k − 1] として右へずらす（後ろから順に）。",
+      "a[i] = x とし、n を 1 増やして 1 を返す。",
+      "delete_at i：i が 0〜n−1 でなければ 0 を返す。",
+      "k = i から k < n − 1 の間、a[k] = a[k + 1] として左へずらす（前から順に）。n を 1 減らして 1 を返す。"
+    ],
+    "preconditions": [
+      "入れられる数は CAP（8）まで。",
+      "insert_at の位置は 0〜n（n なら末尾に足す）。delete_at・get の位置は 0〜n−1。範囲の外は失敗（insert_at・delete_at は 0、get は -1 を返す。この教材の決まり）。",
+      "n より後ろの場所には前の値が残っていることがあるが、中身には数えない。"
+    ],
+    "scope": "読み出しが多く、途中への追加・削除が少ないときに向く。途中への追加・削除が多いときは連結リストも考える。",
+    "pros": [
+      "位置を指定した読み書きが O(1)。",
+      "値が連続して並ぶので、余分な情報（つながり）を持たなくてよい。"
+    ],
+    "cons": [
+      "途中への追加・削除で後ろの値をずらすので O(n)。",
+      "大きさ（CAP）を先に決める。"
+    ],
+    "opExamples": [
+      [
+        "insert_at 0, 3",
+        "insert_at 1, 5",
+        "insert_at 2, 8",
+        "insert_at 1, 7",
+        "get 2",
+        "delete_at 0",
+        "get 5"
+      ],
+      [
+        "insert_at 0, 4",
+        "insert_at 0, 3",
+        "insert_at 0, 2",
+        "insert_at 0, 1",
+        "delete_at 1",
+        "insert_at 5, 9"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（n = 0）。下のボタンで操作を足すと、その操作を順に実行する。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "check_yes": "条件 i < 0 || i >= n（i = {i}、n = {n}）は成り立つ。a[{i}] は中身の外なので -1 を返す。",
+    "check_no": "条件 i < 0 || i >= n（i = {i}、n = {n}）は成り立たない。a[{i}] を返す。",
+    "icheck_yes": "条件 n == CAP || i < 0 || i > n（i = {i}、n = {n}、CAP = {cap}）は成り立つ。入れられないので 0 を返す。",
+    "icheck_no": "条件 n == CAP || i < 0 || i > n（i = {i}、n = {n}、CAP = {cap}）は成り立たない。位置 {i} に入れる。",
+    "dcheck_yes": "条件 i < 0 || i >= n（i = {i}、n = {n}）は成り立つ。消す値が無いので 0 を返す。",
+    "dcheck_no": "条件 i < 0 || i >= n（i = {i}、n = {n}）は成り立たない。a[{i}] を消す。",
+    "shift_yes": "条件 k > i（{k} > {i}）は成り立つ。a[{k}] に左の値を写す。",
+    "shift_no": "条件 k > i（{k} > {i}）は成り立たない。右へずらし終えた。",
+    "move": "a[{k}] = a[{k1}]（{v}）。値を 1 つ右へずらす。",
+    "put": "a[{i}] = {v}。空けた位置に入れる。",
+    "n_up": "n を 1 増やす（n = {n}）。",
+    "dshift_yes": "条件 k < n − 1（{k} < {n1}）は成り立つ。a[{k}] に右の値を写す。",
+    "dshift_no": "条件 k < n − 1（{k} < {n1}）は成り立たない。左へずらし終えた。",
+    "dmove": "a[{k}] = a[{k1}]（{v}）。値を 1 つ左へずらす。",
+    "n_down": "n を 1 減らす（n = {n}）。",
+    "clear": "a[{p}] は n より後ろになったので、中身には数えない（メモリには前の値が残っているが使わない）。",
+    "pass_word": "操作",
+    "q_compare": "get の条件 i < 0 || i >= n（i = {i}、n = {n}）を調べる",
+    "q_next_yes": "成り立つので、-1 を返す",
+    "q_next_no": "成り立たないので、a[{i}] を返す",
+    "q_compare_2": "insert_at の条件 n == CAP || i < 0 || i > n（i = {i}、n = {n}、CAP = {cap}）を調べる",
+    "q_next_yes_2": "成り立つので、入れずに 0 を返す",
+    "q_next_no_2": "成り立たないので、後ろの値をずらして a[{i}] に入れる",
+    "q_compare_3": "delete_at の条件 i < 0 || i >= n（i = {i}、n = {n}）を調べる",
+    "q_next_yes_3": "成り立つので、何もせずに 0 を返す",
+    "q_next_no_3": "成り立たないので、後ろの値を左へずらして a[{i}] を消す",
+    "pointer_n": "値の数（n）：ここから後ろは中身に数えない"
+  },
+  "variables": {
+    "CAP": "配列の大きさ（8）。",
+    "a": "値を並べる配列。",
+    "n": "入っている値の数。a[0]〜a[n−1] が中身。",
+    "i": "読む・入れる・消す位置。",
+    "x": "入れる値。",
+    "k": "ずらすときに使う位置。"
+  },
+  "lineNotes": [
+    {
+      "match": "#define CAP 8",
+      "kind": "変数",
+      "text": "配列の大きさ CAP を 8 と決める。"
+    },
+    {
+      "match": "int a[CAP];",
+      "kind": "変数",
+      "text": "値を並べる配列。関数の外に書いたので、すべての関数から使える。"
+    },
+    {
+      "match": "int n = 0;",
+      "kind": "変数",
+      "text": "入っている値の数。0 は空。"
+    },
+    {
+      "match": "int get(int i)",
+      "kind": "関数",
+      "text": "a[i] を返す関数。i が中身の外なら -1 を返す。"
+    },
+    {
+      "match": "return a[i];",
+      "kind": "関数",
+      "text": "a[i] を返す。位置から場所が計算で分かるので、1 回で読める。"
+    },
+    {
+      "match": "int insert_at(int i, int x)",
+      "kind": "関数",
+      "text": "位置 i に x を入れる関数。a[i] 以降は 1 つずつ後ろへずれる。入れられたら 1、できなければ 0 を返す。"
+    },
+    {
+      "match": "int k;",
+      "kind": "変数",
+      "text": "ずらすときに使う位置 k を用意する。"
+    },
+    {
+      "match": "if (n == CAP || i < 0 || i > n)",
+      "kind": "条件分岐",
+      "text": "満杯か、位置が 0〜n の外なら入れられない。i == n は末尾に足すので入れられる。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "できなかったので 0 を返す。"
+    },
+    {
+      "match": "for (k = n; k > i; k--)",
+      "kind": "繰り返し",
+      "text": "後ろ（k = n）から i + 1 まで順に右へずらす。前から写すと、写す前の値を上書きしてしまう。"
+    },
+    {
+      "match": "a[k] = a[k - 1];",
+      "kind": "データの更新",
+      "text": "左の値を右に写す（1 つ右へずらす）。"
+    },
+    {
+      "match": "a[i] = x;",
+      "kind": "データの更新",
+      "text": "空けた位置 i に x を入れる。"
+    },
+    {
+      "match": "n++;",
+      "kind": "データの更新",
+      "text": "値が 1 つ増えたので n を 1 増やす。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "できたので 1 を返す。"
+    },
+    {
+      "match": "int delete_at(int i)",
+      "kind": "関数",
+      "text": "位置 i の値を消す関数。a[i+1] 以降は 1 つずつ前へずれる。消せたら 1、できなければ 0 を返す。"
+    },
+    {
+      "match": "if (i < 0 || i >= n)",
+      "kind": "条件分岐",
+      "text": "位置が 0〜n−1 の外（中身の外）かを調べる。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "中身の外なので -1 を返す。"
+    },
+    {
+      "match": "for (k = i; k < n - 1; k++)",
+      "kind": "繰り返し",
+      "text": "前（k = i）から n − 2 まで順に左へずらす。"
+    },
+    {
+      "match": "a[k] = a[k + 1];",
+      "kind": "データの更新",
+      "text": "右の値を左に写す（1 つ左へずらす）。a[i] の値はこれで上書きされて消える。"
+    },
+    {
+      "match": "n--;",
+      "kind": "データの更新",
+      "text": "値が 1 つ減ったので n を 1 減らす。a[n] は中身に数えなくなる。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-delete",
+      "kind": "choose",
+      "question": "中身が 3, 5, 8（n = 3）の配列に delete_at 0 を行う。後の中身は？",
+      "choices": [
+        {
+          "text": "5, 8",
+          "correct": true,
+          "reason": "a[0] を消し、5 と 8 を 1 つずつ前へずらす。n は 2 になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "delete_at 0"],
+            "returns": [1, 1, 1, 1],
+            "dump": "5 8"
+          }
+        },
+        {
+          "text": "3, 5",
+          "correct": false,
+          "reason": "これは末尾 a[2] を消した場合（delete_at 2）。delete_at 0 は先頭を消す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "delete_at 2"],
+            "returns": [1, 1, 1, 1],
+            "dump": "3 5"
+          }
+        },
+        {
+          "text": "（空き）, 5, 8",
+          "correct": false,
+          "reason": "この配列は a[0] から詰めて並べるので、消した後は前へずらして隙間を作らない。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "delete_at 0"],
+            "dump": "5 8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-shift",
+      "kind": "fill",
+      "question": "insert_at の ＿＿ に入るものはどれ？（a[i] 以降を 1 つずつ右へずらす）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "for (k = n; k > i; k--) {",
+            "to": "for (k = n; ＿＿; k--) {"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "k > i",
+          "correct": true,
+          "reason": "k = n から i + 1 まで右へずらす。3, 5, 8 に insert_at 1, 7 で 2 回ずらし、中身は 3, 7, 5, 8。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "insert_at 1, 7"],
+            "line": "move",
+            "count": 2,
+            "dump": "3 7 5 8"
+          }
+        },
+        {
+          "text": "k > i + 1",
+          "correct": false,
+          "reason": "k = i + 1 で止まるので、a[2] = a[1] を写さない（ずらしは 1 回）。5 を右へ動かさないまま a[1] を 7 で上書きし、中身は 3, 7, 8, 8 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "for (k = n; k > i; k--) {",
+                "to": "for (k = n; k > i + 1; k--) {"
+              }
+            ],
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "insert_at 1, 7"],
+            "line": "move",
+            "count": 1,
+            "dump": "3 7 8 8"
+          }
+        },
+        {
+          "text": "k < i",
+          "correct": false,
+          "reason": "k = 3 で 3 < 1 は成り立たないので一度もずらさない。a[1] の 5 を 7 で上書きし、使っていない a[3]（0）が中身に入る。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "for (k = n; k > i; k--) {",
+                "to": "for (k = n; k < i; k--) {"
+              }
+            ],
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "insert_at 1, 7"],
+            "line": "move",
+            "count": 0,
+            "dump": "3 7 8 0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-delete",
+      "kind": "bug",
+      "question": "3, 5, 8 に delete_at 0 を行うと 5, 8 になるはずが、3, 3 になる。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "a[k] = a[k + 1];",
+            "to": "a[k + 1] = a[k];"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "for (k = i; k < n - 1; k++) {",
+          "correct": false,
+          "reason": "この行は消す位置から順にずらす正しい行。正しいコードなら 5, 8 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "delete_at 0"],
+            "dump": "5 8"
+          }
+        },
+        {
+          "text": "a[k + 1] = a[k];",
+          "correct": true,
+          "reason": "写す向きが逆。右の値を左に写すはずが、左の値 3 を右へ写し続けるので 3, 3 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "a[k] = a[k + 1];",
+                "to": "a[k + 1] = a[k];"
+              }
+            ],
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "delete_at 0"],
+            "dump": "3 3"
+          }
+        },
+        {
+          "text": "n--;",
+          "correct": false,
+          "reason": "この行は値の数を 1 減らす正しい行。正しいコードなら 5, 8 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["insert_at 0, 3", "insert_at 1, 5", "insert_at 2, 8", "delete_at 0"],
+            "dump": "5 8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-head-insert",
+      "kind": "problem",
+      "question": "中身が 1, 2, 3, 4, 5（n = 5）の配列に insert_at 0, 9 を行う。値をずらす（a[k] = a[k − 1]）回数は？",
+      "choices": [
+        {
+          "text": "5 回",
+          "correct": true,
+          "reason": "先頭に入れるので、5 つの値をすべて 1 つずつ右へずらす（n 回）。末尾に入れるときより手間が多い。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["insert_at 0, 1", "insert_at 1, 2", "insert_at 2, 3", "insert_at 3, 4", "insert_at 4, 5", "insert_at 0, 9"],
+            "line": "move",
+            "count": 5,
+            "dump": "9 1 2 3 4 5"
+          }
+        },
+        {
+          "text": "0 回",
+          "correct": false,
+          "reason": "0 回なのは末尾（insert_at 5, 9）に入れる場合。先頭に入れると全部ずらす。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["insert_at 0, 1", "insert_at 1, 2", "insert_at 2, 3", "insert_at 3, 4", "insert_at 4, 5", "insert_at 5, 9"],
+            "line": "move",
+            "count": 0
+          }
+        },
+        {
+          "text": "1 回",
+          "correct": false,
+          "reason": "入れる場所を空けるには、後ろの値をすべてずらす必要がある。先頭なら 5 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["insert_at 0, 1", "insert_at 1, 2", "insert_at 2, 3", "insert_at 3, 4", "insert_at 4, 5", "insert_at 0, 9"],
+            "line": "move",
+            "count": 5
+          }
+        }
+      ]
+    }
+  ]
+}

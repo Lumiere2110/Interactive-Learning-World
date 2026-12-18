@@ -1,0 +1,530 @@
+{
+  "format": 1,
+  "id": "info.ds.list",
+  "room": "data-structures",
+  "title": "連結リスト",
+  "status": "verified",
+  "summary": "値と「次のノードへのポインタ」を持つノードをつないで並べる。ノードは malloc で作り、free で返す。つなぎ替えだけで追加・削除できるが、位置で読むには先頭からたどる。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "片方向の連結リスト（構造体とポインタ）",
+      "code": "code-basic.c.txt",
+      "entry": "add_first",
+      "harness": "harness-basic.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "comparisons": "find・remove_value は、見つかるまでのノードの数だけ値を比べる（無ければ n 回）",
+        "swaps": "値は動かさない。追加・削除はポインタを 1〜2 か所つなぎ替える",
+        "notes": "add_first は O(1)。add_last はこのコードでは末尾まで先頭からたどるので O(n)（末尾へのポインタを別に持てば O(1) にできる）。find・remove_value は O(n)。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "値と、次のノードの場所（ポインタ next）を組にした「ノード」を、ポインタでつないで並べるデータ構造。先頭のノードを head が指し、最後のノードの next は NULL（どこも指さない）。",
+    "purpose": "途中への追加・削除が多いときや、値の数が前もって分からないときに使う。",
+    "principle": "ノードは必要なときに malloc で 1 つずつ作るので、配列のように大きさを先に決めなくてよい。追加・削除は next をつなぎ替えるだけで、値をずらさない。ただし i 番目のノードの場所は計算できないので、head から next を順にたどる。",
+    "flow": [
+      "add_first x：ノード p を作り、p->next = head、head = p とする（先頭につなぐ）。",
+      "add_last x：ノード p を作り p->next = NULL。空なら head = p。そうでなければ q を末尾までたどり、q->next = p とする。",
+      "find x：head から順にたどり、値が x のノードがあればその位置（先頭が 0）を返す。無ければ -1。",
+      "remove_value x：前のノード prev を覚えながらたどり、値が x の最初のノードを外して（prev->next か head をその次に）free で返す。消せたら 1、無ければ 0。"
+    ],
+    "preconditions": [
+      "malloc が失敗した（NULL を返した）ときは 0 を返す（この教材の決まり）。",
+      "ノードが記憶のどこに作られるかは決まっていない。図は、つながりの順だけを表す。",
+      "free したノードは二度と使わない（使うと誤り）。"
+    ],
+    "scope": "先頭への追加・削除が多いとき、大きさが前もって分からないときに向く。位置で読むことが多いときは配列が向く。",
+    "pros": [
+      "つなぎ替えだけで追加・削除でき、値をずらさない（先頭なら O(1)）。",
+      "必要な数だけノードを作るので、大きさを先に決めなくてよい。"
+    ],
+    "cons": [
+      "i 番目を読むには先頭からたどるので O(n)。",
+      "ノードごとにポインタの分の記憶が余分に要る。",
+      "free を忘れると、使わない記憶が返されずに残る（メモリリーク）。"
+    ],
+    "opExamples": [
+      [
+        "add_first 3",
+        "add_first 5",
+        "add_last 8",
+        "find 8",
+        "remove_value 5",
+        "find 5"
+      ],
+      [
+        "add_last 1",
+        "add_last 2",
+        "add_last 3",
+        "add_last 4",
+        "remove_value 3",
+        "remove_value 1",
+        "add_first 9"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（head = NULL、空のリスト）。下のボタンで操作を足すと、その操作を順に実行する。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "alloc": "malloc で新しいノード p を作り、値 {x} を入れる（まだどこにもつながっていない）。",
+    "link": "p->next = head。新しいノードの次を、今の先頭（{to}）にする。",
+    "sethead": "head = p。新しいノードが先頭になる。",
+    "empty_yes": "条件 head == NULL は成り立つ。リストは空。",
+    "empty_no": "条件 head == NULL は成り立たない。末尾を探す。",
+    "sethead_empty": "head = p。空だったので、新しいノードが先頭で末尾。",
+    "q_start": "q = head（{v} のノード）。先頭からたどる。",
+    "walk_yes": "条件 q->next != NULL は成り立つ。{v} のノードの次がある。",
+    "walk_no": "条件 q->next != NULL は成り立たない。{v} のノードが末尾。",
+    "q_move": "q = q->next。{v} のノードへ進む。",
+    "linklast": "q->next = p。末尾（{v} のノード）の次に、新しいノードをつなぐ。",
+    "scan_yes": "条件 p != NULL は成り立つ。位置 {i} のノード（値 {v}）を調べる。",
+    "scan_no": "条件 p != NULL は成り立たない。最後までたどった（{i} 個調べた）。",
+    "eq_yes": "p->value = {v} と x = {x} は等しい。見つかった。",
+    "eq_no": "p->value = {v} と x = {x} は等しくない。次のノードへ。",
+    "req_yes": "p->value = {v} と x = {x} は等しい。このノードを外す。",
+    "req_no": "p->value = {v} と x = {x} は等しくない。prev を p にして次へ。",
+    "prev_start": "prev = NULL（まだ前のノードは無い）。",
+    "rscan_yes": "条件 p != NULL は成り立つ。{v} のノードを調べる。",
+    "rscan_no": "条件 p != NULL は成り立たない。最後までたどったが見つからなかった。",
+    "unhead": "前のノードが無い（先頭を外す）ので、head = p->next（{to}）。",
+    "unlink": "prev->next = p->next。{pv} のノードの次を {to} にして、p を飛ばす。",
+    "free": "free(p)。外した {v} のノードの記憶を返す。",
+    "prev_move": "prev = p（{v} のノード）。",
+    "pass_word": "操作",
+    "q_compare": "find で、p->value = {v} と x = {x} が等しいかを調べる",
+    "q_next_yes": "等しいので、今の位置を返す",
+    "q_next_no": "等しくないので、次のノードへ進む",
+    "q_compare_2": "remove_value で、p->value = {v} と x = {x} が等しいかを調べる",
+    "q_next_yes_2": "等しいので、このノードを外して free する",
+    "q_next_no_2": "等しくないので、prev を p にして次のノードへ進む",
+    "pointer_head": "先頭（head）",
+    "pointer_p": "今のノード（p）",
+    "pointer_q": "たどるノード（q）",
+    "pointer_prev": "前のノード（prev）"
+  },
+  "variables": {
+    "struct node": "ノードの型。値 value と、次のノードへのポインタ next を持つ。",
+    "head": "先頭のノードへのポインタ。空なら NULL。",
+    "p": "作ったノード、または今調べているノードへのポインタ。",
+    "q": "add_last で末尾までたどるポインタ。",
+    "prev": "remove_value で、p の 1 つ前のノードへのポインタ。",
+    "x": "足す・探す・消す値。",
+    "i": "find で、今調べているノードの位置（先頭が 0）。"
+  },
+  "lineNotes": [
+    {
+      "match": "#include <stdlib.h>",
+      "kind": "説明",
+      "text": "malloc・free・NULL を使うために読み込む。"
+    },
+    {
+      "match": "struct node {",
+      "kind": "変数",
+      "text": "ノードの型を決める（構造体）。"
+    },
+    {
+      "match": "int value;",
+      "kind": "変数",
+      "text": "ノードが持つ値。"
+    },
+    {
+      "match": "struct node *next;",
+      "kind": "変数",
+      "text": "次のノードへのポインタ。次が無ければ NULL。"
+    },
+    {
+      "match": "};",
+      "kind": "説明",
+      "text": "構造体の決まりの終わり（; が要る）。"
+    },
+    {
+      "match": "struct node *head = NULL;",
+      "kind": "変数",
+      "text": "先頭のノードへのポインタ。最初は空なので NULL。"
+    },
+    {
+      "match": "int add_first(int x)",
+      "kind": "関数",
+      "text": "x を先頭に足す関数。足せたら 1、記憶が足りなければ 0 を返す。"
+    },
+    {
+      "match": "struct node *p;",
+      "kind": "変数",
+      "text": "ノードへのポインタ p を用意する。"
+    },
+    {
+      "match": "p = malloc(sizeof(struct node));",
+      "kind": "データの更新",
+      "text": "ノード 1 つ分の記憶を確保して、その場所を p に入れる。確保できなければ NULL が返る。"
+    },
+    {
+      "match": "if (p == NULL)",
+      "kind": "条件分岐",
+      "text": "記憶を確保できなかったかを調べる。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "できなかった（または見つからなかった）ので 0 を返す。"
+    },
+    {
+      "match": "p->value = x;",
+      "kind": "データの更新",
+      "text": "新しいノードに値 x を入れる。p->value は「p が指すノードの value」。"
+    },
+    {
+      "match": "p->next = head;",
+      "kind": "データの更新",
+      "text": "新しいノードの次を、今の先頭にする。"
+    },
+    {
+      "match": "head = p;",
+      "kind": "データの更新",
+      "text": "新しいノードを先頭にする。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "できたので 1 を返す。"
+    },
+    {
+      "match": "int add_last(int x)",
+      "kind": "関数",
+      "text": "x を末尾に足す関数。足せたら 1、記憶が足りなければ 0 を返す。"
+    },
+    {
+      "match": "struct node *p, *q;",
+      "kind": "変数",
+      "text": "新しいノード p と、末尾までたどる q を用意する。"
+    },
+    {
+      "match": "p->next = NULL;",
+      "kind": "データの更新",
+      "text": "新しいノードは末尾になるので、次は NULL。"
+    },
+    {
+      "match": "if (head == NULL)",
+      "kind": "条件分岐",
+      "text": "リストが空かを調べる。空なら新しいノードが先頭になる。"
+    },
+    {
+      "match": "q = head;",
+      "kind": "データの更新",
+      "text": "先頭からたどり始める。"
+    },
+    {
+      "match": "while (q->next != NULL)",
+      "kind": "繰り返し",
+      "text": "q の次がある間、進む。止まったとき q は末尾のノード。"
+    },
+    {
+      "match": "q = q->next;",
+      "kind": "データの更新",
+      "text": "次のノードへ進む。"
+    },
+    {
+      "match": "q->next = p;",
+      "kind": "データの更新",
+      "text": "末尾のノードの次に、新しいノードをつなぐ。"
+    },
+    {
+      "match": "int find(int x)",
+      "kind": "関数",
+      "text": "値が x の最初のノードの位置（先頭が 0）を返す関数。無ければ -1。"
+    },
+    {
+      "match": "int i;",
+      "kind": "変数",
+      "text": "今のノードの位置 i を用意する。"
+    },
+    {
+      "match": "i = 0;",
+      "kind": "データの更新",
+      "text": "先頭の位置は 0。"
+    },
+    {
+      "match": "for (p = head; p != NULL; p = p->next)",
+      "kind": "繰り返し",
+      "text": "先頭から、p が NULL になる（最後のノードを過ぎる）まで、次のノードへ順に進む。"
+    },
+    {
+      "match": "if (p->value == x)",
+      "kind": "条件分岐",
+      "text": "今のノードの値が x と等しいかを調べる（比較の回数が 1 つ増える）。"
+    },
+    {
+      "match": "return i;",
+      "kind": "関数",
+      "text": "見つかった位置を返す。"
+    },
+    {
+      "match": "i++;",
+      "kind": "データの更新",
+      "text": "次のノードの位置にする。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "最後まで見つからなかったので -1 を返す。"
+    },
+    {
+      "match": "int remove_value(int x)",
+      "kind": "関数",
+      "text": "値が x の最初のノードを外して free する関数。消せたら 1、無ければ 0 を返す。"
+    },
+    {
+      "match": "struct node *p, *prev;",
+      "kind": "変数",
+      "text": "今のノード p と、その 1 つ前のノード prev を用意する。"
+    },
+    {
+      "match": "prev = NULL;",
+      "kind": "データの更新",
+      "text": "先頭には前のノードが無いので NULL。"
+    },
+    {
+      "match": "if (prev == NULL)",
+      "kind": "条件分岐",
+      "text": "外すのが先頭のノードかを調べる。先頭なら head をつなぎ替える。"
+    },
+    {
+      "match": "head = p->next;",
+      "kind": "データの更新",
+      "text": "先頭を、外すノードの次にする。"
+    },
+    {
+      "match": "} else {",
+      "kind": "条件分岐",
+      "text": "外すのが先頭でないとき。"
+    },
+    {
+      "match": "prev->next = p->next;",
+      "kind": "データの更新",
+      "text": "前のノードの次を、外すノードの次にする（p を飛ばしてつなぐ）。"
+    },
+    {
+      "match": "free(p);",
+      "kind": "データの更新",
+      "text": "外したノードの記憶を返す。これ以後 p の指す先は使わない。"
+    },
+    {
+      "match": "prev = p;",
+      "kind": "データの更新",
+      "text": "次へ進む前に、今のノードを「前のノード」として覚える。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-order",
+      "kind": "choose",
+      "question": "空のリストに add_first 1、add_first 2、add_last 3 を順に行う。先頭からの順は？",
+      "choices": [
+        {
+          "text": "2 → 1 → 3",
+          "correct": true,
+          "reason": "add_first は先頭に足すので 2 が 1 の前に入る。add_last は末尾に足すので 3 は最後。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["add_first 1", "add_first 2", "add_last 3"],
+            "returns": [1, 1, 1],
+            "dump": "2 1 3"
+          }
+        },
+        {
+          "text": "1 → 2 → 3",
+          "correct": false,
+          "reason": "これは 3 つとも add_last で足した場合。add_first 2 は 1 の前に入る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["add_last 1", "add_last 2", "add_last 3"],
+            "dump": "1 2 3"
+          }
+        },
+        {
+          "text": "3 → 2 → 1",
+          "correct": false,
+          "reason": "これは 3 つとも add_first で足した場合。add_last 3 は末尾に入る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["add_first 1", "add_first 2", "add_first 3"],
+            "dump": "3 2 1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-compare",
+      "kind": "fill",
+      "question": "find の ＿＿ に入るものはどれ？（今のノードの値と x を比べる）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "if (p->value == x) {                     /*@cmp:i*/",
+            "to": "if (＿＿ == x) {                     /*@cmp:i*/"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "p->value",
+          "correct": true,
+          "reason": "p が指すノードの値と比べる。5 → 7 → 9 から 7 を探すと位置 1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["add_last 5", "add_last 7", "add_last 9", "find 7"],
+            "returns": [1, 1, 1, 1]
+          }
+        },
+        {
+          "text": "i",
+          "correct": false,
+          "reason": "i は位置なので、値と比べても意味がない。5 → 7 → 9 から 7 を探しても、位置が 7 になる前に終わり -1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "if (p->value == x) {                     /*@cmp:i*/",
+                "to": "if (i == x) {                     /*@cmp:i*/"
+              }
+            ],
+            "ops": ["add_last 5", "add_last 7", "add_last 9", "find 7"],
+            "returns": [1, 1, 1, -1]
+          }
+        },
+        {
+          "text": "head->value",
+          "correct": false,
+          "reason": "いつも先頭の値 5 と比べるので、7 は見つからず -1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "if (p->value == x) {                     /*@cmp:i*/",
+                "to": "if (head->value == x) {                     /*@cmp:i*/"
+              }
+            ],
+            "ops": ["add_last 5", "add_last 7", "add_last 9", "find 7"],
+            "returns": [1, 1, 1, -1]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-addlast",
+      "kind": "bug",
+      "question": "add_last 5、add_last 7、add_last 9 で 5 → 7 → 9 になるはずが、5 → 9 になる。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "q->next = p;",
+            "to": "head->next = p;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "while (q->next != NULL) {",
+          "correct": false,
+          "reason": "この行は末尾までたどる正しい行。正しいコードなら 5 → 7 → 9 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["add_last 5", "add_last 7", "add_last 9"],
+            "dump": "5 7 9"
+          }
+        },
+        {
+          "text": "head->next = p;",
+          "correct": true,
+          "reason": "たどった末尾 q ではなく、いつも先頭の次につなぐ。9 を足すと先頭の次が 9 になり、7 のノードはつながりから外れる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "q->next = p;",
+                "to": "head->next = p;"
+              }
+            ],
+            "ops": ["add_last 5", "add_last 7", "add_last 9"],
+            "dump": "5 9"
+          }
+        },
+        {
+          "text": "q = head;",
+          "correct": false,
+          "reason": "この行は先頭からたどり始める正しい行。正しいコードなら 5 → 7 → 9 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["add_last 5", "add_last 7", "add_last 9"],
+            "dump": "5 7 9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-walk",
+      "kind": "problem",
+      "question": "4 → 3 → 2 → 1（4 個）のリストに add_last 5 を行う。条件 q->next != NULL を調べる回数は？",
+      "choices": [
+        {
+          "text": "4 回",
+          "correct": true,
+          "reason": "q は先頭から末尾まで進む。成り立つのが 3 回（4・3・2 のノード）、末尾の 1 のノードで成り立たないのが 1 回。n 個なら n 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["add_first 1", "add_first 2", "add_first 3", "add_first 4", "add_last 5"],
+            "line": "walk",
+            "count": 4,
+            "dump": "4 3 2 1 5"
+          }
+        },
+        {
+          "text": "1 回",
+          "correct": false,
+          "reason": "このコードは末尾へのポインタを持たないので、先頭からたどる。1 回で済むのは先頭に足す add_first（たどらない）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["add_first 1", "add_first 2", "add_first 3", "add_first 4", "add_last 5"],
+            "line": "walk",
+            "count": 4
+          }
+        },
+        {
+          "text": "5 回",
+          "correct": false,
+          "reason": "新しいノードはまだつながっていないので、調べるのは今ある 4 個のノードの分だけ。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["add_first 1", "add_first 2", "add_first 3", "add_first 4", "add_last 5"],
+            "line": "walk",
+            "count": 4
+          }
+        }
+      ]
+    }
+  ]
+}

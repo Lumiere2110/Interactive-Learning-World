@@ -1,0 +1,385 @@
+{
+  "format": 1,
+  "id": "info.ds.stack",
+  "room": "data-structures",
+  "title": "スタック",
+  "status": "verified",
+  "summary": "後に入れた値から先に取り出す（LIFO）。配列 stack と、入っている値の数 top で作る。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "配列で作るスタック（CAP = 8）",
+      "code": "code-basic.c.txt",
+      "entry": "push",
+      "harness": "harness-basic.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1)",
+        "worst": "O(1)",
+        "space": "O(CAP)",
+        "comparisons": "値どうしは比べない。push・pop のたびに条件（満杯か・空か）を 1 回調べる",
+        "swaps": "push で 1 回書き込む。pop は書き込まない（top を減らすだけ）",
+        "notes": "push・pop は、入っている値の数に関係なく決まった手間で終わる。入れられる数は CAP（8）までで、満杯の push は 0 を返す（この教材の決まり）。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "値を入れる（push）と取り出す（pop）ができ、取り出すと最後に入れた値が出てくるデータ構造。後入れ先出し（LIFO：Last In, First Out）という。",
+    "purpose": "「最後に始めたことから先に片付ける」処理に使う。関数の呼び出しの記録、元に戻す（Undo）の履歴、かっこの対応を調べるときなど。",
+    "principle": "値は配列の stack[0] から順に積む。top は入っている値の数で、次に入れる位置でもある。push は stack[top] に入れて top を 1 増やし、pop は top を 1 減らして stack[top] を返す。一番上は stack[top − 1]。",
+    "flow": [
+      "push x：top が CAP なら満杯なので 0 を返す。",
+      "そうでなければ stack[top] に x を入れ、top を 1 増やし、1 を返す。",
+      "pop：top が 0 なら空なので -1 を返す。",
+      "そうでなければ top を 1 減らし、stack[top]（一番上だった値）を返す。"
+    ],
+    "preconditions": [
+      "入れられる数は CAP（8）まで。満杯のときの push は 0 を返す（この教材の決まり）。",
+      "空のときの pop は -1 を返す（この教材の決まり。値に -1 を使わないことにして、区別する）。",
+      "pop した値は配列に残っているが、top より後ろなので中身には数えない。"
+    ],
+    "scope": "取り出す順番が「新しい順」でよいときに使う。古い順に取り出したいときはキューを使う。",
+    "pros": [
+      "push・pop がどちらも O(1)。",
+      "配列と数 1 つで作れ、仕組みが単純。"
+    ],
+    "cons": [
+      "一番上以外の値は、上の値を取り出すまで取り出せない。",
+      "配列で作ると、入れられる数に上限（CAP）がある。"
+    ],
+    "opExamples": [
+      [
+        "push 3",
+        "push 5",
+        "push 8",
+        "pop",
+        "push 1",
+        "pop",
+        "pop"
+      ],
+      [
+        "pop",
+        "push 1",
+        "push 2",
+        "push 3",
+        "push 4",
+        "push 5",
+        "push 6",
+        "push 7",
+        "push 8",
+        "push 9"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（空のスタック）。下のボタンで操作を足すと、その操作を順に実行する。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "full_yes": "条件 top == CAP（{top} == {cap}）は成り立つ。満杯なので入れられない。0 を返す。",
+    "full_no": "条件 top == CAP（{top} == {cap}）は成り立たない。空きがあるので入れる。",
+    "empty_yes": "条件 top == 0（top = {top}）は成り立つ。空なので取り出せない。-1 を返す。",
+    "empty_no": "条件 top == 0（top = {top}）は成り立たない。値があるので取り出す。",
+    "put": "stack[{top}] = {v}。一番上に積む。",
+    "top_up": "top を 1 増やす（top = {top}）。",
+    "top_down": "top を 1 減らす（top = {top}）。stack[{top}] が一番上の値。",
+    "take": "stack[{top}] = {v} を返す。この位置は top より後ろになったので、中身には数えない。",
+    "pass_word": "操作",
+    "q_compare": "push の条件 top == CAP（top = {top}、CAP = {cap}）を調べる",
+    "q_next_yes": "満杯なので、入れずに 0 を返す",
+    "q_next_no": "空きがあるので、stack[{top}] に入れる",
+    "q_compare_2": "pop の条件 top == 0（top = {top}）を調べる",
+    "q_next_yes_2": "空なので、-1 を返す",
+    "q_next_no_2": "値があるので、top を減らして一番上の値を返す",
+    "pointer_top": "次に入れる位置（top）"
+  },
+  "variables": {
+    "CAP": "入れられる値の数の上限（8）。",
+    "stack": "値を積む配列。stack[0] が一番下。",
+    "top": "入っている値の数。次に入れる位置でもある。",
+    "x": "push で入れる値。"
+  },
+  "lineNotes": [
+    {
+      "match": "#define CAP 8",
+      "kind": "変数",
+      "text": "入れられる値の数の上限 CAP を 8 と決める（コンパイルの前に CAP が 8 に置き換わる）。"
+    },
+    {
+      "match": "int stack[CAP];",
+      "kind": "変数",
+      "text": "値を積む配列。関数の外に書いたので、すべての関数から使える。"
+    },
+    {
+      "match": "int top = 0;",
+      "kind": "変数",
+      "text": "入っている値の数。0 は空。"
+    },
+    {
+      "match": "int push(int x)",
+      "kind": "関数",
+      "text": "x を一番上に積む関数。入れられたら 1、満杯なら 0 を返す。"
+    },
+    {
+      "match": "if (top == CAP)",
+      "kind": "条件分岐",
+      "text": "満杯かを調べる。満杯なら入れずに終わる。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "満杯で入れられなかったので 0 を返す。"
+    },
+    {
+      "match": "stack[top] = x;",
+      "kind": "データの更新",
+      "text": "次に入れる位置 stack[top] に x を入れる。"
+    },
+    {
+      "match": "top++;",
+      "kind": "データの更新",
+      "text": "値が 1 つ増えたので top を 1 増やす。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "入れられたので 1 を返す。"
+    },
+    {
+      "match": "int pop(void)",
+      "kind": "関数",
+      "text": "一番上の値を取り出して返す関数。空なら -1 を返す。"
+    },
+    {
+      "match": "if (top == 0)",
+      "kind": "条件分岐",
+      "text": "空かを調べる。空なら取り出せない。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "空で取り出せなかったので -1 を返す。"
+    },
+    {
+      "match": "top--;",
+      "kind": "データの更新",
+      "text": "top を 1 減らす。stack[top] が一番上だった値になる。"
+    },
+    {
+      "match": "return stack[top];",
+      "kind": "関数",
+      "text": "一番上だった値を返す。値は配列に残るが、top より後ろなので中身には数えない。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-lifo",
+      "kind": "choose",
+      "question": "空のスタックに push 1、push 2、push 3、pop を順に行う。pop が返す値は？",
+      "choices": [
+        {
+          "text": "3",
+          "correct": true,
+          "reason": "スタックは後に入れた値から出す。最後に入れた 3 が出て、中身は 1, 2 になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["push 1", "push 2", "push 3", "pop"],
+            "returns": [1, 1, 1, 3],
+            "dump": "1 2"
+          }
+        },
+        {
+          "text": "1",
+          "correct": false,
+          "reason": "1 が出るのは、先に入れた値から出すキューの場合。キューで同じ順に入れて取り出すと 1 が出る。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.ds.queue",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "dequeue"],
+            "returns": [1, 1, 1, 1]
+          }
+        },
+        {
+          "text": "2",
+          "correct": false,
+          "reason": "2 は pop の後に一番上に残る値。pop が返すのは、その上にあった 3。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["push 1", "push 2", "push 3", "pop"],
+            "returns": [1, 1, 1, 3],
+            "dump": "1 2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-put",
+      "kind": "fill",
+      "question": "push の ＿＿ に入るものはどれ？（次に入れる位置に x を入れる）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "stack[top] = x;",
+            "to": "stack[＿＿] = x;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "top",
+          "correct": true,
+          "reason": "top は入っている数で、次に入れる位置。push 4、push 7、pop で 7 が返る。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["push 4", "push 7", "pop"],
+            "returns": [1, 1, 7],
+            "dump": "4"
+          }
+        },
+        {
+          "text": "top + 1",
+          "correct": false,
+          "reason": "1 つ右にずれて入るので、pop は stack[1] の 4 を返す（7 は stack[2] に入っている）。stack[0] は使われず 0 のまま。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "stack[top] = x;",
+                "to": "stack[top + 1] = x;"
+              }
+            ],
+            "ops": ["push 4", "push 7", "pop"],
+            "returns": [1, 1, 4],
+            "dump": "0"
+          }
+        },
+        {
+          "text": "0",
+          "correct": false,
+          "reason": "いつも stack[0] に入れるので前の値を上書きする。pop は何も入れていない stack[1]（0）を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "stack[top] = x;",
+                "to": "stack[0] = x;"
+              }
+            ],
+            "ops": ["push 4", "push 7", "pop"],
+            "returns": [1, 1, 0],
+            "dump": "7"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-pop",
+      "kind": "bug",
+      "question": "push 5、push 8、pop で 8 が返るはずが、5 が返る。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "return stack[top];",
+            "to": "return stack[top - 1];"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "top--;",
+          "correct": false,
+          "reason": "この行は top を減らして、stack[top] を一番上の値にする正しい行。正しいコードなら 8 が返る。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["push 5", "push 8", "pop"],
+            "returns": [1, 1, 8]
+          }
+        },
+        {
+          "text": "return stack[top - 1];",
+          "correct": true,
+          "reason": "top はもう減らしてあるので、一番上だった値は stack[top]。top − 1 だとその下の 5 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "return stack[top];",
+                "to": "return stack[top - 1];"
+              }
+            ],
+            "ops": ["push 5", "push 8", "pop"],
+            "returns": [1, 1, 5]
+          }
+        },
+        {
+          "text": "stack[top] = x;",
+          "correct": false,
+          "reason": "この行は次の位置に入れる正しい行。正しいコードなら 8 が返る。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["push 5", "push 8", "pop"],
+            "returns": [1, 1, 8]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-full",
+      "kind": "problem",
+      "question": "空のスタック（CAP = 8）に push 1、push 2、…、push 9 を順に行う。9 回目の push の結果と、最後の中身は？",
+      "choices": [
+        {
+          "text": "0 を返し、中身は 1〜8 のまま",
+          "correct": true,
+          "reason": "8 個入った時点で top == CAP になり、9 回目は入れずに 0 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["push 1", "push 2", "push 3", "push 4", "push 5", "push 6", "push 7", "push 8", "push 9"],
+            "returns": [1, 1, 1, 1, 1, 1, 1, 1, 0],
+            "dump": "1 2 3 4 5 6 7 8"
+          }
+        },
+        {
+          "text": "1 を返し、一番下の 1 が押し出されて中身は 2〜9",
+          "correct": false,
+          "reason": "このスタックは値を押し出さない。満杯なら入れずに 0 を返し、1〜8 が残る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["push 1", "push 2", "push 3", "push 4", "push 5", "push 6", "push 7", "push 8", "push 9"],
+            "returns": [1, 1, 1, 1, 1, 1, 1, 1, 0],
+            "dump": "1 2 3 4 5 6 7 8"
+          }
+        },
+        {
+          "text": "1 を返し、中身は 1〜9",
+          "correct": false,
+          "reason": "配列の大きさは CAP = 8 なので 9 個は入らない。9 回目は 0 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["push 1", "push 2", "push 3", "push 4", "push 5", "push 6", "push 7", "push 8", "push 9"],
+            "returns": [1, 1, 1, 1, 1, 1, 1, 1, 0],
+            "dump": "1 2 3 4 5 6 7 8"
+          }
+        }
+      ]
+    }
+  ]
+}

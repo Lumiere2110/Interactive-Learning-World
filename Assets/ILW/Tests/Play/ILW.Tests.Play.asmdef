@@ -15,6 +15,7 @@
         "ILW.Algo.Sorting",
         "ILW.Algo.Basics",
         "ILW.Algo.Searching",
+        "ILW.Algo.Structures",
         "ILW.Visualization",
         "ILW.LearningUI",
         "ILW.Game",

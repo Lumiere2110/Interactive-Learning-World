@@ -1,0 +1,56 @@
+/* ハッシュテーブル（チェイン法）：x % SIZE の場所の連結リストの先頭につなぐ */
+#include <stdlib.h>
+#define SIZE 7
+
+struct node {
+    int value;
+    struct node *next;
+};
+
+struct node *bucket[SIZE];
+
+void table_init(void)
+{
+    int k;
+
+    for (k = 0; k < SIZE; k++) {
+        bucket[k] = NULL;
+    }
+}
+
+int hash(int x)
+{
+    return x % SIZE;
+}
+
+int insert(int x)
+{
+    struct node *p;
+    int k;
+
+    k = hash(x);                                  /*@hash:x*/
+    p = malloc(sizeof(struct node));              /*@alloc:k*/
+    if (p == NULL) {
+        return 0;
+    }
+    p->value = x;
+    p->next = bucket[k];                          /*@link:k*/
+    bucket[k] = p;                                /*@sethead:k*/
+    return 1;
+}
+
+int search(int x)
+{
+    struct node *p;
+    int k, i;
+
+    k = hash(x);                                  /*@shash:x*/
+    i = 0;
+    for (p = bucket[k]; p != NULL; p = p->next) { /*@scan:k,i?*/
+        if (p->value == x) {                      /*@scmp:k,i*/
+            return k;
+        }
+        i++;
+    }
+    return -1;
+}

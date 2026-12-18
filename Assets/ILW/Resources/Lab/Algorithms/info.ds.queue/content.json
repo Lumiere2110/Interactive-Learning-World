@@ -1,0 +1,404 @@
+{
+  "format": 1,
+  "id": "info.ds.queue",
+  "room": "data-structures",
+  "title": "キュー",
+  "status": "verified",
+  "summary": "先に入れた値から先に取り出す（FIFO）。配列をリングバッファ（終わりの次は先頭に戻る）として使い、先頭の位置 head と値の数 count で作る。",
+  "variants": [
+    {
+      "id": "basic",
+      "label": "リングバッファで作るキュー（CAP = 6）",
+      "code": "code-basic.c.txt",
+      "entry": "enqueue",
+      "harness": "harness-basic.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1)",
+        "worst": "O(1)",
+        "space": "O(CAP)",
+        "comparisons": "値どうしは比べない。enqueue・dequeue のたびに条件（満杯か・空か）を 1 回調べる",
+        "swaps": "enqueue で 1 回書き込む。dequeue は値を動かさない（head を進めるだけ）",
+        "notes": "取り出すときに値を前へずらさないので、どちらの操作も O(1)。入れられる数は CAP（6）まで。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "値を入れる（enqueue）と取り出す（dequeue）ができ、取り出すと最初に入れた値が出てくるデータ構造。先入れ先出し（FIFO：First In, First Out）という。",
+    "purpose": "来た順に処理する待ち行列に使う。印刷の順番待ち、キー入力の受け取り、幅優先探索で次に調べるものの記録など。",
+    "principle": "先頭の値の位置 head と、入っている値の数 count を持つ。次に入れる位置は (head + count) % CAP。取り出すと head を 1 進める。% CAP（CAP で割った余り）を使うので、配列の終わりの次は先頭 queue[0] に戻る（リングバッファ）。取り出した後の場所を、値をずらさずに使い回せる。",
+    "flow": [
+      "enqueue x：count が CAP なら満杯なので 0 を返す。",
+      "そうでなければ queue[(head + count) % CAP] に x を入れ、count を 1 増やし、1 を返す。",
+      "dequeue：count が 0 なら空なので -1 を返す。",
+      "そうでなければ x = queue[head] とし、head を (head + 1) % CAP に進め、count を 1 減らし、x を返す。"
+    ],
+    "preconditions": [
+      "入れられる数は CAP（6）まで。満杯のときの enqueue は 0 を返す（この教材の決まり）。",
+      "空のときの dequeue は -1 を返す（この教材の決まり。値に -1 を使わないことにして、区別する）。",
+      "中身は queue[head] から count 個を、配列の終わりで先頭に戻りながら数える。"
+    ],
+    "scope": "来た順に処理したいときに使う。新しい順に処理したいときはスタックを使う。",
+    "pros": [
+      "enqueue・dequeue がどちらも O(1)。",
+      "取り出しで値をずらさないので、配列の空いた場所を使い回せる。"
+    ],
+    "cons": [
+      "先頭と末尾以外の値は、直接は取り出せない。",
+      "配列で作ると、入れられる数に上限（CAP）がある。"
+    ],
+    "opExamples": [
+      [
+        "enqueue 3",
+        "enqueue 5",
+        "enqueue 8",
+        "dequeue",
+        "enqueue 1",
+        "dequeue"
+      ],
+      [
+        "enqueue 1",
+        "enqueue 2",
+        "enqueue 3",
+        "enqueue 4",
+        "enqueue 5",
+        "enqueue 6",
+        "dequeue",
+        "dequeue",
+        "enqueue 7",
+        "enqueue 8",
+        "enqueue 9"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（空のキュー）。下のボタンで操作を足すと、その操作を順に実行する。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "full_yes": "条件 count == CAP（{count} == {cap}）は成り立つ。満杯なので入れられない。0 を返す。",
+    "full_no": "条件 count == CAP（{count} == {cap}）は成り立たない。空きがあるので入れる。",
+    "empty_yes": "条件 count == 0（count = {count}）は成り立つ。空なので取り出せない。-1 を返す。",
+    "empty_no": "条件 count == 0（count = {count}）は成り立たない。先頭の queue[{head}] を取り出す。",
+    "put": "入れる位置は (head + count) % CAP = ({head} + {count}) % 6 = {p}。queue[{p}] = {v}。",
+    "count_up": "count を 1 増やす（count = {count}）。",
+    "take": "x = queue[{head}] = {v}。先頭の値を取り出す（値は動かさない）。",
+    "head_move": "head を 1 進める（配列の終わりの次は 0 に戻る）。head = {head}。",
+    "count_down": "count を 1 減らす（count = {count}）。",
+    "pass_word": "操作",
+    "q_compare": "enqueue の条件 count == CAP（count = {count}、CAP = {cap}）を調べる",
+    "q_next_yes": "満杯なので、入れずに 0 を返す",
+    "q_next_no": "空きがあるので、末尾の次の位置に入れる",
+    "q_compare_2": "dequeue の条件 count == 0（count = {count}、head = {head}）を調べる",
+    "q_next_yes_2": "空なので、-1 を返す",
+    "q_next_no_2": "値があるので、queue[{head}] を取り出して head を進める",
+    "pointer_head": "先頭の位置（head）"
+  },
+  "variables": {
+    "CAP": "入れられる値の数の上限（6）。",
+    "queue": "値を入れる配列。終わりの次は先頭に戻って使う。",
+    "head": "先頭（次に取り出す値）の位置。",
+    "count": "入っている値の数。",
+    "x": "enqueue で入れる値。dequeue では取り出した値を入れておく。"
+  },
+  "lineNotes": [
+    {
+      "match": "#define CAP 6",
+      "kind": "変数",
+      "text": "入れられる値の数の上限 CAP を 6 と決める。"
+    },
+    {
+      "match": "int queue[CAP];",
+      "kind": "変数",
+      "text": "値を入れる配列。関数の外に書いたので、すべての関数から使える。"
+    },
+    {
+      "match": "int head = 0;",
+      "kind": "変数",
+      "text": "先頭の値の位置。"
+    },
+    {
+      "match": "int count = 0;",
+      "kind": "変数",
+      "text": "入っている値の数。0 は空。"
+    },
+    {
+      "match": "int enqueue(int x)",
+      "kind": "関数",
+      "text": "x を末尾に入れる関数。入れられたら 1、満杯なら 0 を返す。"
+    },
+    {
+      "match": "if (count == CAP)",
+      "kind": "条件分岐",
+      "text": "満杯かを調べる。満杯なら入れずに終わる。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "満杯で入れられなかったので 0 を返す。"
+    },
+    {
+      "match": "queue[(head + count) % CAP] = x;",
+      "kind": "データの更新",
+      "text": "末尾の次の位置に x を入れる。% CAP で、配列の終わりを越えたら先頭に戻る（例：head = 4、count = 3 なら (4 + 3) % 6 = 1）。"
+    },
+    {
+      "match": "count++;",
+      "kind": "データの更新",
+      "text": "値が 1 つ増えたので count を 1 増やす。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "入れられたので 1 を返す。"
+    },
+    {
+      "match": "int dequeue(void)",
+      "kind": "関数",
+      "text": "先頭の値を取り出して返す関数。空なら -1 を返す。"
+    },
+    {
+      "match": "int x;",
+      "kind": "変数",
+      "text": "取り出した値を入れておく変数。"
+    },
+    {
+      "match": "if (count == 0)",
+      "kind": "条件分岐",
+      "text": "空かを調べる。空なら取り出せない。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "空で取り出せなかったので -1 を返す。"
+    },
+    {
+      "match": "x = queue[head];",
+      "kind": "データの更新",
+      "text": "先頭の値を x に入れておく。"
+    },
+    {
+      "match": "head = (head + 1) % CAP;",
+      "kind": "データの更新",
+      "text": "先頭を 1 つ進める。5 の次は (5 + 1) % 6 = 0 に戻る。"
+    },
+    {
+      "match": "count--;",
+      "kind": "データの更新",
+      "text": "値が 1 つ減ったので count を 1 減らす。"
+    },
+    {
+      "match": "return x;",
+      "kind": "関数",
+      "text": "取り出した値を返す。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-fifo",
+      "kind": "choose",
+      "question": "空のキューに enqueue 1、enqueue 2、enqueue 3、dequeue を順に行う。dequeue が返す値は？",
+      "choices": [
+        {
+          "text": "1",
+          "correct": true,
+          "reason": "キューは先に入れた値から出す。最初に入れた 1 が出て、中身は 2, 3 になる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "dequeue"],
+            "returns": [1, 1, 1, 1],
+            "dump": "2 3"
+          }
+        },
+        {
+          "text": "3",
+          "correct": false,
+          "reason": "3 が出るのは、後に入れた値から出すスタックの場合。スタックで同じ順に入れて取り出すと 3 が出る。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.ds.stack",
+            "variant": "basic",
+            "ops": ["push 1", "push 2", "push 3", "pop"],
+            "returns": [1, 1, 1, 3]
+          }
+        },
+        {
+          "text": "2",
+          "correct": false,
+          "reason": "2 は dequeue の後に先頭に来る値。dequeue が返すのは、その前にいた 1。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "dequeue"],
+            "returns": [1, 1, 1, 1],
+            "dump": "2 3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-ring",
+      "kind": "fill",
+      "question": "enqueue の ＿＿ に入るものはどれ？（配列の終わりを越えたら先頭に戻って入れる）",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "queue[(head + count) % CAP] = x;",
+            "to": "queue[(head + count) ＿＿] = x;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "% CAP",
+          "correct": true,
+          "reason": "CAP で割った余りなので 0〜5 に収まる。1〜6 を入れて 2 つ取り出した後の 7 は、一周して queue[0] に入る。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "enqueue 4", "enqueue 5", "enqueue 6", "dequeue", "dequeue", "enqueue 7"],
+            "returns": [1, 1, 1, 1, 1, 1, 1, 2, 1],
+            "dump": "3 4 5 6 7"
+          }
+        },
+        {
+          "text": "/ CAP",
+          "correct": false,
+          "reason": "(head + count) / CAP は、値が少ないうちは 0 なので、いつも queue[0] に上書きする。1, 2, 3 を入れて取り出すと 3 が出る。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "queue[(head + count) % CAP] = x;",
+                "to": "queue[(head + count) / CAP] = x;"
+              }
+            ],
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "dequeue"],
+            "returns": [1, 1, 1, 3]
+          }
+        },
+        {
+          "text": "+ 1",
+          "correct": false,
+          "reason": "1 つ右にずれて入るので、先頭の queue[0] には何も入らない。1, 2, 3 を入れて取り出すと 0 が出る。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "queue[(head + count) % CAP] = x;",
+                "to": "queue[(head + count) + 1] = x;"
+              }
+            ],
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "dequeue"],
+            "returns": [1, 1, 1, 0]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-head",
+      "kind": "bug",
+      "question": "enqueue 1、enqueue 2、dequeue、enqueue 3、dequeue で、2 回目の dequeue は 2 を返すはずが 3 を返す。誤りがあるのはどの行？",
+      "code": {
+        "variant": "basic",
+        "replace": [
+          {
+            "from": "queue[(head + count) % CAP] = x;",
+            "to": "queue[count % CAP] = x;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "x = queue[head];",
+          "correct": false,
+          "reason": "この行は先頭の値を取り出す正しい行。正しいコードなら 2 回目の dequeue は 2 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "dequeue", "enqueue 3", "dequeue"],
+            "returns": [1, 1, 1, 1, 2]
+          }
+        },
+        {
+          "text": "queue[count % CAP] = x;",
+          "correct": true,
+          "reason": "入れる位置に head を足していない。1 つ取り出した後（head = 1、count = 1）の 3 が queue[1] に入り、まだ取り出していない 2 を上書きする。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "replace": [
+              {
+                "from": "queue[(head + count) % CAP] = x;",
+                "to": "queue[count % CAP] = x;"
+              }
+            ],
+            "ops": ["enqueue 1", "enqueue 2", "dequeue", "enqueue 3", "dequeue"],
+            "returns": [1, 1, 1, 1, 3]
+          }
+        },
+        {
+          "text": "head = (head + 1) % CAP;",
+          "correct": false,
+          "reason": "この行は先頭を進める正しい行。正しいコードなら 2 回目の dequeue は 2 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "dequeue", "enqueue 3", "dequeue"],
+            "returns": [1, 1, 1, 1, 2]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-wrap",
+      "kind": "problem",
+      "question": "空のキュー（CAP = 6）に enqueue 1〜6、dequeue を 2 回、enqueue 7、enqueue 8、enqueue 9 を順に行う。7・8・9 の enqueue の結果は？",
+      "choices": [
+        {
+          "text": "7 と 8 は入り（1 を返す）、9 は満杯で 0 を返す",
+          "correct": true,
+          "reason": "取り出した 2 つの場所（queue[0]・queue[1]）に一周して 7・8 が入る。これで 6 個になり、9 は入らない。中身は 3, 4, 5, 6, 7, 8。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "enqueue 4", "enqueue 5", "enqueue 6", "dequeue", "dequeue", "enqueue 7", "enqueue 8", "enqueue 9"],
+            "returns": [1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 0],
+            "dump": "3 4 5 6 7 8"
+          }
+        },
+        {
+          "text": "配列の終わりまで使ったので、3 つとも 0 を返す",
+          "correct": false,
+          "reason": "リングバッファは終わりの次に先頭へ戻るので、取り出して空いた場所に 7・8 が入る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "enqueue 4", "enqueue 5", "enqueue 6", "dequeue", "dequeue", "enqueue 7", "enqueue 8", "enqueue 9"],
+            "returns": [1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 0]
+          }
+        },
+        {
+          "text": "3 つとも入る",
+          "correct": false,
+          "reason": "空いたのは 2 つだけ。7・8 で 6 個になり、9 は満杯で 0 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "basic",
+            "ops": ["enqueue 1", "enqueue 2", "enqueue 3", "enqueue 4", "enqueue 5", "enqueue 6", "dequeue", "dequeue", "enqueue 7", "enqueue 8", "enqueue 9"],
+            "returns": [1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 0],
+            "dump": "3 4 5 6 7 8"
+          }
+        }
+      ]
+    }
+  ]
+}

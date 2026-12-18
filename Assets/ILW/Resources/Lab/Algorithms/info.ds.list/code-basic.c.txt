@@ -1,0 +1,80 @@
+/* 連結リスト：ノード（値と、次のノードへのポインタ）をつないで値を持つ */
+#include <stdlib.h>
+
+struct node {
+    int value;
+    struct node *next;
+};
+
+struct node *head = NULL;
+
+int add_first(int x)
+{
+    struct node *p;
+
+    p = malloc(sizeof(struct node));       /*@alloc:x*/
+    if (p == NULL) {
+        return 0;
+    }
+    p->value = x;
+    p->next = head;                        /*@link*/
+    head = p;                              /*@sethead*/
+    return 1;
+}
+
+int add_last(int x)
+{
+    struct node *p, *q;
+
+    p = malloc(sizeof(struct node));       /*@lalloc:x*/
+    if (p == NULL) {
+        return 0;
+    }
+    p->value = x;
+    p->next = NULL;
+    if (head == NULL) {                    /*@empty?*/
+        head = p;
+        return 1;
+    }
+    q = head;
+    while (q->next != NULL) {              /*@walk?*/
+        q = q->next;
+    }
+    q->next = p;                           /*@linklast*/
+    return 1;
+}
+
+int find(int x)
+{
+    struct node *p;
+    int i;
+
+    i = 0;
+    for (p = head; p != NULL; p = p->next) {    /*@scan:i?*/
+        if (p->value == x) {                     /*@cmp:i*/
+            return i;
+        }
+        i++;
+    }
+    return -1;
+}
+
+int remove_value(int x)
+{
+    struct node *p, *prev;
+
+    prev = NULL;
+    for (p = head; p != NULL; p = p->next) {    /*@rscan?*/
+        if (p->value == x) {                     /*@rcmp*/
+            if (prev == NULL) {
+                head = p->next;                  /*@unhead*/
+            } else {
+                prev->next = p->next;            /*@unlink*/
+            }
+            free(p);                             /*@free*/
+            return 1;
+        }
+        prev = p;
+    }
+    return 0;
+}

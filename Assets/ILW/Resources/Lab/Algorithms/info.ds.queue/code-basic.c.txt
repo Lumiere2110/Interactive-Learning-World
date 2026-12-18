@@ -1,0 +1,29 @@
+/* キュー（リングバッファ）：先に入れた値から取り出す。配列の終わりの次は先頭に戻って使う */
+#define CAP 6
+
+int queue[CAP];
+int head = 0;
+int count = 0;
+
+int enqueue(int x)
+{
+    if (count == CAP) {                    /*@full:count?*/
+        return 0;
+    }
+    queue[(head + count) % CAP] = x;       /*@put:head,count*/
+    count++;
+    return 1;
+}
+
+int dequeue(void)
+{
+    int x;
+
+    if (count == 0) {                      /*@empty:count?*/
+        return -1;
+    }
+    x = queue[head];                       /*@get:head*/
+    head = (head + 1) % CAP;
+    count--;
+    return x;
+}

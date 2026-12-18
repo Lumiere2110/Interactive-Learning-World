@@ -8,27 +8,32 @@
     {
       "title": "配列",
       "stage": 3,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.ds.array"
     },
     {
       "title": "スタック",
       "stage": 3,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.ds.stack"
     },
     {
       "title": "キュー",
       "stage": 3,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.ds.queue"
     },
     {
       "title": "連結リスト",
       "stage": 3,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.ds.list"
     },
     {
       "title": "ハッシュテーブル",
       "stage": 3,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.ds.hash"
     }
   ]
 }

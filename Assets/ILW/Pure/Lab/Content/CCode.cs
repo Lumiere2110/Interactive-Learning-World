@@ -68,11 +68,19 @@ namespace ILW.Lab.Content
         /// 記録用の文を差し込んだコード（テスト用）。各印で 1 行：<c>@名前 変数=値 ... | a[0] a[1] ...</c> を出力する。
         /// 配列は ilw_a・ilw_n（大域変数）を通して出す。
         /// </summary>
-        public string Instrumented()
+        /// <param name="arrayDump">
+        /// true：配列 ilw_a を出す記録用の関数を付ける（配列のアルゴリズム）。false：ilw_dump は宣言だけ付け、
+        /// 中身を出す関数はテスト用の main（データ構造ごとの harness）が書く。
+        /// </param>
+        public string Instrumented(bool arrayDump = true)
         {
             var sb = new StringBuilder();
-            sb.Append("#include <stdio.h>\nstatic int *ilw_a; static int ilw_n;\n");
-            sb.Append("static void ilw_dump(void) { int k; printf(\" |\"); for (k = 0; k < ilw_n; k++) printf(\" %d\", ilw_a[k]); printf(\"\\n\"); }\n");
+            if (arrayDump)
+            {
+                sb.Append("#include <stdio.h>\nstatic int *ilw_a; static int ilw_n;\n");
+                sb.Append("static void ilw_dump(void) { int k; printf(\" |\"); for (k = 0; k < ilw_n; k++) printf(\" %d\", ilw_a[k]); printf(\"\\n\"); }\n");
+            }
+            else sb.Append("#include <stdio.h>\n#include <stdlib.h>\nstatic void ilw_dump(void);\n");
             // 条件の中で記録するための関数（値を受け取って出力し、0 を返す。条件の値は変えない）
             foreach (var m in Marks.Where(m => m.InCondition))
                 sb.Append("static int ilw_p_" + m.Id + "(" + (m.Vars.Count == 0 ? "void" : string.Join(", ", m.Vars.Select(v => "int " + v))) + ") { printf(\"@" + m.Id + "\");" +

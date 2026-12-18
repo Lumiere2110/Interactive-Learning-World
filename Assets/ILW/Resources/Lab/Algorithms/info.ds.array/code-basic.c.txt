@@ -1,0 +1,42 @@
+/* 配列：a[0] 〜 a[n-1] に値を並べて持ち、読み出し・途中への追加・削除をする */
+#define CAP 8
+
+int a[CAP];
+int n = 0;
+
+int get(int i)
+{
+    if (i < 0 || i >= n) {                 /*@check:i,n?*/
+        return -1;
+    }
+    return a[i];                           /*@read:i*/
+}
+
+int insert_at(int i, int x)
+{
+    int k;
+
+    if (n == CAP || i < 0 || i > n) {      /*@icheck:i,n?*/
+        return 0;
+    }
+    for (k = n; k > i; k--) {              /*@shift:k?*/
+        a[k] = a[k - 1];                   /*@move:k*/
+    }
+    a[i] = x;                              /*@put:i*/
+    n++;
+    return 1;
+}
+
+int delete_at(int i)
+{
+    int k;
+
+    if (i < 0 || i >= n) {                 /*@dcheck:i,n?*/
+        return 0;
+    }
+    for (k = i; k < n - 1; k++) {          /*@dshift:k?*/
+        a[k] = a[k + 1];                   /*@dmove:k*/
+    }
+    n--;
+    return 1;
+}

@@ -30,6 +30,12 @@ namespace ILW.Algo.Core
         Step,
         /// <summary>関数が値を返して終わる（Result = 返す値）。並べ替えではないので位置は確定させない。</summary>
         End,
+        /// <summary>位置 A のマスを空にする（取り出した・消した・free した）。</summary>
+        Erase,
+        /// <summary>ノード A の next を B にする（B = −1 は NULL）。</summary>
+        Link,
+        /// <summary>1 つの操作（関数）が値 Result を返した（データ構造の操作。記録は続く）。</summary>
+        Return,
     }
 
     /// <summary>
@@ -103,28 +109,41 @@ namespace ILW.Algo.Core
         public override string ToString() => "比較 " + Comparisons + "・交換 " + Swaps + "・書き込み " + Writes + "・ステップ " + Steps;
     }
 
-    /// <summary>配列の状態（不変）：値と、確定した位置と、名前の付いた位置（例：最小の候補）。</summary>
+    /// <summary>
+    /// 配列の状態（不変）：値・確定した位置・名前の付いた位置（例：最小の候補、スタックの top）・範囲、
+    /// データ構造では「使っていないマス」（Empty）と、次のノードへのつながり（Next、−1 は NULL。連結リストだけ）。
+    /// </summary>
     public sealed class ArrayState
     {
         private readonly int[] values;
         private readonly bool[] fixedFlags;
+        private readonly bool[] empty;
+        private readonly int[] next;
         private readonly Dictionary<string, int> pointers;
 
         /// <summary>範囲（探す範囲など、lo〜hi。無ければ null。hi &lt; lo は空の範囲）。</summary>
-        public (int lo, int hi)? Range { get; private set; }
+        public (int lo, int hi)? Range { get; }
 
         public ArrayState(IReadOnlyList<int> values, IReadOnlyList<bool> fixedFlags = null, IReadOnlyDictionary<string, int> pointers = null,
-            (int lo, int hi)? range = null)
+            (int lo, int hi)? range = null, IReadOnlyList<bool> empty = null, IReadOnlyList<int> next = null)
         {
-            Range = range;
             if (values == null) throw new ArgumentNullException(nameof(values));
+            Range = range;
             this.values = values.ToArray();
             this.fixedFlags = fixedFlags?.ToArray() ?? new bool[this.values.Length];
-            if (this.fixedFlags.Length != this.values.Length) throw new ArgumentException("確定の印の数が値の数と違う。");
-            this.pointers = pointers != null ? new Dictionary<string, int>(pointers.ToDictionary(kv => kv.Key, kv => kv.Value)) : new Dictionary<string, int>();
+            this.empty = empty?.ToArray() ?? new bool[this.values.Length];
+            this.next = next?.ToArray();
+            if (this.fixedFlags.Length != this.values.Length || this.empty.Length != this.values.Length || (this.next != null && this.next.Length != this.values.Length))
+                throw new ArgumentException("印の数が値の数と違う。");
+            this.pointers = pointers != null ? pointers.ToDictionary(kv => kv.Key, kv => kv.Value) : new Dictionary<string, int>();
         }
 
-        /// <summary>名前の付いた位置（無ければ空）。</summary>
+        /// <summary>データ構造の最初の状態：capacity 個のマスがすべて空。linked なら Next（すべて NULL）も持つ。</summary>
+        public static ArrayState EmptyCells(int capacity, bool linked, IReadOnlyDictionary<string, int> pointers = null) =>
+            new ArrayState(new int[capacity], null, pointers, null, Enumerable.Repeat(true, capacity).ToArray(),
+                linked ? Enumerable.Repeat(-1, capacity).ToArray() : null);
+
+        /// <summary>名前の付いた位置（無ければ空）。値が −1 のときは NULL・どこも指していない。</summary>
         public IReadOnlyDictionary<string, int> Pointers => pointers;
 
         public int Count => values.Length;
@@ -132,13 +151,21 @@ namespace ILW.Algo.Core
         public IReadOnlyList<int> Values => values;
         public bool IsFixed(int i) => fixedFlags[i];
         public IReadOnlyList<bool> FixedFlags => fixedFlags;
+        /// <summary>そのマスを使っていない（データ構造で、まだ入れていない・取り出した・free した）。</summary>
+        public bool IsEmpty(int i) => empty[i];
+        public IReadOnlyList<bool> EmptyFlags => empty;
+        /// <summary>つながり（連結リストのノードの next。−1 は NULL）。つながりを持たない状態では null。</summary>
+        public IReadOnlyList<int> Next => next;
+
+        private ArrayState With(int[] v = null, bool[] f = null, Dictionary<string, int> p = null, bool[] em = null, int[] nx = null,
+            (int lo, int hi)? range = null, bool setRange = false) =>
+            new ArrayState(v ?? values, f ?? fixedFlags, p ?? pointers, setRange ? range : Range, em ?? empty, nx ?? next);
 
         /// <summary>イベントを当てた次の状態（イベントで状態を進める唯一の場所。巻き戻しは前の状態を使う）。</summary>
         public ArrayState Apply(AlgoEvent e)
         {
-            var next = ApplyKind(e);
-            if (e.SetRange == null) return next;
-            return new ArrayState(next.values, next.fixedFlags, next.pointers, e.SetRange);
+            var after = ApplyKind(e);
+            return e.SetRange == null ? after : after.With(range: e.SetRange, setRange: true);
         }
 
         private ArrayState ApplyKind(AlgoEvent e)
@@ -149,30 +176,48 @@ namespace ILW.Algo.Core
                 {
                     var v = values.ToArray();
                     (v[e.A], v[e.B]) = (v[e.B], v[e.A]);
-                    return new ArrayState(v, fixedFlags, pointers, Range);
+                    return With(v: v);
                 }
                 case EventKind.Fix:
                 {
                     var f = fixedFlags.ToArray();
                     f[e.A] = true;
-                    return new ArrayState(values, f, pointers, Range);
+                    return With(f: f);
                 }
                 case EventKind.Write:
                 {
+                    // 書き込んだマスは使っているマスになる
                     var v = values.ToArray();
                     v[e.A] = e.Result;
-                    return new ArrayState(v, fixedFlags, pointers, Range);
+                    var em = empty.ToArray();
+                    em[e.A] = false;
+                    return With(v: v, em: em);
+                }
+                case EventKind.Erase:
+                {
+                    var em = empty.ToArray();
+                    em[e.A] = true;
+                    var nx = next?.ToArray();
+                    if (nx != null) nx[e.A] = -1;
+                    return With(em: em, nx: nx);
+                }
+                case EventKind.Link:
+                {
+                    if (next == null) throw new InvalidOperationException("つながりを持たない状態に Link は使えない。");
+                    var nx = next.ToArray();
+                    nx[e.A] = e.B;
+                    return With(nx: nx);
                 }
                 case EventKind.Point:
                 {
                     var p = new Dictionary<string, int>(pointers) { [e.Name] = e.A };
-                    return new ArrayState(values, fixedFlags, p, Range);
+                    return With(p: p);
                 }
                 case EventKind.Done:
                     // 終わったら名前の付いた位置は消す（すべて確定）
-                    return new ArrayState(values, Enumerable.Repeat(true, values.Length).ToArray());
+                    return new ArrayState(values, Enumerable.Repeat(true, values.Length).ToArray(), null, Range, empty, next);
                 default:
-                    return this; // 比較・繰り返しの始まり・調べるだけの処理・返して終わる処理は状態を変えない
+                    return this; // 比較・繰り返しの始まり・調べるだけの処理・返す処理は状態を変えない
             }
         }
 

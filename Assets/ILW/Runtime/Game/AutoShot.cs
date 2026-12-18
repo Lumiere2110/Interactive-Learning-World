@@ -284,6 +284,45 @@ namespace ILW.Game
                     yield return Frames(3);
                 }
 
+                // 第 3 段階：データ構造（例を最後まで、または途中の場面。ノードで作る書き方は連結装置）
+                foreach (var (id, example, variant, line, name) in new[]
+                         {
+                             ("info.ds.stack", 0, "", "", "32q_stack_end"), ("info.ds.queue", 1, "", "", "32r_queue_ring"),
+                             ("info.ds.array", 0, "", "move", "32s_array_shift"), ("info.ds.list", 0, "", "linklast", "32t_list_addlast"),
+                             ("info.ds.list", 1, "", "", "32u_list_end"), ("info.ds.hash", 0, "probe", "", "32v_hash_probe"),
+                             ("info.ds.hash", 0, "chain", "", "32w_hash_chain"),
+                         })
+                {
+                    lab.UseTerminal(lab.Lab.TerminalOf("data-structures"));
+                    yield return Frames(3);
+                    Press(lab, "Pick_" + id);
+                    yield return Seconds(1.2f);
+                    ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                    if (variant.Length > 0) Press(lab, "Var_" + variant);
+                    Press(lab, "Ex_" + example);
+                    var tr = ap.Player.Trace;
+                    // line があればその行の最初の処理の直後、無ければ最後まで
+                    var at = line.Length > 0 ? tr.Events.Select((e, k) => (e, k)).First(x => x.e.LineId == line).k + 1 : tr.Length;
+                    ap.Player.JumpTo(at);
+                    yield return Seconds(0.6f);
+                    yield return Shot(dir, name);
+                    lab.CloseLesson();
+                    yield return Frames(3);
+                }
+                // 操作実験：ボタンで 1 つずつ足す
+                lab.UseTerminal(lab.Lab.TerminalOf("data-structures"));
+                yield return Frames(3);
+                Press(lab, "Pick_info.ds.queue");
+                yield return Seconds(1.2f);
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Experiment);
+                foreach (var x in new[] { 4, 7, 2 }) { ap.SetOpValue(x); Press(lab, "Op_enqueue"); }
+                Press(lab, "Op_dequeue");
+                ap.Player.JumpTo(ap.Player.Trace.Length);
+                yield return Seconds(0.6f);
+                yield return Shot(dir, "32x_queue_experiment");
+                lab.CloseLesson();
+                yield return Frames(3);
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

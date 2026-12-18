@@ -18,6 +18,7 @@
         "ILW.Algo.Sorting",
         "ILW.Algo.Basics",
         "ILW.Algo.Searching",
+        "ILW.Algo.Structures",
         "ILW.Lab.Quiz",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

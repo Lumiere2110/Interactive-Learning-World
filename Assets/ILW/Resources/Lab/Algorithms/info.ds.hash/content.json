@@ -1,0 +1,532 @@
+{
+  "format": 1,
+  "id": "info.ds.hash",
+  "room": "data-structures",
+  "title": "ハッシュテーブル",
+  "status": "verified",
+  "summary": "値から計算した場所（ハッシュ値 x % 7）に入れ、探すときも同じ計算でその場所だけを調べる。場所がぶつかったとき（衝突）の扱いとして、線形探査とチェイン法を切り替えて比べる。",
+  "variants": [
+    {
+      "id": "probe",
+      "label": "線形探査（ぶつかったら次の場所へ。配列だけで作る）",
+      "code": "code-probe.c.txt",
+      "entry": "insert",
+      "harness": "harness-probe.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1)",
+        "worst": "O(n)",
+        "space": "O(SIZE)",
+        "comparisons": "search は、空の場所か x に会うまで場所を調べる。ぶつかりが続くと多くなる",
+        "swaps": "insert で 1 回書き込む",
+        "notes": "平均 O(1) は、値の数が場所の数に比べて少なく、ハッシュ値がうまく散らばるとき。すべての値が同じ場所にぶつかると O(n)。入れられるのは SIZE（7）個まで。"
+      }
+    },
+    {
+      "id": "chain",
+      "label": "チェイン法（同じ場所の値を連結リストでつなぐ）",
+      "code": "code-chain.c.txt",
+      "entry": "insert",
+      "harness": "harness-chain.c.txt",
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1)",
+        "worst": "O(n)",
+        "space": "O(SIZE + n)",
+        "comparisons": "search は、その場所のリストの値と順に比べる（リストの長さまで）",
+        "swaps": "insert でノードを 1 つ作り、ポインタを 2 か所つなぐ",
+        "notes": "insert はリストの先頭につなぐので O(1)。search の平均 O(1) は、値がうまく散らばり、リストが短いとき。すべて同じ場所なら長さ n のリストをたどり O(n)。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "値 x からハッシュ関数で場所（ハッシュ値）を計算し、その場所に入れるデータ構造。ここではハッシュ関数を x % 7（7 で割った余り）、場所の数を SIZE = 7 とする。",
+    "purpose": "値があるかどうかを、全部を調べずに速く確かめたいときに使う。名前から情報を引く辞書、重複の確認、キャッシュなど。",
+    "principle": "探すときも同じ計算で場所が分かるので、その場所だけを調べればよい。ただし、違う値が同じ場所になることがある（衝突。例：3 と 10 はどちらも 3）。線形探査では、ふさがっていたら次の場所（+1、終わりの次は 0）を順に調べる。チェイン法では、同じ場所の値を連結リストでつなぐ。",
+    "flow": [
+      "insert x：k = x % 7 を計算する。",
+      "線形探査：場所 (k + i) % 7 を i = 0, 1, … の順に調べ、最初の空いた場所に入れる。7 か所ともふさがっていれば 0 を返す。",
+      "チェイン法：ノードを作り、bucket[k] のリストの先頭につなぐ。",
+      "search x：k = x % 7 を計算する。",
+      "線形探査：(k + i) % 7 を順に調べ、x があればその場所を返す。空の場所に来たら（x は入っていないので）-1 を返す。",
+      "チェイン法：bucket[k] のリストを順にたどり、x があれば k を返す。無ければ -1 を返す。"
+    ],
+    "preconditions": [
+      "値は 0 以上の整数（線形探査では -1 を「空」の印に使う）。",
+      "この教材では削除は扱わない（線形探査で消すときは、探す途中で止まらないよう「削除済み」の印が要る）。",
+      "同じ値を何度も insert すると、そのまま何度も入る（重複は調べない）。"
+    ],
+    "scope": "値があるかを何度も調べるときに向く。小さい順に並べて取り出したいときは向かない（ハッシュ値の順は値の大小と関係ない）。",
+    "pros": [
+      "ぶつかりが少なければ、insert・search が O(1)。",
+      "線形探査は配列だけで作れる。チェイン法は場所の数より多い値も入れられる。"
+    ],
+    "cons": [
+      "ぶつかりが多いと遅くなる（最悪 O(n)）。",
+      "線形探査は入れられる数が場所の数まで。ぶつかった値が固まり、さらにぶつかりやすくなる。",
+      "値の大小の順は保たれない。"
+    ],
+    "opExamples": [
+      [
+        "insert 3",
+        "insert 10",
+        "insert 5",
+        "insert 17",
+        "search 10",
+        "search 24"
+      ],
+      [
+        "insert 7",
+        "insert 14",
+        "insert 1",
+        "insert 21",
+        "search 21",
+        "search 8"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 0,
+    "maxSize": 24,
+    "defaultSize": 0
+  },
+  "texts": {
+    "start": "まだ何もしていない（すべての場所が空）。下のボタンで操作を足すと、その操作を順に実行する。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "hash": "k = hash({x}) = {x} % 7 = {k}。場所 {k} から調べる。",
+    "probe_yes": "条件 i < SIZE（i = {i}）は成り立つ。場所 (k + i) % 7 = {s} を調べる。",
+    "probe_no": "条件 i < SIZE（i = {i}）は成り立たない。7 か所すべて調べ終えた。",
+    "empty_yes": "table[{s}] は空。x = {x} をここに入れる。",
+    "empty_no": "table[{s}] = {v} が入っている（ぶつかった）。次の場所を調べる。",
+    "sempty_yes": "table[{s}] は空。{x} があれば、ここまでのどこかに入っているはずなので、{x} は無い。-1 を返す。",
+    "sempty_no": "table[{s}] = {v} は空ではない。x = {x} と等しいかを調べる。",
+    "eq_yes": "値 {v} と x = {x} は等しい。見つかった（場所 {s}）。",
+    "eq_no": "値 {v} と x = {x} は等しくない。次を調べる。",
+    "put": "table[{s}] = {x}。",
+    "alloc": "malloc で新しいノードを作り、値 {x} を入れる（場所 {k} のリストにつなぐ）。",
+    "link": "p->next = bucket[{k}]。新しいノードの次を、場所 {k} の今の先頭（{to}）にする。",
+    "sethead": "bucket[{k}] = p。新しいノードが場所 {k} のリストの先頭になる。",
+    "scan_yes": "条件 p != NULL は成り立つ。場所 {k} のリストの位置 {i} のノード（値 {v}）を調べる。",
+    "scan_no": "条件 p != NULL は成り立たない。場所 {k} のリストを最後までたどった（{i} 個調べた）。",
+    "pass_word": "操作",
+    "q_compare": "insert で、table[{s}] が空か（今は {v}）を調べる",
+    "q_next_yes": "空なので、x = {x} を table[{s}] に入れる",
+    "q_next_no": "ふさがっているので、次の場所を調べる",
+    "q_compare_2": "search で、table[{s}] が空か（今は {v}）を調べる",
+    "q_next_yes_2": "空なので、{x} は無いと分かり -1 を返す",
+    "q_next_no_2": "空ではないので、x = {x} と等しいかを調べる",
+    "q_compare_3": "search で、値 {v} と x = {x} が等しいかを調べる",
+    "q_next_yes_3": "等しいので、見つかった場所を返す",
+    "q_next_no_3": "等しくないので、次を調べる",
+    "pointer_p": "今のノード（p）"
+  },
+  "variables": {
+    "SIZE": "場所の数（7）。",
+    "EMPTY": "線形探査で、空の場所の印（-1）。",
+    "table": "線形探査で値を入れる配列。",
+    "bucket": "チェイン法で、場所ごとのリストの先頭へのポインタの配列。",
+    "x": "入れる・探す値。",
+    "k": "ハッシュ値（x % 7）。",
+    "i": "線形探査で何か所目か（0 から）。チェイン法ではリストの何番目か。",
+    "p": "チェイン法で、作ったノードや調べているノードへのポインタ。"
+  },
+  "lineNotes": [
+    {
+      "match": "#include <stdlib.h>",
+      "kind": "説明",
+      "text": "malloc・NULL を使うために読み込む。"
+    },
+    {
+      "match": "#define SIZE 7",
+      "kind": "変数",
+      "text": "場所の数 SIZE を 7 と決める。"
+    },
+    {
+      "match": "#define EMPTY -1",
+      "kind": "変数",
+      "text": "空の場所の印 EMPTY を -1 と決める（値に -1 は使わない）。"
+    },
+    {
+      "match": "int table[SIZE];",
+      "kind": "変数",
+      "text": "値を入れる配列（場所が 7 つ）。"
+    },
+    {
+      "match": "struct node {",
+      "kind": "変数",
+      "text": "リストのノードの型を決める（構造体）。"
+    },
+    {
+      "match": "int value;",
+      "kind": "変数",
+      "text": "ノードが持つ値。"
+    },
+    {
+      "match": "struct node *next;",
+      "kind": "変数",
+      "text": "同じ場所の次のノードへのポインタ。次が無ければ NULL。"
+    },
+    {
+      "match": "};",
+      "kind": "説明",
+      "text": "構造体の決まりの終わり（; が要る）。"
+    },
+    {
+      "match": "struct node *bucket[SIZE];",
+      "kind": "変数",
+      "text": "場所ごとのリストの先頭へのポインタ（7 つ）。"
+    },
+    {
+      "match": "void table_init(void)",
+      "kind": "関数",
+      "text": "すべての場所を空にする関数。使う前に 1 回呼ぶ。"
+    },
+    {
+      "match": "int k;",
+      "kind": "変数",
+      "text": "場所の番号 k を用意する。"
+    },
+    {
+      "match": "for (k = 0; k < SIZE; k++)",
+      "kind": "繰り返し",
+      "text": "場所 0〜6 を順に。"
+    },
+    {
+      "match": "table[k] = EMPTY;",
+      "kind": "データの更新",
+      "text": "場所 k を空にする。"
+    },
+    {
+      "match": "bucket[k] = NULL;",
+      "kind": "データの更新",
+      "text": "場所 k のリストを空にする。"
+    },
+    {
+      "match": "int hash(int x)",
+      "kind": "関数",
+      "text": "ハッシュ関数：値 x から場所を計算する。"
+    },
+    {
+      "match": "return x % SIZE;",
+      "kind": "関数",
+      "text": "x を 7 で割った余り（0〜6）を場所にする。"
+    },
+    {
+      "match": "int insert(int x)",
+      "kind": "関数",
+      "text": "x を入れる関数。入れられたら 1、できなければ 0 を返す。"
+    },
+    {
+      "match": "int k, i;",
+      "kind": "変数",
+      "text": "ハッシュ値 k と、何か所目（何個目）かを数える i を用意する。"
+    },
+    {
+      "match": "k = hash(x);",
+      "kind": "データの更新",
+      "text": "x の場所を計算する。"
+    },
+    {
+      "match": "for (i = 0; i < SIZE; i++)",
+      "kind": "繰り返し",
+      "text": "場所 k から順に、最大 7 か所を調べる。"
+    },
+    {
+      "match": "if (table[(k + i) % SIZE] == EMPTY)",
+      "kind": "条件分岐",
+      "text": "場所 (k + i) % 7 が空かを調べる。% 7 で、6 の次は 0 に戻る。"
+    },
+    {
+      "match": "table[(k + i) % SIZE] = x;",
+      "kind": "データの更新",
+      "text": "空いていた場所に x を入れる。"
+    },
+    {
+      "match": "return 1;",
+      "kind": "関数",
+      "text": "入れられたので 1 を返す。"
+    },
+    {
+      "match": "return 0;",
+      "kind": "関数",
+      "text": "入れられなかったので 0 を返す。"
+    },
+    {
+      "match": "int search(int x)",
+      "kind": "関数",
+      "text": "x を探す関数。線形探査では見つかった場所、チェイン法では x の場所 k を返す。無ければ -1。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "x は無いので -1 を返す。"
+    },
+    {
+      "match": "if (table[(k + i) % SIZE] == x)",
+      "kind": "条件分岐",
+      "text": "その場所の値が x と等しいかを調べる（比較の回数が 1 つ増える）。"
+    },
+    {
+      "match": "return (k + i) % SIZE;",
+      "kind": "関数",
+      "text": "見つかった場所を返す。"
+    },
+    {
+      "match": "struct node *p;",
+      "kind": "変数",
+      "text": "ノードへのポインタ p を用意する。"
+    },
+    {
+      "match": "p = malloc(sizeof(struct node));",
+      "kind": "データの更新",
+      "text": "ノード 1 つ分の記憶を確保する。確保できなければ NULL が返る。"
+    },
+    {
+      "match": "if (p == NULL)",
+      "kind": "条件分岐",
+      "text": "記憶を確保できなかったかを調べる。"
+    },
+    {
+      "match": "p->value = x;",
+      "kind": "データの更新",
+      "text": "新しいノードに値 x を入れる。"
+    },
+    {
+      "match": "p->next = bucket[k];",
+      "kind": "データの更新",
+      "text": "新しいノードの次を、場所 k の今の先頭にする。"
+    },
+    {
+      "match": "bucket[k] = p;",
+      "kind": "データの更新",
+      "text": "新しいノードを場所 k の先頭にする（先頭に足すので、たどらなくてよい）。"
+    },
+    {
+      "match": "i = 0;",
+      "kind": "データの更新",
+      "text": "リストの先頭の位置は 0。"
+    },
+    {
+      "match": "for (p = bucket[k]; p != NULL; p = p->next)",
+      "kind": "繰り返し",
+      "text": "場所 k のリストを、先頭から最後のノードまで順にたどる。"
+    },
+    {
+      "match": "if (p->value == x)",
+      "kind": "条件分岐",
+      "text": "ノードの値が x と等しいかを調べる（比較の回数が 1 つ増える）。"
+    },
+    {
+      "match": "return k;",
+      "kind": "関数",
+      "text": "見つかったので、x の場所 k を返す。"
+    },
+    {
+      "match": "i++;",
+      "kind": "データの更新",
+      "text": "次のノードの位置にする。"
+    }
+  ],
+  "quiz": [
+    {
+      "id": "choose-collision",
+      "kind": "choose",
+      "question": "線形探査で、空の表に insert 3、insert 10 を順に行う。10 はどこに入る？",
+      "choices": [
+        {
+          "text": "table[4]",
+          "correct": true,
+          "reason": "10 % 7 = 3 だが、table[3] には 3 が入っている（衝突）。次の場所 table[4] が空なのでそこに入る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "probe",
+            "ops": ["insert 3", "insert 10"],
+            "returns": [1, 1],
+            "dump": "- - - 3 10 - -"
+          }
+        },
+        {
+          "text": "table[3]（3 を上書きする）",
+          "correct": false,
+          "reason": "線形探査は、ふさがった場所を上書きせずに次の空いた場所を探す。3 は table[3] に残る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "probe",
+            "ops": ["insert 3", "insert 10"],
+            "dump": "- - - 3 10 - -"
+          }
+        },
+        {
+          "text": "入らない（0 を返す）",
+          "correct": false,
+          "reason": "0 を返すのは 7 か所すべてふさがっているとき。空きがあるので入り、1 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "probe",
+            "ops": ["insert 3", "insert 10"],
+            "returns": [1, 1]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-hash",
+      "kind": "fill",
+      "question": "ハッシュ関数の ＿＿ に入るものはどれ？（7 で割った余りを場所にする）",
+      "code": {
+        "variant": "probe",
+        "replace": [
+          {
+            "from": "return x % SIZE;",
+            "to": "return x ＿＿ SIZE;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "%",
+          "correct": true,
+          "reason": "% は割った余り。3, 10, 17 はどれも余り 3 なので、場所 3 から順に 3, 4, 5 に入る。",
+          "verify": {
+            "mode": "c",
+            "variant": "probe",
+            "ops": ["insert 3", "insert 10", "insert 17"],
+            "dump": "- - - 3 10 17 -"
+          }
+        },
+        {
+          "text": "/",
+          "correct": false,
+          "reason": "/ は割った商（余りではない）。3, 10, 17 の商は 0, 1, 2 なので、その場所に入る。",
+          "verify": {
+            "mode": "c",
+            "variant": "probe",
+            "replace": [
+              {
+                "from": "return x % SIZE;",
+                "to": "return x / SIZE;"
+              }
+            ],
+            "ops": ["insert 3", "insert 10", "insert 17"],
+            "dump": "3 10 17 - - - -"
+          }
+        },
+        {
+          "text": "&",
+          "correct": false,
+          "reason": "& はビットごとの AND で、割った余りではない。3 & 7、10 & 7、17 & 7 は 3, 2, 1 なので、その場所に入る。",
+          "verify": {
+            "mode": "c",
+            "variant": "probe",
+            "replace": [
+              {
+                "from": "return x % SIZE;",
+                "to": "return x & SIZE;"
+              }
+            ],
+            "ops": ["insert 3", "insert 10", "insert 17"],
+            "dump": "- 17 10 3 - - -"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-search",
+      "kind": "bug",
+      "question": "線形探査で insert 3、insert 10、search 10 を行うと、10 のある場所 4 を返すはずが 3 を返す。誤りがあるのはどの行？",
+      "code": {
+        "variant": "probe",
+        "replace": [
+          {
+            "from": "return (k + i) % SIZE;",
+            "to": "return k;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "k = hash(x);",
+          "correct": false,
+          "reason": "この行は場所を計算する正しい行。正しいコードなら search 10 は 4 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "probe",
+            "ops": ["insert 3", "insert 10", "search 10"],
+            "returns": [1, 1, 4]
+          }
+        },
+        {
+          "text": "return k;",
+          "correct": true,
+          "reason": "ぶつかって次の場所へ進んだ分（i）を足していない。10 は場所 3 から 1 つ進んだ table[4] で見つかったので、(k + i) % 7 = 4 を返すべき。",
+          "verify": {
+            "mode": "c",
+            "variant": "probe",
+            "replace": [
+              {
+                "from": "return (k + i) % SIZE;",
+                "to": "return k;"
+              }
+            ],
+            "ops": ["insert 3", "insert 10", "search 10"],
+            "returns": [1, 1, 3]
+          }
+        },
+        {
+          "text": "if (table[(k + i) % SIZE] == x) {",
+          "correct": false,
+          "reason": "この行は値が x と等しいかを調べる正しい行。正しいコードなら search 10 は 4 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "probe",
+            "ops": ["insert 3", "insert 10", "search 10"],
+            "returns": [1, 1, 4]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-chain",
+      "kind": "problem",
+      "question": "チェイン法で、空の表に insert 3、insert 10、insert 17 を順に行い、search 3 を行う。値を比べる回数は？",
+      "choices": [
+        {
+          "text": "3 回",
+          "correct": true,
+          "reason": "3 つとも場所 3。insert はリストの先頭につなぐので、順は 17 → 10 → 3。3 は最後なので 17・10・3 と 3 回比べる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "chain",
+            "ops": ["insert 3", "insert 10", "insert 17", "search 3"],
+            "returns": [1, 1, 1, 3],
+            "comparisons": 3,
+            "dump": "/ / / / 17 10 3 / / /"
+          }
+        },
+        {
+          "text": "1 回",
+          "correct": false,
+          "reason": "最初に入れた 3 はリストの最後にある（後から入れた値が先頭につながる）。1 回で済むのは search 17。",
+          "verify": {
+            "mode": "engine",
+            "variant": "chain",
+            "ops": ["insert 3", "insert 10", "insert 17", "search 17"],
+            "comparisons": 1
+          }
+        },
+        {
+          "text": "0 回（場所を計算するだけで分かる）",
+          "correct": false,
+          "reason": "場所 3 には 3 つの値がつながっているので、どれが 3 かは比べて確かめる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "chain",
+            "ops": ["insert 3", "insert 10", "insert 17", "search 3"],
+            "comparisons": 3
+          }
+        }
+      ]
+    }
+  ]
+}

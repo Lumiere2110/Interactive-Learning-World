@@ -1,0 +1,49 @@
+/* ハッシュテーブル（線形探査）：x % SIZE の場所に入れる。ふさがっていたら次の場所を順に調べる */
+#define SIZE 7
+#define EMPTY -1
+
+int table[SIZE];
+
+void table_init(void)
+{
+    int k;
+
+    for (k = 0; k < SIZE; k++) {
+        table[k] = EMPTY;
+    }
+}
+
+int hash(int x)
+{
+    return x % SIZE;
+}
+
+int insert(int x)
+{
+    int k, i;
+
+    k = hash(x);                                  /*@hash:x*/
+    for (i = 0; i < SIZE; i++) {                  /*@probe:k,i?*/
+        if (table[(k + i) % SIZE] == EMPTY) {     /*@isempty:i*/
+            table[(k + i) % SIZE] = x;            /*@put:i*/
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int search(int x)
+{
+    int k, i;
+
+    k = hash(x);                                  /*@shash:x*/
+    for (i = 0; i < SIZE; i++) {                  /*@sprobe:k,i?*/
+        if (table[(k + i) % SIZE] == EMPTY) {     /*@sempty:i*/
+            return -1;
+        }
+        if (table[(k + i) % SIZE] == x) {         /*@scmp:i*/
+            return (k + i) % SIZE;
+        }
+    }
+    return -1;
+}

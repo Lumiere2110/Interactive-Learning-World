@@ -51,6 +51,18 @@ namespace ILW.Lab.Runtime
         public Tab CurrentTab { get; private set; }
         public TracePlayer Player { get; private set; }
         public ArrayDevice Device { get; private set; }
+        /// <summary>連結装置（ノードで作るデータ構造の書き方のときだけ出す）。</summary>
+        public ChainDevice Chain { get; private set; }
+        /// <summary>データ構造の教材なら、その操作の一覧などを持つエンジン（それ以外は null）。</summary>
+        public IStructureAlgorithm Structure => Algorithm as IStructureAlgorithm;
+        /// <summary>データ構造の操作実験で足した操作（実験の入力 ExperimentInput と同じ並び）。</summary>
+        public IReadOnlyList<int> Ops => ExperimentInput;
+        /// <summary>操作に使う値 x と位置 i。</summary>
+        public int OpValue { get; private set; } = 5;
+        public int OpIndex { get; private set; }
+        /// <summary>操作実験の知らせ（できない操作など）。</summary>
+        public string OpMessage { get; private set; } = "";
+        public bool ChainShown => Chain != null && Chain.gameObject.activeSelf;
         /// <summary>この教材のアルゴリズム（エンジンの一覧から）。</summary>
         public IArrayAlgorithm Algorithm { get; private set; }
         /// <summary>今の書き方（変種）の ID。</summary>
@@ -156,12 +168,18 @@ namespace ILW.Lab.Runtime
             Algorithm = AlgorithmCatalog.Get(content.Id);
             Variant = Algorithm.VariantIds[0];
             Device.ShowUnfixed = !Algorithm.ReturnsValue && !Algorithm.UsesRange && content.Room == "sorting";
+            Device.VisiblePointer = name => Algorithm.PointerNames.Contains(name); // 数を表す count などは棒の上に出さない
+            Chain = ChainDevice.Create(stage);
+            Chain.PointerNames = Algorithm.PointerNames;
+            Chain.gameObject.SetActive(false);
+            OpMessage = "";
             ExampleIndex = 0;
             Seed = 1;
             ExperimentKind = Algorithm.NeedsSortedInput ? InputKind.Sorted : InputKind.Random;
-            ExperimentInput = MakeInput(ExperimentKind, content.DefaultSize, Seed);
+            // データ構造の実験は、空から操作を足していく
+            ExperimentInput = Structure != null ? new int[0] : MakeInput(ExperimentKind, content.DefaultSize, Seed);
             Target = ExampleTarget(0);
-            Player = new TracePlayer(Run(content.Theory.Examples[0]));
+            Player = new TracePlayer(Run(ExampleInput(0)));
             Player.Moved += OnMoved;
             quizNumbers.Clear();
             canvas.enabled = true;
@@ -174,6 +192,8 @@ namespace ILW.Lab.Runtime
             Player = null;
             if (Device != null) Destroy(Device.gameObject);
             Device = null;
+            if (Chain != null) Destroy(Chain.gameObject);
+            Chain = null;
             Clear(left);
             Clear(right);
             canvas.enabled = false;
@@ -183,12 +203,20 @@ namespace ILW.Lab.Runtime
 
         private int ExampleTarget(int index) => content.Theory.Targets != null ? content.Theory.Targets[index] : 0;
 
+        /// <summary>例の数（データ構造は操作の並びの例）。</summary>
+        public int ExampleCount => Structure != null ? content.Theory.OpExamples.Count : content.Theory.Examples.Count;
+
+        /// <summary>例 index の入力（データ構造は操作の並びを数にしたもの）。</summary>
+        public int[] ExampleInput(int index) => Structure != null
+            ? content.Theory.OpExamples[index].Select(o => StructureOps.Parse(Structure, o)).ToArray()
+            : content.Theory.Examples[index].ToArray();
+
         /// <summary>例 index を装置に出す（探す値も例のもの）。</summary>
         private void LoadExample(int index)
         {
             ExampleIndex = index;
             Target = ExampleTarget(index);
-            Load(content.Theory.Examples[index]);
+            Load(ExampleInput(index));
         }
 
         /// <summary>実験の入力。整列済みが前提のアルゴリズムでは小さい順にする（前提を満たす入力だけを作る）。</summary>
@@ -207,15 +235,31 @@ namespace ILW.Lab.Runtime
         private void Load(IReadOnlyList<int> input)
         {
             Player.Load(Run(input));
-            Device.Show(Player.Trace, 0, false);
+            ShowDevices(0, false);
             Refresh();
         }
 
         private void OnMoved(int from, int to)
         {
             Device.SwapSeconds = Mathf.Min(0.45f, Player.Interval * 0.8f);
-            Device.Show(Player.Trace, to, to == from + 1);
+            ShowDevices(to, to == from + 1);
             Refresh();
+        }
+
+        /// <summary>装置に位置 k の状態を出す。ノードで作る書き方は連結装置、それ以外は整列装置。</summary>
+        private void ShowDevices(int k, bool animate)
+        {
+            var linked = Structure != null && Structure.UsesLinks(Variant);
+            Device.gameObject.SetActive(!linked);
+            Chain.gameObject.SetActive(linked);
+            if (linked)
+            {
+                var chains = Structure.Chains(Variant);
+                Chain.Rows = s => chains.Select(c => (c.label, s.Pointers.TryGetValue(c.pointer, out var v) ? v : -1)).ToList();
+                Chain.Globals = new HashSet<string>(chains.Select(c => c.pointer)); // 先頭を持つポインタは関数の外の変数
+                Chain.Show(Player.Trace, k);
+            }
+            Device.Show(Player.Trace, k, animate && !linked);
         }
 
         private void Update()
@@ -250,16 +294,16 @@ namespace ILW.Lab.Runtime
             cellBacks.Clear();
             codeBacks.Clear();
             variantButtons.Clear();
-            narration = counters = variables = dataLine = resultLine = lineNote = quizResult = quizScore = null;
+            narration = counters = variables = dataLine = resultLine = lineNote = quizResult = quizScore = opsText = null;
             Player.Pause();
             controls.gameObject.SetActive(tab == Tab.Animation || tab == Tab.Experiment || tab == Tab.Code);
             switch (tab)
             {
                 case Tab.Theory: BuildTheory(); LoadExample(ExampleIndex); break;
                 case Tab.Animation: BuildAnimation(); LoadExample(ExampleIndex); break;
-                case Tab.Experiment: BuildExperiment(); Load(ExperimentInput); break;
-                case Tab.Code: BuildCode(); Load(ExperimentInput); break;
-                case Tab.Quiz: BuildQuiz(); LoadExample(0); NewQuestion(); break;
+                case Tab.Experiment: BuildExperiment(); LoadOps(); break;
+                case Tab.Code: BuildCode(); LoadCodeInput(); break;
+                case Tab.Quiz: Variant = Algorithm.VariantIds[0]; BuildQuiz(); LoadExample(0); NewQuestion(); break; // 問題は最初の書き方で作るので、装置も同じ書き方にする
             }
         }
 
@@ -286,12 +330,12 @@ namespace ILW.Lab.Runtime
                     "最良 " + c.Best + "　平均 " + c.Average + "　最悪 " + c.Worst + "\n" +
                     "追加の記憶領域 " + c.Space + (c.Stable.HasValue ? "　安定 " + (c.Stable.Value ? "はい" : "いいえ") : "") +
                     (c.InPlace.HasValue ? "　その場で並べ替える " + (c.InPlace.Value ? "はい" : "いいえ") : "") + "\n" +
-                    "比較の回数：" + c.Comparisons + "\n交換の回数：" + c.Swaps + (string.IsNullOrEmpty(c.Notes) ? "" : "\n" + c.Notes));
+                    "比較の回数：" + c.Comparisons + (Structure != null ? "\n書き込みの回数：" : "\n交換の回数：") + c.Swaps + (string.IsNullOrEmpty(c.Notes) ? "" : "\n" + c.Notes));
             }
             // 具体例：パスごとの結果と回数は、その場でエンジンを動かして出す（手書きの数値を使わない）
-            for (var e = 0; e < th.Examples.Count; e++) Section(r, "具体例 " + (e + 1), ExampleText(Algorithm, content, th.Examples[e], ExampleTarget(e)));
+            for (var e = 0; e < ExampleCount; e++) Section(r, "具体例 " + (e + 1), ExampleText(Algorithm, content, ExampleInput(e), ExampleTarget(e)));
             var row = UiKit.Row(r, "ExampleButtons", 48);
-            for (var e = 0; e < th.Examples.Count; e++)
+            for (var e = 0; e < ExampleCount; e++)
             {
                 var index = e;
                 UiKit.Button(row, "Ex_" + e, "例 " + (e + 1) + " を装置に出す", () => LoadExample(index), 20);
@@ -301,6 +345,7 @@ namespace ILW.Lab.Runtime
         /// <summary>具体例の説明（最初の変種のパスごとの結果、すべての変種の回数）。数値はすべてエンジンの結果。</summary>
         public static string ExampleText(IArrayAlgorithm algorithm, AlgorithmContent content, IReadOnlyList<int> input, int target = 0)
         {
+            if (algorithm is IStructureAlgorithm st) return StructureExampleText(st, content, input);
             var t = algorithm.Run(input, algorithm.VariantIds[0], target);
             var word = content.Text("pass_word", new Dictionary<string, string>());
             var lines = new List<string> { "入力：" + string.Join(", ", input) + (algorithm.UsesTarget ? "　探す値 x = " + target : "") };
@@ -332,6 +377,26 @@ namespace ILW.Lab.Runtime
             return string.Join("\n", lines);
         }
 
+        /// <summary>データ構造の具体例：操作ごとに、返す値とその後の中身（書き方ごと。数値はすべてエンジンの結果）。</summary>
+        public static string StructureExampleText(IStructureAlgorithm st, AlgorithmContent content, IReadOnlyList<int> ops)
+        {
+            var lines = new List<string> { "操作：" + StructureOps.FormatAll(st, ops) };
+            foreach (var v in st.VariantIds)
+            {
+                var t = st.Run(ops, v);
+                if (st.VariantIds.Count > 1) lines.Add("【" + content.Variant(v).Label + "】");
+                var m = 0;
+                for (var k = 0; k < t.Length; k++)
+                {
+                    if (t.Events[k].Kind != EventKind.Return) continue;
+                    lines.Add((m + 1) + ". " + StructureOps.Format(st, ops[m]) + " → " + t.Events[k].Result + "　中身 " + st.Show(t.StateAt(k + 1), v));
+                    m++;
+                }
+                lines.Add(CountText(t.Totals));
+            }
+            return string.Join("\n", lines);
+        }
+
         private static void Section(Transform parent, string heading, string body)
         {
             UiKit.Heading(parent, heading);
@@ -345,17 +410,20 @@ namespace ILW.Lab.Runtime
         {
             UiKit.Heading(left, "例と書き方");
             var ex = UiKit.Row(left, "Examples", 46);
-            for (var e = 0; e < content.Theory.Examples.Count; e++)
+            for (var e = 0; e < ExampleCount; e++)
             {
                 var index = e;
-                UiKit.Button(ex, "Ex_" + e, "例 " + (e + 1) + "：" + string.Join(", ", content.Theory.Examples[e]), () =>
+                // データ構造の例は操作が長いので、数だけを出す（中身は「理論」の具体例と、下の操作の並び）
+                var text = Structure != null ? "例 " + (e + 1) + "（操作 " + content.Theory.OpExamples[e].Count + " 個）" : "例 " + (e + 1) + "：" + string.Join(", ", content.Theory.Examples[e]);
+                UiKit.Button(ex, "Ex_" + e, text, () =>
                 {
                     LoadExample(index);
                 }, 18);
             }
             VariantRow(left, () => LoadExample(ExampleIndex));
             Legend(left);
-            Table(left);
+            if (UsesTable) Table(left);
+            if (Structure != null) OpsList(left);
             InfoColumn(right, false);
         }
 
@@ -384,6 +452,21 @@ namespace ILW.Lab.Runtime
         private void Legend(Transform parent)
         {
             UiKit.Heading(parent, "装置の見方");
+            if (Structure != null)
+            {
+                // この教材の書き方に当てはまる説明だけを出す（ハッシュは配列とノードの両方）
+                var st = Structure;
+                var arrays = st.VariantIds.Any(v => !st.UsesLinks(v));
+                var links = st.VariantIds.Any(st.UsesLinks);
+                var legend = UiKit.Label(parent, "Legend", "", 18, UiKit.TextColor);
+                UiKit.SetWrapped(legend,
+                    "<color=#FA8C40>■ 橙色</color>：" + (arrays ? "今書き込んだマス" : "") + (arrays && links ? "・" : "") + (links ? "今作った／つなぎ替えたノード" : "") + "\n" +
+                    "<color=#FAD14D>■ 黄色・少し浮く</color>：今比べている値\n" +
+                    string.Concat(Algorithm.PointerNames.Select(p => "<color=#B885F2>■ 紫の「" + p + "」</color>：" + content.Texts["pointer_" + p] + "\n")) +
+                    (arrays ? "棒の高さと上の数字が値、下の数字が位置。台座だけのマスは空（中身に数えない）。\n" : "") +
+                    (links ? "箱がノード、矢印が next。行の左が先頭を指すポインタ、右端の NULL が終わり。free したノードは消え、そこを指したままのポインタは下に「free した所を指す」と出す。関数の中の変数（p など）は、その操作の間だけ出す。" : ""));
+                return;
+            }
             UiKit.Label(parent, "Legend",
                 "<color=#FAD14D>■ 黄色・少し浮く・上に▼</color>：今比べている 2 つ\n" +
                 "<color=#FA8C40>■ 橙色（入れ替えは弧を描いて動く）</color>：今入れ替えた 2 つ・今書き込んだ位置\n" +
@@ -430,6 +513,7 @@ namespace ILW.Lab.Runtime
 
         private void BuildExperiment()
         {
+            if (Structure != null) { BuildStructureExperiment(); return; }
             UiKit.Heading(left, "データの数");
             var size = UiKit.Row(left, "SizeRow", 46);
             UiKit.Button(size, "Size_Minus", "－", () => Resize(ExperimentInput.Length - 1), 24);
@@ -472,6 +556,165 @@ namespace ILW.Lab.Runtime
             UiKit.Button(val, "Val_Plus", "+1", () => Edit(1), 20);
             UiKit.Button(val, "Val_Plus10", "+10", () => Edit(10), 20);
             InfoColumn(right, true);
+        }
+
+        private Text opsText;
+
+        /// <summary>2D の表を出すか（ノードだけで作る教材は、ノードの番号が C のコードに無いので表を出さない）。</summary>
+        private bool UsesTable => Structure == null || Structure.VariantIds.Any(v => !Structure.UsesLinks(v));
+
+        /// <summary>データ構造の操作実験：値と位置を決めて操作のボタンを押すと、その操作を足して実行する（前の操作の後から再生）。</summary>
+        private void BuildStructureExperiment()
+        {
+            var st = Structure;
+            UiKit.Heading(left, "操作を足す（押すと実行）");
+            var vr = UiKit.Row(left, "OpValueRow", 44);
+            UiKit.Button(vr, "OpVal_Minus10", "x −10", () => SetOpValue(OpValue - 10), 18);
+            UiKit.Button(vr, "OpVal_Minus", "x −1", () => SetOpValue(OpValue - 1), 18);
+            UiKit.CreateText("OpValueText", vr, "", 22, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            UiKit.Button(vr, "OpVal_Plus", "x +1", () => SetOpValue(OpValue + 1), 18);
+            UiKit.Button(vr, "OpVal_Plus10", "x +10", () => SetOpValue(OpValue + 10), 18);
+            if (st.Operations.Any(o => o.ArgNames.Contains("i")))
+            {
+                var ir = UiKit.Row(left, "OpIndexRow", 44);
+                UiKit.Button(ir, "OpIdx_Minus", "i −1", () => SetOpIndex(OpIndex - 1), 18);
+                UiKit.CreateText("OpIndexText", ir, "", 22, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                UiKit.Button(ir, "OpIdx_Plus", "i +1", () => SetOpIndex(OpIndex + 1), 18);
+            }
+            var ops = UiKit.Row(left, "OpButtons", 48);
+            foreach (var o in st.Operations)
+            {
+                var name = o.Name;
+                UiKit.Button(ops, "Op_" + name, o.Name + (o.ArgNames.Count > 0 ? " " + string.Join(", ", o.ArgNames) : "") + "\n<size=13>" + o.Label + "</size>", () => AddOp(name), 17);
+            }
+            var edit = UiKit.Row(left, "OpEdit", 42);
+            UiKit.Button(edit, "Ops_Undo", "最後の操作を取り消す", UndoOp, 17);
+            UiKit.Button(edit, "Ops_Clear", "空に戻す", ClearOps, 17);
+            UiKit.Button(edit, "Ops_Random", "乱数で 8 個", RandomOps, 17);
+            VariantRow(left, LoadOps);
+            if (UsesTable) Table(left);
+            OpsList(left);
+            InfoColumn(right, true);
+        }
+
+        private void OpsList(Transform parent)
+        {
+            UiKit.Heading(parent, "操作の並び（返す値）");
+            opsText = UiKit.Label(parent, "OpsList", "", 18, UiKit.TextColor);
+        }
+
+        /// <summary>操作の並びと返す値（再生した所まで）。今の操作に印を付ける。</summary>
+        private string OpsText(Trace t, int k)
+        {
+            var st = Structure;
+            if (st == null) return "";
+            var lines = new List<string>();
+            var m = -1;
+            for (var j = 0; j < t.Length; j++)
+            {
+                var e = t.Events[j];
+                if (e.Kind == EventKind.Pass) m++;
+                if (e.Kind != EventKind.Return) continue;
+                var done = j < k;
+                var now = k > 0 && t.Events.Take(k).Count(x => x.Kind == EventKind.Pass) - 1 == m;
+                lines.Add((now ? "▶ " : "　") + (m + 1) + ". " + e.TextArgs["op"] + (done ? " → " + e.Result : ""));
+            }
+            return lines.Count == 0 ? "（まだ操作が無い。上のボタンで足す）" : string.Join("\n", lines);
+        }
+
+        public void SetOpValue(int x)
+        {
+            OpValue = Mathf.Clamp(x, 0, 99);
+            Refresh();
+        }
+
+        public void SetOpIndex(int i)
+        {
+            OpIndex = Mathf.Clamp(i, 0, Structure.Capacity);
+            Refresh();
+        }
+
+        /// <summary>操作を足して実行し直し、足した操作の始まりから再生する。できない操作（ノードを置ける数を超える）は足さずに理由を出す。</summary>
+        public void AddOp(string name)
+        {
+            var st = Structure;
+            var o = st.Operations.First(x => x.Name == name);
+            if (ExperimentInput.Length >= content.MaxSize)
+            {
+                OpMessage = "操作は " + content.MaxSize + " 個まで（「最後の操作を取り消す」か「空に戻す」で減らす）。";
+                Refresh();
+                return;
+            }
+            var a = o.ArgNames.Count == 0 ? 0 : o.ArgNames[0] == "i" ? OpIndex : OpValue;
+            var b = o.ArgNames.Count > 1 ? OpValue : 0;
+            var next = ExperimentInput.Append(StructureOps.Encode(o.Code, a, b)).ToArray();
+            Trace t;
+            try { t = Run(next); }
+            catch (InvalidOperationException ex)
+            {
+                OpMessage = "この操作は足せない：" + ex.Message;
+                Refresh();
+                return;
+            }
+            var from = Run(ExperimentInput).Length; // 前の操作までの処理の数（同じ操作なら記録の前半は同じ）
+            OpMessage = "";
+            ExperimentInput = next;
+            Player.Load(t);
+            Player.JumpTo(from);
+            ShowDevices(from, false);
+            Refresh();
+            Player.Play();
+        }
+
+        public void UndoOp()
+        {
+            if (ExperimentInput.Length == 0) return;
+            ExperimentInput = ExperimentInput.Take(ExperimentInput.Length - 1).ToArray();
+            OpMessage = "";
+            LoadOps();
+        }
+
+        public void ClearOps()
+        {
+            ExperimentInput = new int[0];
+            OpMessage = "";
+            LoadOps();
+        }
+
+        public void RandomOps()
+        {
+            ExperimentInput = Structure.RandomOps(new SplitMix64(Seed++), 8, Variant);
+            OpMessage = "";
+            LoadOps();
+        }
+
+        /// <summary>
+        /// 実験の入力で実行し直し、最後の状態を出す（データ構造）。書き方を変えてノードを置ける数を超えるときは、
+        /// 超えない所まで後ろの操作を外し、外したことを知らせる（黙って変えない）。それ以外の教材は最初から出す。
+        /// </summary>
+        private void LoadOps()
+        {
+            if (Structure == null) { Load(ExperimentInput); return; }
+            var removed = 0;
+            while (true)
+            {
+                try { Run(ExperimentInput); break; }
+                catch (InvalidOperationException)
+                {
+                    ExperimentInput = ExperimentInput.Take(ExperimentInput.Length - 1).ToArray();
+                    removed++;
+                }
+            }
+            if (removed > 0) OpMessage = "この書き方ではノードを置ける数を超えるので、最後の操作を " + removed + " 個外した。";
+            Load(ExperimentInput);
+            Player.JumpTo(Player.Trace.Length);
+        }
+
+        /// <summary>コードの画面の入力：データ構造で操作がまだ無ければ例 1 を使う（コードの行を追えるように）。</summary>
+        private void LoadCodeInput()
+        {
+            if (Structure != null && ExperimentInput.Length == 0) Load(ExampleInput(0));
+            else LoadOps();
         }
 
         /// <summary>探す値を変える（0〜100）。変えたら最初から。</summary>
@@ -523,7 +766,7 @@ namespace ILW.Lab.Runtime
 
         private void BuildCode()
         {
-            VariantRow(left, () => { BuildCodeLines(); Load(ExperimentInput); });
+            VariantRow(left, () => { BuildCodeLines(); LoadCodeInput(); });
             UiKit.Heading(left, "C言語のコード（今の処理の行が光る。行を押すと説明）");
             BuildCodeLines();
             UiKit.Heading(right, "行の説明");
@@ -629,7 +872,8 @@ namespace ILW.Lab.Runtime
             }
             quizResult.text = "選択肢を押すと答え合わせをする。";
             // 問題の配列を装置に出す（探す値を使う問題は、答えを先に見せないよう出さない）
-            if (Question.Array != null && !Algorithm.UsesTarget) Load(Question.Array);
+            // データ構造は「処理結果の予測」だけ操作の並びを出す（「次の処理」の問題の Array は操作ではなく中身）
+            if (Question.Array != null && !Algorithm.UsesTarget && (Structure == null || QuizKind == QuizKinds.Predict)) Load(Question.Array);
             RefreshScore();
         }
 
@@ -675,20 +919,29 @@ namespace ILW.Lab.Runtime
             if (counters != null)
                 counters.text = CountText(Player.Counters) + "　（処理 " + k + " / " + t.Length + "）";
             if (variables != null) variables.text = VariableText(e, state);
-            if (dataLine != null)
+            if (dataLine != null && Structure != null)
+                dataLine.text = Structure.Show(state, Variant);
+            else if (dataLine != null)
                 dataLine.text = "[" + string.Join(", ", state.Values) + "]" + (Algorithm.UsesTarget ? "　x = " + Target : "") +
                                 (Device.ShowUnfixed ? "　確定：" + state.FixedFlags.Count(f => f) + " / " + state.Count : "");
             var targetText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "TargetText");
             if (targetText != null) targetText.text = "x = " + Target;
             if (resultLine != null) resultLine.text = ResultText(t, k);
+            if (opsText != null) opsText.text = OpsText(t, k);
+            var opValueText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpValueText");
+            if (opValueText != null) opValueText.text = "x = " + OpValue;
+            var opIndexText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpIndexText");
+            if (opIndexText != null) opIndexText.text = "i = " + OpIndex;
 
             // 2D の表：役割の色と、選んだ位置の枠（同じ記録から作る）
             for (var i = 0; i < cells.Count; i++)
             {
-                var inRange = i < state.Count;
+                // ノードで作る書き方では表を使わない（ノードの番号は C のコードに無いので、表は出さない。中身は「データ」の行と 3D の矢印）
+                var inRange = i < state.Count && !(Structure != null && Structure.UsesLinks(Variant));
                 cellBacks[i].gameObject.SetActive(inRange);
                 if (!inRange) continue;
-                cells[i].text = "<size=13>a[" + i + "]</size>\n" + state[i];
+                var arrayName = Structure != null ? Structure.ArrayName(Variant) : "a";
+                cells[i].text = "<size=13>" + arrayName + "[" + i + "]</size>\n" + (state.IsEmpty(i) ? "—" : state[i].ToString());
                 var role = Device.Count > i ? Device.RoleAt(i) : BarRole.Normal;
                 var c = role == BarRole.Compared ? ArrayDevice.ComparedColor : role == BarRole.Swapped ? ArrayDevice.SwappedColor
                     : role == BarRole.Fixed ? ArrayDevice.FixedColor : role == BarRole.Pointed ? ArrayDevice.PointedColor : UiKit.ButtonColor;
@@ -736,6 +989,14 @@ namespace ILW.Lab.Runtime
             var n = t.Initial.Count;
             var cx = content.Variant(Variant).Complexity;
             var word = content.Text("pass_word", new Dictionary<string, string>());
+            if (Structure != null)
+            {
+                var rets = t.Events.Where(x => x.Kind == EventKind.Return).Select(x => x.Result).ToList();
+                var s = (OpMessage.Length > 0 ? "<color=#FF8A7A>" + OpMessage + "</color>\n" : "") +
+                        "操作 " + rets.Count + " 個\n比較：" + cx.Comparisons + "\n書き込み：" + cx.Swaps + "\n" + cx.Notes;
+                if (k >= t.Length && rets.Count > 0) s += "\n<b>結果：返す値 " + string.Join(", ", rets) + "・" + CountText(t.Totals) + "</b>";
+                return s;
+            }
             var text = "n = " + n + "\n比較：" + cx.Comparisons + "\n交換：" + cx.Swaps;
             if (k >= t.Length)
                 text += "\n<b>結果：" + (Algorithm.ReturnsValue ? "返す値 " + t.ReturnValue() + "・" : "") + CountText(t.Totals) + "</b>" +

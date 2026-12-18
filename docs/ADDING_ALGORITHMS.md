@@ -7,4 +7,6 @@
 3. **C のコード**（教材データの変種の `entry` に関数名を書く。条件を調べるたびに記録したいときは `/*@名前:変数?*/`）（`Resources/Lab/Algorithms/<id>/code-<変種>.c.txt`）：行の終わりに印 `/*@名前:変数,変数*/`（その文の前で記録）か `/*@名前:変数>*/`（「{」の直後で記録）。`CVerifyTests` と同じ形のテストで、gcc の実行結果とエンジンの処理の列が完全に一致することを確かめる
 4. **教材データ**（`Resources/Lab/Algorithms/<id>/content.json`）：理論のすべての項目、変種ごとの計算量、処理の説明の文（{名前} は渡す値だけ）、変数の役割、コードの全行の説明、問題（選択肢ごとに理由と確かめ方 verify）。`status` は検証が終わるまで `draft`
 5. **研究室データ**（`Resources/Lab/Rooms/<研究室>.json`）：題材の `status` を `verified`、`algorithm` に ID を書くと、研究室の端末に出る
+**データ構造（操作を並べる形）**：入力が操作の並び（push 3、pop など）のときは `IStructureAlgorithm` を実装する（`Pure/Algo/Structures/DataStructures.cs`）。操作は「種類 × 10000 ＋ 引数1 × 100 ＋ 引数2」の数で表し、どの操作も Pass（文の鍵 op）で始めて Return（文の鍵 ret）で終える。マスを空にするのは Erase、ノードをつなぐのは Link。C の検証には、テスト用の main（`harness-<変種>.c.txt`：操作を読んで関数を呼び、各操作の「ret 値」と最後の「end | 中身」を出す。変数名は ilw_ で始める）を変種の `harness` に書く。中身の出し方（`Dump`）はこの main と同じ形にする。理論の例は `opExamples`（操作の文字の並び）、問題の確かめ方は `ops`・`returns`・`dump`。ノードで作る書き方は `UsesLinks` と `Chains`（行の名前と先頭のポインタ）で連結装置に出る
+
 6. **確認**：純C#・EditMode・PlayMode のテスト、自動撮影（`-ilw-autoshot`）で 5 段階の画面を見る

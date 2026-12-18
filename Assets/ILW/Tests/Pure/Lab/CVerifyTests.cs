@@ -44,7 +44,59 @@ namespace ILW.Tests.Pure.Lab
 
         /// <summary>アルゴリズムに合わせたケース：整列済みが前提なら小さい順にする。</summary>
         public static List<int[]> CasesFor(IArrayAlgorithm a) =>
-            Cases().Select(c => a.NeedsSortedInput ? c.OrderBy(v => v).ToArray() : c).ToList();
+            a is IStructureAlgorithm st ? StructureCases(st) : Cases().Select(c => a.NeedsSortedInput ? c.OrderBy(v => v).ToArray() : c).ToList();
+
+        /// <summary>データ構造のケース：決まった境目の操作（あふれ・空からの取り出し・一周など）と、乱数の操作の並び。</summary>
+        public static List<int[]> StructureCases(IStructureAlgorithm st)
+        {
+            int[] P(params string[] ops) => ops.Select(o => StructureOps.Parse(st, o)).ToArray();
+            var list = new List<int[]> { new int[0] };
+            switch (st.Id)
+            {
+                case "info.ds.stack":
+                    list.Add(P("pop"));
+                    list.Add(Enumerable.Range(1, 9).Select(v => StructureOps.Parse(st, "push " + v)).Concat(P("pop", "pop")).ToArray());
+                    break;
+                case "info.ds.queue":
+                    list.Add(P("dequeue"));
+                    list.Add(P("enqueue 1", "enqueue 2", "enqueue 3", "enqueue 4", "enqueue 5", "enqueue 6", "enqueue 7", "dequeue", "dequeue", "dequeue",
+                        "enqueue 8", "enqueue 9", "enqueue 1", "dequeue", "dequeue", "dequeue", "dequeue", "dequeue", "dequeue", "dequeue"));
+                    break;
+                case "info.ds.array":
+                    list.Add(P("get 0", "delete_at 0", "insert_at 1, 5"));
+                    list.Add(Enumerable.Range(0, 9).Select(v => StructureOps.Parse(st, "insert_at 0, " + (v + 1))).Concat(P("get 7", "get 8", "delete_at 3", "delete_at 6", "insert_at 7, 2")).ToArray());
+                    break;
+                case "info.ds.list":
+                    list.Add(P("remove_value 3", "find 3", "add_last 4", "add_first 2", "add_last 6", "remove_value 2", "remove_value 6", "find 4", "remove_value 4", "find 4"));
+                    break;
+                case "info.ds.hash":
+                    list.Add(P("search 3", "insert 3", "insert 10", "insert 17", "search 17", "insert 6", "insert 13", "search 20", "search 13"));
+                    list.Add(Enumerable.Range(1, 8).Select(v => StructureOps.Parse(st, "insert " + (v * 7))).Concat(P("search 0", "search 49", "search 1")).ToArray());
+                    break;
+            }
+            var rng = new SplitMix64(9090);
+            for (var t = 0; t < 250; t++) list.Add(st.RandomOps(rng, rng.NextInt(1, 18), st.VariantIds[0]));
+            return list;
+        }
+
+        /// <summary>データ構造：エンジンの記録から、C の harness の出力と同じ形の行を作る（記録の行・ret・end）。</summary>
+        public static List<string> ExpectedStructure(IStructureAlgorithm st, string variant, Trace t, CCode code)
+        {
+            var lines = new List<string>();
+            for (var k = 0; k < t.Length; k++)
+            {
+                var e = t.Events[k];
+                if (e.LineId != null)
+                {
+                    var mark = code.Mark(e.LineId);
+                    Assert.IsNotNull(mark, "エンジンの行の印 " + e.LineId + " がコードに無い");
+                    lines.Add("@" + e.LineId + string.Concat(mark.Vars.Select(v => " " + v + "=" + e.Vars[v])) + " |" + st.Dump(t.StateAt(k), variant));
+                }
+                if (e.Kind == EventKind.Return) lines.Add("ret " + e.Result);
+            }
+            lines.Add("end |" + st.Dump(t.Final, variant));
+            return lines;
+        }
 
         /// <summary>ケースごとの探す値：配列にある値と無い値を交互に（決まった選び方）。</summary>
         public static List<int> TargetsFor(IReadOnlyList<int[]> cases) =>
@@ -76,6 +128,19 @@ namespace ILW.Tests.Pure.Lab
             var algorithm = AlgorithmCatalog.Get(algorithmId);
             var v = Content(algorithm).Variant(variant);
             var code = LoadCode(algorithmId, v.CodeFile);
+            if (algorithm is IStructureAlgorithm st)
+            {
+                // データ構造：記録用の文を入れたコード ＋ テスト用の main（操作を読んで関数を呼ぶ）
+                Assert.IsNotNull(v.Harness, algorithmId + " の変種 " + variant + " に harness が無い");
+                var program = code.Instrumented(false) + "\n" + File.ReadAllText(Path.Combine(Dir(algorithmId), v.Harness));
+                var opCases = StructureCases(st);
+                var got = Gcc.RunProgram(program, opCases);
+                Assert.AreEqual(opCases.Count, got.Count);
+                for (var c = 0; c < opCases.Count; c++)
+                    CollectionAssert.AreEqual(ExpectedStructure(st, variant, algorithm.Run(opCases[c], variant), code), got[c],
+                        algorithmId + " " + variant + " 操作 " + StructureOps.FormatAll(st, opCases[c]));
+                return;
+            }
             var cases = CasesFor(algorithm);
             var targets = TargetsFor(cases);
             var actual = Gcc.RunSort(code.Instrumented(), cases, true, v.Entry, algorithm.ReturnsValue, algorithm.UsesTarget ? targets : null);

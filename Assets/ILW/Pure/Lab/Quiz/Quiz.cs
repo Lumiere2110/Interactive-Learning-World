@@ -123,6 +123,8 @@ namespace ILW.Lab.Quiz
         /// </summary>
         public static (int[] input, int target) QuizInput(IArrayAlgorithm algorithm, SplitMix64 rng, int n, bool distinct)
         {
+            // データ構造：操作の並び
+            if (algorithm is IStructureAlgorithm st) return (st.RandomOps(rng, n, st.VariantIds[0]), 0);
             var input = distinct ? Enumerable.Range(1, 9).OrderBy(_ => rng.Next()).Take(n).ToArray()
                                  : Enumerable.Range(0, n).Select(_ => rng.NextInt(1, 9)).ToArray();
             if (algorithm.NeedsSortedInput) input = input.OrderBy(v => v).ToArray();
@@ -136,6 +138,10 @@ namespace ILW.Lab.Quiz
         }
 
         private static string S(int v) => v.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>状態を問題に出す形（データ構造は中身、それ以外は配列）。</summary>
+        public static string ShowState(IArrayAlgorithm algorithm, ArrayState state) =>
+            algorithm is IStructureAlgorithm st ? st.Show(state, st.VariantIds[0]) : Arr(state.Values);
 
         /// <summary>処理結果の予測：値を返すアルゴリズムは「返す値は？」、それ以外は「k 回目の区切りの後の配列は？」。</summary>
         public static QuizQuestion Predict(IArrayAlgorithm algorithm, AlgorithmContent content, int number) =>
@@ -174,59 +180,76 @@ namespace ILW.Lab.Quiz
             {
                 var rng = new SplitMix64((ulong)(number * 7919 + attempt * 104729 + 17));
                 var n = rng.NextInt(5, 6);
-                var input = Enumerable.Range(1, 9).OrderBy(_ => rng.Next()).Take(n).ToArray();
-                var pass = rng.NextInt(0, 1);
+                var structure = algorithm as IStructureAlgorithm;
+                var input = structure != null ? QuizInput(algorithm, rng, n, false).input : Enumerable.Range(1, 9).OrderBy(_ => rng.Next()).Take(n).ToArray();
+                var pass = structure != null ? rng.NextInt(1, n - 2) : rng.NextInt(0, 1);
                 var t = algorithm.Run(input, variant);
                 var ends = t.PassEnds();
                 if (ends.Count < pass + 2) continue;
                 var after = t.StateAt(ends[pass]);
-                var correct = after.Values.ToArray();
-                var fixedNow = FixedText(after);
+                string Show(ArrayState x) => ShowState(algorithm, x);
+                var correctText = Show(after);
+                var fixedNow = structure != null ? "" : FixedText(after);
+                var what = structure != null ? "中身" : "配列";
                 var candidates = new List<QuizChoice>
                 {
-                    new QuizChoice("a", Arr(correct), true,
-                        (pass + 1) + " 回目の" + word + "が終わった後の配列。" + (fixedNow.Length > 0 ? "このとき確定している位置は " + fixedNow + "。" : "")),
-                    new QuizChoice("b", Arr(t.Final.Values), false,
-                        "これは最後まで並べ終えた後の配列。" + (pass + 1) + " 回目の" + word + "の後には、まだ続きがある。"),
-                    new QuizChoice("c", Arr(t.StateAt(ends[pass + 1]).Values), false,
-                        "これは " + (pass + 2) + " 回目の" + word + "が終わった後の配列（1 回多い）。"),
-                    new QuizChoice("d", Arr(pass == 0 ? input : t.StateAt(ends[pass - 1]).Values.ToArray()), false,
-                        pass == 0 ? "これは始める前の配列。" : "これは " + pass + " 回目の" + word + "が終わった後の配列（1 回少ない）。"),
+                    new QuizChoice("a", correctText, true,
+                        (pass + 1) + " 回目の" + word + "が終わった後の" + what + "。" + (fixedNow.Length > 0 ? "このとき確定している位置は " + fixedNow + "。" : "")),
+                    new QuizChoice("b", Show(t.Final), false,
+                        "これは最後まで終えた後の" + what + "。" + (pass + 1) + " 回目の" + word + "の後には、まだ続きがある。"),
+                    new QuizChoice("c", Show(t.StateAt(ends[pass + 1])), false,
+                        "これは " + (pass + 2) + " 回目の" + word + "が終わった後の" + what + "（1 回多い）。"),
+                    new QuizChoice("d", Show(t.StateAt(pass == 0 ? 0 : ends[pass - 1])), false,
+                        pass == 0 ? "これは始める前の" + what + "。" : "これは " + pass + " 回目の" + word + "が終わった後の" + what + "（1 回少ない）。"),
                 };
                 var distinct = candidates.GroupBy(c => c.Text).Where(g => g.Count() == 1 || g.Any(c => c.Correct))
                     .Select(g => g.OrderByDescending(c => c.Correct).First()).ToList();
                 // 正解と同じ配列になる間違いの選択肢は出さない（そうなる入力では作り直す）
-                if (distinct.Count < 3 || candidates.Count(c => c.Text == Arr(correct)) > 1) continue;
-                return new QuizQuestion(QuizKinds.Predict, number,
-                    "配列 " + Arr(input) + " を" + content.Title + "（" + label + "）で並べる。" + (pass + 1) + " 回目の" + word + "が終わった後の配列は？",
-                    input, null, Shuffle(distinct, number));
+                if (distinct.Count < 3 || candidates.Count(c => c.Text == correctText) > 1) continue;
+                var prompt = structure != null
+                    ? "空の" + content.Title + (algorithm.VariantIds.Count > 1 ? "（" + label + "）" : "") + "に、" + StructureOps.FormatAll(structure, input) + " の順に操作する。" + (pass + 1) + " 回目の" + word + "が終わった後の中身は？"
+                    : "配列 " + Arr(input) + " を" + content.Title + "（" + label + "）で並べる。" + (pass + 1) + " 回目の" + word + "が終わった後の配列は？";
+                return new QuizQuestion(QuizKinds.Predict, number, prompt, input, null, Shuffle(distinct, number));
             }
         }
 
         /// <summary>次の処理の予測：「次に比べる 2 つについて、この後どうなる？」</summary>
         public static QuizQuestion Next(IArrayAlgorithm algorithm, AlgorithmContent content, int number)
         {
-            var rng = new SplitMix64((ulong)(number * 6151 + 3));
-            var (input, target) = QuizInput(algorithm, rng, rng.NextInt(5, 7), false);
-            var t = algorithm.Run(input, algorithm.VariantIds[0], target);
-            // 条件を調べる処理（結果の鍵が Outcomes にある処理）から 1 つ選ぶ
             var yesKeys = algorithm.Outcomes.Select(o => o.yes).ToList();
             var keys = yesKeys.Concat(algorithm.Outcomes.Select(o => o.no)).ToList();
-            var decisions = t.Events.Select((e, k) => (e, k)).Where(x => x.e.TextKey != null && keys.Contains(x.e.TextKey)).ToList();
+            SplitMix64 rng;
+            int[] input;
+            Trace t;
+            List<(AlgoEvent e, int k)> decisions;
+            // 条件を調べる処理（結果の鍵が Outcomes にある処理）が入るまで、入力を作り直す（同じ番号なら同じ問題）
+            for (var attempt = 0; ; attempt++)
+            {
+                rng = new SplitMix64((ulong)(number * 6151 + attempt * 92821 + 3));
+                int target;
+                (input, target) = QuizInput(algorithm, rng, rng.NextInt(5, 7), false);
+                t = algorithm.Run(input, algorithm.VariantIds[0], target);
+                decisions = t.Events.Select((e, k) => (e, k)).Where(x => x.e.TextKey != null && keys.Contains(x.e.TextKey)).ToList();
+                if (decisions.Count > 0) break;
+            }
             var (e0, k0) = decisions[rng.NextInt(0, decisions.Count - 1)];
             var before = t.StateAt(k0);
             var happens = yesKeys.Contains(e0.TextKey);
             var args = e0.TextArgs;
+            // 条件ごとの文（q_compare_2 など）があればそれを使う
+            var o = Enumerable.Range(0, algorithm.Outcomes.Count).First(i => algorithm.Outcomes[i].yes == e0.TextKey || algorithm.Outcomes[i].no == e0.TextKey);
+            string Key(string k) => o > 0 && content.Texts.ContainsKey(k + "_" + (o + 1)) ? k + "_" + (o + 1) : k;
             // 理由は、その比較の説明の文（エンジンの記録の値で、なぜそうなるかを言う）
             var why = Narration.Describe(content, t, k0 + 1);
             var choices = new List<QuizChoice>
             {
-                new QuizChoice("yes", content.Text("q_next_yes", args), happens, happens ? why : "実際は：" + why),
-                new QuizChoice("no", content.Text("q_next_no", args), !happens, !happens ? why : "実際は：" + why),
+                new QuizChoice("yes", content.Text(Key("q_next_yes"), args), happens, happens ? why : "実際は：" + why),
+                new QuizChoice("no", content.Text(Key("q_next_no"), args), !happens, !happens ? why : "実際は：" + why),
             };
             var vars = string.Join("、", e0.Vars.Select(kv => kv.Key + " = " + kv.Value));
             return new QuizQuestion(QuizKinds.Next, number,
-                "今の配列は " + Arr(before.Values) + "（" + vars + "）。次に、" + content.Text("q_compare", args) + "。この後に起きることは？",
+                (algorithm is IStructureAlgorithm ? "今の中身は " : "今の配列は ") + ShowState(algorithm, before) + (vars.Length > 0 ? "（" + vars + "）" : "") +
+                "。次に、" + content.Text(Key("q_compare"), args) + "。この後に起きることは？",
                 before.Values.ToArray(), null, choices, e0);
         }
 

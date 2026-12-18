@@ -47,6 +47,10 @@ namespace ILW.Lab.Runtime
         public System.Func<int, int, string> RangeLabel { get; set; } = (lo, hi) => "範囲 a[" + lo + "]〜a[" + hi + "]";
         /// <summary>範囲を持たないアルゴリズムで「まだ確定していない範囲」を出すか（並べ替えだけ）。</summary>
         public bool ShowUnfixed { get; set; } = true;
+        /// <summary>棒の上に名前を出す位置（データ構造では、数を表す変数 count などは出さない）。</summary>
+        public System.Func<string, bool> VisiblePointer { get; set; } = name => true;
+        /// <summary>空のマス（データ構造で、まだ使っていない・取り出した後のマス）を出しているか（テスト用）。</summary>
+        public bool EmptyShown(int slot) => !slots[slot].Body.gameObject.activeSelf;
         private readonly Dictionary<string, (Transform mark, TextMeshPro label)> pointerViews = new Dictionary<string, (Transform, TextMeshPro)>();
 
         /// <summary>名前の付いた位置の表示（テスト用）：位置と、出している名前。表示していなければ (-1, "")。</summary>
@@ -126,7 +130,9 @@ namespace ILW.Lab.Runtime
         public void Show(Trace trace, int k, bool animate)
         {
             var state = trace.StateAt(k);
-            ScaleMax = System.Math.Max(1, trace.Initial.Values.Count == 0 ? 1 : trace.Initial.Values.Max());
+            // 高さの基準：最初のデータと、記録の中で書き込む値の最大（データ構造は空から始まり、書き込みで値が入る）
+            var written = trace.Events.Where(x => x.Kind == EventKind.Write).Select(x => x.Result);
+            ScaleMax = System.Math.Max(1, trace.Initial.Values.Concat(written).DefaultIfEmpty(1).Max());
             EnsureSlots(state.Count);
             FinishMove();
             var e = trace.EventAt(k);
@@ -217,9 +223,12 @@ namespace ILW.Lab.Runtime
             {
                 var b = slots[i];
                 b.Value = state[i];
-                var h = HeightFor(state[i]);
+                // 空のマスは棒を出さない（台座だけ。値は中身に数えない）
+                var empty = state.IsEmpty(i);
+                b.Body.gameObject.SetActive(!empty);
+                var h = empty ? 0f : HeightFor(state[i]);
                 b.Body.localScale = new Vector3(b.Body.localScale.x, h, b.Body.localScale.z);
-                b.Label.text = state[i].ToString();
+                b.Label.text = empty ? "" : state[i].ToString();
                 b.Label.transform.localPosition = new Vector3(0f, h + 0.18f, -0.16f);
                 b.Marker.localPosition = new Vector3(0f, h + 0.95f, 0f); // 名前の付いた位置の文字（h + 0.62）と重ならない高さ
                 b.Root.localPosition = new Vector3(SlotX(i), b.Root.localPosition.y, 0f); // 上下は Animate がなめらかに
@@ -230,7 +239,7 @@ namespace ILW.Lab.Runtime
         {
             for (var i = 0; i < slots.Count; i++)
             {
-                var role = state.IsFixed(i) ? BarRole.Fixed : state.Pointers.Values.Contains(i) ? BarRole.Pointed : BarRole.Normal;
+                var role = state.IsFixed(i) ? BarRole.Fixed : state.Pointers.Any(p => p.Value == i && VisiblePointer(p.Key)) ? BarRole.Pointed : BarRole.Normal;
                 if (e != null && (i == e.A || i == e.B) && !state.IsFixed(i))
                 {
                     if (e.Kind == EventKind.Compare) role = BarRole.Compared;
@@ -256,7 +265,7 @@ namespace ILW.Lab.Runtime
             var row = 0;
             foreach (var kv in state.Pointers.OrderBy(p => p.Key))
             {
-                if (kv.Value < 0 || kv.Value >= slots.Count) continue;
+                if (kv.Value < 0 || kv.Value >= slots.Count || !VisiblePointer(kv.Key)) continue;
                 if (!pointerViews.TryGetValue(kv.Key, out var view))
                 {
                     var mark = new GameObject("Pointer_" + kv.Key).transform;
@@ -270,7 +279,7 @@ namespace ILW.Lab.Runtime
                 }
                 // 名前は棒の上（値の数字のすぐ上）に出す。棒の下は手前の端末に隠れるため
                 var x = SlotX(kv.Value);
-                var h = HeightFor(state[kv.Value]);
+                var h = state.IsEmpty(kv.Value) ? 0f : HeightFor(state[kv.Value]);
                 view.label.text = PointerLabel(kv.Key);
                 view.label.transform.localPosition = new Vector3(x, BaseY + h + 0.62f + row * 0.25f, -0.2f);
                 view.label.gameObject.SetActive(true);

@@ -105,11 +105,51 @@ int main(void)
             };
             using (var p = Process.Start(psi))
             {
-                if (stdin != null) { p.StandardInput.Write(stdin); p.StandardInput.Close(); }
+                // 出力を先に読み始める（入力が多いと、入力と出力の両方の管が詰まって止まるため）
                 var outTask = p.StandardOutput.ReadToEndAsync();
                 var errTask = p.StandardError.ReadToEndAsync();
+                if (stdin != null) { p.StandardInput.Write(stdin); p.StandardInput.Close(); }
                 if (!p.WaitForExit(60000)) { p.Kill(); Assert.Fail(file + " が 60 秒で終わらなかった。"); }
                 return (p.ExitCode, outTask.Result, errTask.Result);
+            }
+        }
+
+        /// <summary>
+        /// データ構造：記録用の文を差し込んだコードと、テスト用の main（harness）をつないで実行する。
+        /// 各ケースは操作の並び（種類 × 10000 ＋ 引数1 × 100 ＋ 引数2）。出力は各ケースの行の列（記録の行・ret・end）。
+        /// </summary>
+        public static List<List<string>> RunProgram(string program, IReadOnlyList<int[]> cases)
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "ilw-cverify-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var src = Path.Combine(dir, "prog.c");
+                var exe = Path.Combine(dir, "prog.exe");
+                File.WriteAllText(src, program, new UTF8Encoding(false));
+                var (code, _, err) = Exec("gcc", "-std=c99 -O0 -Wall -o \"" + exe + "\" \"" + src + "\"", null);
+                if (code != 0) Assert.Fail("gcc でコンパイルできない：\n" + err + "\n" + program);
+                var input = new StringBuilder();
+                input.Append(cases.Count).Append('\n');
+                foreach (var ops in cases)
+                {
+                    input.Append(ops.Length);
+                    foreach (var op in ops) input.Append(' ').Append(op / 10000).Append(' ').Append(op / 100 % 100).Append(' ').Append(op % 100);
+                    input.Append('\n');
+                }
+                var (runCode, output, runErr) = Exec(exe, "", input.ToString());
+                if (runCode != 0) Assert.Fail("実行に失敗（終了コード " + runCode + "）：" + runErr);
+                var result = new List<List<string>>();
+                foreach (var line in output.Replace("\r\n", "\n").Split('\n').Where(l => l.Length > 0))
+                {
+                    if (line == "case") { result.Add(new List<string>()); continue; }
+                    result[result.Count - 1].Add(line);
+                }
+                return result;
+            }
+            finally
+            {
+                try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 

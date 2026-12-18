@@ -101,8 +101,14 @@ namespace ILW.Tests.Pure.Lab
                     var where = item.Id + "「" + choice.Text + "」";
                     var v = choice.Verify;
                     var algorithm = AlgorithmCatalog.Get(v.Algorithm ?? id);
-                    var input = v.Input ?? Make(v.Make, v.N);
                     var target = v.Target ?? 0;
+                    if (algorithm is IStructureAlgorithm st)
+                    {
+                        CheckStructure(st, c, v, where);
+                        checkedCount++;
+                        continue;
+                    }
+                    var input = v.Input ?? Make(v.Make, v.N);
                     switch (v.Mode)
                     {
                         case "engine":
@@ -146,6 +152,49 @@ namespace ILW.Tests.Pure.Lab
                     checkedCount++;
                 }
             Assert.AreEqual(c.Quiz.Sum(q => q.Choices.Count), checkedCount);
+        }
+
+        /// <summary>データ構造の問題：操作の並び（ops）を、エンジンか gcc（コード ＋ テスト用の main）で実行し、返す値の並び・最後の中身・行の回数を確かめる。</summary>
+        private static void CheckStructure(IStructureAlgorithm st, AlgorithmContent c, Verify v, string where)
+        {
+            Assert.IsNotNull(v.Ops, where + "：データ構造の問題は ops で確かめる");
+            Assert.IsTrue(v.Output == null && v.Sorted == null && v.Descending == null && v.Swaps == null && v.Result == null && v.ExpectStable == null,
+                where + "：データ構造の問題で使えるのは returns・dump・comparisons・writes・line/count");
+            var ops = v.Ops.Select(o => StructureOps.Parse(st, o)).ToArray();
+            List<int> returns;
+            string dump;
+            Func<string, int> lineCount;
+            if (v.Mode == "engine")
+            {
+                var tr = st.Run(ops, v.Variant);
+                returns = tr.Events.Where(e => e.Kind == EventKind.Return).Select(e => e.Result).ToList();
+                dump = st.Dump(tr.Final, v.Variant);
+                lineCount = line => tr.Events.Count(e => e.LineId == line);
+                if (v.Comparisons.HasValue) Assert.AreEqual(v.Comparisons.Value, tr.Totals.Comparisons, where + "：比較の回数");
+                if (v.Writes.HasValue) Assert.AreEqual(v.Writes.Value, tr.Totals.Writes, where + "：書き込みの回数");
+            }
+            else if (v.Mode == "c")
+            {
+                Gcc.RequireOrIgnore();
+                Assert.IsNull(v.Comparisons, where + "：比較の回数は engine で確かめる");
+                Assert.IsNull(v.Writes, where + "：書き込みの回数は engine で確かめる");
+                var variant = AlgorithmContentOf(st, c).Variant(v.Variant);
+                var raw = string.Join("\n", CVerifyTests.LoadCode(st.Id, variant.CodeFile).RawLines);
+                var code = CCode.Parse(AlgorithmContent.ApplyReplace(raw, v.Replace));
+                var program = code.Instrumented(false) + "\n" + File.ReadAllText(Path.Combine(CVerifyTests.Dir(st.Id), variant.Harness));
+                var run = Gcc.RunProgram(program, new[] { ops })[0];
+                returns = run.Where(l => l.StartsWith("ret ", StringComparison.Ordinal)).Select(l => int.Parse(l.Substring(4), System.Globalization.CultureInfo.InvariantCulture)).ToList();
+                dump = run.Last().Substring("end |".Length);
+                lineCount = line => run.Count(l => l.StartsWith("@" + line + " ", StringComparison.Ordinal));
+            }
+            else
+            {
+                Assert.Fail(where + "：データ構造の確かめ方は engine か c");
+                return;
+            }
+            if (v.Returns != null) CollectionAssert.AreEqual(v.Returns, returns, where + "：返す値の並び");
+            if (v.Dump != null) Assert.AreEqual(v.Dump, dump.Trim(), where + "：最後の中身");
+            if (v.LineCount.HasValue) Assert.AreEqual(v.LineCount.Value, lineCount(v.Line), where + "：" + v.Line + " の回数");
         }
 
         private static AlgorithmContent AlgorithmContentOf(IArrayAlgorithm a, AlgorithmContent current) => a.Id == current.Id ? current : Load(a.Id);
@@ -261,6 +310,18 @@ namespace ILW.Tests.Pure.Lab
                 // パスの区切り（ここで別に数える）：Pass の処理の直前、または記録の終わり
                 var starts = Enumerable.Range(0, t.Length).Where(k => t.Events[k].Kind == EventKind.Pass).ToList();
                 var ends = starts.Skip(1).Concat(new[] { t.Length }).ToList();
+                if (a is IStructureAlgorithm st)
+                {
+                    // データ構造：中身の見せ方（Show）で比べる。間違いの選択肢も同じ記録の本当の中身（始める前・各操作の後）
+                    string Show(ArrayState x) => st.Show(x, st.VariantIds[0]);
+                    var named = st.VariantIds.Count > 1 ? "（" + c.Variant(st.VariantIds[0]).Label + "）" : ""; // 書き方が複数なら、どの書き方かを問題に書く
+                    StringAssert.StartsWith("空の" + c.Title + named + "に、" + StructureOps.FormatAll(st, q.Array) + " の順に操作する。", q.Prompt);
+                    Assert.AreEqual(Show(t.StateAt(ends[pass])), q.CorrectChoice.Text, q.Prompt);
+                    var realS = new HashSet<string> { Show(t.Final), Show(t.StateAt(0)) };
+                    foreach (var e in ends) realS.Add(Show(t.StateAt(e)));
+                    Assert.IsTrue(q.Choices.All(x => realS.Contains(x.Text)), q.Prompt);
+                    continue;
+                }
                 Assert.AreEqual(string.Join(", ", t.StateAt(ends[pass]).Values), q.CorrectChoice.Text, q.Prompt);
                 // 間違いの選択肢は、同じ記録の中の本当の状態（理由の「1 回多い／少ない」「並べ終えた後」が正しい）
                 var real = new HashSet<string> { string.Join(", ", t.Final.Values), string.Join(", ", q.Array) };
@@ -325,6 +386,26 @@ namespace ILW.Tests.Pure.Lab
                     case InsertionSort.Id: yes = s[e.A] > e.Vars["key"]; break; // key より大きいと右へずらす
                     case MergeSort.Id: yes = s[e.A] <= s[e.B]; break;           // 左が右以下なら左から取る
                     case QuickSort.Id: yes = s[e.A] < s[e.B]; break;            // ピボット（a[hi]）より小さいと左へ
+                    // データ構造：条件を、処理に付いた変数の値からここで別に計算する
+                    case ILW.Algo.Structures.Stack.Id:
+                        yes = e.TextKey.StartsWith("full", StringComparison.Ordinal) ? e.Vars["top"] == 8 : e.Vars["top"] == 0;
+                        break;
+                    case ILW.Algo.Structures.Queue.Id:
+                        yes = e.TextKey.StartsWith("full", StringComparison.Ordinal) ? e.Vars["count"] == 6 : e.Vars["count"] == 0;
+                        break;
+                    case ILW.Algo.Structures.ArrayList.Id:
+                        int ai = e.Vars["i"], an = e.Vars["n"];
+                        yes = e.TextKey.StartsWith("icheck", StringComparison.Ordinal) ? an == 8 || ai < 0 || ai > an : ai < 0 || ai >= an;
+                        break;
+                    case ILW.Algo.Structures.LinkedList.Id: yes = s[e.A] == int.Parse(e.TextArgs["x"]); break; // 値が x と等しいか
+                    case ILW.Algo.Structures.HashTable.Id:
+                        if (e.Kind == EventKind.Compare) { yes = s[e.A] == int.Parse(e.TextArgs["x"]); break; }
+                        // 空かどうか：空でないと言うなら、その場所の値が文の値と同じこと
+                        var slot = int.Parse(e.TextArgs["s"]);
+                        yes = e.TextArgs["v"] == "空";
+                        if (!yes) Assert.AreEqual(e.TextArgs["v"], s[slot].ToString(System.Globalization.CultureInfo.InvariantCulture), q.Prompt);
+                        Assert.AreEqual(slot, (int.Parse(e.TextArgs["x"]) % 7 + e.Vars["i"]) % 7, q.Prompt); // 場所は (x % 7 + i) % 7
+                        break;
                     default: Assert.Fail("判定が無い：" + id); return;
                 }
                 Assert.AreEqual(yes ? "yes" : "no", q.CorrectChoice.Id, q.Prompt);

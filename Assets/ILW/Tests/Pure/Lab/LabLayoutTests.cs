@@ -147,10 +147,10 @@ namespace ILW.Tests.Pure.Lab
             Assert.AreEqual(10, plan.Rooms.Count);
             Assert.AreEqual(LabSlot.North2, plan.Room("library").Slot, "図書館は奥（入口の正面）");
             Assert.AreEqual(LabSlot.SouthEast, plan.Room("free-lab").Slot, "自由実験室は右手前");
-            // Phase 5：基礎（2）・ソート（5）・探索（2）が検証済み（ほかの研究室は準備中。探索の KMP 法・基礎の再帰は予定）
-            CollectionAssert.AreEqual(new[] { "basics", "sorting", "searching" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
+            // 第 3 段階：基礎（2）・ソート（5）・探索（2）・データ構造（5）が検証済み（ほかの研究室は準備中。探索の KMP 法・基礎の再帰は予定）
+            CollectionAssert.AreEqual(new[] { "basics", "sorting", "searching", "data-structures" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
             var verified = rooms.SelectMany(r => r.Topics).Where(t => t.Status == TopicStatus.Verified).Select(t => t.AlgorithmId).ToList();
-            CollectionAssert.AreEqual(new[] { "info.basics.branch", "info.basics.loop", "info.sort.bubble", "info.sort.selection", "info.sort.insertion", "info.sort.merge", "info.sort.quick", "info.search.linear", "info.search.binary" }, verified);
+            CollectionAssert.AreEqual(new[] { "info.basics.branch", "info.basics.loop", "info.sort.bubble", "info.sort.selection", "info.sort.insertion", "info.sort.merge", "info.sort.quick", "info.search.linear", "info.search.binary", "info.ds.array", "info.ds.stack", "info.ds.queue", "info.ds.list", "info.ds.hash" }, verified);
             // 検証済みの題材は、どれもエンジンの一覧にある
             CollectionAssert.IsSubsetOf(verified, ILW.Lab.Quiz.AlgorithmCatalog.All.Select(x => x.Id).ToList());
         }

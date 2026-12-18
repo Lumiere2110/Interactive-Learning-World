@@ -3,6 +3,7 @@ using System.Linq;
 using ILW.Algo.Basics;
 using ILW.Algo.Core;
 using ILW.Algo.Searching;
+using ILW.Algo.Structures;
 using ILW.Algo.Sorting;
 using ILW.Lab.Content;
 
@@ -17,6 +18,7 @@ namespace ILW.Lab.Quiz
         {
             BranchProgram.Instance, LoopProgram.Instance, LinearSearch.Instance, BinarySearch.Instance,
             BubbleSort.Instance, SelectionSort.Instance, InsertionSort.Instance, MergeSort.Instance, QuickSort.Instance,
+            ArrayList.Instance, Stack.Instance, Queue.Instance, LinkedList.Instance, HashTable.Instance,
         };
 
         public static IArrayAlgorithm Get(string id) =>
@@ -39,6 +41,15 @@ namespace ILW.Lab.Quiz
             d["q_compare"] = compareArgs;
             d["q_next_yes"] = compareArgs;
             d["q_next_no"] = compareArgs;
+            // データ構造：操作ごとに調べる条件が違うので、2 つ目からの条件にも問いと答えの文を持つ（q_compare_2 など）
+            if (algorithm is IStructureAlgorithm)
+                for (var o = 1; o < algorithm.Outcomes.Count; o++)
+                {
+                    var a = algorithm.TextKeys[algorithm.Outcomes[o].yes];
+                    d["q_compare_" + (o + 1)] = a;
+                    d["q_next_yes_" + (o + 1)] = a;
+                    d["q_next_no_" + (o + 1)] = a;
+                }
             if (algorithm.ReturnsValue) d["q_predict"] = new[] { "arr", "x" };
             if (algorithm.UsesRange) d["range_label"] = new[] { "lo", "hi" };
             return d;
