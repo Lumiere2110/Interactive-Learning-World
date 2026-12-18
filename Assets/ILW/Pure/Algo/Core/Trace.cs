@@ -46,6 +46,14 @@ namespace ILW.Algo.Core
         Shift,
         /// <summary>名前 Name の並びを空にする。</summary>
         Clear,
+        /// <summary>名前 Name の配列の位置 A に値 Result を書く（足りなければ 0 で伸ばす。グラフの d[]・prev[] など）。</summary>
+        Assign,
+        /// <summary>名前 Name の並びの最後を外す（スタックから取り出す）。</summary>
+        Pop,
+        /// <summary>名前 Name の配列の位置 0〜A−1 を、Result ＋ B × 位置 にする（すべて 0 に・すべて INF に・parent[i] = i など。A 以降は変えない）。</summary>
+        Fill,
+        /// <summary>名前 Name の配列の、Result 個ずつの組 A と B を入れ替える（クラスカル法の辺 (u, v, w) の並べ替え）。</summary>
+        SwapItems,
     }
 
     /// <summary>呼び出しの積み重ねの 1 段：関数の名前と、引数のノード（NULL は −1）。</summary>
@@ -273,6 +281,41 @@ namespace ILW.Algo.Core
                 case EventKind.Leave:
                     if (frames.Length == 0) throw new InvalidOperationException("呼び出していないのに戻った（記録の誤り）。");
                     return With(fr: frames.Take(frames.Length - 1).ToArray());
+                case EventKind.Assign:
+                {
+                    if (e.A < 0) throw new InvalidOperationException("配列 " + e.Name + " の位置が負（記録の誤り）。");
+                    var ls = new Dictionary<string, int[]>(lists);
+                    var cur = List(e.Name).ToList();
+                    while (cur.Count <= e.A) cur.Add(0);
+                    cur[e.A] = e.Result;
+                    ls[e.Name] = cur.ToArray();
+                    return With(ls: ls);
+                }
+                case EventKind.Fill:
+                {
+                    var ls = new Dictionary<string, int[]>(lists);
+                    var cur = List(e.Name).ToList();
+                    while (cur.Count < e.A) cur.Add(0);
+                    for (var i = 0; i < e.A; i++) cur[i] = e.Result + e.B * i;
+                    ls[e.Name] = cur.ToArray();
+                    return With(ls: ls);
+                }
+                case EventKind.SwapItems:
+                {
+                    var size = e.Result;
+                    var cur = List(e.Name).ToList();
+                    while (cur.Count < (System.Math.Max(e.A, e.B) + 1) * size) cur.Add(0);
+                    for (var k = 0; k < size; k++) (cur[e.A * size + k], cur[e.B * size + k]) = (cur[e.B * size + k], cur[e.A * size + k]);
+                    var ls = new Dictionary<string, int[]>(lists) { [e.Name] = cur.ToArray() };
+                    return With(ls: ls);
+                }
+                case EventKind.Pop:
+                {
+                    var cur = List(e.Name);
+                    if (cur.Count == 0) throw new InvalidOperationException("空の並び " + e.Name + " から取り出した（記録の誤り）。");
+                    var ls = new Dictionary<string, int[]>(lists) { [e.Name] = cur.Take(cur.Count - 1).ToArray() };
+                    return With(ls: ls);
+                }
                 case EventKind.Push:
                 case EventKind.Shift:
                 case EventKind.Clear:

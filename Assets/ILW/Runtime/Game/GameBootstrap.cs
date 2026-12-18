@@ -612,13 +612,31 @@ namespace ILW.Game
             if (terminal.LabRoomId != null) { UseLabTerminal(terminal); return; }
             choosingAt = terminal;
             States.UseTerminal();
-            var choices = terminal.Room.Lessons.Select(id =>
+            // LAB へ移した教材は一覧に出さず、移った先を案内する（保存データの成績は消さずに残す）
+            var choices = terminal.Room.Lessons.Where(id => !MovedToLab.ContainsKey(id.Value)).Select(id =>
             {
                 var def = Catalog.Definition(id);
                 return new LessonChoice(id, def.Title, def.Summary, RecordText(id));
             }).ToList();
-            Menus.ShowRoom(terminal.Room.Name, choices);
+            var moved = terminal.Room.Lessons.Where(id => MovedToLab.ContainsKey(id.Value)).ToList();
+            if (moved.Count == 0) { Menus.ShowRoom(terminal.Room.Name, choices); return; }
+            var guide = string.Join("\n", moved.Select(id => MovedText(Catalog.Definition(id).Title, MovedToLab[id.Value])));
+            if (choices.Count == 0) Menus.ShowRoom(terminal.Room.Name, choices, "この部屋の教材は ALGORITHM LAB へ移りました。", guide);
+            else Menus.ShowRoom(terminal.Room.Name, choices, "学ぶ教材を選んでください。\n" + guide);
         }
+
+        /// <summary>
+        /// 情報棟から ALGORITHM LAB へ移した教材（教材 ID → 移った先）。端末の一覧には出さず、移った先を案内する。
+        /// 保存データの成績はそのまま残す（第 5 段階で決定：情報棟から外して LAB へ案内）。
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> MovedToLab = new Dictionary<string, string>
+        {
+            ["info.graph.shortest-path"] = "グラフ理論研究室の「ダイクストラ法」",
+        };
+
+        public static string MovedText(string title, string destination) =>
+            "「" + title + "」は、ALGORITHM LAB の" + destination + "へ移りました。この棟（情報棟）の廊下の突き当たりのドアから LAB へ行けます。" +
+            "LAB の教材は、表示する C 言語のコードをテストで確かめた教材です（これまでの成績は保存データに残してあります）。";
 
         /// <summary>LAB の研究室の端末：研究室の説明と、扱う題材の一覧・状態を出す（Phase 2 では教材はまだ無い）。</summary>
         private void UseLabTerminal(RoomTerminal terminal)

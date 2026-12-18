@@ -1,0 +1,795 @@
+{
+  "format": 1,
+  "id": "info.graph.dijkstra",
+  "room": "graphs",
+  "title": "ダイクストラ法",
+  "status": "verified",
+  "summary": "辺に重み（長さ）のあるグラフで、出発点から各頂点への最短距離を求める。まだ確定していない頂点の中で一番近い頂点を選んで確定し、そこから出る辺で他の頂点の距離を短くする、を繰り返す。",
+  "variants": [
+    {
+      "id": "matrix",
+      "label": "隣接行列",
+      "code": "code-matrix.c.txt",
+      "entry": "dijkstra",
+      "harness": "harness-matrix.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V²)",
+        "worst": "O(V²)",
+        "space": "O(V²)",
+        "comparisons": "確定させる頂点 1 つごとに、一番小さい d を探す条件 less を n 回と、辺を調べる条件 relax を n 回",
+        "swaps": "d と prev を書き直すのは、条件 relax が成り立つたび（1 本の辺につき多くて 1 回）",
+        "notes": "V は頂点の数。一番小さい d を配列から探すので V² 回。いちばん少ないのは出発点から辺が出ていないとき（2 回目の選択で終わる）。優先度付きキュー（ヒープ）を使うと O((V + E) log V) にできるが、この教材では使わない。"
+      }
+    },
+    {
+      "id": "list",
+      "label": "隣接リスト",
+      "code": "code-list.c.txt",
+      "entry": "dijkstra",
+      "harness": "harness-list.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V²)",
+        "worst": "O(V²)",
+        "space": "O(V + E)",
+        "comparisons": "確定させる頂点 1 つごとに条件 less を n 回。条件 relax は確定させた頂点の辺の数だけ",
+        "swaps": "d と prev を書き直すのは、条件 relax が成り立つたび",
+        "notes": "辺を調べるのは合わせて E 回になるが、一番小さい d を配列から探すのに V² 回かかるので、全体は O(V²)。優先度付きキュー（ヒープ）を使うと O((V + E) log V)（この教材では使わない）。この教材のコードは配列の大きさを MAXV×MAXV に決めている（本来の隣接リストは V + E 個分）。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "辺の重みが 0 以上のグラフで、出発点から各頂点への最短距離（通る辺の重みの合計の最小）と、その経路を求める方法。",
+    "purpose": "地図の道案内（一番短い道）、ネットワークで一番速い経路を選ぶ、などに使う。",
+    "principle": "確定していない頂点の中で d が一番小さい頂点 u は、もう他の道で短くならない（重みが負でないので、遠回りすると長くなるだけ）。u を確定し、u から出る辺 u → v で d[u] + 重み が d[v] より小さければ d[v] を書き直す（緩和）。これを頂点の数だけ繰り返す。",
+    "flow": [
+      "すべての頂点の d を INF（無限大）、prev を -1、done を 0 にする。d[s] = 0。",
+      "確定していない頂点の中で d が一番小さい頂点 u を選ぶ（同じなら番号の小さいほう）。d[u] が INF なら、残りには行けないので終わる。",
+      "u を確定する（done[u] = 1）。",
+      "u から出る辺 u → v について、v が確定していなくて d[u] + 重み < d[v] なら、d[v] = d[u] + 重み、prev[v] = u にする。2 に戻る。"
+    ],
+    "preconditions": [
+      "辺の重みは 0 以上（この教材では 1〜9）。負の重みがあると正しく求まらない。",
+      "頂点は 0〜n-1（n は 1〜8）。無向でも有向でもよい。",
+      "行けない頂点の d は INF（表示は ∞）、prev は -1 のまま。",
+      "返す値は確定した頂点の数（出発点から行ける頂点の数）。"
+    ],
+    "scope": "重みが 0 以上のグラフの、1 つの出発点からの最短距離。負の重みにはベルマン・フォード法などを使う（この教材では扱わない）。",
+    "pros": [
+      "重みのあるグラフで、出発点からすべての頂点への最短距離が一度に求まる。",
+      "prev をたどると最短経路そのものもわかる。"
+    ],
+    "cons": [
+      "負の重みの辺があると使えない。",
+      "配列で一番小さい d を探す書き方は O(V²)（ヒープで速くできる）。"
+    ],
+    "opExamples": [
+      [
+        "init 5 0",
+        "add_edge 0 1 4",
+        "add_edge 0 2 1",
+        "add_edge 1 2 2",
+        "add_edge 1 3 1",
+        "add_edge 2 3 5",
+        "add_edge 3 4 3",
+        "dijkstra 0"
+      ],
+      [
+        "init 4 1",
+        "add_edge 0 1 5",
+        "add_edge 0 2 1",
+        "add_edge 2 1 2",
+        "add_edge 1 3 1",
+        "add_edge 3 0 4",
+        "dijkstra 0"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 8,
+    "defaultSize": 5
+  },
+  "texts": {
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "init_clear_matrix": "隣接行列の 0〜{n}-1 行をすべて 0 にする（辺が無い）。",
+    "init_clear_deg": "頂点 0〜{n}-1 の隣の数 deg をすべて 0 にする（辺が無い）。",
+    "set": "辺 {u} → {v}（重み {w}）を足す。",
+    "set_wt": "その辺の重み {w} を書く。",
+    "deg_up": "deg[{u}] = {d}（{u} の隣の数）。",
+    "set_back": "反対向きの辺 {v} → {u}（重み {w}）も足す。",
+    "init_dir": "n = {n}。頂点 {n} 個の有向グラフを作り直す。",
+    "init_undir": "n = {n}。頂点 {n} 個の無向グラフを作り直す。",
+    "init_dirvar": "directed = {dir}。",
+    "undir_yes": "条件 !directed は成り立つ（無向）。反対向き {v} → {u} も足す。",
+    "undir_no": "条件 !directed は成り立たない（有向）。{u} → {v} の向きだけ。",
+    "reset_value": "d[0〜{n}-1] = INF。どの頂点も、まだ道が見つかっていない（距離は無限大）。",
+    "reset_from": "prev[0〜{n}-1] = -1。",
+    "reset_flag": "done[0〜{n}-1] = 0。どの頂点もまだ確定していない。",
+    "begin": "d[{s}] = 0。出発点 {s} から始める。",
+    "pick": "u = -1。{j} 回目：確定していない頂点の中で、d が一番小さい頂点を探す。",
+    "less_first": "頂点 {i}（d = {di}）：まだ候補が無いので u = {i} にする。",
+    "less_flag": "頂点 {i} はもう確定したので候補にしない。",
+    "less_yes": "d[{i}] = {di} < d[{u}] = {du} は成り立つ。{i} のほうが小さい。",
+    "less_no": "d[{i}] = {di} < d[{u}] = {du} は成り立たない。u = {u} のまま。",
+    "newmin": "u = {u}（d = {du}）。",
+    "far_yes": "d[{u}] == INF は成り立つ。残りの頂点には行けない（出発点から道が無い）ので終わる。",
+    "far_no": "d[{u}] = {du} は INF ではない。",
+    "nb": "v = adj[{u}][{k}] = {v}（{u} の {k} 番目の隣）。",
+    "relax_noedge": "w[{u}][{v}] = 0。{u} から {v} への辺は無い。",
+    "relax_flag": "{v} はもう確定したので、d を変えない。",
+    "upd": "d[{v}] = {nd}。",
+    "upd_from": "prev[{v}] = {u}（{v} の直前の頂点は {u}）。",
+    "start": "まだ何もしていない。グラフを作り（init と add_edge）、dijkstra s で出発点 s からの最短距離を求める。",
+    "settle": "done[{u}] = 1。{u} までの最短距離 {du} が確定した。",
+    "relax_yes": "d[{u}] + {w} = {nd} < d[{v}] = {dv} は成り立つ。{u} を通ると {v} へ短く行ける。",
+    "relax_no": "d[{u}] + {w} = {nd} < d[{v}] = {dv} は成り立たない。今の道のほうが短い（か同じ）。",
+    "pass_word": "操作",
+    "q_compare": "{u} を確定した後、辺 {u} → {v}（重み {w}）で、d[{u}] + {w} = {nd} と d[{v}] = {dv} を比べる",
+    "q_next_yes": "d[{v}] を {nd} に書き直し、prev[{v}] = {u} にする",
+    "q_next_no": "d[{v}] は {dv} のまま",
+    "q_compare_2": "一番小さい d を探していて、d[{i}] = {di} と今の候補 d[{u}] = {du} を比べる",
+    "q_next_yes_2": "候補を {i} にする",
+    "q_next_no_2": "候補は {u} のまま",
+    "pointer_u": "選んで確定した頂点（u）",
+    "pointer_v": "u から出る辺の先の頂点（v）"
+  },
+  "variables": {
+    "MAXV": "頂点の数の上限（8）。",
+    "INF": "まだ道が見つかっていない距離（1000）。",
+    "n": "頂点の数。",
+    "directed": "有向なら 1、無向なら 0。",
+    "w": "隣接行列：w[u][v] は辺の重み（0 なら辺なし）。",
+    "adj": "隣接リスト：隣の頂点の一覧。",
+    "wt": "隣接リスト：辺の重みの一覧。",
+    "deg": "隣接リストで、各頂点の隣の数。",
+    "d": "今わかっている、出発点からの最短の距離。",
+    "prev": "その経路の直前の頂点。",
+    "done": "距離が確定したら 1。",
+    "cnt": "確定した頂点の数。",
+    "vertices": "作る頂点の数。",
+    "dir": "作るグラフの向き（1 なら有向）。",
+    "weight": "足す辺の重み。",
+    "s": "出発点。",
+    "u": "選んで確定する頂点。",
+    "v": "u の隣の頂点。",
+    "i": "一番小さい d を探すときに調べる頂点。",
+    "j": "何回目の選択か。",
+    "k": "u の隣の何番目か。"
+  },
+  "quiz": [
+    {
+      "id": "choose-dist",
+      "kind": "choose",
+      "question": "辺 0–1（重み 4）、0–2（1）、1–2（2）、1–3（1）、2–3（5）、3–4（3）の無向グラフで dijkstra 0 を行う。d[0]〜d[4] は？",
+      "choices": [
+        {
+          "text": "0, 3, 1, 4, 7",
+          "correct": true,
+          "reason": "0 → 2 → 1 と行くと 1 + 2 = 3 で、直接の 4 より短い。3 へは 0 → 2 → 1 → 3 の 4、4 へはさらに 3 を足して 7。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5
+            ],
+            "dump": "…/ 0 3 1 4 7 / -1 2 0 1 3 / 1 1 1 1 1"
+          }
+        },
+        {
+          "text": "0, 4, 1, 6, 9",
+          "correct": false,
+          "reason": "最初に見つけた距離のまま書き直さなかった場合（条件を d[v] == INF にした場合）。2 を確定した後に、1 への道 1 + 2 = 3 で短くする必要がある。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "replace": [
+              {
+                "from": "d[u] + w[u][v] < d[v]) {",
+                "to": "d[v] == INF) {"
+              }
+            ],
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "dump": "…/ 0 4 1 6 9 / -1 0 0 2 3 / 1 1 1 1 1"
+          }
+        },
+        {
+          "text": "0, 1, 1, 2, 3",
+          "correct": false,
+          "reason": "これは重みを考えず、辺の本数を数えた場合（幅優先探索の dist）。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.graph.bfs",
+            "variant": "matrix",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 2",
+              "add_edge 1 3",
+              "add_edge 2 3",
+              "add_edge 3 4",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 1 1 2 3 / 0 1 2 3 4"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-less",
+      "kind": "fill",
+      "question": "確定させる頂点を選ぶ条件の ＿＿ に入るものはどれ？（上と同じグラフで dijkstra 0 は d = 0 3 1 4 7、5 を返すはず）",
+      "code": {
+        "variant": "matrix",
+        "replace": [
+          {
+            "from": "if (!done[i] && (u == -1 || d[i] < d[u])) {",
+            "to": "if (!done[i] && (u == -1 || ＿＿)) {"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "d[i] < d[u]",
+          "correct": true,
+          "reason": "確定していない頂点の中で、d が一番小さい頂点を選ぶ。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5
+            ],
+            "dump": "…/ 0 3 1 4 7 / -1 2 0 1 3 / 1 1 1 1 1"
+          }
+        },
+        {
+          "text": "i < u",
+          "correct": false,
+          "reason": "d を見ずに番号の小さい頂点から確定してしまう。1 を d = 4 のまま確定するので、d は 0 4 1 5 8 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "replace": [
+              {
+                "from": "if (!done[i] && (u == -1 || d[i] < d[u])) {",
+                "to": "if (!done[i] && (u == -1 || i < u)) {"
+              }
+            ],
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5
+            ],
+            "dump": "…/ 0 4 1 5 8 / -1 0 0 1 3 / 1 1 1 1 1"
+          }
+        },
+        {
+          "text": "d[i] > d[u]",
+          "correct": false,
+          "reason": "一番大きい d（INF の頂点）を選んでしまい、すぐに「行けない」と判断して終わる。何も確定せず 0 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "replace": [
+              {
+                "from": "if (!done[i] && (u == -1 || d[i] < d[u])) {",
+                "to": "if (!done[i] && (u == -1 || d[i] > d[u])) {"
+              }
+            ],
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dump": "…/ 0 1000 1000 1000 1000 / -1 -1 -1 -1 -1 / 0 0 0 0 0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-upd",
+      "kind": "bug",
+      "question": "上と同じグラフで dijkstra 0 を行うと、d[4] が 7 になるはずが 3 になった。誤りがあるのはどの行？",
+      "code": {
+        "variant": "matrix",
+        "replace": [
+          {
+            "from": "d[v] = d[u] + w[u][v];",
+            "to": "d[v] = w[u][v];"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "d[v] = w[u][v];",
+          "correct": true,
+          "reason": "出発点からの距離 d[u] を足さず、最後の辺の重みだけを書いている（プリム法の key と同じ書き方）。d が 0 2 1 1 3 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "replace": [
+              {
+                "from": "d[v] = d[u] + w[u][v];",
+                "to": "d[v] = w[u][v];"
+              }
+            ],
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "dump": "…/ 0 2 1 1 3 / -1 2 0 1 3 / 1 1 1 1 1"
+          }
+        },
+        {
+          "text": "d[s] = 0;",
+          "correct": false,
+          "reason": "出発点までの距離は 0 なので正しい。正しいコードなら d[4] は 7。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "dump": "…/ 0 3 1 4 7 / -1 2 0 1 3 / 1 1 1 1 1"
+          }
+        },
+        {
+          "text": "done[u] = 1;",
+          "correct": false,
+          "reason": "選んだ頂点を確定する正しい行。正しいコードなら d[4] は 7。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "dump": "…/ 0 3 1 4 7 / -1 2 0 1 3 / 1 1 1 1 1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-upd",
+      "kind": "problem",
+      "question": "上と同じグラフで dijkstra 0 を行う。d[v] を書き直す（d[v] = … の行を実行する）回数は？",
+      "choices": [
+        {
+          "text": "6 回",
+          "correct": true,
+          "reason": "0 を確定して d[1] = 4、d[2] = 1。2 を確定して d[1] = 3、d[3] = 6。1 を確定して d[3] = 4。3 を確定して d[4] = 7。1 と 3 は 2 回ずつ書き直す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "line": "upd",
+            "count": 6
+          }
+        },
+        {
+          "text": "4 回",
+          "correct": false,
+          "reason": "出発点以外の頂点に 1 回ずつではない。より短い道が後で見つかると、同じ頂点の d をもう一度書き直す（ここでは 1 と 3）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "list",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "line": "upd",
+            "count": 6
+          }
+        },
+        {
+          "text": "12 回",
+          "correct": false,
+          "reason": "隣接リストで辺を調べる回数（確定した頂点の隣の数の合計、辺 6 本 × 両側）。書き直すのは短くなるときだけ。",
+          "verify": {
+            "mode": "engine",
+            "variant": "list",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 4",
+              "add_edge 0 2 1",
+              "add_edge 1 2 2",
+              "add_edge 1 3 1",
+              "add_edge 2 3 5",
+              "add_edge 3 4 3",
+              "dijkstra 0"
+            ],
+            "line": "relax",
+            "count": 12
+          }
+        }
+      ]
+    }
+  ],
+  "lineNotes": [
+    {
+      "match": "#define MAXV 8",
+      "kind": "変数",
+      "text": "頂点の数の上限を 8 に決める（配列の大きさに使う）。"
+    },
+    {
+      "match": "#define INF 1000         /* まだ道が見つかっていない距離（どの経路の長さより大きい数） */",
+      "kind": "変数",
+      "text": "「まだ見つかっていない」を表す大きな数（この教材の重みは 1〜9、頂点は 8 個までなので、どの経路の長さより大きい）。"
+    },
+    {
+      "match": "int n = 0;               /* 頂点の数（頂点は 0〜n-1） */",
+      "kind": "変数",
+      "text": "頂点の数。頂点は 0〜n-1 の番号で呼ぶ。"
+    },
+    {
+      "match": "int directed = 0;        /* 1 なら有向グラフ、0 なら無向グラフ */",
+      "kind": "変数",
+      "text": "有向グラフ（辺に向きがある）なら 1、無向グラフなら 0。"
+    },
+    {
+      "match": "int w[MAXV][MAXV];       /* w[u][v]：u から v への辺の重み（0 なら辺が無い） */",
+      "kind": "変数",
+      "text": "隣接行列：w[u][v] は u から v への辺の重み（0 なら辺が無い）。"
+    },
+    {
+      "match": "int d[MAXV];             /* d[v]：今わかっている、出発点から v までの最短の距離 */",
+      "kind": "変数",
+      "text": "今わかっている、出発点から v までの最短の距離。"
+    },
+    {
+      "match": "int prev[MAXV];          /* prev[v]：その経路で v の直前の頂点（無ければ -1） */",
+      "kind": "変数",
+      "text": "その経路で v の直前の頂点（たどると経路がわかる）。無ければ -1。"
+    },
+    {
+      "match": "int done[MAXV];          /* done[v] が 1 なら、d[v] は確定した */",
+      "kind": "変数",
+      "text": "1 なら d[v] は確定した（これ以上短くならない）。"
+    },
+    {
+      "match": "void init(int vertices, int dir)",
+      "kind": "関数",
+      "text": "頂点 vertices 個、向き dir（1 なら有向）の、辺の無いグラフを作り直す関数。"
+    },
+    {
+      "match": "int u, v;",
+      "kind": "変数",
+      "text": "頂点を数えるための変数 u、v を用意する。"
+    },
+    {
+      "match": "n = vertices;",
+      "kind": "データの更新",
+      "text": "頂点の数を覚える。"
+    },
+    {
+      "match": "directed = dir;",
+      "kind": "データの更新",
+      "text": "向きがあるかを覚える。"
+    },
+    {
+      "match": "for (u = 0; u < n; u++)",
+      "kind": "繰り返し",
+      "text": "頂点 u = 0〜n-1 について繰り返す。"
+    },
+    {
+      "match": "for (v = 0; v < n; v++)",
+      "kind": "繰り返し",
+      "text": "頂点 v = 0〜n-1 について、番号の小さい順に繰り返す。"
+    },
+    {
+      "match": "w[u][v] = 0;",
+      "kind": "データの更新",
+      "text": "u から v への辺を無しにする（前のグラフの辺を消す）。"
+    },
+    {
+      "match": "void add_edge(int u, int v, int weight)",
+      "kind": "関数",
+      "text": "u と v を結ぶ重み weight の辺を足す関数。"
+    },
+    {
+      "match": "w[u][v] = weight;",
+      "kind": "データの更新",
+      "text": "隣接行列の u 行 v 列に重みを書く。"
+    },
+    {
+      "match": "if (!directed)",
+      "kind": "条件分岐",
+      "text": "無向グラフかを調べる。無向なら、反対向きにも辺を足す。"
+    },
+    {
+      "match": "w[v][u] = weight;",
+      "kind": "データの更新",
+      "text": "無向なので、v 行 u 列にも同じ重みを書く。"
+    },
+    {
+      "match": "int dijkstra(int s)",
+      "kind": "関数",
+      "text": "出発点 s から各頂点への最短距離を求め、確定した頂点の数を返す関数。"
+    },
+    {
+      "match": "int i, j, u, v, cnt;",
+      "kind": "変数",
+      "text": "頂点を調べる i、確定させる回数 j、選んだ頂点 u、隣の v、確定した数 cnt を用意する。"
+    },
+    {
+      "match": "d[v] = INF;",
+      "kind": "データの更新",
+      "text": "距離を、まだ道が見つかっていない INF にする。"
+    },
+    {
+      "match": "prev[v] = -1;",
+      "kind": "データの更新",
+      "text": "直前の頂点を無し（-1）にする。"
+    },
+    {
+      "match": "done[v] = 0;",
+      "kind": "データの更新",
+      "text": "まだ確定していない。"
+    },
+    {
+      "match": "d[s] = 0;",
+      "kind": "データの更新",
+      "text": "出発点までの距離は 0。"
+    },
+    {
+      "match": "cnt = 0;",
+      "kind": "データの更新",
+      "text": "確定した数を 0 にする。"
+    },
+    {
+      "match": "for (j = 0; j < n; j++)",
+      "kind": "繰り返し",
+      "text": "1 回に 1 つの頂点を選ぶので、多くて n 回繰り返す。"
+    },
+    {
+      "match": "u = -1;",
+      "kind": "データの更新",
+      "text": "まだ候補が無い印（-1）にする。"
+    },
+    {
+      "match": "for (i = 0; i < n; i++)",
+      "kind": "繰り返し",
+      "text": "頂点 i = 0〜n-1 を番号の小さい順に調べる。"
+    },
+    {
+      "match": "if (!done[i] && (u == -1 || d[i] < d[u]))",
+      "kind": "条件分岐",
+      "text": "i がまだ確定しておらず、候補が無いか、今の候補より d が小さいかを調べる（同じなら先の番号のまま）。"
+    },
+    {
+      "match": "u = i;",
+      "kind": "データの更新",
+      "text": "今までで一番小さい頂点を i にする。"
+    },
+    {
+      "match": "if (d[u] == INF)",
+      "kind": "条件分岐",
+      "text": "一番小さい d が INF か（残りの頂点には出発点から行けないか）を調べる。"
+    },
+    {
+      "match": "break;",
+      "kind": "繰り返し",
+      "text": "残りには行けないので、繰り返しを抜ける。"
+    },
+    {
+      "match": "done[u] = 1;",
+      "kind": "データの更新",
+      "text": "u までの最短距離を確定する。"
+    },
+    {
+      "match": "cnt++;",
+      "kind": "データの更新",
+      "text": "確定した数を 1 増やす。"
+    },
+    {
+      "match": "if (w[u][v] != 0 && !done[v] && d[u] + w[u][v] < d[v])",
+      "kind": "条件分岐",
+      "text": "u から v への辺があり、v が未確定で、u を通ったほうが短いかを調べる。"
+    },
+    {
+      "match": "d[v] = d[u] + w[u][v];",
+      "kind": "データの更新",
+      "text": "v までの距離を、u を通る道の長さに書き直す。"
+    },
+    {
+      "match": "prev[v] = u;",
+      "kind": "データの更新",
+      "text": "v の直前の頂点を u にする。"
+    },
+    {
+      "match": "return cnt;",
+      "kind": "関数",
+      "text": "確定した頂点の数を返す。"
+    },
+    {
+      "match": "int deg[MAXV];           /* deg[u]：u から出る辺の数 */",
+      "kind": "変数",
+      "text": "隣接リスト：deg[u] は u から出る辺の数（adj[u] のうち使っている数）。"
+    },
+    {
+      "match": "int adj[MAXV][MAXV];     /* adj[u][k]：u の k 番目の隣の頂点 */",
+      "kind": "変数",
+      "text": "隣の頂点を表す 2 次元の配列（隣接行列なら adj[u][v] が 1 で辺あり、隣接リストなら adj[u][k] が u の k 番目の隣）。"
+    },
+    {
+      "match": "int wt[MAXV][MAXV];      /* wt[u][k]：その辺の重み */",
+      "kind": "変数",
+      "text": "隣接リスト：wt[u][k] は、u の k 番目の隣への辺の重み。"
+    },
+    {
+      "match": "int u;",
+      "kind": "変数",
+      "text": "頂点を数えるための変数を用意する。"
+    },
+    {
+      "match": "deg[u] = 0;",
+      "kind": "データの更新",
+      "text": "u の隣の数を 0 にする（前のグラフの辺を消す）。"
+    },
+    {
+      "match": "adj[u][deg[u]] = v;",
+      "kind": "データの更新",
+      "text": "u の隣の一覧の後ろ（位置 deg[u]）に v を足す。"
+    },
+    {
+      "match": "wt[u][deg[u]] = weight;",
+      "kind": "データの更新",
+      "text": "その辺の重みを同じ位置に書く。"
+    },
+    {
+      "match": "deg[u]++;",
+      "kind": "データの更新",
+      "text": "u の隣の数を 1 増やす。"
+    },
+    {
+      "match": "adj[v][deg[v]] = u;",
+      "kind": "データの更新",
+      "text": "無向なので、v の隣の一覧の後ろにも u を足す。"
+    },
+    {
+      "match": "wt[v][deg[v]] = weight;",
+      "kind": "データの更新",
+      "text": "その辺の重みを同じ位置に書く。"
+    },
+    {
+      "match": "deg[v]++;",
+      "kind": "データの更新",
+      "text": "v の隣の数を 1 増やす。"
+    },
+    {
+      "match": "int i, j, u, v, cnt, k;",
+      "kind": "変数",
+      "text": "頂点を調べる i、確定させる回数 j、選んだ頂点 u、隣の v、確定した数 cnt、隣の番号 k を用意する。"
+    },
+    {
+      "match": "for (k = 0; k < deg[u]; k++)",
+      "kind": "繰り返し",
+      "text": "隣接リストの u の隣を、入れた順（この教材では番号の小さい順）に k = 0〜deg[u]-1 で調べる。"
+    },
+    {
+      "match": "v = adj[u][k];",
+      "kind": "データの更新",
+      "text": "u の k 番目の隣を v とする。"
+    },
+    {
+      "match": "if (!done[v] && d[u] + wt[u][k] < d[v])",
+      "kind": "条件分岐",
+      "text": "v が未確定で、u を通ったほうが短いかを調べる。"
+    },
+    {
+      "match": "d[v] = d[u] + wt[u][k];",
+      "kind": "データの更新",
+      "text": "v までの距離を、u を通る道の長さに書き直す。"
+    }
+  ]
+}

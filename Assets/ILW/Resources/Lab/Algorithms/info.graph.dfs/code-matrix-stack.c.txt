@@ -1,0 +1,61 @@
+/* 深さ優先探索（隣接行列・スタック）：行けるところまで進み、行き止まりで戻る */
+#define MAXV 8
+
+int n = 0;               /* 頂点の数（頂点は 0〜n-1） */
+int directed = 0;        /* 1 なら有向グラフ、0 なら無向グラフ */
+int adj[MAXV][MAXV];     /* adj[u][v] が 1 なら、u から v への辺がある */
+int seen[MAXV];          /* seen[v] が 1 なら、v はもう訪れた */
+int order[MAXV];         /* 訪れた順に頂点を書く */
+int cnt = 0;             /* 訪れた頂点の数 */
+
+void init(int vertices, int dir)
+{
+    int u, v;
+
+    n = vertices;                       /*@init:vertices,dir*/
+    directed = dir;
+    for (u = 0; u < n; u++) {
+        for (v = 0; v < n; v++) {
+            adj[u][v] = 0;
+        }
+    }
+}
+
+void add_edge(int u, int v)
+{
+    adj[u][v] = 1;                      /*@set:u,v*/
+    if (!directed) {                    /*@undir?*/
+        adj[v][u] = 1;
+    }
+}
+
+int dfs(int s)
+{
+    int stack[MAXV * MAXV + 1];
+    int top, u, v;
+
+    for (v = 0; v < n; v++) {
+        seen[v] = 0;
+    }
+    cnt = 0;                            /*@reset*/
+    top = 0;
+    stack[top] = s;                     /*@first:s*/
+    top++;
+    while (top > 0) {                   /*@loop:top?*/
+        top--;
+        u = stack[top];                 /*@pop:top*/
+        if (seen[u]) {                  /*@seen:u?*/
+            continue;
+        }
+        seen[u] = 1;                    /*@visit:u*/
+        order[cnt] = u;
+        cnt++;
+        for (v = 0; v < n; v++) {
+            if (adj[u][v] == 1 && !seen[v]) {  /*@edge:u,v?*/
+                stack[top] = v;         /*@push:v,top*/
+                top++;
+            }
+        }
+    }
+    return cnt;
+}

@@ -40,9 +40,11 @@ namespace ILW.Tests.Pure.Lab
         {
             var a = AlgorithmCatalog.Get(id);
             var c = Load(id);
-            var cases = CVerifyTests.CasesFor(a).Take(200).ToList();
-            var targets = CVerifyTests.TargetsFor(cases);
             foreach (var v in a.VariantIds)
+            {
+                // グラフの最小全域木は書き方で実行の操作が違う（prim・kruskal）ので、ケースは書き方ごとに作る
+                var cases = CVerifyTests.CasesFor(a, v).Take(200).ToList();
+                var targets = CVerifyTests.TargetsFor(cases);
                 for (var ci = 0; ci < cases.Count; ci++)
                 {
                     var t = a.Run(cases[ci], v, targets[ci]);
@@ -58,6 +60,7 @@ namespace ILW.Tests.Pure.Lab
                         Assert.IsFalse(s.Contains("{"), s);
                     }
                 }
+            }
         }
 
         [TestCaseSource(nameof(Algorithms))]
@@ -182,7 +185,7 @@ namespace ILW.Tests.Pure.Lab
                 var raw = string.Join("\n", CVerifyTests.LoadCode(st.Id, variant.CodeFile).RawLines);
                 var code = CCode.Parse(AlgorithmContent.ApplyReplace(raw, v.Replace));
                 var program = code.Instrumented(false) + "\n" + File.ReadAllText(Path.Combine(CVerifyTests.Dir(st.Id), variant.Harness));
-                var run = Gcc.RunProgram(program, new[] { ops })[0];
+                var run = Gcc.RunProgram(program, new[] { ops }, st is IGraphAlgorithm)[0];
                 returns = run.Where(l => l.StartsWith("ret ", StringComparison.Ordinal)).Select(l => int.Parse(l.Substring(4), System.Globalization.CultureInfo.InvariantCulture)).ToList();
                 dump = run.Last().Substring("end |".Length);
                 lineCount = line => run.Count(l => l.StartsWith("@" + line + " ", StringComparison.Ordinal));
@@ -193,7 +196,10 @@ namespace ILW.Tests.Pure.Lab
                 return;
             }
             if (v.Returns != null) CollectionAssert.AreEqual(v.Returns, returns, where + "：返す値の並び");
-            if (v.Dump != null) Assert.AreEqual(v.Dump, dump.Trim(), where + "：最後の中身");
+            // グラフは中身が長いので、「…」で始まる dump は終わりの部分（調べた結果の配列）だけを比べる
+            if (v.Dump != null && v.Dump.StartsWith("…", StringComparison.Ordinal))
+                StringAssert.EndsWith(" " + v.Dump.Substring(1).Trim(), dump.Trim(), where + "：最後の中身（終わりの部分）");
+            else if (v.Dump != null) Assert.AreEqual(v.Dump, dump.Trim(), where + "：最後の中身");
             if (v.LineCount.HasValue) Assert.AreEqual(v.LineCount.Value, lineCount(v.Line), where + "：" + v.Line + " の回数");
         }
 
@@ -300,6 +306,11 @@ namespace ILW.Tests.Pure.Lab
                 Assert.GreaterOrEqual(q.Choices.Count, 3);
                 Assert.AreEqual(q.Choices.Count, q.Choices.Select(x => x.Text).Distinct().Count());
                 Assert.IsFalse(q.Prompt.Contains("{") || q.Choices.Any(x => x.Reason.Contains("{")), q.Prompt);
+                if (a is ILW.Algo.Core.IGraphAlgorithm graph)
+                {
+                    CheckGraphQuestion(graph, c, q);
+                    continue;
+                }
                 if (a.ReturnsValue)
                 {
                     CheckReturnQuestion(a, q);
@@ -327,6 +338,44 @@ namespace ILW.Tests.Pure.Lab
                 var real = new HashSet<string> { string.Join(", ", t.Final.Values), string.Join(", ", q.Array) };
                 foreach (var e in ends) real.Add(string.Join(", ", t.StateAt(e).Values));
                 Assert.IsTrue(q.Choices.All(x => real.Contains(x.Text)), q.Prompt);
+            }
+        }
+
+        /// <summary>
+        /// グラフの予測の問題：正解と、間違いの理由に書いた計算を、エンジンとは別の計算（GraphModels）で確かめる。
+        /// </summary>
+        private static void CheckGraphQuestion(ILW.Algo.Core.IGraphAlgorithm g, AlgorithmContent c, QuizQuestion q)
+        {
+            var spec = ILW.Algo.Core.GraphSpec.FromOps(g, q.Array.ToArray());
+            StringAssert.StartsWith(c.Title + "（" + c.Variant(g.VariantIds[0]).Label + "）：", q.Prompt);
+            var s = spec.Source;
+            var bfs = ILW.Tests.Pure.Algo.GraphModels.Bfs(spec, s);
+            string correct;
+            switch (g.Id)
+            {
+                case ILW.Algo.Graphs.BreadthFirst.Id: correct = ILW.Tests.Pure.Algo.GraphModels.Seq(bfs.order); break;
+                case ILW.Algo.Graphs.DepthFirst.Id: correct = ILW.Tests.Pure.Algo.GraphModels.Seq(ILW.Tests.Pure.Algo.GraphModels.DfsRecursive(spec, s)); break;
+                case ILW.Algo.Graphs.Dijkstra.Id: correct = ILW.Tests.Pure.Algo.GraphModels.DistSeq(ILW.Tests.Pure.Algo.GraphModels.ShortestDistances(spec, s)); break;
+                default: correct = ILW.Tests.Pure.Algo.GraphModels.MstTotal(spec).ToString(System.Globalization.CultureInfo.InvariantCulture); break;
+            }
+            Assert.AreEqual(correct, q.CorrectChoice.Text, q.Prompt);
+            var edges = ILW.Tests.Pure.Algo.GraphModels.UndirectedEdges(spec);
+            foreach (var w in q.Choices.Where(x => !x.Correct))
+            {
+                string expected;
+                if (w.Reason.Contains("深さ優先探索（再帰）") || (g.Id == ILW.Algo.Graphs.BreadthFirst.Id && w.Reason.Contains("再帰")))
+                    expected = ILW.Tests.Pure.Algo.GraphModels.Seq(ILW.Tests.Pure.Algo.GraphModels.DfsRecursive(spec, s));
+                else if (w.Reason.Contains("スタック")) expected = ILW.Tests.Pure.Algo.GraphModels.Seq(ILW.Tests.Pure.Algo.GraphModels.DfsStack(spec, s).order);
+                else if (w.Reason.Contains("幅優先探索の順")) expected = ILW.Tests.Pure.Algo.GraphModels.Seq(bfs.order);
+                else if (w.Reason.Contains("番号の小さい順に並べただけ")) expected = ILW.Tests.Pure.Algo.GraphModels.Seq(bfs.order.OrderBy(v => v)); // 行ける頂点はどの探索でも同じ
+                else if (w.Reason.Contains("辺の本数を数えた")) expected = ILW.Tests.Pure.Algo.GraphModels.DistSeq(bfs.dist.Select(d => d < 0 ? 1000 : d));
+                else if (w.Reason.Contains("書き直さなかった")) expected = ILW.Tests.Pure.Algo.GraphModels.DistSeq(ILW.Tests.Pure.Algo.GraphModels.NoUpdate(spec, s));
+                else if (w.Reason.Contains("直接の辺の重みだけ")) expected = ILW.Tests.Pure.Algo.GraphModels.DistSeq(Enumerable.Range(0, spec.N).Select(v => v == s ? 0 : spec.W[s, v] != 0 ? spec.W[s, v] : 1000));
+                else if (w.Reason.Contains("すべての辺の重みの合計")) expected = edges.Sum(e => e.w).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                else if (w.Reason.Contains("最短距離の合計")) expected = ILW.Tests.Pure.Algo.GraphModels.ShortestDistances(spec, s).Sum().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                else if (w.Reason.Contains("輪を考えずに")) expected = edges.Select(e => e.w).OrderBy(x => x).Take(spec.N - 1).Sum().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                else { Assert.Fail("理由の確かめ方が無い：" + w.Reason); return; }
+                Assert.AreEqual(expected, w.Text, w.Reason);
             }
         }
 
@@ -425,6 +474,25 @@ namespace ILW.Tests.Pure.Lab
                         if (e.TextKey.StartsWith("pick", StringComparison.Ordinal)) Assert.AreEqual(e.B + 1, e.A, q.Prompt + "：右の子は左の子の隣");
                         else Assert.AreEqual(e.A, (e.B - 1) / 2, q.Prompt + "：上の位置は下の位置の親");
                         break;
+                    // グラフ：条件を、文に入れた値からここで別に計算する（∞ は INF = 1000）
+                    case ILW.Algo.Graphs.BreadthFirst.Id:
+                    case ILW.Algo.Graphs.DepthFirst.Id:
+                        Assert.IsTrue(e.TextKey.StartsWith("edge_", StringComparison.Ordinal), e.TextKey + "（最初の書き方は隣接行列）");
+                        yes = e.TextArgs["a"] == "1" && e.TextArgs["s"] == "0"; // adj[u][v] == 1 && !seen[v]
+                        Assert.AreEqual(int.Parse(e.TextArgs["u"]), e.Vars["u"], q.Prompt);
+                        break;
+                    case ILW.Algo.Graphs.Dijkstra.Id:
+                    case ILW.Algo.Graphs.SpanningTree.Id:
+                    {
+                        int Num(string k) => e.TextArgs[k] == "∞" ? 1000 : int.Parse(e.TextArgs[k]);
+                        if (e.TextKey.StartsWith("less_", StringComparison.Ordinal)) { yes = Num("di") < Num("du"); break; }
+                        Assert.IsTrue(e.TextKey.StartsWith("relax_", StringComparison.Ordinal), e.TextKey);
+                        // ダイクストラ法は候補 d[u] + w、プリム法は候補 w
+                        Assert.AreEqual(id == ILW.Algo.Graphs.Dijkstra.Id ? Num("du") + Num("w") : Num("w"), Num("nd"), q.Prompt);
+                        Assert.IsTrue(Num("w") >= 1 && Num("w") <= 9, q.Prompt);
+                        yes = Num("nd") < Num("dv");
+                        break;
+                    }
                     default: Assert.Fail("判定が無い：" + id); return;
                 }
                 Assert.AreEqual(yes ? "yes" : "no", q.CorrectChoice.Id, q.Prompt);

@@ -365,6 +365,45 @@ namespace ILW.Game
                 lab.CloseLesson();
                 yield return Frames(3);
 
+                // 第 5 段階：グラフ理論研究室（キュー・再帰の呼び出し・距離の更新・クラスカル法の辺の一覧）
+                foreach (var (id, example, variant, line, name) in new[]
+                         {
+                             ("info.graph.bfs", 0, "list", "found", "32z1_bfs_list"), ("info.graph.dfs", 0, "matrix.rec", "visit", "32z2_dfs_rec"),
+                             ("info.graph.dfs", 0, "list.stack", "push", "32z3_dfs_stack"), ("info.graph.dijkstra", 0, "matrix", "upd", "32z4_dijkstra"),
+                             ("info.graph.mst", 0, "list.prim", "upd", "32z5_prim"), ("info.graph.mst", 0, "edges.kruskal", "join", "32z6_kruskal"),
+                         })
+                {
+                    lab.UseTerminal(lab.Lab.TerminalOf("graphs"));
+                    yield return Frames(3);
+                    Press(lab, "Pick_" + id);
+                    yield return Seconds(1.2f);
+                    ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                    var parts = variant.Split('.');
+                    Press(lab, "VarRep_" + parts[0]);
+                    if (parts.Length > 1) Press(lab, "VarWay_" + parts[1]);
+                    Press(lab, "Ex_" + example);
+                    var tr = ap.Player.Trace;
+                    // その行の、調べる操作の中で 3 回目（無ければ最後）の処理の直後
+                    var hits = tr.Events.Select((e, k) => (e, k)).Where(x => x.e.LineId == line && x.k >= ILW.Lab.Runtime.AlgoLessonPanel.RunStart(tr)).ToList();
+                    ap.Player.JumpTo(hits.Count == 0 ? tr.Length : hits[System.Math.Min(2, hits.Count - 1)].k + 1);
+                    yield return Seconds(0.6f);
+                    yield return Shot(dir, name);
+                    lab.CloseLesson();
+                    yield return Frames(3);
+                }
+                lab.UseTerminal(lab.Lab.TerminalOf("graphs"));
+                yield return Frames(3);
+                Press(lab, "Pick_info.graph.dijkstra");
+                yield return Seconds(1.2f);
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Experiment);
+                Press(lab, "Graph_Dir");
+                Press(lab, "Cell_0_4");
+                ap.Player.JumpTo(ap.Player.Trace.Length);
+                yield return Seconds(0.6f);
+                yield return Shot(dir, "32z7_dijkstra_experiment");
+                lab.CloseLesson();
+                yield return Frames(3);
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

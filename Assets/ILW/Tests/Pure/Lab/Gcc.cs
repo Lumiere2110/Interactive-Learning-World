@@ -118,7 +118,8 @@ int main(void)
         /// データ構造：記録用の文を差し込んだコードと、テスト用の main（harness）をつないで実行する。
         /// 各ケースは操作の並び（種類 × 10000 ＋ 引数1 × 100 ＋ 引数2）。出力は各ケースの行の列（記録の行・ret・end）。
         /// </summary>
-        public static List<List<string>> RunProgram(string program, IReadOnlyList<int[]> cases)
+        /// <param name="threeArgs">操作の引数を 3 つ書く（グラフの add_edge u v w）。そうでなければ 2 つ。</param>
+        public static List<List<string>> RunProgram(string program, IReadOnlyList<int[]> cases, bool threeArgs = false)
         {
             var dir = Path.Combine(Path.GetTempPath(), "ilw-cverify-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
@@ -134,7 +135,11 @@ int main(void)
                 foreach (var ops in cases)
                 {
                     input.Append(ops.Length);
-                    foreach (var op in ops) input.Append(' ').Append(op / 10000).Append(' ').Append(op / 100 % 100).Append(' ').Append(op % 100);
+                    foreach (var op in ops)
+                    {
+                        input.Append(' ').Append(op / 10000 % 100).Append(' ').Append(op / 100 % 100).Append(' ').Append(op % 100);
+                        if (threeArgs) input.Append(' ').Append(op / 1000000);
+                    }
                     input.Append('\n');
                 }
                 var (runCode, output, runErr) = Exec(exe, "", input.ToString());

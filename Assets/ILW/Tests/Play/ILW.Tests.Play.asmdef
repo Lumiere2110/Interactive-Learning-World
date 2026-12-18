@@ -16,7 +16,7 @@
         "ILW.Algo.Basics",
         "ILW.Algo.Searching",
         "ILW.Algo.Structures",
-        "ILW.Algo.Trees",
+        "ILW.Algo.Trees", "ILW.Algo.Graphs",
         "ILW.Visualization",
         "ILW.LearningUI",
         "ILW.Game",

@@ -1,0 +1,755 @@
+{
+  "format": 1,
+  "id": "info.graph.bfs",
+  "room": "graphs",
+  "title": "幅優先探索",
+  "status": "verified",
+  "summary": "出発点から、辺 1 本で行ける頂点、2 本で行ける頂点…と、近い順に頂点を訪れる。キュー（先に入れたものから出す）を使い、各頂点まで何本の辺で行けるか（dist）もわかる。",
+  "variants": [
+    {
+      "id": "matrix",
+      "label": "隣接行列",
+      "code": "code-matrix.c.txt",
+      "entry": "bfs",
+      "harness": "harness-matrix.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V²)",
+        "worst": "O(V²)",
+        "space": "O(V²)",
+        "comparisons": "訪れた頂点 1 つごとに、条件 edge を n 回調べる（行 u をすべて見る）。全部の頂点に行けるなら n×n 回",
+        "swaps": "見つけた頂点 1 つごとに、seen・dist・キューに 1 回ずつ書く",
+        "notes": "V は頂点の数。辺が少なくても行 u を全部見るので、行ける頂点がすべてなら V² 回。いちばん少ないのは出発点から辺が出ていないとき（n 回）。グラフを持つ記憶も V×V。"
+      }
+    },
+    {
+      "id": "list",
+      "label": "隣接リスト",
+      "code": "code-list.c.txt",
+      "entry": "bfs",
+      "harness": "harness-list.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V + E)",
+        "worst": "O(V + E)",
+        "space": "O(V + E)",
+        "comparisons": "訪れた頂点の辺の数だけ条件 edge を調べる（無向グラフなら辺 1 本につき両側から 2 回）",
+        "swaps": "見つけた頂点 1 つごとに、seen・dist・キューに 1 回ずつ書く",
+        "notes": "E は辺の数。隣だけを見るので、辺が少ないグラフでは隣接行列より速い。最初の印の付け直しに V 回。この教材のコードは配列の大きさを MAXV×MAXV に決めているが、使うのは各頂点の隣の数だけ（本来の隣接リストは V + E 個分の記憶）。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "グラフ（頂点と、頂点どうしを結ぶ辺の集まり）を、出発点から近い順にたどる方法。辺 1 本で行ける頂点をすべて訪れてから、2 本で行ける頂点へ進む。",
+    "purpose": "出発点から行ける頂点を全部見つけ、それぞれ最少で何本の辺で行けるか（重みの無いグラフの最短経路）を求める。迷路の最短手数、SNS の「友だちの友だち」などに使う。",
+    "principle": "見つけた頂点をキューの後ろに入れ、前から取り出して隣を調べる。先に見つけた（近い）頂点ほど先に取り出されるので、距離 0、1、2…の順に訪れる。同じ頂点を 2 回入れないよう、見つけたら seen に印を付ける。",
+    "flow": [
+      "すべての頂点の seen を 0、dist を -1 にする。出発点 s に印を付け、dist[s] = 0、キューに s を入れる。",
+      "キューが空でない間：前から u を取り出し、訪れた順の表に書く。",
+      "u の隣 v を番号の小さい順に調べ、まだ見つけていなければ印を付け、dist[v] = dist[u] + 1 にしてキューの後ろに入れる。",
+      "キューが空になったら終わり。訪れた頂点の数を返す。"
+    ],
+    "preconditions": [
+      "頂点は 0〜n-1（n は 1〜8）。自分への辺と同じ辺を 2 回足すことはしない。",
+      "無向グラフでも有向グラフでもよい（有向なら辺の向きにだけ進む）。",
+      "隣は番号の小さい順に調べる（隣接リストも番号の小さい順に並べてある）。",
+      "出発点から行けない頂点は訪れず、dist は -1 のまま。"
+    ],
+    "scope": "重みの無い（どの辺も長さ 1 の）グラフの最短経路に使える。重みがあるときはダイクストラ法を使う。",
+    "pros": [
+      "近い順に訪れるので、辺の本数が最少の経路がわかる。",
+      "どの頂点も 1 回だけキューに入るので、隣接リストなら O(V + E)。"
+    ],
+    "cons": [
+      "キューに、見つけた頂点を覚えておく記憶が要る。",
+      "辺の重み（長さ）は考えない。"
+    ],
+    "opExamples": [
+      [
+        "init 6 0",
+        "add_edge 0 1",
+        "add_edge 0 2",
+        "add_edge 1 3",
+        "add_edge 1 4",
+        "add_edge 2 4",
+        "add_edge 3 5",
+        "bfs 0"
+      ],
+      [
+        "init 5 1",
+        "add_edge 0 1",
+        "add_edge 1 2",
+        "add_edge 2 0",
+        "add_edge 3 2",
+        "bfs 0"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 8,
+    "defaultSize": 6
+  },
+  "texts": {
+    "start": "まだ何もしていない。グラフを作り（init と add_edge）、bfs s で出発点 s から調べる。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "init_dir": "n = {n}。頂点 {n} 個の有向グラフを作り直す。",
+    "init_undir": "n = {n}。頂点 {n} 個の無向グラフを作り直す。",
+    "init_dirvar": "directed = {dir}。",
+    "init_clear_matrix": "隣接行列の 0〜{n}-1 行をすべて 0 にする（辺が無い）。",
+    "init_clear_deg": "頂点 0〜{n}-1 の隣の数 deg をすべて 0 にする（辺が無い）。",
+    "set": "辺 {u} → {v} を足す。",
+    "deg_up": "deg[{u}] = {d}（{u} の隣の数）。",
+    "undir_yes": "条件 !directed は成り立つ（無向）。反対向き {v} → {u} も足す。",
+    "undir_no": "条件 !directed は成り立たない（有向）。{u} → {v} の向きだけ。",
+    "set_back": "反対向きの辺 {v} → {u} を足す。",
+    "reset_seen": "seen[0〜{n}-1] = 0。どの頂点もまだ見つけていない。",
+    "reset_dist": "dist[0〜{n}-1] = -1。どこへも行けるかまだわからない。",
+    "reset": "cnt = 0。訪れた順の表を空にする。",
+    "begin": "seen[{s}] = 1。出発点 {s} を見つけた。",
+    "begin_dist": "dist[{s}] = 0（出発点までは辺 0 本）。",
+    "enq_start": "出発点 {s} をキューに入れる。",
+    "loop_yes": "条件 head < tail は成り立つ（head = {head}、tail = {tail}）。キューに頂点が残っている。",
+    "loop_no": "条件 head < tail は成り立たない（head = {head}、tail = {tail}）。キューが空なので終わる。",
+    "deq": "u = {u}。キューの前から取り出す。",
+    "deq_next": "head++。{u} をキューから出した。",
+    "visit": "order[cnt] = {u}。{u} を {c} 番目に訪れる。",
+    "edge_yes": "adj[{u}][{v}] = {a}、seen[{v}] = {s}。辺 {u} → {v} があり、{v} はまだ見つけていない。",
+    "edge_no": "adj[{u}][{v}] = {a}、seen[{v}] = {s}。辺が無いか、もう見つけているので何もしない。",
+    "nb": "v = adj[{u}][{k}] = {v}（{u} の {k} 番目の隣）。",
+    "ledge_yes": "条件 !seen[{v}] は成り立つ。{v} はまだ見つけていない。",
+    "ledge_no": "条件 !seen[{v}] は成り立たない。{v} はもう見つけている。",
+    "found": "seen[{v}] = 1。{u} の隣の {v} を見つけた。",
+    "found_dist": "dist[{v}] = {d}（今の頂点より辺 1 本遠い）。",
+    "enq": "{v} をキューの後ろに入れる。",
+    "pass_word": "操作",
+    "q_compare": "頂点 {u} を調べている。adj[{u}][{v}] = {a}、seen[{v}] = {s} で条件 adj[u][v] == 1 && !seen[v] を調べる",
+    "q_next_yes": "{v} を見つけて、キューの後ろに入れる",
+    "q_next_no": "{v} はキューに入れず、次の頂点へ進む",
+    "q_compare_2": "隣接リストで、{u} の隣 {v} について条件 !seen[v] を調べる",
+    "q_next_yes_2": "{v} を見つけて、キューの後ろに入れる",
+    "q_next_no_2": "{v} はキューに入れず、次の隣へ進む",
+    "pointer_u": "キューから取り出して、今隣を調べている頂点（u）",
+    "pointer_v": "今調べている隣の頂点（v）"
+  },
+  "variables": {
+    "MAXV": "頂点の数の上限（8）。",
+    "n": "頂点の数。",
+    "directed": "有向なら 1、無向なら 0。",
+    "adj": "隣接行列（1 なら辺あり）か、隣接リスト（隣の頂点の一覧）。",
+    "deg": "隣接リストで、各頂点の隣の数。",
+    "seen": "見つけたら 1。",
+    "dist": "出発点から何本の辺で行けるか（行けなければ -1）。",
+    "order": "訪れた順の頂点。",
+    "cnt": "訪れた頂点の数。",
+    "vertices": "作る頂点の数。",
+    "dir": "作るグラフの向き（1 なら有向）。",
+    "u": "頂点（今調べている頂点）。",
+    "v": "頂点（u の隣）。",
+    "s": "出発点。",
+    "queue": "見つけた頂点を入れるキュー（前から取り出す）。",
+    "head": "キューの次に取り出す位置。",
+    "tail": "キューの次に入れる位置。",
+    "k": "u の隣の何番目か。"
+  },
+  "quiz": [
+    {
+      "id": "choose-order",
+      "kind": "choose",
+      "question": "辺 0–1、0–2、1–3、1–4、2–4、3–5 の無向グラフ（頂点 6 個）で bfs 0 を行う。訪れる順は？",
+      "choices": [
+        {
+          "text": "0, 1, 2, 3, 4, 5",
+          "correct": true,
+          "reason": "距離 0 の 0、距離 1 の 1・2、距離 2 の 3・4、距離 3 の 5 の順。同じ距離の中では、キューに入った順（番号の小さい隣から入る）。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              6
+            ],
+            "dump": "…/ 0 1 1 2 2 3 / 0 1 2 3 4 5"
+          }
+        },
+        {
+          "text": "0, 1, 3, 5, 4, 2",
+          "correct": false,
+          "reason": "これは深さ優先探索（再帰）の順。1 の次に、1 の隣の 3、その隣の 5 と奥へ進んでいる。幅優先では 1 の次に、同じ距離 1 の 2 を訪れる。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.graph.dfs",
+            "variant": "matrix.rec",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "dump": "…/ 0 1 3 5 4 2"
+          }
+        },
+        {
+          "text": "0, 2, 1, 4, 3, 5",
+          "correct": false,
+          "reason": "これは隣を番号の大きい順（for (v = n - 1; v >= 0; v--)）に調べた場合。この教材は番号の小さい順に調べる。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "replace": [
+              {
+                "from": "        for (v = 0; v < n; v++) {\n            if (adj",
+                "to": "        for (v = n - 1; v >= 0; v--) {\n            if (adj"
+              }
+            ],
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 1 1 2 2 3 / 0 2 1 4 3 5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-dist",
+      "kind": "fill",
+      "question": "見つけた頂点 v の dist を決める行の ＿＿ に入るものはどれ？（上と同じグラフで bfs 0 のとき、dist[5] は 3 になるはず）",
+      "code": {
+        "variant": "matrix",
+        "replace": [
+          {
+            "from": "dist[v] = dist[u] + 1;",
+            "to": "dist[v] = ＿＿;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "dist[u] + 1",
+          "correct": true,
+          "reason": "v は u から辺 1 本先なので、u までの本数に 1 を足す。dist は 0 1 1 2 2 3。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 1 1 2 2 3 / 0 1 2 3 4 5"
+          }
+        },
+        {
+          "text": "cnt",
+          "correct": false,
+          "reason": "cnt は訪れた頂点の数で、距離ではない。途中までは合って見えるが、5 を見つけるとき cnt = 4 なので dist[5] が 4 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "replace": [
+              {
+                "from": "dist[v] = dist[u] + 1;",
+                "to": "dist[v] = cnt;"
+              }
+            ],
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 1 1 2 2 4 / 0 1 2 3 4 5"
+          }
+        },
+        {
+          "text": "dist[v] + 1",
+          "correct": false,
+          "reason": "見つける前の dist[v] は -1 なので、どれも 0 になる。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix",
+            "replace": [
+              {
+                "from": "dist[v] = dist[u] + 1;",
+                "to": "dist[v] = dist[v] + 1;"
+              }
+            ],
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 0 0 0 0 0 / 0 1 2 3 4 5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-dist",
+      "kind": "bug",
+      "question": "上と同じグラフで bfs 0 を行うと、dist が 0 1 1 2 2 3 になるはずが、0 1 1 1 1 1 になった。誤りがあるのはどの行？",
+      "code": {
+        "variant": "list",
+        "replace": [
+          {
+            "from": "dist[v] = dist[u] + 1;",
+            "to": "dist[v] = dist[s] + 1;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "dist[v] = dist[s] + 1;",
+          "correct": true,
+          "reason": "いつも出発点 s の距離（0）に 1 を足している。今取り出した u の距離 dist[u] に足すのが正しい。",
+          "verify": {
+            "mode": "c",
+            "variant": "list",
+            "replace": [
+              {
+                "from": "dist[v] = dist[u] + 1;",
+                "to": "dist[v] = dist[s] + 1;"
+              }
+            ],
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 1 1 1 1 1 / 0 1 2 3 4 5"
+          }
+        },
+        {
+          "text": "dist[s] = 0;",
+          "correct": false,
+          "reason": "出発点までは辺 0 本なので正しい。正しいコードなら 0 1 1 2 2 3。",
+          "verify": {
+            "mode": "c",
+            "variant": "list",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 1 1 2 2 3 / 0 1 2 3 4 5"
+          }
+        },
+        {
+          "text": "u = queue[head];",
+          "correct": false,
+          "reason": "キューの前から取り出す正しい行。訪れる順 0 1 2 3 4 5 はこの誤りでも変わらない（距離の計算だけが違う）。",
+          "verify": {
+            "mode": "c",
+            "variant": "list",
+            "replace": [
+              {
+                "from": "dist[v] = dist[u] + 1;",
+                "to": "dist[v] = dist[s] + 1;"
+              }
+            ],
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 1 1 1 1 1 / 0 1 2 3 4 5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-count",
+      "kind": "problem",
+      "question": "上と同じグラフ（頂点 6 個、辺 6 本）で bfs 0 を行う。隣接行列の書き方では、条件 adj[u][v] == 1 && !seen[v] を何回調べる？",
+      "choices": [
+        {
+          "text": "36 回",
+          "correct": true,
+          "reason": "6 個の頂点を訪れ、それぞれ行 u の 6 列をすべて見るので 6 × 6 = 36 回。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "line": "edge",
+            "count": 36
+          }
+        },
+        {
+          "text": "12 回",
+          "correct": false,
+          "reason": "これは隣接リストの場合（各頂点の隣だけを見るので、辺 6 本 × 両側 = 12 回）。隣接行列は辺の無い列も見る。",
+          "verify": {
+            "mode": "engine",
+            "variant": "list",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "line": "edge",
+            "count": 12
+          }
+        },
+        {
+          "text": "6 回",
+          "correct": false,
+          "reason": "辺の数ではない。訪れた頂点 1 つごとに n 回ずつ調べる。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "line": "visit",
+            "count": 6
+          }
+        }
+      ]
+    }
+  ],
+  "lineNotes": [
+    {
+      "match": "#define MAXV 8",
+      "kind": "変数",
+      "text": "頂点の数の上限を 8 に決める（配列の大きさに使う）。"
+    },
+    {
+      "match": "int n = 0;               /* 頂点の数（頂点は 0〜n-1） */",
+      "kind": "変数",
+      "text": "頂点の数。頂点は 0〜n-1 の番号で呼ぶ。"
+    },
+    {
+      "match": "int directed = 0;        /* 1 なら有向グラフ、0 なら無向グラフ */",
+      "kind": "変数",
+      "text": "有向グラフ（辺に向きがある）なら 1、無向グラフなら 0。"
+    },
+    {
+      "match": "int adj[MAXV][MAXV];     /* adj[u][v] が 1 なら、u から v への辺がある */",
+      "kind": "変数",
+      "text": "隣の頂点を表す 2 次元の配列（隣接行列なら adj[u][v] が 1 で辺あり、隣接リストなら adj[u][k] が u の k 番目の隣）。"
+    },
+    {
+      "match": "int seen[MAXV];          /* seen[v] が 1 なら、v はもう見つけた */",
+      "kind": "変数",
+      "text": "頂点ごとの印。1 ならもう見つけた（キューに入れた）。"
+    },
+    {
+      "match": "int dist[MAXV];          /* dist[v]：出発点から v まで何本の辺で行けるか（行けなければ -1） */",
+      "kind": "変数",
+      "text": "出発点から何本の辺で行けるか。行けなければ -1。"
+    },
+    {
+      "match": "int order[MAXV];         /* 訪れた順に頂点を書く */",
+      "kind": "変数",
+      "text": "訪れた順に頂点の番号を書いていく配列。"
+    },
+    {
+      "match": "int cnt = 0;             /* 訪れた頂点の数 */",
+      "kind": "変数",
+      "text": "訪れた頂点の数（order に書いた数）。"
+    },
+    {
+      "match": "void init(int vertices, int dir)",
+      "kind": "関数",
+      "text": "頂点 vertices 個、向き dir（1 なら有向）の、辺の無いグラフを作り直す関数。"
+    },
+    {
+      "match": "int u, v;",
+      "kind": "変数",
+      "text": "頂点を数えるための変数 u、v を用意する。"
+    },
+    {
+      "match": "n = vertices;",
+      "kind": "データの更新",
+      "text": "頂点の数を覚える。"
+    },
+    {
+      "match": "directed = dir;",
+      "kind": "データの更新",
+      "text": "向きがあるかを覚える。"
+    },
+    {
+      "match": "for (u = 0; u < n; u++)",
+      "kind": "繰り返し",
+      "text": "頂点 u = 0〜n-1 について繰り返す。"
+    },
+    {
+      "match": "for (v = 0; v < n; v++)",
+      "kind": "繰り返し",
+      "text": "頂点 v = 0〜n-1 について、番号の小さい順に繰り返す。"
+    },
+    {
+      "match": "adj[u][v] = 0;",
+      "kind": "データの更新",
+      "text": "u から v への辺を無しにする（前のグラフの辺を消す）。"
+    },
+    {
+      "match": "void add_edge(int u, int v)",
+      "kind": "関数",
+      "text": "u から v への辺を足す関数（無向なら v から u へも）。"
+    },
+    {
+      "match": "adj[u][v] = 1;",
+      "kind": "データの更新",
+      "text": "隣接行列の u 行 v 列を 1 にする（u から v への辺がある）。"
+    },
+    {
+      "match": "if (!directed)",
+      "kind": "条件分岐",
+      "text": "無向グラフかを調べる。無向なら、反対向きにも辺を足す。"
+    },
+    {
+      "match": "adj[v][u] = 1;",
+      "kind": "データの更新",
+      "text": "無向なので、v から u への辺も 1 にする。"
+    },
+    {
+      "match": "int bfs(int s)",
+      "kind": "関数",
+      "text": "出発点 s から幅優先でたどり、訪れた頂点の数を返す関数。"
+    },
+    {
+      "match": "int queue[MAXV];",
+      "kind": "変数",
+      "text": "見つけた頂点を入れるキュー。どの頂点も 1 回しか入らないので、大きさは MAXV で足りる。"
+    },
+    {
+      "match": "int head, tail, u, v;",
+      "kind": "変数",
+      "text": "キューの次に取り出す位置 head、次に入れる位置 tail、頂点 u、v を用意する。"
+    },
+    {
+      "match": "seen[v] = 0;",
+      "kind": "データの更新",
+      "text": "まだ見つけていない印にする（前に調べたときの印を消す）。"
+    },
+    {
+      "match": "dist[v] = -1;",
+      "kind": "データの更新",
+      "text": "距離をまだわからない（-1）にする。"
+    },
+    {
+      "match": "cnt = 0;",
+      "kind": "データの更新",
+      "text": "訪れた数を 0 にする。"
+    },
+    {
+      "match": "head = 0;",
+      "kind": "データの更新",
+      "text": "キューを空にする（取り出す位置を先頭に）。"
+    },
+    {
+      "match": "tail = 0;",
+      "kind": "データの更新",
+      "text": "キューを空にする（入れる位置を先頭に）。"
+    },
+    {
+      "match": "seen[s] = 1;",
+      "kind": "データの更新",
+      "text": "出発点を見つけた印を付ける。"
+    },
+    {
+      "match": "dist[s] = 0;",
+      "kind": "データの更新",
+      "text": "出発点までは辺 0 本。"
+    },
+    {
+      "match": "queue[tail] = s;",
+      "kind": "データの更新",
+      "text": "出発点をキューに入れる。"
+    },
+    {
+      "match": "tail++;",
+      "kind": "データの更新",
+      "text": "入れる位置を 1 つ後ろへ。"
+    },
+    {
+      "match": "while (head < tail)",
+      "kind": "繰り返し",
+      "text": "キューに頂点が残っている間、繰り返す。"
+    },
+    {
+      "match": "u = queue[head];",
+      "kind": "データの更新",
+      "text": "キューの前から頂点を取り出す（先に見つけた近い頂点から）。"
+    },
+    {
+      "match": "head++;",
+      "kind": "データの更新",
+      "text": "取り出す位置を 1 つ後ろへ。"
+    },
+    {
+      "match": "order[cnt] = u;",
+      "kind": "データの更新",
+      "text": "訪れた順の表の cnt 番目に u を書く。"
+    },
+    {
+      "match": "cnt++;",
+      "kind": "データの更新",
+      "text": "数を 1 増やす。"
+    },
+    {
+      "match": "if (adj[u][v] == 1 && !seen[v])",
+      "kind": "条件分岐",
+      "text": "u から v への辺があり、v をまだ見つけていないかを調べる。"
+    },
+    {
+      "match": "seen[v] = 1;",
+      "kind": "データの更新",
+      "text": "v を見つけた印を付ける（キューに 2 回入らないように、入れるときに付ける）。"
+    },
+    {
+      "match": "dist[v] = dist[u] + 1;",
+      "kind": "データの更新",
+      "text": "v は u から辺 1 本先なので、u の距離に 1 を足す。"
+    },
+    {
+      "match": "queue[tail] = v;",
+      "kind": "データの更新",
+      "text": "v をキューの後ろに入れる。"
+    },
+    {
+      "match": "return cnt;",
+      "kind": "関数",
+      "text": "訪れた頂点の数を返す。"
+    },
+    {
+      "match": "int deg[MAXV];           /* deg[u]：u から出る辺の数 */",
+      "kind": "変数",
+      "text": "隣接リスト：deg[u] は u から出る辺の数（adj[u] のうち使っている数）。"
+    },
+    {
+      "match": "int adj[MAXV][MAXV];     /* adj[u][0]〜adj[u][deg[u]-1]：u の隣の頂点 */",
+      "kind": "変数",
+      "text": "隣の頂点を表す 2 次元の配列（隣接行列なら adj[u][v] が 1 で辺あり、隣接リストなら adj[u][k] が u の k 番目の隣）。"
+    },
+    {
+      "match": "int u;",
+      "kind": "変数",
+      "text": "頂点を数えるための変数を用意する。"
+    },
+    {
+      "match": "deg[u] = 0;",
+      "kind": "データの更新",
+      "text": "u の隣の数を 0 にする（前のグラフの辺を消す）。"
+    },
+    {
+      "match": "adj[u][deg[u]] = v;",
+      "kind": "データの更新",
+      "text": "u の隣の一覧の後ろ（位置 deg[u]）に v を足す。"
+    },
+    {
+      "match": "deg[u]++;",
+      "kind": "データの更新",
+      "text": "u の隣の数を 1 増やす。"
+    },
+    {
+      "match": "adj[v][deg[v]] = u;",
+      "kind": "データの更新",
+      "text": "無向なので、v の隣の一覧の後ろにも u を足す。"
+    },
+    {
+      "match": "deg[v]++;",
+      "kind": "データの更新",
+      "text": "v の隣の数を 1 増やす。"
+    },
+    {
+      "match": "int head, tail, u, v, k;",
+      "kind": "変数",
+      "text": "キューの位置 head・tail、頂点 u・v、隣の番号 k を用意する。"
+    },
+    {
+      "match": "for (k = 0; k < deg[u]; k++)",
+      "kind": "繰り返し",
+      "text": "隣接リストの u の隣を、入れた順（この教材では番号の小さい順）に k = 0〜deg[u]-1 で調べる。"
+    },
+    {
+      "match": "v = adj[u][k];",
+      "kind": "データの更新",
+      "text": "u の k 番目の隣を v とする。"
+    },
+    {
+      "match": "if (!seen[v])",
+      "kind": "条件分岐",
+      "text": "隣の v をまだ見つけていないかを調べる。"
+    }
+  ]
+}

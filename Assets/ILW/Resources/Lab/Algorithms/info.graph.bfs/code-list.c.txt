@@ -1,0 +1,66 @@
+/* 幅優先探索（隣接リスト）：出発点から近い順に、キューを使って頂点を訪れる */
+#define MAXV 8
+
+int n = 0;               /* 頂点の数（頂点は 0〜n-1） */
+int directed = 0;        /* 1 なら有向グラフ、0 なら無向グラフ */
+int deg[MAXV];           /* deg[u]：u から出る辺の数 */
+int adj[MAXV][MAXV];     /* adj[u][0]〜adj[u][deg[u]-1]：u の隣の頂点 */
+int seen[MAXV];          /* seen[v] が 1 なら、v はもう見つけた */
+int dist[MAXV];          /* dist[v]：出発点から v まで何本の辺で行けるか（行けなければ -1） */
+int order[MAXV];         /* 訪れた順に頂点を書く */
+int cnt = 0;             /* 訪れた頂点の数 */
+
+void init(int vertices, int dir)
+{
+    int u;
+
+    n = vertices;                       /*@init:vertices,dir*/
+    directed = dir;
+    for (u = 0; u < n; u++) {
+        deg[u] = 0;
+    }
+}
+
+void add_edge(int u, int v)
+{
+    adj[u][deg[u]] = v;                 /*@set:u,v*/
+    deg[u]++;
+    if (!directed) {                    /*@undir?*/
+        adj[v][deg[v]] = u;
+        deg[v]++;
+    }
+}
+
+int bfs(int s)
+{
+    int queue[MAXV];
+    int head, tail, u, v, k;
+
+    for (v = 0; v < n; v++) {
+        seen[v] = 0;
+        dist[v] = -1;
+    }
+    cnt = 0;                            /*@reset*/
+    head = 0;
+    tail = 0;
+    seen[s] = 1;                        /*@start:s*/
+    dist[s] = 0;
+    queue[tail] = s;
+    tail++;
+    while (head < tail) {               /*@loop:head,tail?*/
+        u = queue[head];                /*@deq:head*/
+        head++;
+        order[cnt] = u;                 /*@visit:u*/
+        cnt++;
+        for (k = 0; k < deg[u]; k++) {
+            v = adj[u][k];              /*@nb:u,k*/
+            if (!seen[v]) {             /*@edge:u,v?*/
+                seen[v] = 1;            /*@found:v*/
+                dist[v] = dist[u] + 1;
+                queue[tail] = v;
+                tail++;
+            }
+        }
+    }
+    return cnt;
+}

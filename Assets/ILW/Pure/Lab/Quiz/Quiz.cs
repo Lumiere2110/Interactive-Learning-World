@@ -99,7 +99,7 @@ namespace ILW.Lab.Quiz
     /// ほかの種類は教材データの問題（選択肢の理由はテストで機械的に確かめてある）から出す。
     /// 同じ種類・同じ番号なら同じ問題になる。
     /// </summary>
-    public static class AlgorithmQuiz
+    public static partial class AlgorithmQuiz
     {
         public static QuizQuestion Make(IArrayAlgorithm algorithm, string kind, int number, AlgorithmContent content, Func<string, CCode> code)
         {
@@ -145,7 +145,8 @@ namespace ILW.Lab.Quiz
 
         /// <summary>処理結果の予測：値を返すアルゴリズムは「返す値は？」、それ以外は「k 回目の区切りの後の配列は？」。</summary>
         public static QuizQuestion Predict(IArrayAlgorithm algorithm, AlgorithmContent content, int number) =>
-            algorithm.ReturnsValue ? PredictReturn(algorithm, content, number) : PredictPass(algorithm, content, number);
+            algorithm is IGraphAlgorithm g ? PredictGraph(g, content, number)
+            : algorithm.ReturnsValue ? PredictReturn(algorithm, content, number) : PredictPass(algorithm, content, number);
 
         /// <summary>
         /// 返す値の予測。正解の理由は、返すときの処理の説明の文。間違いの答えと理由はエンジンが記録から出す（WrongReturns）。

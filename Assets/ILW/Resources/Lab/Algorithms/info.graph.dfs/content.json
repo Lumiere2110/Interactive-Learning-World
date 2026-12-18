@@ -1,0 +1,839 @@
+{
+  "format": 1,
+  "id": "info.graph.dfs",
+  "room": "graphs",
+  "title": "深さ優先探索",
+  "status": "verified",
+  "summary": "出発点から、まだ訪れていない隣へ、行けるところまで進む。行き止まりになったら 1 つ戻って、別の隣へ進む。再帰で書く方法と、自分でスタックを使う方法がある。",
+  "variants": [
+    {
+      "id": "matrix.rec",
+      "label": "隣接行列・再帰",
+      "code": "code-matrix-rec.c.txt",
+      "entry": "dfs",
+      "harness": "harness-matrix.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V²)",
+        "worst": "O(V²)",
+        "space": "O(V²)",
+        "comparisons": "訪れた頂点 1 つごとに、条件 edge を n 回調べる",
+        "swaps": "訪れた頂点 1 つごとに seen と order に 1 回ずつ書く",
+        "notes": "V は頂点の数。隣接行列なので行 u を全部見る。再帰の呼び出しは、行ける頂点の数 - 1 回。呼び出しの深さは最大で頂点の数なので、呼び出しを覚える記憶（スタック）も O(V)。"
+      }
+    },
+    {
+      "id": "list.rec",
+      "label": "隣接リスト・再帰",
+      "code": "code-list-rec.c.txt",
+      "entry": "dfs",
+      "harness": "harness-list.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V + E)",
+        "worst": "O(V + E)",
+        "space": "O(V + E)",
+        "comparisons": "訪れた頂点の辺の数だけ条件 edge を調べる（無向なら辺 1 本につき 2 回）",
+        "swaps": "訪れた頂点 1 つごとに seen と order に 1 回ずつ書く",
+        "notes": "E は辺の数。再帰の呼び出しは、行ける頂点の数 - 1 回。呼び出しの深さは最大で頂点の数なので、呼び出しを覚える記憶（スタック）も O(V)。この教材のコードは配列の大きさを MAXV×MAXV に決めている（本来の隣接リストは V + E 個分）。"
+      }
+    },
+    {
+      "id": "matrix.stack",
+      "label": "隣接行列・スタック",
+      "code": "code-matrix-stack.c.txt",
+      "entry": "dfs",
+      "harness": "harness-matrix.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V²)",
+        "worst": "O(V²)",
+        "space": "O(V²)",
+        "comparisons": "訪れた頂点 1 つごとに条件 edge を n 回。取り出すたびに条件 seen を 1 回",
+        "swaps": "訪れた頂点 1 つごとに seen と order に 1 回ずつ書く",
+        "notes": "隣接行列なので行 u を全部見る。スタックには、まだ訪れていない隣を見つけるたびに積むので、同じ頂点が 2 回以上積まれることがある（取り出したときに seen を調べて飛ばす）。積む回数は多くて辺の数（無向なら 2 倍）+ 1。"
+      }
+    },
+    {
+      "id": "list.stack",
+      "label": "隣接リスト・スタック",
+      "code": "code-list-stack.c.txt",
+      "entry": "dfs",
+      "harness": "harness-list.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V + E)",
+        "worst": "O(V + E)",
+        "space": "O(V + E)",
+        "comparisons": "訪れた頂点の辺の数だけ条件 edge。取り出すたびに条件 seen を 1 回",
+        "swaps": "訪れた頂点 1 つごとに seen と order に 1 回ずつ書く",
+        "notes": "スタックには、まだ訪れていない隣を見つけるたびに積むので、同じ頂点が 2 回以上積まれることがある（取り出したときに seen を調べて飛ばす）。積む回数は多くて辺の数（無向なら 2 倍）+ 1。この教材のコードは配列の大きさを MAXV×MAXV に決めている（本来の隣接リストは V + E 個分）。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "グラフを、出発点から「行けるところまで奥へ進み、行き止まりで戻る」順にたどる方法。",
+    "purpose": "行ける頂点をすべて見つける、つながっている部分を調べる、迷路の道を 1 本見つける、輪（閉路）があるか調べる、などの土台になる。",
+    "principle": "今の頂点 u を訪れたら、まだ訪れていない隣 v へすぐ進み、v から先を調べ終えてから u の残りの隣に戻る。戻る場所を覚えるのに、再帰（関数の呼び出しの積み重なり）か、自分で作ったスタック（後に入れたものから出す）を使う。",
+    "flow": [
+      "すべての頂点の seen を 0 にする。",
+      "再帰：visit(s) を呼ぶ。visit(u) は u に印を付けて順の表に書き、隣 v を番号の小さい順に調べ、まだ訪れていなければ visit(v) を呼ぶ。",
+      "スタック：s を積む。スタックが空でない間、上から u を取り出し、訪れていれば飛ばす。まだなら印を付けて順の表に書き、まだ訪れていない隣を番号の小さい順に積む。",
+      "終わったら、訪れた頂点の数を返す。"
+    ],
+    "preconditions": [
+      "頂点は 0〜n-1（n は 1〜8）。無向でも有向でもよい（有向なら辺の向きにだけ進む）。",
+      "隣は番号の小さい順に調べる。",
+      "スタックの書き方は、番号の小さい隣から積むので、取り出すのは番号の大きい隣から。そのため訪れる順は再帰と違うことがある（どちらも深さ優先）。",
+      "出発点から行けない頂点は訪れない。"
+    ],
+    "scope": "行ける頂点を全部調べるのに向く。辺の本数が最少の経路は求まらない（幅優先探索を使う）。",
+    "pros": [
+      "コードが短い（特に再帰）。",
+      "覚えておくのは今の道筋だけなので、幅の広いグラフでは記憶が少なくて済むことが多い。"
+    ],
+    "cons": [
+      "見つけた経路が最短とは限らない。",
+      "再帰は深さが大きいと呼び出しの記憶が足りなくなることがある（スタックの書き方で避けられる）。"
+    ],
+    "opExamples": [
+      [
+        "init 6 0",
+        "add_edge 0 1",
+        "add_edge 0 2",
+        "add_edge 1 3",
+        "add_edge 1 4",
+        "add_edge 2 4",
+        "add_edge 3 5",
+        "dfs 0"
+      ],
+      [
+        "init 5 1",
+        "add_edge 0 1",
+        "add_edge 1 2",
+        "add_edge 2 0",
+        "add_edge 3 2",
+        "dfs 0"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 8,
+    "defaultSize": 6
+  },
+  "texts": {
+    "start": "まだ何もしていない。グラフを作り（init と add_edge）、dfs s で出発点 s から調べる。",
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "init_dir": "n = {n}。頂点 {n} 個の有向グラフを作り直す。",
+    "init_undir": "n = {n}。頂点 {n} 個の無向グラフを作り直す。",
+    "init_dirvar": "directed = {dir}。",
+    "init_clear_matrix": "隣接行列の 0〜{n}-1 行をすべて 0 にする（辺が無い）。",
+    "init_clear_deg": "頂点 0〜{n}-1 の隣の数 deg をすべて 0 にする（辺が無い）。",
+    "set": "辺 {u} → {v} を足す。",
+    "deg_up": "deg[{u}] = {d}（{u} の隣の数）。",
+    "undir_yes": "条件 !directed は成り立つ（無向）。反対向き {v} → {u} も足す。",
+    "undir_no": "条件 !directed は成り立たない（有向）。{u} → {v} の向きだけ。",
+    "set_back": "反対向きの辺 {v} → {u} を足す。",
+    "reset_seen": "seen[0〜{n}-1] = 0。どの頂点もまだ訪れていない。",
+    "reset": "cnt = 0。訪れた順の表を空にする。",
+    "first": "visit({s}) を呼んで、出発点 {s} から始める。",
+    "enter": "visit({u}) が始まる。",
+    "leave": "visit({u}) が終わり、呼んだところへ戻る。",
+    "visit": "seen[{u}] = 1。{u} を訪れた印を付ける。",
+    "visit_order": "order[cnt] = {u}。{u} を {c} 番目に訪れる。",
+    "edge_yes": "adj[{u}][{v}] = {a}、seen[{v}] = {s}。辺 {u} → {v} があり、{v} はまだ訪れていない。",
+    "edge_no": "adj[{u}][{v}] = {a}、seen[{v}] = {s}。辺が無いか、もう訪れているので進まない。",
+    "nb": "v = adj[{u}][{k}] = {v}（{u} の {k} 番目の隣）。",
+    "ledge_yes": "条件 !seen[{v}] は成り立つ。{v} はまだ訪れていない。",
+    "ledge_no": "条件 !seen[{v}] は成り立たない。{v} はもう訪れている。",
+    "call": "visit({v}) を呼んで、{v} へ進む（今の頂点の残りの隣は、戻ってから調べる）。",
+    "first_push": "出発点 {s} をスタックに積む。",
+    "loop_yes": "条件 top > 0 は成り立つ（top = {top}）。スタックに頂点が残っている。",
+    "loop_no": "条件 top > 0 は成り立たない（top = {top}）。スタックが空なので終わる。",
+    "pop_top": "top--。スタックの上の {u} を取り出す。",
+    "pop": "u = {u}。",
+    "seen_yes": "条件 seen[{u}] は成り立つ。{u} はもう訪れているので飛ばす（continue）。",
+    "seen_no": "条件 seen[{u}] は成り立たない。{u} をまだ訪れていない。",
+    "push": "{v} をスタックに積む（後で取り出す）。",
+    "pass_word": "操作",
+    "q_compare": "visit({u}) の中で、adj[{u}][{v}] = {a}、seen[{v}] = {s} で条件 adj[u][v] == 1 && !seen[v] を調べる",
+    "q_next_yes": "visit({v}) を呼んで {v} へ進む",
+    "q_next_no": "{v} へは進まず、次の頂点を調べる",
+    "q_compare_2": "隣接リストで、{u} の隣 {v} について条件 !seen[v] を調べる",
+    "q_next_yes_2": "{v} へ進む（再帰なら visit を呼び、スタックなら積む）",
+    "q_next_no_2": "{v} へは進まず、次の隣を調べる",
+    "q_compare_3": "スタックから取り出した {u} について条件 seen[u] を調べる",
+    "q_next_yes_3": "もう訪れているので飛ばす",
+    "q_next_no_3": "{u} を訪れて、隣を調べる",
+    "pointer_u": "今訪れている頂点（u）",
+    "pointer_v": "今調べている隣の頂点（v）"
+  },
+  "variables": {
+    "MAXV": "頂点の数の上限（8）。",
+    "n": "頂点の数。",
+    "directed": "有向なら 1、無向なら 0。",
+    "adj": "隣接行列（1 なら辺あり）か、隣接リスト（隣の頂点の一覧）。",
+    "deg": "隣接リストで、各頂点の隣の数。",
+    "seen": "訪れたら 1。",
+    "order": "訪れた順の頂点。",
+    "cnt": "訪れた頂点の数。",
+    "vertices": "作る頂点の数。",
+    "dir": "作るグラフの向き（1 なら有向）。",
+    "u": "今訪れている頂点。",
+    "v": "u の隣の頂点。",
+    "s": "出発点。",
+    "k": "u の隣の何番目か。",
+    "stack": "これから訪れる頂点を積むスタック（上から取り出す）。",
+    "top": "スタックに積んである数（次に積む位置）。"
+  },
+  "quiz": [
+    {
+      "id": "choose-order",
+      "kind": "choose",
+      "question": "辺 0–1、0–2、1–3、1–4、2–4、3–5 の無向グラフ（頂点 6 個）で、再帰の書き方で dfs 0 を行う。訪れる順は？",
+      "choices": [
+        {
+          "text": "0, 1, 3, 5, 4, 2",
+          "correct": true,
+          "reason": "0 から一番小さい隣 1 へ、1 から 3 へ、3 から 5 へと奥へ進む。5 で行き止まりなので 3、1 と戻り、1 の残りの隣 4 へ、4 から 2 へ進む。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix.rec",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              6
+            ],
+            "dump": "…/ 1 1 1 1 1 1 / 0 1 3 5 4 2"
+          }
+        },
+        {
+          "text": "0, 2, 4, 1, 3, 5",
+          "correct": false,
+          "reason": "これはスタックの書き方の順。番号の小さい隣から積むので、先に取り出すのは番号の大きい 2。どちらも深さ優先だが、順は違う。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix.stack",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "dump": "…/ 1 1 1 1 1 1 / 0 2 4 1 3 5"
+          }
+        },
+        {
+          "text": "0, 1, 2, 3, 4, 5",
+          "correct": false,
+          "reason": "これは幅優先探索の順（近い順）。深さ優先は 1 の次に、同じ距離の 2 ではなく 1 の隣の 3 へ進む。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.graph.bfs",
+            "variant": "matrix",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "bfs 0"
+            ],
+            "dump": "…/ 0 1 2 3 4 5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-seen",
+      "kind": "fill",
+      "question": "スタックの書き方で、取り出した頂点を飛ばすかを決める ＿＿ に入るものはどれ？（上と同じグラフで dfs 0 は 6 を返すはず）",
+      "code": {
+        "variant": "list.stack",
+        "replace": [
+          {
+            "from": "if (seen[u]) {",
+            "to": "if (＿＿) {"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "seen[u]",
+          "correct": true,
+          "reason": "同じ頂点が 2 回積まれることがあるので、取り出したときにもう訪れていれば飛ばす。6 個すべて訪れる。",
+          "verify": {
+            "mode": "c",
+            "variant": "list.stack",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              6
+            ]
+          }
+        },
+        {
+          "text": "!seen[u]",
+          "correct": false,
+          "reason": "まだ訪れていない頂点を飛ばしてしまう。出発点も飛ばすので 0 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "list.stack",
+            "replace": [
+              {
+                "from": "if (seen[u]) {",
+                "to": "if (!seen[u]) {"
+              }
+            ],
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "text": "seen[s]",
+          "correct": false,
+          "reason": "出発点を訪れた後は、いつも飛ばすことになる。出発点だけ訪れて 1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "list.stack",
+            "replace": [
+              {
+                "from": "if (seen[u]) {",
+                "to": "if (seen[s]) {"
+              }
+            ],
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-push",
+      "kind": "bug",
+      "question": "上と同じグラフで、スタックの書き方の dfs 0 が 6 を返すはずが、1 を返した。誤りがあるのはどの行？",
+      "code": {
+        "variant": "matrix.stack",
+        "replace": [
+          {
+            "from": "stack[top] = v;",
+            "to": "stack[top] = u;"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "stack[top] = u;",
+          "correct": true,
+          "reason": "隣の v ではなく、今の u を積んでいる。取り出した u はもう訪れているので飛ばされ、0 しか訪れない。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix.stack",
+            "replace": [
+              {
+                "from": "stack[top] = v;",
+                "to": "stack[top] = u;"
+              }
+            ],
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "line": "push",
+            "count": 2
+          }
+        },
+        {
+          "text": "top--;",
+          "correct": false,
+          "reason": "積んだ数を 1 減らして上の頂点を取り出す正しい行。正しいコードなら 6 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix.stack",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              6
+            ]
+          }
+        },
+        {
+          "text": "stack[top] = s;",
+          "correct": false,
+          "reason": "出発点を最初に積む正しい行。正しいコードなら 6 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix.stack",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-push",
+      "kind": "problem",
+      "question": "上と同じグラフ（頂点 6 個、辺 6 本）で、隣接行列・スタックの書き方で dfs 0 を行う。stack[top] = v; で頂点を積む回数は？（最初に s を積む 1 回は数えない）",
+      "choices": [
+        {
+          "text": "6 回",
+          "correct": true,
+          "reason": "0 から 1・2、2 から 4、4 から 1、1 から 3、3 から 5 を積む。1 は 2 回積まれ、2 回目に取り出したときは訪れ済みなので飛ばす。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix.stack",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "line": "push",
+            "count": 6
+          }
+        },
+        {
+          "text": "5 回",
+          "correct": false,
+          "reason": "再帰の書き方の visit の呼び出しの回数（頂点の数 - 1）。スタックの書き方は、まだ訪れていない隣を見つけるたびに積むので、同じ頂点を 2 回積むことがある。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix.rec",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "line": "call",
+            "count": 5
+          }
+        },
+        {
+          "text": "12 回",
+          "correct": false,
+          "reason": "隣接リストで隣を調べる回数（辺 6 本 × 両側）。積むのは、まだ訪れていない隣だけ。",
+          "verify": {
+            "mode": "engine",
+            "variant": "list.stack",
+            "ops": [
+              "init 6 0",
+              "add_edge 0 1",
+              "add_edge 0 2",
+              "add_edge 1 3",
+              "add_edge 1 4",
+              "add_edge 2 4",
+              "add_edge 3 5",
+              "dfs 0"
+            ],
+            "line": "edge",
+            "count": 12
+          }
+        }
+      ]
+    }
+  ],
+  "lineNotes": [
+    {
+      "match": "#define MAXV 8",
+      "kind": "変数",
+      "text": "頂点の数の上限を 8 に決める（配列の大きさに使う）。"
+    },
+    {
+      "match": "int n = 0;               /* 頂点の数（頂点は 0〜n-1） */",
+      "kind": "変数",
+      "text": "頂点の数。頂点は 0〜n-1 の番号で呼ぶ。"
+    },
+    {
+      "match": "int directed = 0;        /* 1 なら有向グラフ、0 なら無向グラフ */",
+      "kind": "変数",
+      "text": "有向グラフ（辺に向きがある）なら 1、無向グラフなら 0。"
+    },
+    {
+      "match": "int adj[MAXV][MAXV];     /* adj[u][v] が 1 なら、u から v への辺がある */",
+      "kind": "変数",
+      "text": "隣の頂点を表す 2 次元の配列（隣接行列なら adj[u][v] が 1 で辺あり、隣接リストなら adj[u][k] が u の k 番目の隣）。"
+    },
+    {
+      "match": "int seen[MAXV];          /* seen[v] が 1 なら、v はもう訪れた */",
+      "kind": "変数",
+      "text": "頂点ごとの印。1 ならもう訪れた。"
+    },
+    {
+      "match": "int order[MAXV];         /* 訪れた順に頂点を書く */",
+      "kind": "変数",
+      "text": "訪れた順に頂点の番号を書いていく配列。"
+    },
+    {
+      "match": "int cnt = 0;             /* 訪れた頂点の数 */",
+      "kind": "変数",
+      "text": "訪れた頂点の数（order に書いた数）。"
+    },
+    {
+      "match": "void init(int vertices, int dir)",
+      "kind": "関数",
+      "text": "頂点 vertices 個、向き dir（1 なら有向）の、辺の無いグラフを作り直す関数。"
+    },
+    {
+      "match": "int u, v;",
+      "kind": "変数",
+      "text": "頂点を数えるための変数 u、v を用意する。"
+    },
+    {
+      "match": "n = vertices;",
+      "kind": "データの更新",
+      "text": "頂点の数を覚える。"
+    },
+    {
+      "match": "directed = dir;",
+      "kind": "データの更新",
+      "text": "向きがあるかを覚える。"
+    },
+    {
+      "match": "for (u = 0; u < n; u++)",
+      "kind": "繰り返し",
+      "text": "頂点 u = 0〜n-1 について繰り返す。"
+    },
+    {
+      "match": "for (v = 0; v < n; v++)",
+      "kind": "繰り返し",
+      "text": "頂点 v = 0〜n-1 について、番号の小さい順に繰り返す。"
+    },
+    {
+      "match": "adj[u][v] = 0;",
+      "kind": "データの更新",
+      "text": "u から v への辺を無しにする（前のグラフの辺を消す）。"
+    },
+    {
+      "match": "void add_edge(int u, int v)",
+      "kind": "関数",
+      "text": "u から v への辺を足す関数（無向なら v から u へも）。"
+    },
+    {
+      "match": "adj[u][v] = 1;",
+      "kind": "データの更新",
+      "text": "隣接行列の u 行 v 列を 1 にする（u から v への辺がある）。"
+    },
+    {
+      "match": "if (!directed)",
+      "kind": "条件分岐",
+      "text": "無向グラフかを調べる。無向なら、反対向きにも辺を足す。"
+    },
+    {
+      "match": "adj[v][u] = 1;",
+      "kind": "データの更新",
+      "text": "無向なので、v から u への辺も 1 にする。"
+    },
+    {
+      "match": "void visit(int u)",
+      "kind": "関数",
+      "text": "u を訪れ、u から行けるまだ訪れていない頂点へ、番号の小さい順に進む関数（再帰）。"
+    },
+    {
+      "match": "int v;",
+      "kind": "変数",
+      "text": "隣の頂点 v を用意する。"
+    },
+    {
+      "match": "seen[u] = 1;",
+      "kind": "データの更新",
+      "text": "u を訪れた印を付ける。"
+    },
+    {
+      "match": "order[cnt] = u;",
+      "kind": "データの更新",
+      "text": "訪れた順の表の cnt 番目に u を書く。"
+    },
+    {
+      "match": "cnt++;",
+      "kind": "データの更新",
+      "text": "数を 1 増やす。"
+    },
+    {
+      "match": "if (adj[u][v] == 1 && !seen[v])",
+      "kind": "条件分岐",
+      "text": "u から v への辺があり、v をまだ訪れていないかを調べる。"
+    },
+    {
+      "match": "visit(v);",
+      "kind": "関数",
+      "text": "v へ進む（v から先を全部調べ終えたら、ここに戻って u の残りの隣を調べる）。"
+    },
+    {
+      "match": "int dfs(int s)",
+      "kind": "関数",
+      "text": "出発点 s から深さ優先でたどり、訪れた頂点の数を返す関数。"
+    },
+    {
+      "match": "seen[v] = 0;",
+      "kind": "データの更新",
+      "text": "まだ見つけていない印にする（前に調べたときの印を消す）。"
+    },
+    {
+      "match": "cnt = 0;",
+      "kind": "データの更新",
+      "text": "訪れた数を 0 にする。"
+    },
+    {
+      "match": "visit(s);",
+      "kind": "関数",
+      "text": "出発点から visit を始める。"
+    },
+    {
+      "match": "return cnt;",
+      "kind": "関数",
+      "text": "訪れた頂点の数を返す。"
+    },
+    {
+      "match": "int deg[MAXV];           /* deg[u]：u から出る辺の数 */",
+      "kind": "変数",
+      "text": "隣接リスト：deg[u] は u から出る辺の数（adj[u] のうち使っている数）。"
+    },
+    {
+      "match": "int adj[MAXV][MAXV];     /* adj[u][0]〜adj[u][deg[u]-1]：u の隣の頂点 */",
+      "kind": "変数",
+      "text": "隣の頂点を表す 2 次元の配列（隣接行列なら adj[u][v] が 1 で辺あり、隣接リストなら adj[u][k] が u の k 番目の隣）。"
+    },
+    {
+      "match": "int u;",
+      "kind": "変数",
+      "text": "頂点を数えるための変数を用意する。"
+    },
+    {
+      "match": "deg[u] = 0;",
+      "kind": "データの更新",
+      "text": "u の隣の数を 0 にする（前のグラフの辺を消す）。"
+    },
+    {
+      "match": "adj[u][deg[u]] = v;",
+      "kind": "データの更新",
+      "text": "u の隣の一覧の後ろ（位置 deg[u]）に v を足す。"
+    },
+    {
+      "match": "deg[u]++;",
+      "kind": "データの更新",
+      "text": "u の隣の数を 1 増やす。"
+    },
+    {
+      "match": "adj[v][deg[v]] = u;",
+      "kind": "データの更新",
+      "text": "無向なので、v の隣の一覧の後ろにも u を足す。"
+    },
+    {
+      "match": "deg[v]++;",
+      "kind": "データの更新",
+      "text": "v の隣の数を 1 増やす。"
+    },
+    {
+      "match": "int v, k;",
+      "kind": "変数",
+      "text": "隣の頂点 v と、隣の番号 k を用意する。"
+    },
+    {
+      "match": "for (k = 0; k < deg[u]; k++)",
+      "kind": "繰り返し",
+      "text": "隣接リストの u の隣を、入れた順（この教材では番号の小さい順）に k = 0〜deg[u]-1 で調べる。"
+    },
+    {
+      "match": "v = adj[u][k];",
+      "kind": "データの更新",
+      "text": "u の k 番目の隣を v とする。"
+    },
+    {
+      "match": "if (!seen[v])",
+      "kind": "条件分岐",
+      "text": "隣の v をまだ訪れていないかを調べる。"
+    },
+    {
+      "match": "int stack[MAXV * MAXV + 1];",
+      "kind": "変数",
+      "text": "これから訪れる頂点を積むスタック。同じ頂点が何回か積まれることがあるので、辺の数 + 1 個入る大きさにする。"
+    },
+    {
+      "match": "int top, u, v;",
+      "kind": "変数",
+      "text": "スタックに積んである数 top と、頂点 u、v を用意する。"
+    },
+    {
+      "match": "top = 0;",
+      "kind": "データの更新",
+      "text": "スタックを空にする。"
+    },
+    {
+      "match": "stack[top] = s;",
+      "kind": "データの更新",
+      "text": "出発点をスタックに積む。"
+    },
+    {
+      "match": "top++;",
+      "kind": "データの更新",
+      "text": "積んである数を 1 増やす。"
+    },
+    {
+      "match": "while (top > 0)",
+      "kind": "繰り返し",
+      "text": "スタックに頂点が残っている間、繰り返す。"
+    },
+    {
+      "match": "top--;",
+      "kind": "データの更新",
+      "text": "積んである数を 1 減らす（一番上を取り出す）。"
+    },
+    {
+      "match": "u = stack[top];",
+      "kind": "データの更新",
+      "text": "一番上の頂点を u とする（最後に積んだ頂点から）。"
+    },
+    {
+      "match": "if (seen[u])",
+      "kind": "条件分岐",
+      "text": "u をもう訪れたかを調べる（同じ頂点が 2 回積まれていることがある）。"
+    },
+    {
+      "match": "continue;",
+      "kind": "繰り返し",
+      "text": "訪れ済みなので、この頂点は飛ばして次を取り出す。"
+    },
+    {
+      "match": "stack[top] = v;",
+      "kind": "データの更新",
+      "text": "まだ訪れていない隣 v をスタックに積む。"
+    },
+    {
+      "match": "int top, u, v, k;",
+      "kind": "変数",
+      "text": "スタックに積んである数 top、頂点 u・v、隣の番号 k を用意する。"
+    }
+  ]
+}

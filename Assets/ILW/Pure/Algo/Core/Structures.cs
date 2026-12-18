@@ -17,13 +17,13 @@ namespace ILW.Algo.Core
         public int Code { get; }
         public string Name { get; }
         public string Label { get; }
-        /// <summary>引数の名前（0〜2 個。例 x、i）。</summary>
+        /// <summary>引数の名前（0〜3 個。例 x、i。3 個目はグラフの辺の重み）。</summary>
         public IReadOnlyList<string> ArgNames { get; }
     }
 
     /// <summary>
     /// データ構造の教材の共通の形（Phase 5 第 3 段階）。入力の配列の 1 つの要素が 1 つの操作で、
-    /// 操作の種類と引数を「種類 × 10000 ＋ 引数1 × 100 ＋ 引数2」に詰めて表す（引数は 0〜99）。
+    /// 操作の種類と引数を「引数3 × 1000000 ＋ 種類 × 10000 ＋ 引数1 × 100 ＋ 引数2」に詰めて表す（引数は 0〜99。引数3 はグラフの辺の重みだけ）。
     /// 最初の状態は空のデータ構造。各操作は Pass の処理で始まり、Return の処理（返す値）で終わる。
     /// </summary>
     public interface IStructureAlgorithm : IArrayAlgorithm
@@ -55,13 +55,16 @@ namespace ILW.Algo.Core
     /// <summary>操作の詰め方と、文字（"push 3"）との変換。</summary>
     public static class StructureOps
     {
-        public static int Encode(int code, int a = 0, int b = 0)
+        public static int Encode(int code, int a = 0, int b = 0, int c = 0)
         {
-            if (a < 0 || a > 99 || b < 0 || b > 99) throw new ArgumentOutOfRangeException(nameof(a), "引数は 0〜99。");
-            return code * 10000 + a * 100 + b;
+            if (a < 0 || a > 99 || b < 0 || b > 99 || c < 0 || c > 99) throw new ArgumentOutOfRangeException(nameof(a), "引数は 0〜99。");
+            return c * 1000000 + code * 10000 + a * 100 + b;
         }
 
-        public static (int code, int a, int b) Decode(int op) => (op / 10000, op / 100 % 100, op % 100);
+        public static (int code, int a, int b) Decode(int op) => (op / 10000 % 100, op / 100 % 100, op % 100);
+
+        /// <summary>3 つ目の引数（グラフの辺の重み）。</summary>
+        public static int Third(int op) => op / 1000000;
 
         public static StructureOp Find(IStructureAlgorithm s, int code) =>
             s.Operations.FirstOrDefault(o => o.Code == code) ?? throw new ArgumentException("操作の種類 " + code + " は無い。");
@@ -71,7 +74,7 @@ namespace ILW.Algo.Core
         {
             var (code, a, b) = Decode(op);
             var o = Find(s, code);
-            var args = new[] { a, b }.Take(o.ArgNames.Count).Select(v => v.ToString(CultureInfo.InvariantCulture));
+            var args = new[] { a, b, Third(op) }.Take(o.ArgNames.Count).Select(v => v.ToString(CultureInfo.InvariantCulture));
             return o.Name + (o.ArgNames.Count > 0 ? " " + string.Join(", ", args) : "");
         }
 
@@ -84,7 +87,7 @@ namespace ILW.Algo.Core
             var o = s.Operations.FirstOrDefault(x => x.Name == parts[0]) ?? throw new FormatException("操作 " + parts[0] + " は無い（" + text + "）。");
             if (parts.Length - 1 != o.ArgNames.Count) throw new FormatException("操作 " + o.Name + " の引数は " + o.ArgNames.Count + " 個（" + text + "）。");
             var args = parts.Skip(1).Select(p => int.Parse(p, CultureInfo.InvariantCulture)).ToArray();
-            return Encode(o.Code, args.Length > 0 ? args[0] : 0, args.Length > 1 ? args[1] : 0);
+            return Encode(o.Code, args.Length > 0 ? args[0] : 0, args.Length > 1 ? args[1] : 0, args.Length > 2 ? args[2] : 0);
         }
     }
 
@@ -181,6 +184,114 @@ namespace ILW.Algo.Core
                 return v + "(" + Go(l) + ", " + (r < n ? Go(r) : "・") + ")";
             }
             return Go(0);
+        }
+    }
+}
+
+namespace ILW.Algo.Core
+{
+    /// <summary>
+    /// グラフの教材（Phase 5 第 5 段階）。データ構造と同じ「操作の並び」の形で、init（頂点の数・有向か）→ add_edge（辺）→ 実行（bfs など）と並べる。
+    /// 書き方（変種）の ID は「持ち方」か「持ち方.方法」（例 matrix、list.rec、edges.kruskal）。持ち方は matrix（隣接行列）・list（隣接リスト）・edges（辺の一覧）。
+    /// </summary>
+    public interface IGraphAlgorithm : IStructureAlgorithm
+    {
+        /// <summary>辺に重みがあるか（add_edge の 3 つ目の引数）。</summary>
+        bool Weighted { get; }
+
+        /// <summary>有向グラフも扱うか（init の 2 つ目の引数）。扱わなければ無向だけ。</summary>
+        bool AllowsDirected { get; }
+
+        /// <summary>この書き方で実行する操作の種類の番号（3 以上。最小全域木はプリム法 prim s とクラスカル法 kruskal で違う）。</summary>
+        int RunCode(string variantId);
+
+        /// <summary>この書き方の実行が出発点を使うか（bfs s など。クラスカル法は使わない）。</summary>
+        bool UsesSource(string variantId);
+
+        /// <summary>状態を、画面に出す形で読む（頂点・辺・頂点の横の値・印・木の辺・並び）。</summary>
+        GraphView View(ArrayState state, string variantId);
+
+        /// <summary>グラフの文（「頂点 5 個の無向グラフ（辺 0–1 (4)、…）」）。</summary>
+        string GraphText(ArrayState state, string variantId);
+    }
+
+    /// <summary>グラフの画面の読み方（エンジンが状態から作る。表示はこれだけを使い、自分では計算しない）。</summary>
+    public sealed class GraphView
+    {
+        public int N;
+        public bool Directed;
+        /// <summary>辺（無向なら u &lt; v の 1 本だけ）と重み（重みなしは 1）。</summary>
+        public List<(int u, int v, int w)> Edges = new List<(int, int, int)>();
+        /// <summary>頂点の横に出す値の名前（d・dist・key。無ければ null）と、頂点ごとの文字（∞・− を含む）。</summary>
+        public string ValueName;
+        public List<string> Values = new List<string>();
+        /// <summary>印の付いた頂点（見つけた・確定した・木に入った）と、その意味。</summary>
+        public List<bool> Marked = new List<bool>();
+        public string MarkedLabel;
+        /// <summary>太く出す辺（最短経路の木・最小全域木。向きは親 → 子）。</summary>
+        public List<(int u, int v)> TreeEdges = new List<(int, int)>();
+        /// <summary>今の頂点（u。無ければ −1）と、今調べている隣（v。無ければ −1）。</summary>
+        public int Current = -1;
+        /// <summary>下に出す並び（キュー・スタック・訪れた順）。</summary>
+        public List<(string label, List<int> items)> Lists = new List<(string, List<int>)>();
+        /// <summary>下に出す文の行（クラスカル法の辺の一覧など。エンジンが状態から作る）。</summary>
+        public List<string> Rows = new List<string>();
+    }
+
+    /// <summary>実験で編集するグラフ（頂点の数・向き・重みの表・出発点）と、操作の並びとの変換。</summary>
+    public sealed class GraphSpec
+    {
+        public const int MaxV = 8;
+        public int N = 5;
+        public bool Directed;
+        /// <summary>W[u, v]：u から v への辺の重み（0 は辺なし）。無向では W[u, v] = W[v, u]。</summary>
+        public int[,] W = new int[MaxV, MaxV];
+        public int Source;
+
+        public GraphSpec Copy()
+        {
+            var g = new GraphSpec { N = N, Directed = Directed, Source = Source };
+            Array.Copy(W, g.W, W.Length);
+            return g;
+        }
+
+        /// <summary>
+        /// 操作の並びにする：init、辺（無向は u &lt; v、有向はすべて。u・v の小さい順）、実行。
+        /// この順に足すので、隣接リストの隣はどの頂点でも番号の小さい順に並ぶ。
+        /// </summary>
+        public int[] ToOps(IGraphAlgorithm g, string variantId)
+        {
+            var ops = new List<int> { StructureOps.Encode(1, N, g.AllowsDirected && Directed ? 1 : 0) };
+            for (var u = 0; u < N; u++)
+                for (var v = 0; v < N; v++)
+                {
+                    if (u == v || W[u, v] == 0) continue;
+                    if (!(g.AllowsDirected && Directed) && v < u) continue;
+                    ops.Add(StructureOps.Encode(2, u, v, g.Weighted ? W[u, v] : 0));
+                }
+            ops.Add(StructureOps.Encode(g.RunCode(variantId), g.UsesSource(variantId) ? Math.Min(Source, N - 1) : 0));
+            return ops.ToArray();
+        }
+
+        /// <summary>操作の並びから読む（init・add_edge・最後の実行）。読めない並びは例外。</summary>
+        public static GraphSpec FromOps(IGraphAlgorithm g, IReadOnlyList<int> ops)
+        {
+            var spec = new GraphSpec();
+            var started = false;
+            foreach (var op in ops)
+            {
+                var (code, a, b) = StructureOps.Decode(op);
+                if (code == 1) { spec = new GraphSpec { N = a, Directed = g.AllowsDirected && b == 1 }; started = true; }
+                else if (!started) throw new FormatException("グラフの操作は init から始める。");
+                else if (code == 2)
+                {
+                    var w = g.Weighted ? StructureOps.Third(op) : 1;
+                    spec.W[a, b] = w;
+                    if (!spec.Directed) spec.W[b, a] = w;
+                }
+                else if (code >= 3) spec.Source = a;
+            }
+            return spec;
         }
     }
 }

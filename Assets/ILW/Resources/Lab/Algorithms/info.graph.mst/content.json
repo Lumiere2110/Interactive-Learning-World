@@ -1,0 +1,1075 @@
+{
+  "format": 1,
+  "id": "info.graph.mst",
+  "room": "graphs",
+  "title": "最小全域木",
+  "status": "verified",
+  "summary": "すべての頂点を、輪を作らずに、辺の重みの合計が一番小さくなるようにつなぐ木（最小全域木）を求める。頂点から木を育てるプリム法と、軽い辺から選ぶクラスカル法を切り替えられる。",
+  "variants": [
+    {
+      "id": "matrix.prim",
+      "label": "隣接行列・プリム法",
+      "code": "code-matrix-prim.c.txt",
+      "entry": "prim",
+      "harness": "harness-matrix.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V²)",
+        "worst": "O(V²)",
+        "space": "O(V²)",
+        "comparisons": "木に入れる頂点 1 つごとに、一番小さい key を探す条件 less を n 回と、辺を調べる条件 relax を n 回",
+        "swaps": "key と parent を書き直すのは、条件 relax が成り立つたび",
+        "notes": "V は頂点の数。一番小さい key を配列から探すので V² 回。つながっていないと、途中で -1 を返して早く終わる。ヒープを使うと O(E log V)（この教材では使わない）。"
+      }
+    },
+    {
+      "id": "list.prim",
+      "label": "隣接リスト・プリム法",
+      "code": "code-list-prim.c.txt",
+      "entry": "prim",
+      "harness": "harness-list.c.txt",
+      "complexity": {
+        "best": "O(V)",
+        "average": "O(V²)",
+        "worst": "O(V²)",
+        "space": "O(V + E)",
+        "comparisons": "木に入れる頂点 1 つごとに条件 less を n 回。条件 relax は木に入れた頂点の辺の数だけ",
+        "swaps": "key と parent を書き直すのは、条件 relax が成り立つたび",
+        "notes": "辺を調べるのは合わせて 2E 回だが、一番小さい key を配列から探すのに V² 回かかるので全体は O(V²)。この教材のコードは配列の大きさを MAXV×MAXV に決めている（本来の隣接リストは V + E 個分）。"
+      }
+    },
+    {
+      "id": "edges.kruskal",
+      "label": "辺の一覧・クラスカル法",
+      "code": "code-edges-kruskal.c.txt",
+      "entry": "kruskal",
+      "harness": "harness-edges.c.txt",
+      "complexity": {
+        "best": "O(V + E)",
+        "average": "O(E² + E·V)",
+        "worst": "O(E² + E·V)",
+        "space": "O(V + E)",
+        "comparisons": "辺を並べる挿入ソートで条件 scmp を多くて E×(E−1)/2 回。辺 1 本ごとに find で parent をたどる（1 回に多くて V 段）",
+        "swaps": "挿入ソートで辺を入れ替える回数は、重みの順が逆になっている組の数",
+        "notes": "E は辺の数。この教材のコードは並べ替えに挿入ソート（O(E²)）を、まとまりの代表探しに工夫の無い find（1 回 O(V)）を使う。マージソートと、つなぎ方の工夫（union by rank）・経路の短縮を使うと O(E log E) になる。いちばん少ないのは、辺がはじめから軽い順で、find がすぐ代表に着くとき。"
+      }
+    }
+  ],
+  "theory": {
+    "definition": "無向グラフのすべての頂点を結び、輪（閉路）の無い辺の集まりを全域木という。その中で辺の重みの合計が一番小さいものが最小全域木。頂点が n 個なら辺はちょうど n − 1 本。",
+    "purpose": "全部の町を一番安く道路や電線でつなぐ、ネットワークの配線を最小にする、などに使う。",
+    "principle": "どちらの方法も「今選べる中で一番軽い辺を足す」をくり返す。プリム法は、木に入った頂点と入っていない頂点を結ぶ辺の中で一番軽い辺を足し、木を 1 つずつ育てる。クラスカル法は、すべての辺を軽い順に調べ、つなぐと輪ができる（両端がもう同じまとまり）辺は捨てる。",
+    "flow": [
+      "プリム法：すべての key を INF、key[s] = 0。木に入っていない頂点の中で key が一番小さい u を木に入れ、合計に key[u] を足す。",
+      "プリム法：u から出る辺 u – v で、v が木の外にあり重みが key[v] より小さければ、key[v] = 重み、parent[v] = u。頂点の数だけくり返す（key が INF なら -1）。",
+      "クラスカル法：辺を重みの小さい順に並べる（同じ重みは足した順）。parent[i] = i で、どの頂点も自分だけのまとまりにする。",
+      "クラスカル法：辺を順に見て、両端のまとまりの代表（find）が違えば、まとまりをつないで辺を木に足す。最後に辺が n − 1 本でなければ -1。"
+    ],
+    "preconditions": [
+      "無向グラフだけ（向きは考えない）。重みは 1〜9。",
+      "頂点は 0〜n-1（n は 1〜8）。",
+      "つながっていないグラフには全域木が無いので -1 を返す。",
+      "同じ重みの辺があると、選ぶ辺は方法や順で変わることがあるが、合計は同じになる。"
+    ],
+    "scope": "無向グラフの、全部の頂点をつなぐ一番安い方法。2 点の間の最短経路ではない（ダイクストラ法を使う）。",
+    "pros": [
+      "どちらも「一番軽い辺を足す」だけで、必ず最小になる。",
+      "プリム法は辺の多いグラフ、クラスカル法は辺の少ないグラフに向く。"
+    ],
+    "cons": [
+      "有向グラフにはそのまま使えない。",
+      "クラスカル法は、輪ができるかを調べるまとまりの管理（union-find）が要る。"
+    ],
+    "opExamples": [
+      [
+        "init 5",
+        "add_edge 0 1 2",
+        "add_edge 0 3 6",
+        "add_edge 1 2 3",
+        "add_edge 1 3 8",
+        "add_edge 1 4 5",
+        "add_edge 2 4 7",
+        "add_edge 3 4 9",
+        "prim 0"
+      ],
+      [
+        "init 6",
+        "add_edge 0 1 3",
+        "add_edge 0 2 1",
+        "add_edge 1 2 3",
+        "add_edge 1 3 2",
+        "add_edge 2 4 4",
+        "add_edge 3 4 3",
+        "add_edge 3 5 5",
+        "add_edge 4 5 1",
+        "prim 0"
+      ]
+    ]
+  },
+  "experiment": {
+    "minSize": 1,
+    "maxSize": 8,
+    "defaultSize": 5
+  },
+  "texts": {
+    "op": "{k} 回目の操作：{op}。",
+    "ret": "{op} は {r} を返した。",
+    "init_clear_matrix": "隣接行列の 0〜{n}-1 行をすべて 0 にする（辺が無い）。",
+    "init_clear_deg": "頂点 0〜{n}-1 の隣の数 deg をすべて 0 にする（辺が無い）。",
+    "set": "辺 {u} → {v}（重み {w}）を足す。",
+    "set_wt": "その辺の重み {w} を書く。",
+    "deg_up": "deg[{u}] = {d}（{u} の隣の数）。",
+    "set_back": "反対向きの辺 {v} → {u}（重み {w}）も足す。",
+    "init": "n = {n}。頂点 {n} 個の無向グラフを作り直す。",
+    "reset_value": "key[0〜{n}-1] = INF。どの頂点も、まだ木につなぐ辺が見つかっていない。",
+    "reset_from": "parent[0〜{n}-1] = -1。",
+    "reset_flag": "intree[0〜{n}-1] = 0。どの頂点もまだ木に入っていない。",
+    "begin": "key[{s}] = 0。出発点 {s} から始める。",
+    "pick": "u = -1。{j} 回目：木に入っていない頂点の中で、key が一番小さい頂点を探す。",
+    "less_first": "頂点 {i}（key = {di}）：まだ候補が無いので u = {i} にする。",
+    "less_flag": "頂点 {i} はもう木に入ったので候補にしない。",
+    "less_yes": "key[{i}] = {di} < key[{u}] = {du} は成り立つ。{i} のほうが小さい。",
+    "less_no": "key[{i}] = {di} < key[{u}] = {du} は成り立たない。u = {u} のまま。",
+    "newmin": "u = {u}（key = {du}）。",
+    "far_yes": "key[{u}] == INF は成り立つ。残りの頂点にはつなぐ辺が無い（つながっていない）ので -1 を返す。",
+    "far_no": "key[{u}] = {du} は INF ではない。",
+    "nb": "v = adj[{u}][{k}] = {v}（{u} の {k} 番目の隣）。",
+    "relax_noedge": "w[{u}][{v}] = 0。{u} から {v} への辺は無い。",
+    "relax_flag": "{v} はもう木に入ったので、key を変えない。",
+    "upd": "key[{v}] = {nd}。",
+    "upd_from": "parent[{v}] = {u}（{v} の木の側の頂点は {u}）。",
+    "start": "まだ何もしていない。グラフを作り（init と add_edge）、prim s か kruskal で最小全域木を作る。",
+    "init_m": "m = 0。辺の一覧を空にする。",
+    "set_ev": "e[m].v = {v}。",
+    "set_ew": "e[m].w = {w}。",
+    "m_up": "m = {m}（辺の数）。",
+    "add": "intree[{u}] = 1。{u} を重み {du} の辺で木に入れる（合計 {total}）。",
+    "relax_yes": "w = {w} < key[{v}] = {dv} は成り立つ。{u} から {v} へつなぐほうが軽い。",
+    "relax_no": "w = {w} < key[{v}] = {dv} は成り立たない。今の辺のほうが軽い（か同じ）。",
+    "sorti": "i = {i}。{i} 番目の辺を、前の辺の正しい位置へ入れる。",
+    "scmp_yes": "e[{j}-1].w = {a} > e[{j}].w = {b} は成り立つ。前の辺のほうが重いので入れ替える。",
+    "scmp_no": "e[{j}-1].w = {a} > e[{j}].w = {b} は成り立たない。この位置でよい。",
+    "scmp_end": "j = {j}。先頭に着いたので止める。",
+    "sswap": "e[{j}-1] と e[{j}] を入れ替える。",
+    "uf_reset": "parent[i] = i（i = 0〜{n}-1）。どの頂点も自分だけのまとまりにする。",
+    "ufinit": "total = 0、used = 0。",
+    "try": "{i} 番目に軽い辺 {u}–{v}（重み {w}）を調べる。",
+    "up_yes": "parent[{x}] = {p} は {x} ではない。{p} へたどる。",
+    "up_no": "parent[{x}] = {x}。{x} がまとまりの代表。",
+    "root_u": "{u} の代表は {r}。",
+    "root_v": "{v} の代表は {r}。",
+    "diff_yes": "代表 {ru} と {rv} は違う。別のまとまりなので、つないでも輪はできない。",
+    "diff_no": "代表がどちらも {ru}。{u} と {v} はもうつながっているので、この辺を足すと輪ができる（捨てる）。",
+    "join": "parent[{ru}] = {rv}。2 つのまとまりを 1 つにする。",
+    "pick_edge": "辺 {u}–{v}（重み {w}）を木に足す（合計 {total}）。",
+    "conn_yes": "used = {used} は {need}（n − 1）と違う。全部の頂点はつながっていないので -1 を返す。",
+    "conn_no": "used = {used} は n − 1 = {need}。全域木ができた。",
+    "pass_word": "操作",
+    "q_compare": "{u} を木に入れた後、辺 {u}–{v}（重み {w}）と key[{v}] = {dv} を比べる",
+    "q_next_yes": "key[{v}] を {w} に書き直し、parent[{v}] = {u} にする",
+    "q_next_no": "key[{v}] は {dv} のまま",
+    "q_compare_2": "一番小さい key を探していて、key[{i}] = {di} と今の候補 key[{u}] = {du} を比べる",
+    "q_next_yes_2": "候補を {i} にする",
+    "q_next_no_2": "候補は {u} のまま",
+    "q_compare_3": "クラスカル法で、辺の両端の代表 {ru} と {rv} を比べる",
+    "q_next_yes_3": "辺を木に足して、まとまりをつなぐ",
+    "q_next_no_3": "輪ができるので辺を捨てる",
+    "pointer_u": "選んで木に入れた頂点（u）",
+    "pointer_v": "u から出る辺の先の頂点（v）",
+    "pointer_ru": "辺の一方の端の、まとまりの代表（ru）",
+    "pointer_rv": "辺のもう一方の端の、まとまりの代表（rv）"
+  },
+  "variables": {
+    "MAXV": "頂点の数の上限（8）。",
+    "MAXE": "辺の数の上限（28）。",
+    "INF": "まだつなぐ辺が見つかっていない印（1000）。",
+    "n": "頂点の数。",
+    "m": "辺の数。",
+    "w": "隣接行列：w[u][v] は辺の重み（0 なら辺なし）。",
+    "adj": "隣接リスト：隣の頂点の一覧。",
+    "wt": "隣接リスト：辺の重みの一覧。",
+    "deg": "隣接リストで、各頂点の隣の数。",
+    "key": "その頂点を木につなぐ、一番軽い辺の重み。",
+    "parent": "プリム法：つなぐ辺の木の側の頂点。クラスカル法：まとまりをたどる先（自分なら代表）。",
+    "intree": "木に入ったら 1。",
+    "total": "木の辺の重みの合計。",
+    "e": "辺の一覧（u、v、w）。",
+    "used": "木に足した辺の数。",
+    "ru": "辺の端 u の代表。",
+    "rv": "辺の端 v の代表。",
+    "x": "代表を探している頂点。",
+    "vertices": "作る頂点の数。",
+    "weight": "足す辺の重み。",
+    "s": "出発点（プリム法）。",
+    "u": "木に入れる頂点・辺の端。",
+    "v": "u の隣の頂点・辺の端。",
+    "i": "調べる頂点・辺の番号。",
+    "j": "何回目の選択か・並べ替えで動かしている位置。",
+    "k": "u の隣の何番目か。",
+    "t": "入れ替えのための一時的な辺。"
+  },
+  "quiz": [
+    {
+      "id": "choose-total",
+      "kind": "choose",
+      "question": "辺 0–1（重み 2）、0–3（6）、1–2（3）、1–3（8）、1–4（5）、2–4（7）、3–4（9）の無向グラフ（頂点 5 個）の、最小全域木の重みの合計は？",
+      "choices": [
+        {
+          "text": "16",
+          "correct": true,
+          "reason": "辺 0–1（2）、1–2（3）、1–4（5）、0–3（6）の 4 本（頂点 5 個 − 1）。プリム法もクラスカル法も 16 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix.prim",
+            "ops": [
+              "init 5",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "prim 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              16
+            ],
+            "dump": "…/ 0 2 3 6 5 / -1 0 1 0 1 / 1 1 1 1 1"
+          }
+        },
+        {
+          "text": "20",
+          "correct": false,
+          "reason": "これは 0 から各頂点への最短距離の合計（ダイクストラ法の d：0、2、5、6、7）。最小全域木は、選んだ辺の重みを 1 回ずつ足す。",
+          "verify": {
+            "mode": "engine",
+            "algorithm": "info.graph.dijkstra",
+            "variant": "matrix",
+            "ops": [
+              "init 5 0",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "dijkstra 0"
+            ],
+            "dump": "…/ 0 2 5 6 7 / -1 0 1 0 1 / 1 1 1 1 1"
+          }
+        },
+        {
+          "text": "40",
+          "correct": false,
+          "reason": "すべての辺の重みの合計。輪ができる辺も足すと木にならない（辺が 7 本で、n − 1 = 4 本を超える）。輪を調べずに足すと、クラスカル法は 7 本つないで -1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "edges.kruskal",
+            "replace": [
+              {
+                "from": "if (ru != rv) {",
+                "to": "if (1) {"
+              }
+            ],
+            "ops": [
+              "init 5",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "kruskal"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ],
+            "line": "join",
+            "count": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-diff",
+      "kind": "fill",
+      "question": "クラスカル法で、辺を木に足すかを決める条件の ＿＿ に入るものはどれ？（上と同じグラフで kruskal は 16 を返すはず）",
+      "code": {
+        "variant": "edges.kruskal",
+        "replace": [
+          {
+            "from": "if (ru != rv) {",
+            "to": "if (＿＿) {"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "ru != rv",
+          "correct": true,
+          "reason": "両端の代表が違う（まだつながっていない）ときだけ足す。輪ができる辺 2–4、1–3、3–4 は捨て、16 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "edges.kruskal",
+            "ops": [
+              "init 5",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "kruskal"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              16
+            ],
+            "line": "join",
+            "count": 4
+          }
+        },
+        {
+          "text": "ru == rv",
+          "correct": false,
+          "reason": "逆に、もうつながっている辺だけを足そうとする。最初はどの頂点も別のまとまりなので 1 本も足せず、-1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "edges.kruskal",
+            "replace": [
+              {
+                "from": "if (ru != rv) {",
+                "to": "if (ru == rv) {"
+              }
+            ],
+            "ops": [
+              "init 5",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "kruskal"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ],
+            "line": "join",
+            "count": 0
+          }
+        },
+        {
+          "text": "e[i].u != e[i].v",
+          "correct": false,
+          "reason": "辺の両端は必ず違う頂点なので、いつも成り立つ。輪ができる辺も足して 7 本になり、-1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "edges.kruskal",
+            "replace": [
+              {
+                "from": "if (ru != rv) {",
+                "to": "if (e[i].u != e[i].v) {"
+              }
+            ],
+            "ops": [
+              "init 5",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "kruskal"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ],
+            "line": "join",
+            "count": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": "bug-key",
+      "kind": "bug",
+      "question": "上と同じグラフでプリム法の prim 0 が 16 を返すはずが、20 を返した。誤りがあるのはどの行？",
+      "code": {
+        "variant": "matrix.prim",
+        "replace": [
+          {
+            "from": "key[v] = w[u][v];",
+            "to": "key[v] = key[u] + w[u][v];"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "key[v] = key[u] + w[u][v];",
+          "correct": true,
+          "reason": "木までの距離（ダイクストラ法の d と同じ考え）を足している。key は木につなぐ 1 本の辺の重みなので、key[v] = w[u][v] が正しい。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix.prim",
+            "replace": [
+              {
+                "from": "key[v] = w[u][v];",
+                "to": "key[v] = key[u] + w[u][v];"
+              }
+            ],
+            "ops": [
+              "init 5",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "prim 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              20
+            ]
+          }
+        },
+        {
+          "text": "total += key[u];",
+          "correct": false,
+          "reason": "木に入れた辺の重みを合計に足す正しい行。正しいコードなら 16。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix.prim",
+            "ops": [
+              "init 5",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "prim 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              16
+            ]
+          }
+        },
+        {
+          "text": "if (key[u] == INF) {",
+          "correct": false,
+          "reason": "つながっていないかを調べる正しい行。このグラフはつながっているので、ここで終わることはない。",
+          "verify": {
+            "mode": "c",
+            "variant": "matrix.prim",
+            "ops": [
+              "init 5",
+              "add_edge 0 1 2",
+              "add_edge 0 3 6",
+              "add_edge 1 2 3",
+              "add_edge 1 3 8",
+              "add_edge 1 4 5",
+              "add_edge 2 4 7",
+              "add_edge 3 4 9",
+              "prim 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              16
+            ],
+            "line": "far",
+            "count": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "problem-disconnected",
+      "kind": "problem",
+      "question": "頂点 4 個、辺 0–1（重み 1）と 2–3（重み 1）だけのグラフで prim 0 を行う。返す値は？",
+      "choices": [
+        {
+          "text": "-1",
+          "correct": true,
+          "reason": "0 と 1 を木に入れた後、残りの 2・3 の key は INF のまま（つなぐ辺が無い）なので -1 を返す。全部の頂点をつなぐ木は無い。",
+          "verify": {
+            "mode": "engine",
+            "variant": "matrix.prim",
+            "ops": [
+              "init 4",
+              "add_edge 0 1 1",
+              "add_edge 2 3 1",
+              "prim 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              -1
+            ],
+            "line": "settle",
+            "count": 2
+          }
+        },
+        {
+          "text": "2",
+          "correct": false,
+          "reason": "2 本の辺の合計だが、2 つに分かれていて全域木ではない。クラスカル法も 2 本つないだ後、辺が n − 1 = 3 本に足りないので -1 を返す。",
+          "verify": {
+            "mode": "engine",
+            "variant": "edges.kruskal",
+            "ops": [
+              "init 4",
+              "add_edge 0 1 1",
+              "add_edge 2 3 1",
+              "kruskal"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              -1
+            ],
+            "line": "join",
+            "count": 2
+          }
+        },
+        {
+          "text": "1",
+          "correct": false,
+          "reason": "0 から行ける部分（0 と 1）だけの木の重み。全部の頂点を入れられないので、途中で -1 を返す。",
+          "verify": {
+            "mode": "c",
+            "variant": "list.prim",
+            "ops": [
+              "init 4",
+              "add_edge 0 1 1",
+              "add_edge 2 3 1",
+              "prim 0"
+            ],
+            "returns": [
+              0,
+              0,
+              0,
+              -1
+            ],
+            "line": "settle",
+            "count": 2
+          }
+        }
+      ]
+    }
+  ],
+  "lineNotes": [
+    {
+      "match": "#define MAXV 8",
+      "kind": "変数",
+      "text": "頂点の数の上限を 8 に決める（配列の大きさに使う）。"
+    },
+    {
+      "match": "#define INF 1000         /* まだつなぐ辺が見つかっていない（どの重みより大きい数） */",
+      "kind": "変数",
+      "text": "「まだ見つかっていない」を表す大きな数（この教材の重みは 1〜9、頂点は 8 個までなので、どの経路の長さより大きい）。"
+    },
+    {
+      "match": "int n = 0;               /* 頂点の数（頂点は 0〜n-1） */",
+      "kind": "変数",
+      "text": "頂点の数。頂点は 0〜n-1 の番号で呼ぶ。"
+    },
+    {
+      "match": "int w[MAXV][MAXV];       /* w[u][v]：u から v への辺の重み（0 なら辺が無い） */",
+      "kind": "変数",
+      "text": "隣接行列：w[u][v] は u から v への辺の重み（0 なら辺が無い）。"
+    },
+    {
+      "match": "int key[MAXV];           /* key[v]：v を木につなぐ、今わかっている一番軽い辺の重み */",
+      "kind": "変数",
+      "text": "v を木につなぐ、今わかっている一番軽い辺の重み。"
+    },
+    {
+      "match": "int parent[MAXV];        /* parent[v]：その辺の、木の側の頂点（無ければ -1） */",
+      "kind": "変数",
+      "text": "プリム法：key の辺の木の側の頂点（無ければ -1）。クラスカル法：まとまりをたどる先（自分を指せば代表）。"
+    },
+    {
+      "match": "int intree[MAXV];        /* intree[v] が 1 なら、v はもう木に入った */",
+      "kind": "変数",
+      "text": "1 なら v はもう木に入った。"
+    },
+    {
+      "match": "void init(int vertices)",
+      "kind": "関数",
+      "text": "頂点 vertices 個の、辺の無い無向グラフを作り直す関数。"
+    },
+    {
+      "match": "int u, v;",
+      "kind": "変数",
+      "text": "頂点を数えるための変数 u、v を用意する。"
+    },
+    {
+      "match": "n = vertices;",
+      "kind": "データの更新",
+      "text": "頂点の数を覚える。"
+    },
+    {
+      "match": "for (u = 0; u < n; u++)",
+      "kind": "繰り返し",
+      "text": "頂点 u = 0〜n-1 について繰り返す。"
+    },
+    {
+      "match": "for (v = 0; v < n; v++)",
+      "kind": "繰り返し",
+      "text": "頂点 v = 0〜n-1 について、番号の小さい順に繰り返す。"
+    },
+    {
+      "match": "w[u][v] = 0;",
+      "kind": "データの更新",
+      "text": "u から v への辺を無しにする（前のグラフの辺を消す）。"
+    },
+    {
+      "match": "void add_edge(int u, int v, int weight)",
+      "kind": "関数",
+      "text": "u と v を結ぶ重み weight の辺を足す関数。"
+    },
+    {
+      "match": "w[u][v] = weight;",
+      "kind": "データの更新",
+      "text": "隣接行列の u 行 v 列に重みを書く。"
+    },
+    {
+      "match": "w[v][u] = weight;",
+      "kind": "データの更新",
+      "text": "無向なので、v 行 u 列にも同じ重みを書く。"
+    },
+    {
+      "match": "int prim(int s)",
+      "kind": "関数",
+      "text": "頂点 s から木を育て、木の辺の重みの合計（つながっていなければ -1）を返す関数。"
+    },
+    {
+      "match": "int i, j, u, v, total;",
+      "kind": "変数",
+      "text": "頂点を調べる i、木に入れる回数 j、選んだ頂点 u、隣の v、重みの合計 total を用意する。"
+    },
+    {
+      "match": "key[v] = INF;",
+      "kind": "データの更新",
+      "text": "つなぐ辺が見つかっていない INF にする。"
+    },
+    {
+      "match": "parent[v] = -1;",
+      "kind": "データの更新",
+      "text": "つなぐ相手を無し（-1）にする。"
+    },
+    {
+      "match": "intree[v] = 0;",
+      "kind": "データの更新",
+      "text": "まだ木に入っていない。"
+    },
+    {
+      "match": "key[s] = 0;",
+      "kind": "データの更新",
+      "text": "出発点は辺を使わずに木に入れる（重み 0）。"
+    },
+    {
+      "match": "total = 0;",
+      "kind": "データの更新",
+      "text": "重みの合計を 0 にする。"
+    },
+    {
+      "match": "for (j = 0; j < n; j++)",
+      "kind": "繰り返し",
+      "text": "1 回に 1 つの頂点を選ぶので、多くて n 回繰り返す。"
+    },
+    {
+      "match": "u = -1;",
+      "kind": "データの更新",
+      "text": "まだ候補が無い印（-1）にする。"
+    },
+    {
+      "match": "for (i = 0; i < n; i++)",
+      "kind": "繰り返し",
+      "text": "頂点 i = 0〜n-1 について繰り返す。"
+    },
+    {
+      "match": "if (!intree[i] && (u == -1 || key[i] < key[u]))",
+      "kind": "条件分岐",
+      "text": "i がまだ木の外にあり、候補が無いか、今の候補より key が小さいかを調べる（同じなら先の番号のまま）。"
+    },
+    {
+      "match": "u = i;",
+      "kind": "データの更新",
+      "text": "今までで一番小さい頂点を i にする。"
+    },
+    {
+      "match": "if (key[u] == INF)",
+      "kind": "条件分岐",
+      "text": "一番小さい key が INF か（木の外の頂点へつなぐ辺が無いか）を調べる。"
+    },
+    {
+      "match": "return -1;",
+      "kind": "関数",
+      "text": "全部の頂点はつながっていないので -1 を返す。"
+    },
+    {
+      "match": "intree[u] = 1;",
+      "kind": "データの更新",
+      "text": "u を木に入れる。"
+    },
+    {
+      "match": "total += key[u];",
+      "kind": "データの更新",
+      "text": "u をつないだ辺の重みを合計に足す（出発点は 0）。"
+    },
+    {
+      "match": "if (w[u][v] != 0 && !intree[v] && w[u][v] < key[v])",
+      "kind": "条件分岐",
+      "text": "u と v の間に辺があり、v が木の外で、その辺が v の今の key より軽いかを調べる。"
+    },
+    {
+      "match": "key[v] = w[u][v];",
+      "kind": "データの更新",
+      "text": "v をつなぐ一番軽い辺の重みを書き直す（ダイクストラ法と違い、距離を足さない）。"
+    },
+    {
+      "match": "parent[v] = u;",
+      "kind": "データの更新",
+      "text": "v は u とつなぐ。"
+    },
+    {
+      "match": "return total;",
+      "kind": "関数",
+      "text": "木の辺の重みの合計を返す。"
+    },
+    {
+      "match": "int deg[MAXV];           /* deg[u]：u から出る辺の数 */",
+      "kind": "変数",
+      "text": "隣接リスト：deg[u] は u から出る辺の数（adj[u] のうち使っている数）。"
+    },
+    {
+      "match": "int adj[MAXV][MAXV];     /* adj[u][k]：u の k 番目の隣の頂点 */",
+      "kind": "変数",
+      "text": "隣の頂点を表す 2 次元の配列（隣接行列なら adj[u][v] が 1 で辺あり、隣接リストなら adj[u][k] が u の k 番目の隣）。"
+    },
+    {
+      "match": "int wt[MAXV][MAXV];      /* wt[u][k]：その辺の重み */",
+      "kind": "変数",
+      "text": "隣接リスト：wt[u][k] は、u の k 番目の隣への辺の重み。"
+    },
+    {
+      "match": "int u;",
+      "kind": "変数",
+      "text": "頂点を数えるための変数を用意する。"
+    },
+    {
+      "match": "deg[u] = 0;",
+      "kind": "データの更新",
+      "text": "u の隣の数を 0 にする（前のグラフの辺を消す）。"
+    },
+    {
+      "match": "adj[u][deg[u]] = v;",
+      "kind": "データの更新",
+      "text": "u の隣の一覧の後ろ（位置 deg[u]）に v を足す。"
+    },
+    {
+      "match": "wt[u][deg[u]] = weight;",
+      "kind": "データの更新",
+      "text": "その辺の重みを同じ位置に書く。"
+    },
+    {
+      "match": "deg[u]++;",
+      "kind": "データの更新",
+      "text": "u の隣の数を 1 増やす。"
+    },
+    {
+      "match": "adj[v][deg[v]] = u;",
+      "kind": "データの更新",
+      "text": "無向なので、v の隣の一覧の後ろにも u を足す。"
+    },
+    {
+      "match": "wt[v][deg[v]] = weight;",
+      "kind": "データの更新",
+      "text": "その辺の重みを同じ位置に書く。"
+    },
+    {
+      "match": "deg[v]++;",
+      "kind": "データの更新",
+      "text": "v の隣の数を 1 増やす。"
+    },
+    {
+      "match": "int i, j, u, v, total, k;",
+      "kind": "変数",
+      "text": "頂点を調べる i、木に入れる回数 j、選んだ頂点 u、隣の v、重みの合計 total、隣の番号 k を用意する。"
+    },
+    {
+      "match": "for (k = 0; k < deg[u]; k++)",
+      "kind": "繰り返し",
+      "text": "隣接リストの u の隣を、入れた順（この教材では番号の小さい順）に k = 0〜deg[u]-1 で調べる。"
+    },
+    {
+      "match": "v = adj[u][k];",
+      "kind": "データの更新",
+      "text": "u の k 番目の隣を v とする。"
+    },
+    {
+      "match": "if (!intree[v] && wt[u][k] < key[v])",
+      "kind": "条件分岐",
+      "text": "v が木の外で、その辺が v の今の key より軽いかを調べる。"
+    },
+    {
+      "match": "key[v] = wt[u][k];",
+      "kind": "データの更新",
+      "text": "v をつなぐ一番軽い辺の重みを書き直す（ダイクストラ法と違い、距離を足さない）。"
+    },
+    {
+      "match": "#define MAXE 28",
+      "kind": "変数",
+      "text": "辺の数の上限を 28 に決める（頂点 8 個のすべての組の数 8×7÷2）。"
+    },
+    {
+      "match": "struct edge",
+      "kind": "変数",
+      "text": "辺 1 本を表す型（両端の頂点と重み）。"
+    },
+    {
+      "match": "int u, v, w;         /* 頂点 u と v を結ぶ、重み w の辺 */",
+      "kind": "変数",
+      "text": "辺の両端 u、v と、重み w。"
+    },
+    {
+      "match": "};",
+      "kind": "変数",
+      "text": "辺の型の終わり。"
+    },
+    {
+      "match": "int m = 0;               /* 辺の数 */",
+      "kind": "変数",
+      "text": "辺の一覧に入っている辺の数。"
+    },
+    {
+      "match": "struct edge e[MAXE];     /* 辺の一覧 */",
+      "kind": "変数",
+      "text": "辺の一覧（足した順に入る。kruskal で軽い順に並べ替える）。"
+    },
+    {
+      "match": "int parent[MAXV];        /* 同じ木に入った頂点のまとまりを表す（たどった先が代表） */",
+      "kind": "変数",
+      "text": "プリム法：key の辺の木の側の頂点（無ければ -1）。クラスカル法：まとまりをたどる先（自分を指せば代表）。"
+    },
+    {
+      "match": "m = 0;",
+      "kind": "データの更新",
+      "text": "辺の一覧を空にする。"
+    },
+    {
+      "match": "e[m].u = u;",
+      "kind": "データの更新",
+      "text": "一覧の m 番目の辺の端 u を書く。"
+    },
+    {
+      "match": "e[m].v = v;",
+      "kind": "データの更新",
+      "text": "もう一方の端 v を書く。"
+    },
+    {
+      "match": "e[m].w = weight;",
+      "kind": "データの更新",
+      "text": "重みを書く。"
+    },
+    {
+      "match": "m++;",
+      "kind": "データの更新",
+      "text": "辺の数を 1 増やす。"
+    },
+    {
+      "match": "int find(int x)",
+      "kind": "関数",
+      "text": "x のまとまりの代表を返す関数。"
+    },
+    {
+      "match": "while (parent[x] != x)",
+      "kind": "繰り返し",
+      "text": "x が自分を指していない（代表ではない）間、たどる。"
+    },
+    {
+      "match": "x = parent[x];",
+      "kind": "データの更新",
+      "text": "parent をたどる。"
+    },
+    {
+      "match": "return x;",
+      "kind": "関数",
+      "text": "代表を返す。"
+    },
+    {
+      "match": "int kruskal(void)",
+      "kind": "関数",
+      "text": "辺を軽い順に調べて最小全域木を作り、重みの合計（つながっていなければ -1）を返す関数。"
+    },
+    {
+      "match": "int i, j, ru, rv, total, used;",
+      "kind": "変数",
+      "text": "辺の番号 i、並べ替えの位置 j、両端の代表 ru・rv、重みの合計 total、足した辺の数 used を用意する。"
+    },
+    {
+      "match": "struct edge t;",
+      "kind": "変数",
+      "text": "辺を入れ替えるための一時的な辺。"
+    },
+    {
+      "match": "for (i = 1; i < m; i++)",
+      "kind": "繰り返し",
+      "text": "2 本目から最後の辺まで、1 本ずつ前の正しい位置へ入れる（挿入ソート）。"
+    },
+    {
+      "match": "j = i;",
+      "kind": "データの更新",
+      "text": "動かす辺の位置から始める。"
+    },
+    {
+      "match": "while (j > 0 && e[j - 1].w > e[j].w)",
+      "kind": "繰り返し",
+      "text": "前の辺のほうが重い間、前へ動かす（同じ重みなら動かさないので、足した順のまま）。"
+    },
+    {
+      "match": "t = e[j];",
+      "kind": "データの更新",
+      "text": "入れ替えのため、辺 e[j] を t に取っておく。"
+    },
+    {
+      "match": "e[j] = e[j - 1];",
+      "kind": "データの更新",
+      "text": "前の辺を後ろへ。"
+    },
+    {
+      "match": "e[j - 1] = t;",
+      "kind": "データの更新",
+      "text": "取っておいた辺を前へ（入れ替え終わり）。"
+    },
+    {
+      "match": "j--;",
+      "kind": "データの更新",
+      "text": "1 つ前へ。"
+    },
+    {
+      "match": "parent[i] = i;",
+      "kind": "データの更新",
+      "text": "どの頂点も、自分だけのまとまり（代表は自分）にする。"
+    },
+    {
+      "match": "used = 0;",
+      "kind": "データの更新",
+      "text": "足した辺の数を 0 にする。"
+    },
+    {
+      "match": "for (i = 0; i < m; i++)",
+      "kind": "繰り返し",
+      "text": "辺を軽い順に 1 本ずつ調べる。"
+    },
+    {
+      "match": "ru = find(e[i].u);",
+      "kind": "データの更新",
+      "text": "辺の端 u のまとまりの代表を探す。"
+    },
+    {
+      "match": "rv = find(e[i].v);",
+      "kind": "データの更新",
+      "text": "辺の端 v のまとまりの代表を探す。"
+    },
+    {
+      "match": "if (ru != rv)",
+      "kind": "条件分岐",
+      "text": "両端の代表が違う（まだつながっていない）かを調べる。同じなら、足すと輪ができる。"
+    },
+    {
+      "match": "parent[ru] = rv;",
+      "kind": "データの更新",
+      "text": "u のまとまりを v のまとまりにつなぐ。"
+    },
+    {
+      "match": "total += e[i].w;",
+      "kind": "データの更新",
+      "text": "辺の重みを合計に足す（辺を木に入れる）。"
+    },
+    {
+      "match": "used++;",
+      "kind": "データの更新",
+      "text": "足した辺の数を 1 増やす。"
+    },
+    {
+      "match": "if (used != n - 1)",
+      "kind": "条件分岐",
+      "text": "足した辺が n − 1 本でない（全部の頂点がつながっていない）かを調べる。"
+    }
+  ]
+}

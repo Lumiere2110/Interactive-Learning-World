@@ -43,8 +43,48 @@ namespace ILW.Tests.Pure.Lab
         }
 
         /// <summary>アルゴリズムに合わせたケース：整列済みが前提なら小さい順にする。</summary>
-        public static List<int[]> CasesFor(IArrayAlgorithm a) =>
-            a is IStructureAlgorithm st ? StructureCases(st) : Cases().Select(c => a.NeedsSortedInput ? c.OrderBy(v => v).ToArray() : c).ToList();
+        public static List<int[]> CasesFor(IArrayAlgorithm a, string variant = null) =>
+            a is IGraphAlgorithm g ? GraphCases(g, variant ?? g.VariantIds[0])
+            : a is IStructureAlgorithm st ? StructureCases(st) : Cases().Select(c => a.NeedsSortedInput ? c.OrderBy(v => v).ToArray() : c).ToList();
+
+        /// <summary>
+        /// グラフのケース（書き方ごと。最小全域木はプリム法とクラスカル法で実行の操作が違う）：頂点 1 個・つながっていない・一方通行・
+        /// 同じ距離（番号の小さい方を先に選ぶ）・頂点 8 個のすべての組に辺・作り直し・2 回続けて実行、と乱数のグラフ。
+        /// </summary>
+        public static List<int[]> GraphCases(IGraphAlgorithm g, string variant)
+        {
+            GraphSpec G(int n, bool dir, int s, params (int u, int v, int w)[] edges)
+            {
+                var spec = new GraphSpec { N = n, Directed = dir && g.AllowsDirected, Source = s };
+                foreach (var (u, v, w) in edges)
+                {
+                    spec.W[u, v] = w;
+                    if (!spec.Directed) spec.W[v, u] = w;
+                }
+                return spec;
+            }
+            var complete = G(8, false, 0, Enumerable.Range(0, 8).SelectMany(u => Enumerable.Range(u + 1, 7 - u).Select(v => (u, v, (u * 3 + v * 5) % 9 + 1))).ToArray());
+            var specs = new List<GraphSpec>
+            {
+                G(1, false, 0),
+                G(2, false, 1),
+                G(4, false, 0, (0, 1, 3), (2, 3, 1)),
+                G(4, true, 0, (1, 0, 2), (0, 2, 4), (2, 1, 1), (3, 0, 5)),
+                G(4, false, 0, (0, 1, 2), (0, 2, 2), (1, 3, 1), (2, 3, 1)),
+                G(5, false, 4, (0, 1, 1), (1, 2, 1), (2, 3, 1), (3, 4, 1)),
+                G(6, false, 2, (0, 1, 7), (0, 2, 9), (0, 5, 4), (1, 2, 6), (1, 3, 8), (2, 3, 1), (2, 5, 2), (3, 4, 6), (4, 5, 9)),
+                complete,
+                G(8, true, 7, Enumerable.Range(0, 7).Select(v => (v + 1, v, v + 1)).ToArray()),
+            };
+            var list = specs.Select(x => x.ToOps(g, variant)).ToList();
+            // 作り直し（init をもう一度）と、同じグラフで 2 回続けて実行
+            list.Add(specs[6].ToOps(g, variant).Concat(specs[2].ToOps(g, variant)).ToArray());
+            var twice = complete.ToOps(g, variant);
+            list.Add(twice.Concat(new[] { twice[twice.Length - 1] }).ToArray());
+            var rng = new SplitMix64(5150);
+            for (var t = 0; t < 250; t++) list.Add(g.RandomOps(rng, 0, variant));
+            return list;
+        }
 
         /// <summary>データ構造のケース：決まった境目の操作（あふれ・空からの取り出し・一周など）と、乱数の操作の並び。</summary>
         public static List<int[]> StructureCases(IStructureAlgorithm st)
@@ -150,11 +190,12 @@ namespace ILW.Tests.Pure.Lab
             var code = LoadCode(algorithmId, v.CodeFile);
             if (algorithm is IStructureAlgorithm st)
             {
+                var graph = algorithm is IGraphAlgorithm;
                 // データ構造：記録用の文を入れたコード ＋ テスト用の main（操作を読んで関数を呼ぶ）
                 Assert.IsNotNull(v.Harness, algorithmId + " の変種 " + variant + " に harness が無い");
                 var program = code.Instrumented(false) + "\n" + File.ReadAllText(Path.Combine(Dir(algorithmId), v.Harness));
-                var opCases = StructureCases(st);
-                var got = Gcc.RunProgram(program, opCases);
+                var opCases = CasesFor(algorithm, variant);
+                var got = Gcc.RunProgram(program, opCases, graph);
                 Assert.AreEqual(opCases.Count, got.Count);
                 for (var c = 0; c < opCases.Count; c++)
                     CollectionAssert.AreEqual(ExpectedStructure(st, variant, algorithm.Run(opCases[c], variant), code), got[c],
@@ -175,7 +216,7 @@ namespace ILW.Tests.Pure.Lab
         {
             var algorithm = AlgorithmCatalog.Get(algorithmId);
             var code = LoadCode(algorithmId, Content(algorithm).Variant(variant).CodeFile);
-            var cases = CasesFor(algorithm);
+            var cases = CasesFor(algorithm, variant);
             var targets = TargetsFor(cases);
             var used = cases.SelectMany((c, i) => algorithm.Run(c, variant, targets[i]).Events).Where(e => e.LineId != null).Select(e => e.LineId).Distinct();
             CollectionAssert.AreEquivalent(code.Marks.Select(m => m.Id), used);

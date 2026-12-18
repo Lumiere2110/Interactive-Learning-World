@@ -8,22 +8,26 @@
     {
       "title": "幅優先探索",
       "stage": 5,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.graph.bfs"
     },
     {
       "title": "深さ優先探索",
       "stage": 5,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.graph.dfs"
     },
     {
       "title": "ダイクストラ法",
       "stage": 5,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.graph.dijkstra"
     },
     {
       "title": "最小全域木",
       "stage": 5,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.graph.mst"
     },
     {
       "title": "A*探索",

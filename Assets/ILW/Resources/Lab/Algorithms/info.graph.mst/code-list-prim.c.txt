@@ -1,0 +1,66 @@
+/* プリム法（隣接リスト）：木に入った頂点から出る一番軽い辺を、1 本ずつ木に足す */
+#define MAXV 8
+#define INF 1000         /* まだつなぐ辺が見つかっていない（どの重みより大きい数） */
+
+int n = 0;               /* 頂点の数（頂点は 0〜n-1） */
+int deg[MAXV];           /* deg[u]：u から出る辺の数 */
+int adj[MAXV][MAXV];     /* adj[u][k]：u の k 番目の隣の頂点 */
+int wt[MAXV][MAXV];      /* wt[u][k]：その辺の重み */
+int key[MAXV];           /* key[v]：v を木につなぐ、今わかっている一番軽い辺の重み */
+int parent[MAXV];        /* parent[v]：その辺の、木の側の頂点（無ければ -1） */
+int intree[MAXV];        /* intree[v] が 1 なら、v はもう木に入った */
+
+void init(int vertices)
+{
+    int u;
+
+    n = vertices;                       /*@init:vertices*/
+    for (u = 0; u < n; u++) {
+        deg[u] = 0;
+    }
+}
+
+void add_edge(int u, int v, int weight)
+{
+    adj[u][deg[u]] = v;                 /*@set:u,v,weight*/
+    wt[u][deg[u]] = weight;
+    deg[u]++;
+    adj[v][deg[v]] = u;
+    wt[v][deg[v]] = weight;
+    deg[v]++;
+}
+
+/* 頂点 s から木を育て、木の辺の重みの合計を返す（全部の頂点がつながっていなければ -1） */
+int prim(int s)
+{
+    int i, j, u, v, total, k;
+
+    for (v = 0; v < n; v++) {
+        key[v] = INF;
+        parent[v] = -1;
+        intree[v] = 0;
+    }
+    key[s] = 0;                         /*@start:s*/
+    total = 0;
+    for (j = 0; j < n; j++) {
+        u = -1;                         /*@pick:j*/
+        for (i = 0; i < n; i++) {
+            if (!intree[i] && (u == -1 || key[i] < key[u])) {  /*@less:i,u?*/
+                u = i;
+            }
+        }
+        if (key[u] == INF) {            /*@far:u?*/
+            return -1;
+        }
+        intree[u] = 1;                  /*@settle:u*/
+        total += key[u];
+        for (k = 0; k < deg[u]; k++) {
+            v = adj[u][k];              /*@nb:u,k*/
+            if (!intree[v] && wt[u][k] < key[v]) {  /*@relax:u,v?*/
+                key[v] = wt[u][k];      /*@upd:v*/
+                parent[v] = u;
+            }
+        }
+    }
+    return total;
+}

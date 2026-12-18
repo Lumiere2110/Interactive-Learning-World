@@ -70,6 +70,13 @@ namespace ILW.Lab.Runtime
         public bool TreeShown => Tree != null && Tree.gameObject.activeSelf;
         /// <summary>木の教材なら、その形の読み方を持つエンジン（それ以外は null）。</summary>
         public ITreeAlgorithm TreeAlgorithm => Algorithm as ITreeAlgorithm;
+        /// <summary>グラフの装置（グラフ理論研究室の教材だけで出す）。</summary>
+        public GraphDevice GraphBoard { get; private set; }
+        public bool GraphShown => GraphBoard != null && GraphBoard.gameObject.activeSelf;
+        /// <summary>グラフの教材なら、その読み方を持つエンジン（それ以外は null）。</summary>
+        public IGraphAlgorithm GraphAlgorithm => Algorithm as IGraphAlgorithm;
+        /// <summary>グラフの操作実験で作っているグラフ（頂点の数・向き・重みの表・出発点）。実験の入力はこれを操作の並びにしたもの。</summary>
+        public GraphSpec Graph { get; private set; }
         /// <summary>この教材のアルゴリズム（エンジンの一覧から）。</summary>
         public IArrayAlgorithm Algorithm { get; private set; }
         /// <summary>今の書き方（変種）の ID。</summary>
@@ -182,12 +189,23 @@ namespace ILW.Lab.Runtime
             Tree = TreeDevice.Create(stage);
             Tree.PointerNames = Algorithm.PointerNames;
             Tree.gameObject.SetActive(false);
+            GraphBoard = GraphDevice.Create(stage);
+            GraphBoard.PointerNames = Algorithm.PointerNames;
+            GraphBoard.Weighted = GraphAlgorithm != null && GraphAlgorithm.Weighted;
+            GraphBoard.ViewOf = s => GraphAlgorithm.View(s, Variant);
+            GraphBoard.gameObject.SetActive(false);
             OpMessage = "";
             ExampleIndex = 0;
             Seed = 1;
             ExperimentKind = Algorithm.NeedsSortedInput ? InputKind.Sorted : InputKind.Random;
             // データ構造の実験は、空から操作を足していく
             ExperimentInput = Structure != null ? new int[0] : MakeInput(ExperimentKind, content.DefaultSize, Seed);
+            if (GraphAlgorithm != null)
+            {
+                // グラフの実験は、例 1 のグラフから始める
+                Graph = GraphSpec.FromOps(GraphAlgorithm, ExampleInput(0));
+                ExperimentInput = Graph.ToOps(GraphAlgorithm, Variant);
+            }
             Target = ExampleTarget(0);
             Player = new TracePlayer(Run(ExampleInput(0)));
             Player.Moved += OnMoved;
@@ -206,6 +224,8 @@ namespace ILW.Lab.Runtime
             Chain = null;
             if (Tree != null) Destroy(Tree.gameObject);
             Tree = null;
+            if (GraphBoard != null) Destroy(GraphBoard.gameObject);
+            GraphBoard = null;
             Clear(left);
             Clear(right);
             canvas.enabled = false;
@@ -219,9 +239,13 @@ namespace ILW.Lab.Runtime
         public int ExampleCount => Structure != null ? content.Theory.OpExamples.Count : content.Theory.Examples.Count;
 
         /// <summary>例 index の入力（データ構造は操作の並びを数にしたもの）。</summary>
-        public int[] ExampleInput(int index) => Structure != null
-            ? content.Theory.OpExamples[index].Select(o => StructureOps.Parse(Structure, o)).ToArray()
-            : content.Theory.Examples[index].ToArray();
+        public int[] ExampleInput(int index)
+        {
+            if (Structure == null) return content.Theory.Examples[index].ToArray();
+            var ops = content.Theory.OpExamples[index].Select(o => StructureOps.Parse(Structure, o)).ToArray();
+            // グラフは、今の書き方の実行の操作にする（最小全域木は prim s と kruskal で違う）
+            return GraphAlgorithm != null ? GraphSpec.FromOps(GraphAlgorithm, ops).ToOps(GraphAlgorithm, Variant) : ops;
+        }
 
         /// <summary>例 index を装置に出す（探す値も例のもの）。</summary>
         private void LoadExample(int index)
@@ -247,8 +271,19 @@ namespace ILW.Lab.Runtime
         private void Load(IReadOnlyList<int> input)
         {
             Player.Load(Run(input));
-            ShowDevices(0, false);
+            // グラフは、作る操作（init・add_edge）を済ませた所から（調べる操作の始まり）。作る所は「1 歩戻る」で見られる
+            var start = GraphAlgorithm != null ? RunStart(Player.Trace) : 0;
+            if (start > 0) Player.JumpTo(start);
+            ShowDevices(Player.Position, false);
             Refresh();
+        }
+
+        /// <summary>最後の操作（調べる操作）の始まりの位置（「k 回目の操作：bfs 0」を出す所）。</summary>
+        public static int RunStart(Trace t)
+        {
+            var last = -1;
+            for (var j = 0; j < t.Length; j++) if (t.Events[j].Kind == EventKind.Pass) last = j;
+            return last + 1;
         }
 
         private void OnMoved(int from, int to)
@@ -261,6 +296,16 @@ namespace ILW.Lab.Runtime
         /// <summary>装置に位置 k の状態を出す。木は木の装置、ノードで作る書き方は連結装置、それ以外は整列装置。</summary>
         private void ShowDevices(int k, bool animate)
         {
+            if (GraphAlgorithm != null)
+            {
+                Device.gameObject.SetActive(false);
+                Chain.gameObject.SetActive(false);
+                Tree.gameObject.SetActive(false);
+                GraphBoard.gameObject.SetActive(true);
+                GraphBoard.Show(Player.Trace, k);
+                return;
+            }
+            GraphBoard.gameObject.SetActive(false);
             var tree = TreeAlgorithm;
             if (tree != null)
             {
@@ -373,6 +418,7 @@ namespace ILW.Lab.Runtime
         /// <summary>具体例の説明（最初の変種のパスごとの結果、すべての変種の回数）。数値はすべてエンジンの結果。</summary>
         public static string ExampleText(IArrayAlgorithm algorithm, AlgorithmContent content, IReadOnlyList<int> input, int target = 0)
         {
+            if (algorithm is IGraphAlgorithm g) return GraphExampleText(g, content, input);
             if (algorithm is IStructureAlgorithm st) return StructureExampleText(st, content, input);
             var t = algorithm.Run(input, algorithm.VariantIds[0], target);
             var word = content.Text("pass_word", new Dictionary<string, string>());
@@ -401,6 +447,25 @@ namespace ILW.Lab.Runtime
                 var r = algorithm.Run(input, v, target);
                 lines.Add((algorithm.VariantIds.Count > 1 ? content.Variant(v).Label + "：" : "") + CountText(r.Totals) +
                           "（" + word + " " + r.Events.Count(x => x.Kind == EventKind.Pass) + " 回）");
+            }
+            return string.Join("\n", lines);
+        }
+
+        /// <summary>グラフの具体例：グラフと、書き方ごとの調べる操作の結果・回数（数値はすべてエンジンの結果）。</summary>
+        public static string GraphExampleText(IGraphAlgorithm g, AlgorithmContent content, IReadOnlyList<int> ops)
+        {
+            var spec = GraphSpec.FromOps(g, ops);
+            var lines = new List<string>();
+            foreach (var v in g.VariantIds)
+            {
+                var o = spec.ToOps(g, v);
+                var t = g.Run(o, v);
+                var graph = g.GraphText(t.Final, v);
+                if (lines.Count == 0) lines.Add("グラフ：" + graph);
+                var shown = g.Show(t.Final, v);
+                var rest = shown.StartsWith(graph + "。", StringComparison.Ordinal) ? shown.Substring(graph.Length + 1) : shown;
+                lines.Add("【" + content.Variant(v).Label + "】" + StructureOps.Format(g, o[o.Length - 1]) + " → " + t.Events.Last(x => x.Kind == EventKind.Return).Result +
+                          "　" + rest + "　" + CountText(t.Totals));
             }
             return string.Join("\n", lines);
         }
@@ -442,7 +507,8 @@ namespace ILW.Lab.Runtime
             {
                 var index = e;
                 // データ構造の例は操作が長いので、数だけを出す（中身は「理論」の具体例と、下の操作の並び）
-                var text = Structure != null ? "例 " + (e + 1) + "（操作 " + content.Theory.OpExamples[e].Count + " 個）" : "例 " + (e + 1) + "：" + string.Join(", ", content.Theory.Examples[e]);
+                var text = GraphAlgorithm != null ? "例 " + (e + 1) + "（頂点 " + GraphSpec.FromOps(GraphAlgorithm, ExampleInput(e)).N + " 個）"
+                    : Structure != null ? "例 " + (e + 1) + "（操作 " + content.Theory.OpExamples[e].Count + " 個）" : "例 " + (e + 1) + "：" + string.Join(", ", content.Theory.Examples[e]);
                 UiKit.Button(ex, "Ex_" + e, text, () =>
                 {
                     LoadExample(index);
@@ -457,6 +523,11 @@ namespace ILW.Lab.Runtime
 
         private void VariantRow(Transform parent, Action reload)
         {
+            if (Algorithm.VariantIds.Any(v => v.Contains('.')))
+            {
+                AxisRows(parent, reload);
+                return;
+            }
             if (Algorithm.VariantIds.Count == 1)
             {
                 UiKit.Label(parent, "VariantName", "書き方：" + content.Variant(Variant).Label, 18, UiKit.SubTextColor);
@@ -477,8 +548,60 @@ namespace ILW.Lab.Runtime
             }
         }
 
+        /// <summary>
+        /// 書き方を 2 列で選ぶ（グラフの持ち方 × 方法。ID は「持ち方.方法」、名前は「持ち方・方法」）。
+        /// 無い組（クラスカル法は辺の一覧だけ）を押したときは、押した方を優先して、ある組に切り替える。
+        /// </summary>
+        private void AxisRows(Transform parent, Action reload)
+        {
+            var ids = Algorithm.VariantIds;
+            string Part(string v, int i) => v.Split('.')[i];
+            string LabelPart(string v, int i) => content.Variant(v).Label.Split('・')[i];
+            var buttons = new List<(Button b, int axis, string part)>();
+            Text current = null;
+            void Mark()
+            {
+                foreach (var (b, axis, part) in buttons) UiKit.SetSelected(b, Part(Variant, axis) == part);
+                current.text = "書き方：" + content.Variant(Variant).Label;
+            }
+            for (var axis = 0; axis < 2; axis++)
+            {
+                var row = UiKit.Row(parent, axis == 0 ? "VariantReps" : "VariantWays", 42);
+                foreach (var part in ids.Select(v => Part(v, axis)).Distinct().ToList())
+                {
+                    var ax = axis;
+                    var p = part;
+                    var label = LabelPart(ids.First(v => Part(v, ax) == p), ax);
+                    var b = UiKit.Button(row, (axis == 0 ? "VarRep_" : "VarWay_") + part, label, () =>
+                    {
+                        var other = Part(Variant, 1 - ax);
+                        Variant = ids.FirstOrDefault(v => Part(v, ax) == p && Part(v, 1 - ax) == other) ?? ids.First(v => Part(v, ax) == p);
+                        Mark();
+                        reload();
+                    }, 17);
+                    buttons.Add((b, axis, part));
+                }
+            }
+            current = UiKit.Label(parent, "VariantName", "", 17, UiKit.SubTextColor);
+            Mark();
+        }
+
         private void Legend(Transform parent)
         {
+            if (GraphAlgorithm != null)
+            {
+                UiKit.Heading(parent, "装置の見方");
+                var g = GraphAlgorithm;
+                var gl = UiKit.Label(parent, "Legend", "", 17, UiKit.TextColor);
+                UiKit.SetWrapped(gl,
+                    "玉が頂点（中の数が番号）、線が辺" + (g.AllowsDirected ? "（有向なら矢じりの向きにだけ進める）" : "") + (g.Weighted ? "、線の横の数が重み" : "") + "。\n" +
+                    "<color=#FAD14D>■ 黄色</color>：今調べている頂点と辺　<color=#FA8C40>■ 橙色</color>：今書き込んだ頂点・辺\n" +
+                    "<color=#59CC80>■ 緑</color>：印の付いた頂点（意味は装置の上に書く）" + (g.Weighted ? "・太い緑の線は今の最短経路の木／最小全域木の辺" : "") + "\n" +
+                    string.Concat(Algorithm.PointerNames.Select(p => "<color=#B885F2>■ 紫の「" + p + "」</color>：" + content.Texts["pointer_" + p] + "\n")) +
+                    "頂点の横の値は、頂点ごとの配列の値（∞ は INF、まだ道が無い）。下の行はキュー・スタック・訪れた順など。" +
+                    (Algorithm.Id == "info.graph.dfs" ? "再帰の書き方では、右の列が今どの visit の中にいるか（上が今）。" : ""));
+                return;
+            }
             UiKit.Heading(parent, "装置の見方");
             if (TreeAlgorithm != null)
             {
@@ -558,6 +681,7 @@ namespace ILW.Lab.Runtime
 
         private void BuildExperiment()
         {
+            if (GraphAlgorithm != null) { BuildGraphExperiment(); return; }
             if (Structure != null) { BuildStructureExperiment(); return; }
             UiKit.Heading(left, "データの数");
             var size = UiKit.Row(left, "SizeRow", 46);
@@ -604,9 +728,126 @@ namespace ILW.Lab.Runtime
         }
 
         private Text opsText;
+        private Transform graphTable;
+
+        /// <summary>
+        /// グラフの操作実験：頂点の数・向き・出発点を決め、重みの表のマスを押して辺を作る（0→1→…→9→0。重みの無いグラフは 0 と 1）。
+        /// 変えるたびに、そのグラフを作る操作の並びで実行し直し、調べる操作の始まりから見せる。
+        /// </summary>
+        private void BuildGraphExperiment()
+        {
+            var g = GraphAlgorithm;
+            UiKit.Heading(left, "グラフを作る");
+            var r1 = UiKit.Row(left, "GraphRow", 42);
+            UiKit.Button(r1, "Graph_NMinus", "頂点 −1", () => SetGraphN(Graph.N - 1), 18);
+            UiKit.CreateText("GraphNText", r1, "", 20, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            UiKit.Button(r1, "Graph_NPlus", "頂点 +1", () => SetGraphN(Graph.N + 1), 18);
+            if (g.AllowsDirected) UiKit.Button(r1, "Graph_Dir", "有向／無向", ToggleDirected, 18);
+            var r2 = UiKit.Row(left, "GraphRow2", 42);
+            if (g.VariantIds.Any(g.UsesSource))
+            {
+                UiKit.Button(r2, "Graph_SMinus", "出発点 −1", () => SetSource(Graph.Source - 1), 18);
+                UiKit.CreateText("GraphSText", r2, "", 20, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                UiKit.Button(r2, "Graph_SPlus", "出発点 +1", () => SetSource(Graph.Source + 1), 18);
+            }
+            var r3 = UiKit.Row(left, "GraphRow3", 42);
+            for (var e = 0; e < ExampleCount; e++)
+            {
+                var index = e;
+                UiKit.Button(r3, "Graph_Ex" + e, "例 " + (e + 1), () => SetGraph(GraphSpec.FromOps(g, ExampleInput(index))), 18);
+            }
+            UiKit.Button(r3, "Graph_Random", "乱数で作る", () => SetGraph(GraphSpec.FromOps(g, g.RandomOps(new SplitMix64(Seed++), 0, Variant))), 18);
+            UiKit.Button(r3, "Graph_Clear", "辺を全部消す", () => { var x = Graph.Copy(); x.W = new int[GraphSpec.MaxV, GraphSpec.MaxV]; SetGraph(x); }, 18);
+            VariantRow(left, LoadOps);
+            UiKit.Heading(left, g.Weighted ? "重みの表（行 u → 列 v。押すと 0→1→…→9→0。0 は辺なし）" : "辺の表（行 u → 列 v。押すと 0 と 1。1 は辺あり）");
+            graphTable = UiKit.CreateRect("GraphTable", left, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            UiKit.Height(graphTable, 9 * 34f);
+            BuildGraphTable();
+            InfoColumn(right, true);
+        }
+
+        /// <summary>重みの表のマス（Cell_u_v）を作り直す。対角（自分への辺）は押せない。</summary>
+        private void BuildGraphTable()
+        {
+            if (graphTable == null) return;
+            Clear(graphTable);
+            var n = Graph.N;
+            var grid = UiKit.Grid(graphTable, "Grid", new Vector2(50, 30), n + 1, 4);
+            for (var r = -1; r < n; r++)
+            for (var c = -1; c < n; c++)
+            {
+                if (r < 0 || c < 0)
+                {
+                    var head = r < 0 && c < 0 ? "u＼v" : r < 0 ? c.ToString() : r.ToString();
+                    UiKit.CreateText("Head", grid.transform, head, 16, UiKit.SubTextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                    continue;
+                }
+                var u = r;
+                var v = c;
+                var b = UiKit.Button(grid.transform, "Cell_" + u + "_" + v, u == v ? "—" : Graph.W[u, v].ToString(), () => CycleEdge(u, v), 17);
+                if (u == v) b.interactable = false;
+                else if (Graph.W[u, v] != 0) UiKit.SetButtonColor(b, new Color(0.25f, 0.45f, 0.62f));
+            }
+        }
+
+        public void SetGraphN(int n)
+        {
+            if (n < 1 || n > GraphSpec.MaxV) { OpMessage = "頂点は 1〜" + GraphSpec.MaxV + " 個。"; Refresh(); return; }
+            var x = Graph.Copy();
+            x.N = n;
+            for (var u = 0; u < GraphSpec.MaxV; u++)
+            for (var v = 0; v < GraphSpec.MaxV; v++)
+                if (u >= n || v >= n) x.W[u, v] = 0;
+            x.Source = Mathf.Min(x.Source, n - 1);
+            SetGraph(x);
+        }
+
+        public void ToggleDirected()
+        {
+            var x = Graph.Copy();
+            x.Directed = !x.Directed;
+            var changed = false;
+            if (!x.Directed)
+                for (var u = 0; u < x.N; u++)
+                for (var v = u + 1; v < x.N; v++)
+                {
+                    // 無向にするときは、片方の向きだけの辺も両向きにする（重みが違えば u < v の向きの重みにする）。黙って変えず、知らせる
+                    var w = x.W[u, v] != 0 ? x.W[u, v] : x.W[v, u];
+                    if (x.W[u, v] != w || x.W[v, u] != w) changed = true;
+                    x.W[u, v] = x.W[v, u] = w;
+                }
+            SetGraph(x);
+            if (changed) { OpMessage = "無向にしたので、片方の向きだけの辺（または向きで重みが違う辺）を、両向きで同じ重みの辺にした。"; Refresh(); }
+        }
+
+        public void SetSource(int s)
+        {
+            var x = Graph.Copy();
+            x.Source = Mathf.Clamp(s, 0, x.N - 1);
+            SetGraph(x);
+        }
+
+        /// <summary>マス (u, v) の辺の重みを 1 つ進める（無向なら (v, u) も同じにする）。</summary>
+        public void CycleEdge(int u, int v)
+        {
+            if (u == v || u >= Graph.N || v >= Graph.N) return;
+            var x = Graph.Copy();
+            var w = GraphAlgorithm.Weighted ? (x.W[u, v] + 1) % 10 : (x.W[u, v] == 0 ? 1 : 0);
+            x.W[u, v] = w;
+            if (!x.Directed) x.W[v, u] = w;
+            SetGraph(x);
+        }
+
+        public void SetGraph(GraphSpec g)
+        {
+            Graph = g;
+            OpMessage = "";
+            LoadOps();
+            BuildGraphTable();
+        }
 
         /// <summary>2D の表を出すか（ノードだけで作る教材は、ノードの番号が C のコードに無いので表を出さない）。</summary>
-        private bool UsesTable => Structure == null || Structure.VariantIds.Any(v => !Structure.UsesLinks(v));
+        private bool UsesTable => GraphAlgorithm == null && (Structure == null || Structure.VariantIds.Any(v => !Structure.UsesLinks(v)));
 
         /// <summary>データ構造の操作実験：値と位置を決めて操作のボタンを押すと、その操作を足して実行する（前の操作の後から再生）。</summary>
         private void BuildStructureExperiment()
@@ -664,6 +905,7 @@ namespace ILW.Lab.Runtime
         {
             var st = Structure;
             if (st == null) return "";
+            if (GraphAlgorithm != null) return GraphOpsText(t, k);
             var lines = new List<string>();
             var m = -1;
             for (var j = 0; j < t.Length; j++)
@@ -676,6 +918,30 @@ namespace ILW.Lab.Runtime
                 lines.Add((now ? "▶ " : "　") + (m + 1) + ". " + e.TextArgs["op"] + (done ? " → " + e.Result : ""));
             }
             return lines.Count == 0 ? "（まだ操作が無い。上のボタンで足す）" : string.Join("\n", lines);
+        }
+
+        /// <summary>グラフの操作の並び：init、add_edge（まとめて本数）、調べる操作。今の操作に印。</summary>
+        private string GraphOpsText(Trace t, int k)
+        {
+            var rets = t.Events.Select((e, j) => (e, j)).Where(x => x.e.Kind == EventKind.Return).ToList();
+            var passes = t.Events.Take(k).Count(x => x.Kind == EventKind.Pass) - 1; // 今の操作の番号（0 から。始める前は −1）
+            var lines = new List<string>();
+            var edges = rets.Where(x => x.e.TextArgs["op"].StartsWith("add_edge", StringComparison.Ordinal)).ToList();
+            for (var m = 0; m < rets.Count; m++)
+            {
+                var (e, j) = rets[m];
+                var op = e.TextArgs["op"];
+                if (op.StartsWith("add_edge", StringComparison.Ordinal))
+                {
+                    if (m > 0 && rets[m - 1].e.TextArgs["op"].StartsWith("add_edge", StringComparison.Ordinal)) continue;
+                    var last = m + edges.Count - 1;
+                    var now = passes >= m && passes <= last;
+                    lines.Add((now ? "▶ " : "　") + (m + 1) + "〜" + (last + 1) + ". add_edge（辺 " + edges.Count + " 本）" + (now ? "　今：" + rets[passes].e.TextArgs["op"] : ""));
+                    continue;
+                }
+                lines.Add((passes == m ? "▶ " : "　") + (m + 1) + ". " + op + (j < k ? " → " + e.Result : ""));
+            }
+            return string.Join("\n", lines);
         }
 
         public void SetOpValue(int x)
@@ -756,6 +1022,12 @@ namespace ILW.Lab.Runtime
         /// </summary>
         private void LoadOps()
         {
+            if (GraphAlgorithm != null)
+            {
+                ExperimentInput = Graph.ToOps(GraphAlgorithm, Variant);
+                Load(ExperimentInput);
+                return;
+            }
             if (Structure == null) { Load(ExperimentInput); return; }
             var removed = 0;
             while (true)
@@ -994,6 +1266,10 @@ namespace ILW.Lab.Runtime
             if (opValueText != null) opValueText.text = "x = " + OpValue;
             var opIndexText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpIndexText");
             if (opIndexText != null) opIndexText.text = "i = " + OpIndex;
+            var graphN = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "GraphNText");
+            if (graphN != null && Graph != null) graphN.text = "頂点 " + Graph.N + " 個・" + (Graph.Directed ? "有向" : "無向");
+            var graphS = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "GraphSText");
+            if (graphS != null && Graph != null) graphS.text = GraphAlgorithm.UsesSource(Variant) ? "出発点 s = " + Graph.Source : "（クラスカル法は出発点を使わない）";
             var opParentText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpParentText");
             if (opParentText != null) opParentText.text = "p = " + OpParent;
 
@@ -1036,6 +1312,7 @@ namespace ILW.Lab.Runtime
         private string CellName()
         {
             if (Structure == null) return "a";
+            if (GraphAlgorithm != null) return ""; // グラフ：変数の値だけ（頂点ごとの値は装置と「データ」の行）
             if (Structure.UsesLinks(Variant)) return null;
             return Structure.ArrayName(Variant);
         }
@@ -1044,6 +1321,7 @@ namespace ILW.Lab.Runtime
         {
             if (e == null || e.Vars.Count == 0) return "—（この処理では、表示する変数の値の変化は無い）";
             var parts = e.Vars.Select(kv => kv.Key + " = " + kv.Value).ToList();
+            if (cell == "") return string.Join("　", parts);
             string Cell(int i) => cell == null ? "（" + state[i] + " のノード）" : cell + "[" + i + "] = " + state[i];
             if ((e.Kind == EventKind.Compare || e.Kind == EventKind.Swap) && e.A >= 0 && e.B >= 0 && e.A < state.Count && e.B < state.Count && cell != null)
                 parts.Add(Cell(e.A) + "、" + Cell(e.B) + (e.Kind == EventKind.Swap ? "（入れ替えた後）" : ""));
@@ -1067,7 +1345,11 @@ namespace ILW.Lab.Runtime
                 var rets = t.Events.Where(x => x.Kind == EventKind.Return).Select(x => x.Result).ToList();
                 var s = (OpMessage.Length > 0 ? "<color=#FF8A7A>" + OpMessage + "</color>\n" : "") +
                         "操作 " + rets.Count + " 個\n比較：" + cx.Comparisons + "\n書き込み：" + cx.Swaps + "\n" + cx.Notes;
-                if (k >= t.Length && rets.Count > 0) s += "\n<b>結果：返す値 " + string.Join(", ", rets) + "・" + CountText(t.Totals) + "</b>";
+                // グラフは作る操作（init・add_edge は 0 を返す）を除き、調べる操作の返す値と、そのときの結果を出す
+                if (k >= t.Length && rets.Count > 0)
+                    s += GraphAlgorithm != null
+                        ? "\n<b>結果：" + StructureOps.Format(Structure, ExperimentInput[ExperimentInput.Length - 1]) + " は " + rets[rets.Count - 1] + " を返す・" + CountText(t.Totals) + "</b>"
+                        : "\n<b>結果：返す値 " + string.Join(", ", rets) + "・" + CountText(t.Totals) + "</b>";
                 return s;
             }
             var text = "n = " + n + "\n比較：" + cx.Comparisons + "\n交換：" + cx.Swaps;

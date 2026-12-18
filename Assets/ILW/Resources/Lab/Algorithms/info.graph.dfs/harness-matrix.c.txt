@@ -1,0 +1,23 @@
+static void ilw_dump(void) { int ilw_u, ilw_k; ilw_u = 0; ilw_k = 0; printf(" |"); printf(" %d %d", n, directed); for (ilw_u = 0; ilw_u < n; ilw_u++) for (ilw_k = 0; ilw_k < n; ilw_k++) printf(" %d", adj[ilw_u][ilw_k]); printf(" /"); for (ilw_u = 0; ilw_u < n; ilw_u++) printf(" %d", seen[ilw_u]); printf(" /"); for (ilw_u = 0; ilw_u < cnt; ilw_u++) printf(" %d", order[ilw_u]); printf("\n"); }
+int main(void)
+{
+    int ilw_t, ilw_c, ilw_m, ilw_j, ilw_op, ilw_x, ilw_y, ilw_z, ilw_i;
+    if (scanf("%d", &ilw_t) != 1) return 2;
+    for (ilw_c = 0; ilw_c < ilw_t; ilw_c++) {
+        if (scanf("%d", &ilw_m) != 1) return 3;
+        /* テスト用：前のケースの値を、エンジンの最初の状態（すべて 0）に戻す */
+        for (ilw_i = 0; ilw_i < MAXV; ilw_i++) { seen[ilw_i] = 0; order[ilw_i] = 0; for (ilw_x = 0; ilw_x < MAXV; ilw_x++) adj[ilw_i][ilw_x] = 0; }
+        n = 0; directed = 0; cnt = 0;
+        printf("case\n");
+        for (ilw_j = 0; ilw_j < ilw_m; ilw_j++) {
+            if (scanf("%d %d %d %d", &ilw_op, &ilw_x, &ilw_y, &ilw_z) != 4) return 4;
+            if (ilw_op == 1) { init(ilw_x, ilw_y); printf("ret 0\n"); }
+            else if (ilw_op == 2) { add_edge(ilw_x, ilw_y); printf("ret 0\n"); }
+            else if (ilw_op == 3) printf("ret %d\n", dfs(ilw_x));
+            else return 5;
+        }
+        printf("end");
+        ilw_dump();
+    }
+    return 0;
+}

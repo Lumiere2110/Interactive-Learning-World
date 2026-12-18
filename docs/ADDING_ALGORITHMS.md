@@ -11,4 +11,6 @@
 
 **木（ITreeAlgorithm）**：`IStructureAlgorithm` に、根のポインタ（`RootPointer`。配列で作るヒープは null）・要素の数（`SizePointer`。ヒープの n）・下に出す並び（`ShownLists`）を足した形（`Pure/Algo/Core/Structures.cs`）。実装すると木の装置に出る。子は Link の名前 "left"・"right" でつなぐ。再帰の関数は、入るときに Call（名前が関数、A が引数のノード、NULL は −1）、戻るときに Leave（Result が戻り値）を記録する（呼び出しの積み重ねに出る）。キューなどの並びは Push・Shift・Clear（名前が並びの名前）。中身の出し方は `TreeShape.Dump`（行きがけ順、NULL は「.」）を使い、テスト用の main も同じ形で出す。C の記録の印の変数には `t->value` のように `->` を書ける
 
+**グラフ（IGraphAlgorithm）**：`Pure/Algo/Graphs/GraphBase.cs` を継ぐ（init・add_edge と調べる操作。操作の引数は 3 つまで：種類 × 1000000 ＋ 種類内 × 10000 ＋ a × 100 ＋ b、3 つ目は `StructureOps.Third`）。書き方の ID を「持ち方.方法」（matrix.rec など）にすると、教材画面で 2 列のボタンになる（名前は「持ち方・方法」）。`View` で装置への読み方（頂点の値・印・木の辺・並び・行）を返すと、グラフの装置（`GraphDevice`）に出る。配列のマスに書くのは Assign（A が位置、Result が値）、まとめて埋めるのは Fill、スタックの一番上を取り出すのは Pop、並びの塊を入れ替えるのは SwapItems。C の検証は 3 つの引数を読む main（`Gcc.RunProgram` の threeArgs）。問題の確かめ方の dump を「…」で始めると、中身の出し方の後ろだけを比べる。問題の出し方は `Pure/Lab/Quiz/GraphQuiz.cs`（正解はエンジン、誤りの選択肢はほかのエンジンや、よくある誤解の計算）
+
 6. **確認**：純C#・EditMode・PlayMode のテスト、自動撮影（`-ilw-autoshot`）で 5 段階の画面を見る

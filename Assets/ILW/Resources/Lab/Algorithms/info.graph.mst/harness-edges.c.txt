@@ -1,0 +1,23 @@
+static void ilw_dump(void) { int ilw_u, ilw_k; ilw_u = 0; ilw_k = 0; printf(" |"); printf(" %d %d", n, m); for (ilw_u = 0; ilw_u < m; ilw_u++) printf(" %d-%d,%d", e[ilw_u].u, e[ilw_u].v, e[ilw_u].w); printf(" /"); for (ilw_u = 0; ilw_u < n; ilw_u++) printf(" %d", parent[ilw_u]); printf("\n"); }
+int main(void)
+{
+    int ilw_t, ilw_c, ilw_m, ilw_j, ilw_op, ilw_x, ilw_y, ilw_z, ilw_i;
+    if (scanf("%d", &ilw_t) != 1) return 2;
+    for (ilw_c = 0; ilw_c < ilw_t; ilw_c++) {
+        if (scanf("%d", &ilw_m) != 1) return 3;
+        /* テスト用：前のケースの値を、エンジンの最初の状態（すべて 0）に戻す */
+        for (ilw_i = 0; ilw_i < MAXV; ilw_i++) { parent[ilw_i] = 0; }
+        n = 0; m = 0; for (ilw_i = 0; ilw_i < MAXE; ilw_i++) { e[ilw_i].u = 0; e[ilw_i].v = 0; e[ilw_i].w = 0; }
+        printf("case\n");
+        for (ilw_j = 0; ilw_j < ilw_m; ilw_j++) {
+            if (scanf("%d %d %d %d", &ilw_op, &ilw_x, &ilw_y, &ilw_z) != 4) return 4;
+            if (ilw_op == 1) { init(ilw_x); printf("ret 0\n"); }
+            else if (ilw_op == 2) { add_edge(ilw_x, ilw_y, ilw_z); printf("ret 0\n"); }
+            else if (ilw_op == 4) printf("ret %d\n", kruskal());
+            else return 5;
+        }
+        printf("end");
+        ilw_dump();
+    }
+    return 0;
+}

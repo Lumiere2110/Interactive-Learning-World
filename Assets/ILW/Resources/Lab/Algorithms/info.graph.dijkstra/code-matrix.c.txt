@@ -1,0 +1,64 @@
+/* ダイクストラ法（隣接行列）：重みが 0 以上のグラフで、出発点から各頂点への最短距離を求める */
+#define MAXV 8
+#define INF 1000         /* まだ道が見つかっていない距離（どの経路の長さより大きい数） */
+
+int n = 0;               /* 頂点の数（頂点は 0〜n-1） */
+int directed = 0;        /* 1 なら有向グラフ、0 なら無向グラフ */
+int w[MAXV][MAXV];       /* w[u][v]：u から v への辺の重み（0 なら辺が無い） */
+int d[MAXV];             /* d[v]：今わかっている、出発点から v までの最短の距離 */
+int prev[MAXV];          /* prev[v]：その経路で v の直前の頂点（無ければ -1） */
+int done[MAXV];          /* done[v] が 1 なら、d[v] は確定した */
+
+void init(int vertices, int dir)
+{
+    int u, v;
+
+    n = vertices;                       /*@init:vertices,dir*/
+    directed = dir;
+    for (u = 0; u < n; u++) {
+        for (v = 0; v < n; v++) {
+            w[u][v] = 0;
+        }
+    }
+}
+
+void add_edge(int u, int v, int weight)
+{
+    w[u][v] = weight;                   /*@set:u,v,weight*/
+    if (!directed) {                    /*@undir?*/
+        w[v][u] = weight;
+    }
+}
+
+int dijkstra(int s)
+{
+    int i, j, u, v, cnt;
+
+    for (v = 0; v < n; v++) {
+        d[v] = INF;
+        prev[v] = -1;
+        done[v] = 0;
+    }
+    d[s] = 0;                           /*@start:s*/
+    cnt = 0;
+    for (j = 0; j < n; j++) {
+        u = -1;                         /*@pick:j*/
+        for (i = 0; i < n; i++) {
+            if (!done[i] && (u == -1 || d[i] < d[u])) {  /*@less:i,u?*/
+                u = i;
+            }
+        }
+        if (d[u] == INF) {              /*@far:u?*/
+            break;
+        }
+        done[u] = 1;                    /*@settle:u*/
+        cnt++;
+        for (v = 0; v < n; v++) {
+            if (w[u][v] != 0 && !done[v] && d[u] + w[u][v] < d[v]) {  /*@relax:u,v?*/
+                d[v] = d[u] + w[u][v];  /*@upd:v*/
+                prev[v] = u;
+            }
+        }
+    }
+    return cnt;
+}
