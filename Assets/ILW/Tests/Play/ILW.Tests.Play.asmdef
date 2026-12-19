@@ -12,6 +12,7 @@
         "ILW.Lab.Quiz",
         "ILW.Lab.Runtime",
         "ILW.Algo.Core",
+        "ILW.CLang",
         "ILW.Algo.Sorting",
         "ILW.Algo.Basics",
         "ILW.Algo.Searching",

@@ -26,6 +26,29 @@ namespace ILW.Save
 
         /// <summary>教材の進捗があるか。</summary>
         public bool Has(LessonId id) => lessons.ContainsKey(id.Value);
+
+        // ---- コード実験室で書いたコード（場所の名前 → コード）----
+
+        private readonly Dictionary<string, string> codes = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>コードを保存できる場所の名前（コード実験室の「保存 1〜3」）。</summary>
+        public static readonly IReadOnlyList<string> CodeSlots = new[] { "free1", "free2", "free3" };
+
+        /// <summary>保存できるコードの長さ（文字。コード実験室の上限と同じ）。</summary>
+        public const int MaxCodeLength = 20000;
+
+        public IReadOnlyDictionary<string, string> Codes => codes;
+
+        /// <summary>保存したコード（無ければ null）。</summary>
+        public string Code(string slot) => codes.TryGetValue(slot, out var c) ? c : null;
+
+        public void SetCode(string slot, string code)
+        {
+            if (!CodeSlots.Contains(slot)) throw new ArgumentException("コードを保存する場所 " + slot + " は無い。");
+            if (code == null) { codes.Remove(slot); return; }
+            if (code.Length > MaxCodeLength) throw new ArgumentException("コードが長すぎる（" + MaxCodeLength + " 文字まで）。");
+            codes[slot] = code;
+        }
     }
 
     public sealed class LessonProgress

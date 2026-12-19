@@ -144,5 +144,43 @@ namespace ILW.Tests.Pure.Save
             Assert.AreEqual(new ExerciseScore(2, 1), m.Load(out var p).Lesson(Lesson).Score("properties"));
             CollectionAssert.IsEmpty(p);
         }
+        [Test]
+        public void コード実験室で保存したコードも読み直せる_日本語や記号もそのまま()
+        {
+            var record = Sample();
+            const string code = "#include <stdio.h>\n/* 日本語のコメント \"引用\" \\ */\nint main(void) { printf(\"%d\\n\", 1); return 0; }\n";
+            record.SetCode("free2", code);
+            var json = ProgressSerializer.ToJson(record);
+            var back = ProgressSerializer.FromJson(json);
+            Assert.AreEqual(code, back.Code("free2"));
+            Assert.IsNull(back.Code("free1"));
+            Assert.AreEqual(3, back.Lesson(Lesson).State["size"].AsInteger, "教材の進捗も残る");
+        }
+
+        [Test]
+        public void コードが無ければcodeのキーを書かない_前の版の保存データと同じ形()
+        {
+            StringAssert.DoesNotContain("\"code\"", ProgressSerializer.ToJson(Sample()));
+        }
+
+        [Test]
+        public void コードの保存場所は3つだけ_長すぎるコードは保存しない()
+        {
+            CollectionAssert.AreEqual(new[] { "free1", "free2", "free3" }, ProgressRecord.CodeSlots);
+            var r = new ProgressRecord();
+            Assert.Throws<ArgumentException>(() => r.SetCode("free4", "x"));
+            Assert.Throws<ArgumentException>(() => r.SetCode("free1", new string('a', ProgressRecord.MaxCodeLength + 1)));
+            r.SetCode("free1", "x");
+            r.SetCode("free1", null);
+            Assert.IsNull(r.Code("free1"));
+        }
+
+        [Test]
+        public void 保存データのコードの不備はすべて集めて出す()
+        {
+            var json = "{\"format\": 1, \"lessons\": {}, \"code\": {\"free9\": \"x\", \"free1\": 3}}";
+            var e = Assert.Throws<SaveDataException>(() => ProgressSerializer.FromJson(json));
+            Assert.AreEqual(2, e.Problems.Count, string.Join("\n", e.Problems));
+        }
     }
 }

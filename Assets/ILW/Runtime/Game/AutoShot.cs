@@ -524,6 +524,48 @@ namespace ILW.Game
                 lab.CloseLesson();
                 yield return Frames(3);
 
+                // 第 6 段階 6c：プログラミング研究室のコード実験室
+                lab.UseTerminal(lab.Lab.TerminalOf("programming"));
+                yield return Frames(3);
+                yield return Shot(dir, "32zv_programming_terminal");
+                Press(lab, "Pick_" + GameBootstrap.CodeLabChoice.Value);
+                var cl = lab.CodeLab;
+                yield return Seconds(0.5f);
+                yield return Shot(dir, "32zw_codelab_hello");
+                cl.Run();
+                while (cl.Status == ILW.Lab.Runtime.CodeLabPanel.RunStatus.Running) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zx_codelab_output");
+                cl.LoadSample("bubble");
+                cl.Run();
+                while (cl.Status == ILW.Lab.Runtime.CodeLabPanel.RunStatus.Running) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zy_codelab_bubble");
+                cl.LoadSample("loop");
+                cl.Run();
+                while (cl.Status == ILW.Lab.Runtime.CodeLabPanel.RunStatus.Running) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zy2_codelab_table");
+                cl.LoadSample("bug-array");
+                cl.Run();
+                while (cl.Status == ILW.Lab.Runtime.CodeLabPanel.RunStatus.Running) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz_codelab_error");
+                cl.Editor.text = "#include <stdio.h>\nint main(void)\n{\n    int x = 1\n    printf(\"%d\\n\", y);\n    return 0;\n}\n";
+                cl.Run();
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz2_codelab_compile_error");
+                cl.LoadSample("bug-loop");
+                cl.LoadSample("bug-loop");
+                cl.Run();
+                yield return Frames(4);
+                yield return Shot(dir, "32zz3_codelab_running");
+                while (cl.Status == ILW.Lab.Runtime.CodeLabPanel.RunStatus.Running) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz4_codelab_limit");
+                lab.CloseLesson();
+                yield return Frames(3);
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

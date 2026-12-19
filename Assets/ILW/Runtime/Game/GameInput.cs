@@ -59,6 +59,17 @@ namespace ILW.Game
         public bool ClickPressed => click.WasPressedThisFrame();
         /// <summary>右ボタンを押している間だけ、観察の視点を回す。</summary>
         public bool OrbitHeld => orbitHold.IsPressed();
+
+        /// <summary>貼り付け（Ctrl+V・Mac は Command+V）を押している（コード実験室で日本語の貼り付けだけを受け付けるため）。</summary>
+        public bool PasteHeld
+        {
+            get
+            {
+                var k = Keyboard.current;
+                return k != null && (k.ctrlKey.isPressed || k.leftCommandKey.isPressed || k.rightCommandKey.isPressed) && k.vKey.isPressed;
+            }
+        }
+
         /// <summary>ホイール1目盛りで 0.5 m（目盛りの値の大きさは環境で違う（±1 か ±120）ので向きだけ使う）。</summary>
         public float ZoomAmount => Mathf.Clamp(zoom.ReadValue<float>(), -1f, 1f) * 0.5f;
 

@@ -55,6 +55,7 @@ namespace ILW.CLang
         private readonly CompiledProgram prog;
         private readonly CLimits limits;
         private readonly string input;
+        private readonly bool hasInput;
         private int inPos;
         private readonly List<byte> output = new List<byte>();
         private readonly Dictionary<int, MemObj> objects = new Dictionary<int, MemObj>();
@@ -68,11 +69,13 @@ namespace ILW.CLang
         private bool inMain;
         private Instr curInstr;
 
+        /// <param name="stdin">scanf が読む文字。null なら入力が無い（コード実験室の画面。scanf を使うと止める：設計書 Q4）。</param>
         public Machine(CompiledProgram program, string stdin = "", CLimits lim = null)
         {
             prog = program;
             limits = lim ?? CLimits.Default;
             input = stdin ?? "";
+            hasInput = stdin != null;
             globalObj = new int[prog.Globals.Count];
             stringObj = new int[prog.Strings.Count];
             State = RunState.Running;
@@ -341,6 +344,7 @@ namespace ILW.CLang
             curInstr = ins;
             if (++Steps > limits.MaxSteps)
             {
+                Steps--; // 数えるのは実行した命令だけ（上限を超えた命令は実行しない）
                 var top = LineCounts.OrderByDescending(kv => kv.Value).Take(3).Select(kv => kv.Key + " 行目（" + kv.Value + " 回）");
                 throw Fail("実行した命令の数が上限（" + limits.MaxSteps + "）を超えた。無限ループかもしれない。多く実行した行：" + string.Join("・", top) + "。", CErrorKind.Limit);
             }
@@ -688,6 +692,7 @@ namespace ILW.CLang
 
         private int Scanf(Val[] a)
         {
+            if (!hasInput) throw Fail("この画面には入力の欄が無いので、scanf は使えない（値はコードの中に書く）。", CErrorKind.Unsupported);
             var fmt = CString(a[0], "scanf の書式");
             var argi = 1;
             var done = 0;

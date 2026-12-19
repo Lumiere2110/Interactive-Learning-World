@@ -45,7 +45,12 @@ namespace ILW.Save
                     .Select(kv => " " + Quote(kv.Key) + ": {\"attempts\": " + kv.Value.Attempts + ", \"correct\": " + kv.Value.Correct + "}")) + " }");
                 sb.Append(string.Join(",", parts)).Append("\n    }");
             }
-            sb.Append(firstLesson ? "}\n}\n" : "\n  }\n}\n");
+            sb.Append(firstLesson ? "}" : "\n  }");
+            // コード実験室で書いたコード（無ければキーを書かない。形式 1 のまま、前の版の保存データも読める）
+            if (record.Codes.Count > 0)
+                sb.Append(",\n  \"code\": {").Append(string.Join(",", record.Codes.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                    .Select(kv => "\n    " + Quote(kv.Key) + ": " + Quote(kv.Value)))).Append("\n  }");
+            sb.Append("\n}\n");
             return sb.ToString();
         }
 
@@ -115,6 +120,20 @@ namespace ILW.Save
             var lessons = root["lessons"];
             if (lessons == null || lessons.Kind != JsonKind.Object) p.Add("\"lessons\" はオブジェクトであること。");
             if (p.Count > 0) throw new SaveDataException(p);
+
+            var code = root["code"];
+            if (code != null)
+            {
+                if (code.Kind != JsonKind.Object) p.Add("\"code\" はオブジェクトであること。");
+                else
+                    foreach (var c in code.Members)
+                    {
+                        if (!ProgressRecord.CodeSlots.Contains(c.Key)) p.Add("code." + c.Key + " は知らない保存の場所（" + string.Join("・", ProgressRecord.CodeSlots) + "）。");
+                        else if (c.Value.Kind != JsonKind.String) p.Add("code." + c.Key + " は文字列であること。");
+                        else if (c.Value.AsString.Length > ProgressRecord.MaxCodeLength) p.Add("code." + c.Key + " が長すぎる（" + ProgressRecord.MaxCodeLength + " 文字まで）。");
+                        else record.SetCode(c.Key, c.Value.AsString);
+                    }
+            }
 
             foreach (var m in lessons.Members)
             {

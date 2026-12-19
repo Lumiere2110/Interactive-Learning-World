@@ -137,6 +137,20 @@ namespace ILW.Tests.Pure.Lab
         }
 
         [Test]
+        public void 道具の題材は決めた名前だけ_教材のIDと一緒には書けない()
+        {
+            const string head = "{\"format\": 1, \"id\": \"p\", \"name\": \"n\", \"summary\": \"s\", \"order\": 1, \"topics\": [";
+            var ok = LabRoomParser.Parse(head + "{\"title\": \"t\", \"stage\": 0, \"status\": \"verified\", \"tool\": \"code-lab\"}]}", "ok.json");
+            Assert.AreEqual("code-lab", ok.Topics[0].Tool);
+            Assert.IsNull(ok.Topics[0].AlgorithmId);
+            Assert.IsFalse(ok.IsPreparing);
+            var e = Assert.Throws<LabContentException>(() => LabRoomParser.Parse(head
+                + "{\"title\": \"a\", \"stage\": 0, \"status\": \"planned\", \"tool\": \"shell\"},"
+                + "{\"title\": \"b\", \"stage\": 0, \"status\": \"verified\", \"tool\": \"code-lab\", \"algorithm\": \"info.sort.bubble\"}]}", "bad.json"));
+            Assert.AreEqual(2, e.Problems.Count, string.Join("\n", e.Problems));
+        }
+
+        [Test]
         public void 同梱の研究室データ10件はすべて正しく_置ききれる()
         {
             var rooms = LabRoomParser.ParseAll(ShippedFiles());
@@ -148,8 +162,11 @@ namespace ILW.Tests.Pure.Lab
             Assert.AreEqual(LabSlot.North2, plan.Room("library").Slot, "図書館は奥（入口の正面）");
             Assert.AreEqual(LabSlot.SouthEast, plan.Room("free-lab").Slot, "自由実験室は右手前");
             // 第 6 段階③：基礎（3）・ソート（5）・探索（3）・データ構造（5）・木構造（4）・グラフ（5、A* を含む）・最適化（3）が検証済み
-            CollectionAssert.AreEqual(new[] { "basics", "sorting", "searching", "data-structures", "trees", "graphs", "optimization" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
-            var verified = rooms.SelectMany(r => r.Topics).Where(t => t.Status == TopicStatus.Verified).Select(t => t.AlgorithmId).ToList();
+            // 第 6 段階 6c：プログラミング研究室にコード実験室（道具）
+            CollectionAssert.AreEqual(new[] { "basics", "sorting", "searching", "data-structures", "trees", "graphs", "optimization", "programming" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
+            CollectionAssert.AreEqual(new[] { "code-lab" }, rooms.SelectMany(r => r.Topics).Where(t => t.Tool != null).Select(t => t.Tool));
+            Assert.AreEqual(TopicStatus.Verified, rooms.Single(r => r.Id == "programming").Topics.Single(t => t.Tool == "code-lab").Status);
+            var verified = rooms.SelectMany(r => r.Topics).Where(t => t.Status == TopicStatus.Verified && t.Tool == null).Select(t => t.AlgorithmId).ToList();
             CollectionAssert.AreEqual(new[] { "info.basics.branch", "info.basics.loop", "info.basics.recursion", "info.sort.bubble", "info.sort.selection", "info.sort.insertion", "info.sort.merge", "info.sort.quick", "info.search.linear", "info.search.binary", "info.search.kmp", "info.ds.array", "info.ds.stack", "info.ds.queue", "info.ds.list", "info.ds.hash", "info.tree.binary", "info.tree.bst", "info.tree.heap", "info.tree.traverse", "info.graph.bfs", "info.graph.dfs", "info.graph.dijkstra", "info.graph.mst", "info.graph.astar", "info.opt.greedy", "info.opt.dp", "info.opt.queens" }, verified);
             // 検証済みの題材は、どれもエンジンの一覧にある
             CollectionAssert.IsSubsetOf(verified, ILW.Lab.Quiz.AlgorithmCatalog.All.Select(x => x.Id).ToList());

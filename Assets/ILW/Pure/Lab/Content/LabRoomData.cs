@@ -20,13 +20,20 @@ namespace ILW.Lab.Content
     /// <summary>研究室で扱う題材（アルゴリズムや機能）1つ。</summary>
     public sealed class LabTopic
     {
-        public LabTopic(string title, int stage, TopicStatus status, string algorithmId)
+        public LabTopic(string title, int stage, TopicStatus status, string algorithmId, string tool = null)
         {
             Title = title;
             Stage = stage;
             Status = status;
             AlgorithmId = algorithmId;
+            Tool = tool;
         }
+
+        /// <summary>教材ではなく道具（コード実験室など）のときの名前（Tools に並べたもの）。教材なら null。</summary>
+        public string Tool { get; }
+
+        /// <summary>研究室で使える道具の名前（教材の代わりに題材に付けられる）。</summary>
+        public static readonly IReadOnlyList<string> Tools = new[] { "code-lab" };
 
         public string Title { get; }
         /// <summary>実装の段階（設計書 §10：1 基本〜6 応用。段階の無い機能は 0）。</summary>
@@ -120,7 +127,7 @@ namespace ILW.Lab.Content
                     var path = source + "：topics[" + i + "]";
                     if (item.Kind != JsonKind.Object) { p.Add(path + " はオブジェクトであること。"); continue; }
                     foreach (var m in item.Members)
-                        if (m.Key != "title" && m.Key != "stage" && m.Key != "status" && m.Key != "algorithm") p.Add(path + "." + m.Key + " は知らないキー。");
+                        if (m.Key != "title" && m.Key != "stage" && m.Key != "status" && m.Key != "algorithm" && m.Key != "tool") p.Add(path + "." + m.Key + " は知らないキー。");
                     var title = Text(item, "title", path, p);
                     var st = item["stage"];
                     var stage = 0;
@@ -137,8 +144,16 @@ namespace ILW.Lab.Content
                         if (a.Kind != JsonKind.String || a.AsString.Length == 0) p.Add(path + ".algorithm は文字列であること。");
                         else algorithm = a.AsString;
                     }
-                    if (status == TopicStatus.Verified && algorithm == null) p.Add(path + "：verified の題材には algorithm（教材の ID）が必要。");
-                    topics.Add(new LabTopic(title, stage, status, algorithm));
+                    string tool = null;
+                    var tv = item["tool"];
+                    if (tv != null)
+                    {
+                        if (tv.Kind != JsonKind.String || !LabTopic.Tools.Contains(tv.AsString)) p.Add(path + ".tool は " + string.Join("・", LabTopic.Tools) + " のどれか。");
+                        else tool = tv.AsString;
+                    }
+                    if (tool != null && algorithm != null) p.Add(path + "：algorithm と tool は片方だけ書く。");
+                    if (status == TopicStatus.Verified && algorithm == null && tool == null) p.Add(path + "：verified の題材には algorithm（教材の ID）か tool（道具の名前）が必要。");
+                    topics.Add(new LabTopic(title, stage, status, algorithm, tool));
                 }
 
             if (p.Count > 0) throw new LabContentException(p);

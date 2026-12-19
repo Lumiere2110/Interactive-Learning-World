@@ -4,6 +4,7 @@
     "references": [
         "ILW.Algo.Core",
         "ILW.Algo.Sorting",
+        "ILW.CLang",
         "ILW.Lab.Content",
         "ILW.Lab.Quiz",
         "ILW.LearningUI",
