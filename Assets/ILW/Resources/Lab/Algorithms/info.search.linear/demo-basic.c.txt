@@ -1,0 +1,11 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int a[] = {5, 1, 4, 2, 8, 3};
+
+    printf("linear_search(2) = %d\n", linear_search(a, 6, 2));
+    printf("linear_search(7) = %d\n", linear_search(a, 6, 7));
+    return 0;
+}

@@ -1,0 +1,14 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int vals[] = {50, 30, 70, 20, 40, 60, 80};
+    int k;
+
+    for (k = 0; k < 7; k++) add(vals[k]);
+    printf("visited %d:", walk());
+    for (k = 0; k < n; k++) printf(" %d", order[k]);
+    printf("\n");
+    return 0;
+}

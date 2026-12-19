@@ -1,0 +1,12 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int k;
+
+    printf("queens(5) = %d solutions\n", queens(5));
+    /* 解は q[0] q[1] … を桁にした数。先頭の 0 も出すため 5 桁で出す */
+    for (k = 0; k < count && k < MAXS; k++) printf("%05d\n", sol[k]);
+    return 0;
+}

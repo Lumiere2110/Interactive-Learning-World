@@ -164,7 +164,8 @@ namespace ILW.Tests.Pure.Lab
             // 第 6 段階③：基礎（3）・ソート（5）・探索（3）・データ構造（5）・木構造（4）・グラフ（5、A* を含む）・最適化（3）が検証済み
             // 第 6 段階 6c：プログラミング研究室にコード実験室（道具）
             CollectionAssert.AreEqual(new[] { "basics", "sorting", "searching", "data-structures", "trees", "graphs", "optimization", "programming" }, rooms.Where(r => !r.IsPreparing).Select(r => r.Id));
-            CollectionAssert.AreEqual(new[] { "code-lab" }, rooms.SelectMany(r => r.Topics).Where(t => t.Tool != null).Select(t => t.Tool));
+            CollectionAssert.AreEqual(new[] { "code-lab", "lesson-code" }, rooms.SelectMany(r => r.Topics).Where(t => t.Tool != null).Select(t => t.Tool));
+            Assert.AreEqual(TopicStatus.Verified, rooms.Single(r => r.Id == "programming").Topics.Single(t => t.Tool == "lesson-code").Status);
             Assert.AreEqual(TopicStatus.Verified, rooms.Single(r => r.Id == "programming").Topics.Single(t => t.Tool == "code-lab").Status);
             var verified = rooms.SelectMany(r => r.Topics).Where(t => t.Status == TopicStatus.Verified && t.Tool == null).Select(t => t.AlgorithmId).ToList();
             CollectionAssert.AreEqual(new[] { "info.basics.branch", "info.basics.loop", "info.basics.recursion", "info.sort.bubble", "info.sort.selection", "info.sort.insertion", "info.sort.merge", "info.sort.quick", "info.search.linear", "info.search.binary", "info.search.kmp", "info.ds.array", "info.ds.stack", "info.ds.queue", "info.ds.list", "info.ds.hash", "info.tree.binary", "info.tree.bst", "info.tree.heap", "info.tree.traverse", "info.graph.bfs", "info.graph.dfs", "info.graph.dijkstra", "info.graph.mst", "info.graph.astar", "info.opt.greedy", "info.opt.dp", "info.opt.queens" }, verified);

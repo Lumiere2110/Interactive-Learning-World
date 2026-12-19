@@ -46,8 +46,21 @@ namespace ILW.Lab.Runtime
         private int selectedLine = -1;
 
         public event Action CloseRequested;
+        /// <summary>STEP 4 の「このコードを書き換えて試す」（教材の ID と変種。6e）。</summary>
+        public event Action<string, string> TryCodeRequested;
 
-        public bool IsOpen => canvas != null && canvas.enabled;
+        public bool IsOpen => canvas != null && (canvas.enabled || hidden);
+        private bool hidden;
+
+        /// <summary>開いたまま隠す・また出す（コード実験室を上に開くとき。教材の状態はそのまま）。</summary>
+        public void SetHidden(bool hide)
+        {
+            if (canvas == null || (!canvas.enabled && !hidden)) return;
+            hidden = hide;
+            canvas.enabled = !hide;
+        }
+
+        public bool Hidden => hidden;
         public Tab CurrentTab { get; private set; }
         public TracePlayer Player { get; private set; }
         public ArrayDevice Device { get; private set; }
@@ -232,6 +245,7 @@ namespace ILW.Lab.Runtime
             Clear(left);
             Clear(right);
             canvas.enabled = false;
+            hidden = false;
         }
 
         private Trace Run(IReadOnlyList<int> input) => Algorithm.Run(input, Variant, Target);
@@ -1132,6 +1146,8 @@ namespace ILW.Lab.Runtime
             VariantRow(left, () => { BuildCodeLines(); LoadCodeInput(); });
             UiKit.Heading(left, "C言語のコード（今の処理の行が光る。行を押すと説明）");
             BuildCodeLines();
+            var tryCode = UiKit.Button(right, "TryCode", "このコードを書き換えて試す（コード実験室）", () => TryCodeRequested?.Invoke(content.Id, Variant), 19);
+            UiKit.Height(tryCode, 42f);
             UiKit.Heading(right, "行の説明");
             lineNote = UiKit.Label(right, "LineNote", "", 21, UiKit.TextColor);
             UiKit.Heading(right, "変数の値");
@@ -1144,15 +1160,42 @@ namespace ILW.Lab.Runtime
         }
 
         private Transform codeBox;
+        private ScrollRect codeScroll;
+        private int codeScrolledTo = -1;
+
+        /// <summary>STEP 4 のコードの欄で、行 line（0 から）が見えるように流す。</summary>
+        private void ScrollCodeTo(int line)
+        {
+            if (codeScroll == null || line < 0 || line == codeScrolledTo || line >= codeBacks.Count) return;
+            codeScrolledTo = line;
+            Canvas.ForceUpdateCanvases();
+            var content = codeScroll.content;
+            var view = ((RectTransform)codeScroll.transform).rect.height;
+            var row = (RectTransform)codeBacks[line].transform;
+            var top = -row.anchoredPosition.y - row.rect.height * row.pivot.y;
+            var pos = content.anchoredPosition;
+            if (top < pos.y) pos.y = Mathf.Max(0f, top - 30f);
+            else if (top + row.rect.height > pos.y + view) pos.y = top + row.rect.height - view + 30f;
+            content.anchoredPosition = pos;
+        }
+
+        /// <summary>STEP 4 のコードの欄が見せている範囲（テスト用。上の端・見える高さ・中身の高さ）。</summary>
+        public (float top, float view, float content) CodeScrollState =>
+            codeScroll == null ? (0f, 0f, 0f) : (codeScroll.content.anchoredPosition.y, ((RectTransform)codeScroll.transform).rect.height, codeScroll.content.rect.height);
 
         private void BuildCodeLines()
         {
             if (codeBox == null || !codeBox.gameObject.activeInHierarchy)
             {
+                // 長いコード（グラフ・木など 60 行を超えるもの）も読めるよう、流せる欄に並べる（光っている行へ自動で流す）
                 var box = UiKit.CreatePanel("Code", left, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.05f, 0.07f, 0.10f, 1f));
-                box.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-                codeBox = box.transform;
-                UiKit.MakeColumn((RectTransform)codeBox, 0f, 10);
+                var le = box.gameObject.AddComponent<LayoutElement>();
+                le.flexibleHeight = 1f;
+                le.minHeight = 200f;
+                UiKit.MakeColumn(box.rectTransform, 0f, 6);
+                codeBox = UiKit.ScrollColumn(box.transform, "CodeScroll", 0f);
+                codeScroll = codeBox.parent.GetComponent<ScrollRect>();
+                codeScrolledTo = -1;
             }
             Clear(codeBox);
             codeBacks.Clear();
@@ -1331,6 +1374,7 @@ namespace ILW.Lab.Runtime
             {
                 var mark = e?.LineId != null ? CurrentCode.Mark(e.LineId) : null;
                 HighlightedLine = mark?.Line ?? -1;
+                ScrollCodeTo(HighlightedLine);
                 for (var i = 0; i < codeBacks.Count; i++)
                     codeBacks[i].color = i == HighlightedLine ? new Color(0.55f, 0.45f, 0.10f, 0.9f) : i == selectedLine ? new Color(0.20f, 0.30f, 0.45f, 0.9f) : Color.clear;
                 var noteLine = selectedLine >= 0 ? selectedLine : HighlightedLine;

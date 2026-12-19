@@ -1,0 +1,14 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    enqueue(1);
+    enqueue(2);
+    enqueue(3);
+    printf("dequeue = %d\n", dequeue());
+    printf("dequeue = %d\n", dequeue());
+    enqueue(4);
+    printf("count = %d, head = %d\n", count, head);
+    return 0;
+}

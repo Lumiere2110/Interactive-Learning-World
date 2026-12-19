@@ -35,10 +35,12 @@ namespace ILW.Lab.Runtime
         /// <summary>出力の表示に出す最後の文字数（uGUI の Text の頂点の上限のため。省いたことは画面に書く）。</summary>
         public const int OutputShown = 6000;
         public const int CodeFontSize = 20;
+        /// <summary>行番号の欄の幅（左に実行した回数、右に行番号）。</summary>
+        public const float GutterWidth = 128f;
 
         private Canvas canvas;
         private InputField editor;
-        private Text gutter, statusText, outputText, problemsText, countsText, messageText, slotText;
+        private Text gutter, lineCounts, statusText, outputText, problemsText, countsText, messageText, slotText;
         private RectTransform viewport, content, highlight, problemColumn;
         private ScrollRect scroll;
         private Button runButton, stopButton, clearButton;
@@ -54,7 +56,7 @@ namespace ILW.Lab.Runtime
         private int lastCaret = -1;
         private int lastEditFrame = -10;
         private int validatedThisFrame, validatedFrame = -1;
-        private bool tabTyped;
+        private bool tabTyped, settingCode;
         private string pendingConfirm;
         private bool dirty;
 
@@ -125,6 +127,7 @@ namespace ILW.Lab.Runtime
             BuildMemory(t);
             BuildRight(t);
             BuildControls(t);
+            BuildPicker(t);
         }
 
         private void BuildEditor(Transform t)
@@ -143,8 +146,13 @@ namespace ILW.Lab.Runtime
 
             // 行番号
             var g = UiKit.CreateRect("Gutter", content, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            g.gameObject.AddComponent<LayoutElement>().preferredWidth = 58;
+            g.gameObject.AddComponent<LayoutElement>().preferredWidth = GutterWidth;
             gutter = UiKit.CreateText("Numbers", g, "1", CodeFontSize, new Color(0.50f, 0.56f, 0.65f), TextAnchor.UpperRight, Vector2.zero, Vector2.one, new Vector2(0, 8), new Vector2(-10, -8));
+            // 行番号の左：その行を実行した回数（1 歩の区切りを通った回数。6e。実行した後と 1 歩ずつ見ている間）
+            lineCounts = UiKit.CreateText("LineCounts", g, "", CodeFontSize, new Color(0.95f, 0.75f, 0.35f), TextAnchor.UpperRight, Vector2.zero, Vector2.one, new Vector2(2, 8), new Vector2(-54, -8));
+            lineCounts.supportRichText = false;
+            lineCounts.horizontalOverflow = HorizontalWrapMode.Overflow;
+            lineCounts.verticalOverflow = VerticalWrapMode.Overflow;
             gutter.supportRichText = false;
             gutter.horizontalOverflow = HorizontalWrapMode.Overflow;
             gutter.verticalOverflow = VerticalWrapMode.Overflow;
@@ -205,6 +213,7 @@ namespace ILW.Lab.Runtime
                 UiKit.Button(saveRow, "Load_" + (i + 1), "読込 " + (i + 1), () => LoadSlot(slot), 16);
             }
             slotText = UiKit.Label(right, "Slots", "", 16, UiKit.SubTextColor);
+            BuildLessonControls(right);
             messageText = UiKit.Label(right, "Message", "", 18, UiKit.WarningColor);
 
             UiKit.Heading(right, "実行の結果");
@@ -255,6 +264,8 @@ namespace ILW.Lab.Runtime
         public void Close()
         {
             if (Status == RunStatus.Running || Status == RunStatus.Debugging) Cancel();
+            StoreLesson();
+            ShowPicker(false);
             editor.DeactivateInputField();
             canvas.enabled = false;
         }
@@ -264,6 +275,8 @@ namespace ILW.Lab.Runtime
         /// <summary>打てる文字は ASCII だけ（Q7）。貼り付け（Ctrl+V）のときだけ日本語なども受け付ける。Tab は空白 4 つにする。</summary>
         private char Validate(string text, int index, char c)
         {
+            // ゲームが入れるコード（ひな形・保存・教材のコード）は、日本語のコメントもそのまま入れる（uGUI は代入にも検査を通すため）
+            if (settingCode) return c == '\r' ? '\0' : c;
             if (validatedFrame != Time.frameCount) { validatedFrame = Time.frameCount; validatedThisFrame = 0; tabTyped = false; }
             validatedThisFrame++;
             if (c == '\t') { tabTyped = validatedThisFrame == 1; return ' '; }
@@ -293,12 +306,18 @@ namespace ILW.Lab.Runtime
                 ErrorLine = 0; RunningLine = 0;
             }
             RefreshGutter();
+            RefreshSource();
         }
 
         private void OnEndEdit(string text)
         {
             lastEditFrame = Time.frameCount;
-            if (editor.wasCanceled && text != lastText) editor.SetTextWithoutNotify(lastText);
+            if (editor.wasCanceled && text != lastText)
+            {
+                settingCode = true;
+                try { editor.SetTextWithoutNotify(lastText); }
+                finally { settingCode = false; }
+            }
             RefreshGutter();
         }
 
@@ -308,6 +327,7 @@ namespace ILW.Lab.Runtime
         {
             if (Status == RunStatus.Running) return;
             if (Status == RunStatus.Debugging) { ContinueToEnd(); return; }
+            StoreLesson();
             ClearResults();
             runSource = editor.text;
             compiled = CRunner.Compile(runSource, CLimits.Default);
@@ -423,6 +443,13 @@ namespace ILW.Lab.Runtime
         private bool Confirm(string key, string message)
         {
             if (Status == RunStatus.Running || Status == RunStatus.Debugging) { messageText.text = "実行中は読み込めません（先に「止める」）。"; return false; }
+            if (CurrentLesson != null)
+            {
+                // 教材のコードは、書き換えたものを教材の変種ごとに自動で保存するので、確かめずに離れてよい
+                StoreLesson();
+                pendingConfirm = null;
+                return true;
+            }
             if (!dirty || pendingConfirm == key) { pendingConfirm = null; return true; }
             pendingConfirm = key;
             messageText.text = message;
@@ -432,7 +459,10 @@ namespace ILW.Lab.Runtime
         private void SetCode(string code)
         {
             ClearResults();
-            editor.text = code.Replace("\r\n", "\n");
+            CurrentLesson = null;
+            settingCode = true;
+            try { editor.text = code.Replace("\r\n", "\n"); }
+            finally { settingCode = false; }
             lastText = editor.text;
             dirty = false;
             content.anchoredPosition = Vector2.zero;
@@ -454,6 +484,24 @@ namespace ILW.Lab.Runtime
 
         private int pendingCaret = -1;
         private int scrolledLine;
+        private string measuredText;
+        private float measuredWidth;
+
+        /// <summary>入力欄の、いちばん長い行の幅（折り返さないときの幅）。</summary>
+        public float LongestLineWidth()
+        {
+            if (measuredText == editor.text) return measuredWidth;
+            var text = editor.textComponent;
+            var settings = text.GetGenerationSettings(new Vector2(100000f, 100000f));
+            settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+            settings.scaleFactor = 1f;
+            measuredText = editor.text;
+            measuredWidth = text.cachedTextGeneratorForLayout.GetPreferredWidth(measuredText, settings);
+            return measuredWidth;
+        }
+
+        /// <summary>入力欄の文字が今、何行に並んでいるか（折り返していなければコードの行の数と同じ）。</summary>
+        public int DisplayedRows() => editor.textComponent.cachedTextGenerator.lineCount;
 
         // ---------------------------------------------------------------- 表示
 
@@ -477,6 +525,7 @@ namespace ILW.Lab.Runtime
             UiKit.SetButtonText(stopButton, Status == RunStatus.Debugging ? "■ 終える" : "■ 止める");
             clearButton.interactable = Status != RunStatus.Running && Status != RunStatus.Debugging;
             RefreshStepControls();
+            RefreshSource();
             statusText.text = StatusText();
             narrationText.text = NarrationText();
             RefreshMemory();
@@ -572,7 +621,8 @@ namespace ILW.Lab.Runtime
             var top = machine.LineCounts.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).Take(3)
                 .Select(kv => kv.Key + " 行目 " + kv.Value.ToString("N0", CultureInfo.InvariantCulture) + " 回");
             return "実行した命令 " + machine.Steps.ToString("N0", CultureInfo.InvariantCulture) + "（上限 " + CLimits.Default.MaxSteps.ToString("N0", CultureInfo.InvariantCulture) + "）\n"
-                + "よく実行した行：" + string.Join("、", top);
+                + "よく実行した行：" + string.Join("、", top) + "\n"
+                + "行番号の左の数：その行を実行した回数（1 歩の区切りを通った回数。if・while の行は条件を調べた回数、for の行は初め・条件・更新をそれぞれ数え、宣言は変数ごとに数える）";
         }
 
         private void RefreshGutter()
@@ -580,6 +630,7 @@ namespace ILW.Lab.Runtime
             var n = Math.Max(1, editor.text.Split('\n').Length);
             if (gutter.text.Length == 0 || gutter.text.Split('\n').Length != n)
                 gutter.text = string.Join("\n", Enumerable.Range(1, n).Select(i => i.ToString(CultureInfo.InvariantCulture)));
+            lineCounts.text = LineCountsText(n);
             var line = ErrorLine != 0 ? ErrorLine : RunningLine;
             highlight.gameObject.SetActive(line > 0);
             if (line > 0)
@@ -620,14 +671,18 @@ namespace ILW.Lab.Runtime
             if (!IsOpen) return;
             // 入力欄の幅・高さを見える範囲より小さくしない（どこを押しても入力できるように）
             var le = editor.GetComponent<LayoutElement>();
-            var w = Mathf.Max(200f, viewport.rect.width - 58f);
+            // uGUI の複数行の入力欄はいつも折り返すので、いちばん長い行より広くして折り返さないようにする
+            // （折り返すと行番号・回数・光らせる行がずれる。横は流して見る）
+            var w = Mathf.Max(200f, viewport.rect.width - GutterWidth, LongestLineWidth() + 24f);
             if (!Mathf.Approximately(le.minWidth, w)) le.minWidth = w;
             if (!Mathf.Approximately(le.minHeight, viewport.rect.height)) le.minHeight = viewport.rect.height;
             if (tabTyped && validatedFrame == Time.frameCount && editor.isFocused)
             {
                 tabTyped = false;
                 var p = editor.caretPosition;
-                editor.text = editor.text.Insert(p, "   ");
+                settingCode = true;
+                try { editor.text = editor.text.Insert(p, "   "); }
+                finally { settingCode = false; }
                 editor.caretPosition = p + 3;
                 editor.selectionAnchorPosition = editor.selectionFocusPosition = p + 3;
             }

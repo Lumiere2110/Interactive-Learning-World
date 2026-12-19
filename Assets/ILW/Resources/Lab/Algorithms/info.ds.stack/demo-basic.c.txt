@@ -1,0 +1,15 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    push(1);
+    push(2);
+    push(3);
+    printf("pop = %d\n", pop());
+    printf("pop = %d\n", pop());
+    push(4);
+    printf("top = %d\n", top);
+    printf("pop = %d\n", pop());
+    return 0;
+}

@@ -1,0 +1,17 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    struct node *p;
+
+    add_last(20);
+    add_first(10);
+    add_last(30);
+    printf("find(30) = %d\n", find(30));
+    remove_value(20);
+    printf("list:");
+    for (p = head; p != NULL; p = p->next) printf(" %d", p->value);
+    printf("\n");
+    return 0;
+}

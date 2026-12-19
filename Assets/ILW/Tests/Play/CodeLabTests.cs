@@ -365,5 +365,147 @@ namespace ILW.Tests.Play
             Assert.AreEqual(10, P.Machine.PausedLine);
             Assert.LessOrEqual(P.LongestSliceSteps, CodeLabPanel.SliceSize * (long)CodeLabPanel.MaxSlicesPerFrame);
         }
+
+        // ---------------------------------------------------------------- 6e 教材のコード
+
+        private static int LineOf(string code, string text) => code.Split('\n').ToList().FindIndex(l => l.Contains(text)) + 1;
+
+        [UnityTest]
+        public IEnumerator 端末から教材のコードの一覧を開き_書き換えると自動で保存され_教材のままに戻せる()
+        {
+            game.UseTerminal(game.Lab.TerminalOf("programming"));
+            Press("Pick_" + GameBootstrap.LessonCodeChoice.Value);
+            Assert.IsTrue(P.IsOpen);
+            Assert.IsTrue(P.PickerOpen, "一覧を出して開く");
+            Assert.AreEqual(45, game.LessonCodes.Count, "28 教材の 45 の書き方");
+            foreach (var e in game.LessonCodes) Assert.IsNotNull(P.FindButton("LessonCode_" + e.Lesson + "_" + e.Variant), e.Lesson + "/" + e.Variant);
+
+            Press("LessonCode_info.sort.bubble_early");
+            Assert.IsFalse(P.PickerOpen);
+            Assert.AreEqual("early", P.CurrentLesson.Variant);
+            StringAssert.Contains("void bubble_sort(int a[], int n)", P.Code);
+            StringAssert.DoesNotContain("/*@", P.Code, "記録の印は出さない");
+            Assert.AreEqual(P.CurrentLesson.Original, P.Code, "開いたままのコード");
+            StringAssert.Contains("教材のまま", P.SourceShownText);
+            yield return null;
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            // 折り返すと並ぶ行が増える（最後の改行の後の空の行は数えないことがある）
+            Assert.That(P.DisplayedRows(), Is.InRange(P.Code.TrimEnd('\n').Split('\n').Length, P.Code.Split('\n').Length), "長い日本語のコメントの行も折り返さない（行番号・回数がずれない）");
+            yield return RunToEnd();
+            Assert.AreEqual(CodeLabPanel.RunStatus.Finished, P.Status);
+            StringAssert.Contains("after:  1 2 3 4 5 8", P.OutputShownText);
+            var swapLine = LineOf(P.Code, "tmp = a[j];");
+            var cmpLine = LineOf(P.Code, "if (a[j] > a[j + 1])");
+            Assert.AreEqual(7, P.ShownLineCount(swapLine), "5 1 4 2 8 3 の転倒数は 7");
+            Assert.Greater(P.ShownLineCount(cmpLine), P.ShownLineCount(swapLine));
+
+            // < にすると大きい順になる
+            P.Editor.text = P.Code.Replace("if (a[j] > a[j + 1])", "if (a[j] < a[j + 1])");
+            Assert.AreEqual(0, P.ShownLineCount(swapLine), "書き換えたら前の回数は出さない");
+            StringAssert.Contains("書き換えあり", P.SourceShownText);
+            yield return RunToEnd();
+            StringAssert.Contains("after:  8 5 4 3 2 1", P.OutputShownText);
+            var edited = P.Code;
+            var slot = P.CurrentLesson.Slot;
+            Assert.AreEqual(edited, game.Progress.Code(slot), "実行したときに保存する");
+
+            P.LoadSample("hello"); // 確かめずに移れる（自動で保存してあるので）
+            Assert.AreEqual(Sample("hello"), P.Code);
+            Assert.IsNull(P.CurrentLesson);
+            Assert.IsTrue(P.OpenLessonCode("info.sort.bubble", "early"));
+            Assert.AreEqual(edited, P.Code, "書き換えたものを開く");
+
+            Press("LessonReset");
+            Assert.AreEqual(edited, P.Code, "1 回目は確かめるだけ");
+            Press("LessonReset");
+            Assert.AreEqual(P.CurrentLesson.Original, P.Code);
+            Assert.IsNull(game.Progress.Code(slot), "教材のままなら保存の場所を消す");
+        }
+
+        [UnityTest]
+        public IEnumerator 教材のSTEP4から開き_閉じると教材に戻る()
+        {
+            game.UseTerminal(game.Lab.TerminalOf("graphs"));
+            Press("Pick_info.graph.dfs");
+            var lesson = game.AlgoPanel;
+            Assert.IsTrue(lesson.IsOpen);
+            lesson.SelectTab(AlgoLessonPanel.Tab.Code);
+            yield return null;
+            var variant = lesson.Variant;
+            var b = lesson.FindButton("TryCode");
+            Assert.IsNotNull(b);
+            b.onClick.Invoke();
+            Assert.IsTrue(P.IsOpen);
+            Assert.IsTrue(lesson.Hidden);
+            Assert.IsTrue(game.CodeLabOverLesson);
+            Assert.AreEqual("info.graph.dfs", P.CurrentLesson.Lesson);
+            Assert.AreEqual(variant, P.CurrentLesson.Variant);
+            yield return RunToEnd();
+            StringAssert.Contains("visited 5 vertices from 0", P.OutputShownText);
+
+            P.FindButton("CloseButton").onClick.Invoke();
+            Assert.IsFalse(P.IsOpen);
+            Assert.IsFalse(lesson.Hidden);
+            Assert.IsTrue(lesson.IsOpen, "教材に戻る");
+            Assert.AreEqual(AlgoLessonPanel.Tab.Code, lesson.CurrentTab);
+            Assert.AreEqual(GameState.InLesson, game.States.State);
+        }
+
+        [UnityTest]
+        public IEnumerator 長い教材のコードもSTEP4で全部の行があり_光る行へ流れる()
+        {
+            game.UseTerminal(game.Lab.TerminalOf("graphs"));
+            Press("Pick_info.graph.dfs");
+            var lesson = game.AlgoPanel;
+            lesson.SelectTab(AlgoLessonPanel.Tab.Code);
+            yield return null;
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            var lines = lesson.CurrentCode.Lines.Count;
+            Assert.Greater(lines, 40);
+            Assert.IsNotNull(lesson.FindButton("Line_" + (lines - 1)), "最後の行もある");
+            var st = lesson.CodeScrollState;
+            Assert.Greater(st.content, st.view, "画面に収まらないので流せる");
+            Assert.Greater(st.view, 300f, "欄がつぶれていない");
+            // 進めて、光る行が見える範囲にあること
+            var maxLine = 0;
+            for (var k = 0; k < 400 && lesson.Player.StepForward(); k++)
+            {
+                lesson.Player.Pause();
+                yield return null;
+                if (lesson.HighlightedLine < 0) continue;
+                maxLine = Mathf.Max(maxLine, lesson.HighlightedLine);
+                Canvas.ForceUpdateCanvases();
+                st = lesson.CodeScrollState;
+                var row = (RectTransform)lesson.FindButton("Line_" + lesson.HighlightedLine).transform;
+                var top = -row.anchoredPosition.y - row.rect.height * row.pivot.y;
+                Assert.That(top, Is.InRange(st.top - 1f, st.top + st.view - row.rect.height + 1f), "光る行 " + lesson.HighlightedLine + " が見えている");
+            }
+            Assert.Greater(maxLine, 30, "下の方の行まで光った");
+        }
+
+        [Test]
+        public void 保存したコードの日本語のコメントは読み込んでも消えない()
+        {
+            Open();
+            const string code = "/* 日本語のコメント */\nint main(void)\n{\n    return 0; /* 終わり */\n}\n";
+            game.Progress.SetCode("free2", code);
+            Press("Load_2");
+            Assert.AreEqual(code, P.Code);
+        }
+
+        [Test]
+        public void 書き換えて保存していないコードは_教材のコードを2回押したときだけ消す()
+        {
+            Open();
+            P.Editor.text = "int main(void)\n{\n    return 1;\n}\n";
+            Assert.IsFalse(P.OpenLessonCode("info.sort.quick", "basic"));
+            Assert.IsTrue(P.PickerOpen);
+            StringAssert.Contains("return 1;", P.Code);
+            Press("LessonCode_info.sort.quick_basic");
+            Assert.AreEqual("basic", P.CurrentLesson.Variant);
+            StringAssert.Contains("quick_sort(a, n);", P.Code);
+        }
     }
 }

@@ -1,0 +1,9 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    printf("fact(5) = %d\n", fact(5));
+    printf("calls = %d\n", calls);
+    return 0;
+}

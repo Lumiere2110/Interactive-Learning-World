@@ -128,7 +128,7 @@ namespace ILW.Save
                 else
                     foreach (var c in code.Members)
                     {
-                        if (!ProgressRecord.CodeSlots.Contains(c.Key)) p.Add("code." + c.Key + " は知らない保存の場所（" + string.Join("・", ProgressRecord.CodeSlots) + "）。");
+                        if (!ProgressRecord.IsCodeSlot(c.Key)) p.Add("code." + c.Key + " は知らない保存の場所（" + string.Join("・", ProgressRecord.CodeSlots) + "・lesson:教材/変種）。");
                         else if (c.Value.Kind != JsonKind.String) p.Add("code." + c.Key + " は文字列であること。");
                         else if (c.Value.AsString.Length > ProgressRecord.MaxCodeLength) p.Add("code." + c.Key + " が長すぎる（" + ProgressRecord.MaxCodeLength + " 文字まで）。");
                         else record.SetCode(c.Key, c.Value.AsString);

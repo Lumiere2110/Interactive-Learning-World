@@ -1,0 +1,14 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int vals[] = {50, 30, 70, 20, 40, 60};
+    int k;
+
+    for (k = 0; k < 6; k++) insert(vals[k]);
+    printf("search(40) = %d, search(45) = %d\n", search(40), search(45));
+    remove_value(30);
+    printf("after remove 30: search(30) = %d, root = %d, root->left = %d\n", search(30), root->value, root->left->value);
+    return 0;
+}

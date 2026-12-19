@@ -1,0 +1,22 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int y, x, steps;
+
+    start(0, 2);
+    goal(7, 2);
+    for (y = 0; y < 5; y++) add_wall(4, y);   /* x = 4 に縦の壁（下の 1 マスだけ空いている） */
+    steps = search();
+    printf("steps = %d, examined = %d\n", steps, count);
+    for (y = 0; y < H; y++) {
+        for (x = 0; x < W; x++) {
+            if (wall[y][x]) printf("  #");
+            else if (g[y][x] == INF) printf("  .");
+            else printf("%3d", g[y][x]);
+        }
+        printf("\n");
+    }
+    return 0;
+}

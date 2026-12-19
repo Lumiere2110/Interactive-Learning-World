@@ -1,0 +1,16 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    char *t_text = "abcabcabab";
+    char *p_text = "abab";
+    int k;
+
+    for (k = 0; t_text[k] != '\0'; k++) text(t_text[k]);
+    for (k = 0; p_text[k] != '\0'; k++) pattern(p_text[k]);
+    printf("found %d:", search());
+    for (k = 0; k < fcnt; k++) printf(" %d", found[k]);
+    printf("\n");
+    return 0;
+}

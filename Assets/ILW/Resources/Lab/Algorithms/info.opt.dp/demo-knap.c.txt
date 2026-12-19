@@ -1,0 +1,12 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    item(2, 3);             /* 重さ 2・価値 3 */
+    item(3, 4);
+    item(4, 5);
+    item(5, 6);
+    printf("best value = %d\n", pack(5));
+    return 0;
+}

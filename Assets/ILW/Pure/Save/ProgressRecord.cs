@@ -42,9 +42,32 @@ namespace ILW.Save
         /// <summary>保存したコード（無ければ null）。</summary>
         public string Code(string slot) => codes.TryGetValue(slot, out var c) ? c : null;
 
+        /// <summary>教材の C のコードを書き換えたものの保存の場所（教材の変種ごとに 1 つ：6e）。</summary>
+        public static string LessonCodeSlot(LessonId lesson, string variant)
+        {
+            var slot = LessonSlotPrefix + lesson.Value + "/" + variant;
+            if (!IsCodeSlot(slot)) throw new ArgumentException("教材の変種の名前 " + variant + " は保存の場所にできない。");
+            return slot;
+        }
+
+        public const string LessonSlotPrefix = "lesson:";
+
+        /// <summary>コードを保存できる場所か（保存 1〜3 と、教材の変種ごとの場所「lesson:教材/変種」）。</summary>
+        public static bool IsCodeSlot(string slot)
+        {
+            if (slot == null) return false;
+            if (CodeSlots.Contains(slot)) return true;
+            if (!slot.StartsWith(LessonSlotPrefix, StringComparison.Ordinal)) return false;
+            var rest = slot.Substring(LessonSlotPrefix.Length);
+            var slash = rest.IndexOf('/');
+            if (slash <= 0 || slash != rest.LastIndexOf('/') || slash == rest.Length - 1) return false;
+            if (!LessonId.TryParse(rest.Substring(0, slash), out _, out _)) return false;
+            return rest.Substring(slash + 1).All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_');
+        }
+
         public void SetCode(string slot, string code)
         {
-            if (!CodeSlots.Contains(slot)) throw new ArgumentException("コードを保存する場所 " + slot + " は無い。");
+            if (!IsCodeSlot(slot)) throw new ArgumentException("コードを保存する場所 " + slot + " は無い。");
             if (code == null) { codes.Remove(slot); return; }
             if (code.Length > MaxCodeLength) throw new ArgumentException("コードが長すぎる（" + MaxCodeLength + " 文字まで）。");
             codes[slot] = code;

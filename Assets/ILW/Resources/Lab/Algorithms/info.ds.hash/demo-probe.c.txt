@@ -1,0 +1,15 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int i;
+
+    table_init();
+    insert(10);
+    insert(3);              /* 10 と同じ場所（3）なので、次の場所へ */
+    insert(17);
+    printf("search(17) = %d, search(5) = %d\n", search(17), search(5));
+    for (i = 0; i < SIZE; i++) printf("table[%d] = %d\n", i, table[i]);
+    return 0;
+}

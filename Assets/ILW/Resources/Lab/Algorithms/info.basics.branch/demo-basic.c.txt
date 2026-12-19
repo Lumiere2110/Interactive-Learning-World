@@ -1,0 +1,15 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int a[] = {95, 72, 58, 80, 60, 33};
+    int n = 6;
+    int i;
+
+    grade(a, n);
+    printf("grades: ");
+    for (i = 0; i < n; i++) printf("%d ", a[i]);
+    printf("\n");
+    return 0;
+}

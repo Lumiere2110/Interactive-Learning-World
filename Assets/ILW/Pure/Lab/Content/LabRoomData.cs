@@ -33,7 +33,7 @@ namespace ILW.Lab.Content
         public string Tool { get; }
 
         /// <summary>研究室で使える道具の名前（教材の代わりに題材に付けられる）。</summary>
-        public static readonly IReadOnlyList<string> Tools = new[] { "code-lab" };
+        public static readonly IReadOnlyList<string> Tools = new[] { "code-lab", "lesson-code" };
 
         public string Title { get; }
         /// <summary>実装の段階（設計書 §10：1 基本〜6 応用。段階の無い機能は 0）。</summary>

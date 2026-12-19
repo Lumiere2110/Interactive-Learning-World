@@ -103,6 +103,13 @@ namespace ILW.Game
         public CodeLabPanel CodeLab { get; private set; }
         /// <summary>端末の一覧でコード実験室を表す ID（教材ではないので成績は無い）。</summary>
         public static readonly LessonId CodeLabChoice = LessonId.Parse("info.tool.code-lab");
+        /// <summary>プログラミング研究室の「教材のCのコードを書き換えて試す」（コード実験室を、教材のコードの一覧を出して開く。6e）。</summary>
+        public static readonly LessonId LessonCodeChoice = LessonId.Parse("info.tool.lesson-code");
+        /// <summary>コード実験室で開ける教材のコード（研究室のデータを読んだときに作る）。</summary>
+        public IReadOnlyList<LessonCodeEntry> LessonCodes => lessonCodes;
+        private readonly List<LessonCodeEntry> lessonCodes = new List<LessonCodeEntry>();
+        /// <summary>コード実験室を、教材（STEP 4）の上に開いている（閉じると教材に戻る）。</summary>
+        public bool CodeLabOverLesson { get; private set; }
         /// <summary>LAB の教材（検証済みのものだけ）：ID → 教材データ。</summary>
         public IReadOnlyDictionary<string, AlgorithmContent> LabAlgorithms => labAlgorithms;
         private readonly Dictionary<string, AlgorithmContent> labAlgorithms = new Dictionary<string, AlgorithmContent>();
@@ -179,8 +186,9 @@ namespace ILW.Game
             LessonPanel = LessonPanel.Create();
             AlgoPanel = AlgoLessonPanel.Create();
             AlgoPanel.CloseRequested += CloseLesson;
+            AlgoPanel.TryCodeRequested += OpenLessonCodeFromLesson;
             CodeLab = CodeLabPanel.Create();
-            CodeLab.CloseRequested += CloseLesson;
+            CodeLab.CloseRequested += CloseCodeLab;
             CodeLab.PasteHeld = () => input != null && input.PasteHeld;
             LessonPanel.CloseRequested += CloseLesson;
             Menus = MenuScreens.Create(!BrowserBridge.IsWeb, BrowserBridge.IsWeb);
@@ -276,6 +284,30 @@ namespace ILW.Game
                     labAlgorithms[id] = c;
                 }
                 catch (LabContentException e) { labProblems.AddRange(e.Problems.Select(p => "教材データ：" + p)); }
+            }
+            BuildLessonCodes();
+        }
+
+        /// <summary>教材の C のコードに試すための main（demo-*.c.txt）をつないだものを、研究室の順に並べる。main が無ければ隠さずに出す。</summary>
+        private void BuildLessonCodes()
+        {
+            lessonCodes.Clear();
+            foreach (var room in LabRooms)
+            foreach (var topic in room.Topics.Where(t => t.Status == TopicStatus.Verified && t.AlgorithmId != null && labAlgorithms.ContainsKey(t.AlgorithmId)))
+            {
+                var c = labAlgorithms[topic.AlgorithmId];
+                foreach (var v in c.Variants)
+                {
+                    var demoName = LessonProgram.DemoFile(v.CodeFile);
+                    var demo = Resources.Load<TextAsset>(LabAlgorithmsFolder + "/" + c.Id + "/" + demoName.Substring(0, demoName.Length - 4));
+                    if (demo == null) { labProblems.Add("教材 " + c.Id + " の " + v.Id + " を試すための main（" + demoName + "）が無いので、コード実験室には出さない。"); continue; }
+                    lessonCodes.Add(new LessonCodeEntry
+                    {
+                        Lesson = c.Id, LessonTitle = c.Title, Room = room.Name, Variant = v.Id, VariantLabel = v.Label,
+                        Original = LessonProgram.Compose(LoadLabCode(c.Id, v.CodeFile), demo.text),
+                        Slot = ILW.Save.ProgressRecord.LessonCodeSlot(LessonId.Parse(c.Id), v.Id),
+                    });
+                }
             }
         }
 
@@ -668,6 +700,10 @@ namespace ILW.Game
                 choices.Insert(0, new LessonChoice(CodeLabChoice, "コード実験室",
                     "C のコードを書いて実行する。ひな形から始めて書き換えられる。未定義の動作は理由を出して止まる。",
                     "保存したコード " + ILW.Save.ProgressRecord.CodeSlots.Count(s => Progress.Code(s) != null) + " / " + ILW.Save.ProgressRecord.CodeSlots.Count + " 件"));
+            if (data.Topics.Any(t => t.Status == TopicStatus.Verified && t.Tool == "lesson-code") && lessonCodes.Count > 0)
+                choices.Insert(choices.Count > 0 && choices[0].Id.Value == CodeLabChoice.Value ? 1 : 0, new LessonChoice(LessonCodeChoice, "教材のCのコードを書き換えて試す",
+                    "教材の C のコードに試すための main をつないで、コード実験室で開く（" + lessonCodes.Count + " 個の書き方）。書き換えると、交換の回数などがどう変わるかを、行ごとの実行した回数で見られる。",
+                    "書き換えた教材のコード " + lessonCodes.Count(e => Progress.Code(e.Slot) != null) + " 個"));
             if (choices.Count == 0) Menus.ShowRoom(data.Name, choices, data.Summary, LabTopicsText(data));
             else Menus.ShowRoom(data.Name, choices, data.Summary + "\n" + LabTopicsText(data).Split(new[] { "\n\n" }, StringSplitOptions.None)[0].Replace("\n", "　"));
         }
@@ -698,6 +734,7 @@ namespace ILW.Game
         {
             if (States.State != GameState.ChoosingLesson) return;
             if (CurrentFacility == Facility.AlgorithmLab && id.Value == CodeLabChoice.Value) OpenCodeLab();
+            else if (CurrentFacility == Facility.AlgorithmLab && id.Value == LessonCodeChoice.Value) { OpenCodeLab(); CodeLab.ShowPicker(true); }
             else if (CurrentFacility == Facility.AlgorithmLab) OpenAlgorithm(id);
             else OpenLesson(id);
         }
@@ -786,9 +823,32 @@ namespace ILW.Game
             if (!States.CanEnterLesson || Lab == null) return;
             presenting = choosingAt;
             choosingAt = null;
+            CodeLab.LessonCodes = lessonCodes;
             CodeLab.Open(Progress, SaveProgress);
             Sfx.Play(Sfx.Kind.Open);
             States.EnterLesson();
+        }
+
+        /// <summary>教材の STEP 4 から、その書き方のコードをコード実験室で開く（閉じると教材に戻る）。</summary>
+        public void OpenLessonCodeFromLesson(string lesson, string variant)
+        {
+            if (States.State != GameState.InLesson || !AlgoPanel.IsOpen || CodeLab.IsOpen) return;
+            AlgoPanel.SetHidden(true);
+            CodeLabOverLesson = true;
+            CodeLab.LessonCodes = lessonCodes;
+            CodeLab.Open(Progress, SaveProgress);
+            CodeLab.OpenLessonCode(lesson, variant);
+            Sfx.Play(Sfx.Kind.Open);
+        }
+
+        /// <summary>コード実験室の「閉じる」：教材の上に開いていたら教材に戻り、そうでなければ探索に戻る。</summary>
+        public void CloseCodeLab()
+        {
+            if (!CodeLabOverLesson) { CloseLesson(); return; }
+            CodeLab.Close();
+            CodeLabOverLesson = false;
+            AlgoPanel.SetHidden(false);
+            SaveProgress();
         }
 
         /// <summary>教材を閉じて探索に戻る（教材中、またはメニューの「教材を閉じる」から）。</summary>
@@ -806,6 +866,7 @@ namespace ILW.Game
             }
             if (AlgoPanel.IsOpen) AlgoPanel.Close();
             if (CodeLab.IsOpen) CodeLab.Close();
+            CodeLabOverLesson = false;
             if (Stage != null) Destroy(Stage.gameObject);
             Stage = null;
             presenting?.SetPresenting(false);

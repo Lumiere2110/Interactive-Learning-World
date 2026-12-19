@@ -603,6 +603,34 @@ namespace ILW.Game
                 yield return Shot(dir, "32zz9b_step_too_long");
                 cl.Limits = ILW.CLang.CLimits.Default;
                 cl.Cancel();
+                // 6e：教材のコード
+                cl.ShowPicker(true);
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zza_lesson_picker");
+                cl.OpenLessonCode("info.sort.bubble", "early");
+                cl.OpenLessonCode("info.sort.bubble", "early");
+                cl.Run();
+                while (cl.Status == ILW.Lab.Runtime.CodeLabPanel.RunStatus.Running) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zzb_lesson_bubble_counts");
+                lab.CloseLesson();
+                yield return Frames(3);
+                lab.UseTerminal(lab.Lab.TerminalOf("programming"));
+                yield return Frames(3);
+                yield return Shot(dir, "32zzc_programming_choices");
+                lab.CancelChoosing();
+                lab.UseTerminal(lab.Lab.TerminalOf("graphs"));
+                Press(lab, "Pick_info.graph.dfs");
+                yield return Seconds(0.5f);
+                lab.AlgoPanel.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Code);
+                yield return Seconds(0.5f);
+                yield return Shot(dir, "32zzd_step4_try_code");
+                lab.OpenLessonCodeFromLesson("info.graph.dfs", lab.AlgoPanel.Variant);
+                cl.StepInto();
+                while (cl.Machine.Depth < 3) { cl.StepInto(); while (cl.StepPending) yield return null; }
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zze_lesson_dfs_step");
+                lab.CloseCodeLab();
                 lab.CloseLesson();
                 yield return Frames(3);
 

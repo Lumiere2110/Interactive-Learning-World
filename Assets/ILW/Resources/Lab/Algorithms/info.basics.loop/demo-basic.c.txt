@@ -1,0 +1,10 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int a[] = {5, 1, 4, 2, 8, 3};
+
+    printf("sum = %d\n", sum_array(a, 6));
+    return 0;
+}

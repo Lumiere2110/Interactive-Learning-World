@@ -1,0 +1,16 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int v;
+
+    coin(1);
+    coin(3);
+    coin(4);
+    printf("pay(6) = %d coins\n", pay(6));
+    printf("dp:");
+    for (v = 0; v <= 6; v++) printf(" %d", dp[v]);
+    printf("\n");
+    return 0;
+}

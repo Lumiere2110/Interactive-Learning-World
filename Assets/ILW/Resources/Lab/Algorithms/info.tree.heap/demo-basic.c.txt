@@ -1,0 +1,16 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int vals[] = {5, 1, 4, 2, 8, 3};
+    int k;
+
+    for (k = 0; k < 6; k++) insert(vals[k]);
+    printf("heap:");
+    for (k = 0; k < n; k++) printf(" %d", heap[k]);
+    printf("\npop:");
+    while (n > 0) printf(" %d", pop_min());
+    printf("\n");
+    return 0;
+}

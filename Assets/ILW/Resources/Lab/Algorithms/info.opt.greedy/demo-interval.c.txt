@@ -1,0 +1,18 @@
+#include <stdio.h>
+
+/* ここから下は、上の関数を試すための main（教材のコードには無い。書き換えてよい） */
+int main(void)
+{
+    int k;
+
+    task(1, 4);
+    task(3, 5);
+    task(0, 6);
+    task(5, 7);
+    task(3, 9);
+    task(6, 10);
+    printf("chosen %d:", schedule());
+    for (k = 0; k < cnt; k++) printf(" %d", pick[k]);
+    printf("\n");
+    return 0;
+}
