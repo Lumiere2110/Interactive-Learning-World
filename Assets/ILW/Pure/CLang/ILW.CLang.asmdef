@@ -1,0 +1,7 @@
+{
+    "name": "ILW.CLang",
+    "rootNamespace": "ILW.CLang",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

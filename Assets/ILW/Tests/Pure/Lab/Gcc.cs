@@ -82,6 +82,7 @@ int main(void)
                     input.Append(cases[i].Length).Append(' ').Append(targets != null ? targets[i] : 0).Append(' ').Append(string.Join(" ", cases[i])).Append('\n');
                 var (runCode, output, runErr) = Exec(exe, "", input.ToString());
                 if (runCode != 0) Assert.Fail("実行に失敗（終了コード " + runCode + "）：" + runErr);
+                AlsoVm(sb.ToString(), input.ToString(), output, runCode);
                 var result = new List<List<string>>();
                 foreach (var line in output.Replace("\r\n", "\n").Split('\n').Where(l => l.Length > 0))
                 {
@@ -144,6 +145,7 @@ int main(void)
                 }
                 var (runCode, output, runErr) = Exec(exe, "", input.ToString());
                 if (runCode != 0) Assert.Fail("実行に失敗（終了コード " + runCode + "）：" + runErr);
+                AlsoVm(program, input.ToString(), output, runCode);
                 var result = new List<List<string>>();
                 foreach (var line in output.Replace("\r\n", "\n").Split('\n').Where(l => l.Length > 0))
                 {
@@ -155,6 +157,26 @@ int main(void)
             finally
             {
                 try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        /// <summary>
+        /// 同じプログラムと入力を、コード実験室の仮想機械（ILW.CLang）でも実行し、gcc と出力・終了コードが一致することを確かめる
+        /// （docs/CODE_LAB_DESIGN.md 8 章の 1：教材の C がすべて仮想機械で動くこと）。
+        /// </summary>
+        private static void AlsoVm(string program, string input, string gccOutput, int gccCode)
+        {
+            var r = ILW.CLang.CRunner.Run(program, input, ILW.CLang.CLimits.ForTests);
+            if (r.CompileErrors.Count > 0) Assert.Fail("仮想機械で翻訳できない：" + string.Join(" / ", r.CompileErrors) + "\n" + program);
+            if (r.RuntimeError != null) Assert.Fail("仮想機械が途中で止まった：" + r.RuntimeError + "\n" + program);
+            var g = gccOutput.Replace("\r\n", "\n");
+            if (r.Output != g || r.ExitCode != gccCode)
+            {
+                var gl = g.Split('\n'); var ml = r.Output.Split('\n');
+                var k = 0;
+                while (k < gl.Length && k < ml.Length && gl[k] == ml[k]) k++;
+                Assert.Fail("仮想機械の出力が gcc と違う（" + (k + 1) + " 行目）：\ngcc：" + (k < gl.Length ? gl[k] : "（終わり）") + "\n仮想機械：" + (k < ml.Length ? ml[k] : "（終わり）") +
+                            "\n終了コード gcc " + gccCode + "・仮想機械 " + r.ExitCode);
             }
         }
 

@@ -21,6 +21,7 @@
         "ILW.Algo.Structures",
         "ILW.Algo.Trees", "ILW.Algo.Graphs", "ILW.Algo.Applied",
         "ILW.Lab.Quiz",
+        "ILW.CLang",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
