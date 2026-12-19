@@ -96,6 +96,8 @@ namespace ILW.Game
         public PlayerInteractor Interactor { get; private set; }
         public CameraRig CameraRig { get; private set; }
         public GameHud Hud { get; private set; }
+        /// <summary>スマホのタッチの操作（PC では null）。</summary>
+        public TouchControls Touch { get; private set; }
         public LessonPanel LessonPanel { get; private set; }
         /// <summary>ALGORITHM LAB の教材画面（5 段階）。</summary>
         public AlgoLessonPanel AlgoPanel { get; private set; }
@@ -181,6 +183,12 @@ namespace ILW.Game
             foreach (var p in settingsProblems) Debug.LogWarning("[ILW] 設定：" + p);
 
             Hud = GameHud.Create();
+            if (TouchControls.Detect())
+            {
+                // スマホ：タッチの操作を出す（PC の操作はそのまま。docs/MOBILE_DESIGN.md の M1）
+                Touch = TouchControls.Create();
+                Hud.SetTouchMode(true);
+            }
             ShowWarnings();
             foreach (var p in labProblems) Debug.LogWarning("[ILW] " + p);
             foreach (var p in Catalog.Problems) Debug.LogWarning("[ILW] " + p);
@@ -201,7 +209,7 @@ namespace ILW.Game
             Interactor.CurrentChanged += c => Hud.SetPrompt(c != null ? c.Prompt : null);
             States.Changed += (from, to) => ApplyState(from, to);
 
-            input = new GameInput();
+            input = new GameInput { Touch = Touch };
             ApplySettings(false);
             ApplyState(States.State, States.State);
         }
@@ -588,7 +596,7 @@ namespace ILW.Game
                     if (ReadDeviceInput)
                     {
                         if (input.BackPressed) { Pause(); return; }
-                        if (BrowserBridge.IsWeb)
+                        if (BrowserBridge.IsWeb && Touch == null)
                         {
                             // Web 版：画面をクリックしたときだけマウスを閉じ込める（メニューを Esc で閉じた直後に、その Esc の続きで閉じ込めない）
                             if (input.ClickPressed && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
@@ -596,7 +604,7 @@ namespace ILW.Game
                             if (WatchPointerLock()) return;
                         }
                         // 視点はマウスを閉じ込めているときだけ回す（Web 版でクリックしに行く間に回らないように）
-                        if (!BrowserBridge.IsWeb || BrowserBridge.PointerLocked) CameraRig.ApplyLook(input.LookDegrees);
+                        if (Touch != null || !BrowserBridge.IsWeb || BrowserBridge.PointerLocked) CameraRig.ApplyLook(input.LookDegrees);
                         if (input.ToggleViewPressed) ToggleView();
                         if (input.InteractPressed && Interactor.TryInteract()) Animator.PlayReach();
                         Motor.Step(input.Move, CameraRig.FlatForward, input.Run, CameraRig.Mode == ViewMode.FirstPerson, dt, input.JumpPressed);
@@ -606,6 +614,7 @@ namespace ILW.Game
                         // 案内の文は対象が同じでも変わる（ドアの「開ける／閉める」）ので毎回出し直す
                         var current = Interactor.Current;
                         Hud.SetPrompt(current != null ? current.Prompt : null);
+                        Touch?.SetInteractAvailable(current != null);
                         CheckExit();
                     }
                     break;
@@ -1017,6 +1026,7 @@ namespace ILW.Game
             Motor.InputEnabled = exploring;
             Interactor.enabled = exploring;
             Hud.SetExploringVisible(exploring);
+            Touch?.SetExploringVisible(exploring);
             Hud.SetHint(null);
             hadPointerLock = false;
             if (exploring)
@@ -1026,7 +1036,7 @@ namespace ILW.Game
                 Hud.SetPrompt(Interactor.Current != null ? Interactor.Current.Prompt : null);
             }
             // Windows 版は歩いている間マウスを閉じ込める。Web 版は画面をクリックしたときに閉じ込める（Update）
-            var lockNow = exploring && !BrowserBridge.IsWeb;
+            var lockNow = exploring && !BrowserBridge.IsWeb && Touch == null;
             Cursor.lockState = lockNow ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockNow;
             lockedSince = -1f;
@@ -1068,7 +1078,7 @@ namespace ILW.Game
         {
             var lessons = Plan.Rooms.Sum(r => r.Lessons.Count);
             return Plan.Wings.Count + "つの棟・" + Plan.Rooms.Count + "つの部屋・" + lessons + "つの教材\n"
-                   + "操作：WASD 移動　マウス 視点　E 調べる　Esc メニュー";
+                   + (Touch != null ? "操作：左側で移動　右側をなぞって視点　右下のボタンで調べる・跳ぶ" : "操作：WASD 移動　マウス 視点　E 調べる　Esc メニュー");
         }
 
         private void OnDestroy()
@@ -1088,6 +1098,7 @@ namespace ILW.Game
                 session.End();
             }
             input?.Dispose();
+            if (Touch != null) Destroy(Touch.gameObject);
         }
     }
 }

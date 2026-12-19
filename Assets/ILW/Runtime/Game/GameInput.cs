@@ -47,16 +47,19 @@ namespace ILW.Game
             map.Enable();
         }
 
-        public Vector2 Move => move.ReadValue<Vector2>();
-        /// <summary>視点の変化量（度）。</summary>
-        public Vector2 LookDegrees => look.ReadValue<Vector2>() * MouseSensitivity;
-        public bool Run => run.IsPressed();
-        public bool InteractPressed => interact.WasPressedThisFrame();
-        public bool ToggleViewPressed => toggleView.WasPressedThisFrame();
-        public bool BackPressed => back.WasPressedThisFrame();
-        public bool JumpPressed => jump.WasPressedThisFrame();
-        /// <summary>マウスの左ボタンを押した（Web 版：画面をクリックしたらマウスを閉じ込める）。</summary>
-        public bool ClickPressed => click.WasPressedThisFrame();
+        /// <summary>スマホのタッチの操作（無ければ null。docs/MOBILE_DESIGN.md の M1）。タッチのボタンの「押した」は、読むと消える。</summary>
+        public TouchControls Touch { get; set; }
+
+        public Vector2 Move => Touch == null ? move.ReadValue<Vector2>() : Vector2.ClampMagnitude(move.ReadValue<Vector2>() + Touch.Move, 1f);
+        /// <summary>視点の変化量（度）。タッチのときは指でなぞった分だけ（指からできるマウスの動きは使わない）。</summary>
+        public Vector2 LookDegrees => Touch != null ? Touch.TakeLook() : look.ReadValue<Vector2>() * MouseSensitivity;
+        public bool Run => run.IsPressed() || (Touch != null && Touch.RunOn);
+        public bool InteractPressed => interact.WasPressedThisFrame() | (Touch != null && Touch.TakeInteract());
+        public bool ToggleViewPressed => toggleView.WasPressedThisFrame() | (Touch != null && Touch.TakeToggleView());
+        public bool BackPressed => back.WasPressedThisFrame() | (Touch != null && Touch.TakeMenu());
+        public bool JumpPressed => jump.WasPressedThisFrame() | (Touch != null && Touch.TakeJump());
+        /// <summary>マウスの左ボタンを押した（Web 版：画面をクリックしたらマウスを閉じ込める。タッチのときは閉じ込めないので false）。</summary>
+        public bool ClickPressed => Touch == null && click.WasPressedThisFrame();
         /// <summary>右ボタンを押している間だけ、観察の視点を回す。</summary>
         public bool OrbitHeld => orbitHold.IsPressed();
 

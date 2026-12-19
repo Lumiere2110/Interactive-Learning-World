@@ -78,15 +78,27 @@ namespace ILW.Game
             if (badgeCanvas != null) Destroy(badgeCanvas.gameObject);
         }
 
+        private bool touchMode;
+        public const string TouchHelp = "左側：移動　右側をなぞる：視点　右下のボタン：ジャンプ・調べる・走る・視点";
+
+        /// <summary>スマホのとき：操作の説明と「調べる」の案内をタッチの言い方にする。</summary>
+        public void SetTouchMode(bool on)
+        {
+            touchMode = on;
+            if (on) help.text = TouchHelp;
+        }
+
+        public string HelpText => help.text;
+
         /// <summary>調べられるものの案内。null で隠す。</summary>
         public void SetPrompt(string text)
         {
             var show = !string.IsNullOrEmpty(text);
-            var next = show ? "<color=#66AEFF>[E]</color>  " + text : "";
+            var next = show ? (touchMode ? "<color=#66AEFF>[調べる]</color>  " : "<color=#66AEFF>[E]</color>  ") + text : "";
             if (prompt.text == next && promptBack.enabled == show) return; // 同じなら書き換えない
             promptBack.enabled = show;
             prompt.enabled = show;
-            prompt.text = show ? "<color=#66AEFF>[E]</color>  " + text : "";
+            prompt.text = next;
         }
 
         /// <summary>画面上部の短い案内（Web 版の「クリックで視点」など）。null で隠す。</summary>
