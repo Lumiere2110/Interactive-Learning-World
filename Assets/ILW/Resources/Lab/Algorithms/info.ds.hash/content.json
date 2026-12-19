@@ -4,6 +4,7 @@
   "room": "data-structures",
   "title": "ハッシュテーブル",
   "status": "verified",
+  "counts": {"compare": "場所の値と x の比較"},
   "summary": "値から計算した場所（ハッシュ値 x % 7）に入れ、探すときも同じ計算でその場所だけを調べる。場所がぶつかったとき（衝突）の扱いとして、線形探査とチェイン法を切り替えて比べる。",
   "variants": [
     {

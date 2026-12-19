@@ -19,6 +19,16 @@ namespace ILW.World
         public IReadOnlyList<RoomTerminal> Terminals { get; internal set; }
 
         public RoomTerminal TerminalOf(string roomId) => Terminals.Single(t => t.LabRoomId == roomId);
+
+        internal IReadOnlyDictionary<string, bool> Preparing;
+        /// <summary>ロビーの案内板の文字。</summary>
+        public TMPro.TMP_Text GuideText { get; internal set; }
+
+        /// <summary>案内板に、研究室ごとの済んだ教材の数を書く（監査 X2。教材の無い研究室は書かない）。</summary>
+        public void SetProgress(IReadOnlyDictionary<string, (int done, int total)> progress)
+        {
+            if (GuideText != null) GuideText.text = LabBuilder.GuideText(Plan, Preparing, progress);
+        }
         public CampusDoor DoorOf(string roomId) => Doors.Single(d => d.Label == Plan.Room(roomId).Name);
     }
 
@@ -84,6 +94,8 @@ namespace ILW.World
             }
             world.Doors = doors;
             world.Terminals = terminals;
+            world.Preparing = preparing;
+            world.GuideText = root.GetComponentsInChildren<TMPro.TMP_Text>(true).FirstOrDefault(x => x.name == "Text" && x.transform.parent != null && x.transform.parent.name == "Board");
             return world;
         }
 
@@ -176,6 +188,22 @@ namespace ILW.World
         }
 
         /// <summary>中央の案内ホログラム：丸い台、光の輪、全研究室の場所と状態の板（入口から読む）。</summary>
+        /// <summary>案内板の文：研究室・場所・状態（progress があれば済んだ数も）。</summary>
+        public static string GuideText(LabPlan plan, IReadOnlyDictionary<string, bool> preparing, IReadOnlyDictionary<string, (int done, int total)> progress)
+        {
+            var lines = new List<string> { "<b>ALGORITHM LAB 案内</b>" };
+            foreach (var r in plan.Rooms)
+            {
+                var c = ColorUtility.ToHtmlStringRGB(RoomColor(r.Slot));
+                var state = preparing != null && preparing.TryGetValue(r.Id, out var p) && p ? "準備中" : "利用できます";
+                var done = progress != null && progress.TryGetValue(r.Id, out var d) && d.total > 0
+                    ? "　済み " + d.done + "/" + d.total + (d.done == d.total ? " ★" : "") : "";
+                lines.Add("<color=#" + c + ">" + r.Name + "</color>（" + Where(r.Slot) + "）　" + state + done);
+            }
+            lines.Add("出口（後ろ）：キャンパスの情報棟へ");
+            return string.Join("\n", lines);
+        }
+
         private static void BuildGuide(Transform parent, LabPlan plan, IReadOnlyDictionary<string, bool> preparing)
         {
             var t = Group(parent, "Guide");
@@ -190,14 +218,6 @@ namespace ILW.World
             col.radius = 2.0f;
             col.height = 2f;
 
-            var lines = new List<string> { "<b>ALGORITHM LAB 案内</b>" };
-            foreach (var r in plan.Rooms)
-            {
-                var c = ColorUtility.ToHtmlStringRGB(RoomColor(r.Slot));
-                var state = preparing.TryGetValue(r.Id, out var p) && p ? "準備中" : "利用できます";
-                lines.Add("<color=#" + c + ">" + r.Name + "</color>（" + Where(r.Slot) + "）　" + state);
-            }
-            lines.Add("出口（後ろ）：キャンパスの情報棟へ");
             var board = Group(t, "Board");
             board.localPosition = new Vector3(0f, 2.6f, 0f);
             var bm = new MeshBuilder();
@@ -210,7 +230,7 @@ namespace ILW.World
             var pole = new MeshBuilder();
             pole.Prism(new Vector3(0, -2.42f, 0.04f), 0.08f, 0.08f, 0.8f, 8);
             Palette.CreateMeshObject("Pole", pole.Build("GuidePole"), Palette.Metal, board);
-            var text = Fonts.CreateWorldText("Text", string.Join("\n", lines), board, new Vector3(0f, 0f, -0.02f), 0.05f, Color.white,
+            var text = Fonts.CreateWorldText("Text", GuideText(plan, preparing, null), board, new Vector3(0f, 0f, -0.02f), 0.05f, Color.white,
                 TMPro.TextAlignmentOptions.Left);
             text.rectTransform.sizeDelta = new Vector2(3.9f, 3.0f);
             text.enableAutoSizing = true;

@@ -125,7 +125,7 @@ namespace ILW.Lab.Runtime
                 var t = r.Run(new[] { op }, v);
                 var deepest = CallTree.Build(t, t.Length).Max(n => n.Depth) + 1;
                 lines.Add("【" + content.Variant(v).Label + "】" + StructureOps.Format(r, op) + " は " + t.Events.Last(x => x.Kind == EventKind.Return).Result + " を返す。" +
-                          "関数を呼んだ回数 calls = " + t.Final.Pointers["calls"] + "、呼び出しの深さ " + deepest + "。" + CountText(t.Totals));
+                          "関数を呼んだ回数 calls = " + t.Final.Pointers["calls"] + "、呼び出しの深さ " + deepest + "。" + CountText(content, v, t.Totals));
             }
             return string.Join("\n", lines);
         }
@@ -141,7 +141,7 @@ namespace ILW.Lab.Runtime
                 var view = g.View(t.Final, v);
                 lines.Add("【" + content.Variant(v).Label + "】見つかった位置 " + (view.Found.Count == 0 ? "なし" : string.Join(", ", view.Found)) +
                           "（search は " + t.Events.Last(x => x.Kind == EventKind.Return).Result + " を返す）" +
-                          (view.Fail != null ? "　fail = [" + string.Join(", ", view.Fail) + "]" : "") + "　" + CountText(t.Totals));
+                          (view.Fail != null ? "　fail = [" + string.Join(", ", view.Fail) + "]" : "") + "　" + CountText(content, v, t.Totals));
             }
             return string.Join("\n", lines);
         }

@@ -4,6 +4,7 @@
   "room": "sorting",
   "title": "バブルソート",
   "status": "verified",
+  "counts": {"compare": "比較", "swap": "交換"},
   "summary": "隣どうしを比べ、左が大きければ入れ替えることを繰り返して、小さい順に並べる。",
   "variants": [
     {

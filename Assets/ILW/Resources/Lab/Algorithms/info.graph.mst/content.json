@@ -4,6 +4,7 @@
   "room": "graphs",
   "title": "最小全域木",
   "status": "verified",
+  "counts": {"compare": "最小の key 探し・辺の比較"},
   "summary": "すべての頂点を、輪を作らずに、辺の重みの合計が一番小さくなるようにつなぐ木（最小全域木）を求める。頂点から木を育てるプリム法と、軽い辺から選ぶクラスカル法を切り替えられる。",
   "variants": [
     {
@@ -40,6 +41,7 @@
     },
     {
       "id": "edges.kruskal",
+      "counts": {"compare": "辺の並べ替え・まとまりの比較"},
       "label": "辺の一覧・クラスカル法",
       "code": "code-edges-kruskal.c.txt",
       "entry": "kruskal",

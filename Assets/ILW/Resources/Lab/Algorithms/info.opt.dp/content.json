@@ -4,10 +4,12 @@
   "room": "optimization",
   "title": "動的計画法",
   "status": "verified",
+  "counts": {"compare": "使うか・入れるかの比較"},
   "summary": "大きな問題の答えを、小さな問題（部分問題）の答えから作る方法。部分問題の答えを表に書いて使い回すので、同じ計算を繰り返さない。硬貨の最少枚数（1 次元の表 dp[v]）と 0/1 ナップサック（2 次元の表 dp[i][c]）を切り替えて、表が埋まっていく順を観察する。",
   "variants": [
     {
       "id": "coin",
+      "counts": {"compare": "硬貨を使うかの比較"},
       "label": "硬貨の最少枚数",
       "code": "code-coin.c.txt",
       "entry": "pay",
@@ -24,6 +26,7 @@
     },
     {
       "id": "knap",
+      "counts": {"compare": "品物を入れるかの比較"},
       "label": "0/1 ナップサック",
       "code": "code-knap.c.txt",
       "entry": "pack",

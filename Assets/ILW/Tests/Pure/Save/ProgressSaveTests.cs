@@ -182,5 +182,19 @@ namespace ILW.Tests.Pure.Save
             var e = Assert.Throws<SaveDataException>(() => ProgressSerializer.FromJson(json));
             Assert.AreEqual(2, e.Problems.Count, string.Join("\n", e.Problems));
         }
+
+        [Test]
+        public void 正解した種類の数は_一度でも正解した種類だけを数える()
+        {
+            var p = new ProgressRecord().Lesson(LessonId.Parse("info.sort.bubble"));
+            Assert.AreEqual(0, p.CorrectKinds(new[] { "a", "b" }));
+            p.Record("a", false);
+            Assert.AreEqual(0, p.CorrectKinds(new[] { "a", "b" }));
+            p.Record("a", true);
+            p.Record("a", false);
+            Assert.AreEqual(1, p.CorrectKinds(new[] { "a", "b", "a" }), "同じ種類は 1 回だけ数える");
+            p.Record("c", true);
+            Assert.AreEqual(1, p.CorrectKinds(new[] { "a", "b" }), "数える種類にないものは数えない");
+        }
     }
 }

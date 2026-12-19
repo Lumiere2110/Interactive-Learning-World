@@ -172,6 +172,7 @@ namespace ILW.Game
 
             SaveStore = SaveStoreFactory?.Invoke() ?? DefaultSaveStore();
             Progress = SaveStore.Load(out var loadProblems);
+            RefreshLabGuide(); // 研究室は進捗より先に組み立てるので、読んだ後に済んだ数を書く
             saveProblems.AddRange(loadProblems);
             foreach (var p in loadProblems) Debug.LogWarning("[ILW] 保存データ：" + p);
             SettingsStore = SettingsStoreFactory?.Invoke() ?? DefaultSettingsStore();
@@ -187,6 +188,7 @@ namespace ILW.Game
             AlgoPanel = AlgoLessonPanel.Create();
             AlgoPanel.CloseRequested += CloseLesson;
             AlgoPanel.TryCodeRequested += OpenLessonCodeFromLesson;
+            AlgoPanel.NextLessonRequested += OpenNextLabLesson;
             CodeLab = CodeLabPanel.Create();
             CodeLab.CloseRequested += CloseCodeLab;
             CodeLab.PasteHeld = () => input != null && input.PasteHeld;
@@ -250,6 +252,7 @@ namespace ILW.Game
             LabPlan = LabLayout.Plan(LabRooms.Select(r => r.ToSpec()));
             LoadLabAlgorithms();
             Lab = LabBuilder.Build(LabPlan, LabRooms.ToDictionary(r => r.Id, r => r.IsPreparing));
+            RefreshLabGuide();
             foreach (var t in Lab.Terminals) t.Used += UseTerminal;
             foreach (var d in Lab.Doors) WireDoor(d);
             spawnPosition = CampusBuilder.V(LabPlan.Spawn);
@@ -387,8 +390,99 @@ namespace ILW.Game
         /// <summary>開いている教材の状態を進捗に書き写す。</summary>
         private void RememberLessonState()
         {
+            RememberAlgorithmState();
             if (session == null || session.IsEnded || !session.Supports<IRestorable>()) return;
             Progress.Lesson(session.Id).SetState(session.Snapshot.Parameters);
+        }
+
+        /// <summary>開いている LAB の教材の ID（開いていなければ null）。</summary>
+        private string openAlgorithm;
+
+        /// <summary>LAB の教材が済んだか：理解度テストのすべての種類で 1 回以上正解（監査 X2、ユーザーの選択）。</summary>
+        public bool IsLabLessonDone(LessonId id) => Progress.Has(id) && Progress.Lesson(id).CorrectKinds(QuizKinds.All) == QuizKinds.All.Length;
+
+        /// <summary>LAB の教材の一覧・テストの画面に出す成績の文。</summary>
+        public string LabRecordText(LessonId id)
+        {
+            if (!Progress.Has(id)) return "まだ開いていません";
+            var p = Progress.Lesson(id);
+            var kinds = p.CorrectKinds(QuizKinds.All);
+            var attempts = p.Exercises.Values.Sum(x => x.Attempts);
+            var answered = attempts == 0 ? "理解度テストはまだ解いていません" : "練習 " + attempts + " 問中 " + p.Exercises.Values.Sum(x => x.Correct) + " 問正解";
+            return kinds == QuizKinds.All.Length
+                ? "★ 済み（理解度テストの " + kinds + " 種類すべてで正解）　" + answered
+                : "理解度テスト：" + kinds + "/" + QuizKinds.All.Length + " 種類で正解　" + answered;
+        }
+
+        /// <summary>LAB の教材の順：案内板の研究室の順、その中は端末の一覧の順（監査 X2、ユーザーの選択）。</summary>
+        public IReadOnlyList<string> LabLessonOrder =>
+            LabPlan == null ? new string[0] : LabPlan.Rooms.SelectMany(r => LabRooms.Where(d => d.Id == r.Id)
+                .SelectMany(d => d.Topics.Where(t => t.Status == TopicStatus.Verified && t.AlgorithmId != null && labAlgorithms.ContainsKey(t.AlgorithmId))
+                .Select(t => t.AlgorithmId))).ToList();
+
+        /// <summary>id の次の LAB の教材（最後なら null）。</summary>
+        public string NextLabLesson(string id)
+        {
+            var order = LabLessonOrder;
+            var i = order.ToList().IndexOf(id);
+            return i >= 0 && i + 1 < order.Count ? order[i + 1] : null;
+        }
+
+        /// <summary>ロビーの案内板に、研究室ごとの済んだ教材の数を書く。</summary>
+        public void RefreshLabGuide()
+        {
+            if (Lab == null || LabPlan == null || Progress == null) return;
+            var d = new Dictionary<string, (int done, int total)>();
+            foreach (var room in LabRooms)
+            {
+                var ids = room.Topics.Where(t => t.Status == TopicStatus.Verified && t.AlgorithmId != null && labAlgorithms.ContainsKey(t.AlgorithmId)).Select(t => t.AlgorithmId).ToList();
+                d[room.Id] = (ids.Count(x => IsLabLessonDone(LessonId.Parse(x))), ids.Count);
+            }
+            Lab.SetProgress(d);
+        }
+
+        /// <summary>「次の教材へ」：今の教材を閉じて（続きの場所を保存して）、次の教材を開く。</summary>
+        public void OpenNextLabLesson()
+        {
+            if (openAlgorithm == null) return;
+            var next = NextLabLesson(openAlgorithm);
+            if (next == null) return;
+            CloseLesson();
+            OpenAlgorithm(LessonId.Parse(next));
+        }
+
+        /// <summary>LAB の教材の続きの場所（段階・書き方・例）を進捗に入れる（監査 X1）。</summary>
+        private void RememberAlgorithmState()
+        {
+            if (openAlgorithm == null || AlgoPanel == null || !AlgoPanel.IsOpen || AlgoPanel.Player == null) return;
+            var (tab, variant, example) = AlgoPanel.ResumePoint;
+            Progress.Lesson(LessonId.Parse(openAlgorithm)).SetState(new Dictionary<string, ParameterValue>
+            {
+                [ResumeTabKey] = ParameterValue.Choice(tab.ToString()),
+                [ResumeVariantKey] = ParameterValue.Choice(variant),
+                [ResumeExampleKey] = ParameterValue.Integer(example),
+            });
+        }
+
+        public const string ResumeTabKey = "lab_tab", ResumeVariantKey = "lab_variant", ResumeExampleKey = "lab_example";
+
+        /// <summary>保存された続きの場所に戻す。戻せなければ理由を見出しに出し、保存を消して最初から。</summary>
+        private void ResumeAlgorithm(LessonId id)
+        {
+            var saved = Progress.Has(id) ? Progress.Lesson(id).State : null;
+            if (saved == null) return;
+            string reason = null;
+            if (!saved.TryGetValue(ResumeTabKey, out var t) || t.Kind != ParameterKind.Choice
+                || !Enum.TryParse<AlgoLessonPanel.Tab>(t.AsChoice, out var tab)
+                || !saved.TryGetValue(ResumeVariantKey, out var v) || v.Kind != ParameterKind.Choice
+                || !saved.TryGetValue(ResumeExampleKey, out var e) || e.Kind != ParameterKind.Integer)
+                reason = "保存の形が違う";
+            else AlgoPanel.Resume(tab, v.AsChoice, e.AsInteger, out reason);
+            if (reason == null) return;
+            var message = "前回の続きに戻せなかったので最初から始める：" + reason;
+            Debug.LogWarning("[ILW] " + message);
+            Progress.Lesson(id).ClearState();
+            AlgoPanel.Notice(message);
         }
 
         /// <summary>教材画面に渡す成績（記録したらすぐ保存する）。</summary>
@@ -705,7 +799,12 @@ namespace ILW.Game
                     "教材の C のコードに試すための main をつないで、コード実験室で開く（" + lessonCodes.Count + " 個の書き方）。書き換えると、交換の回数などがどう変わるかを、行ごとの実行した回数で見られる。",
                     "書き換えた教材のコード " + lessonCodes.Count(e => Progress.Code(e.Slot) != null) + " 個"));
             if (choices.Count == 0) Menus.ShowRoom(data.Name, choices, data.Summary, LabTopicsText(data));
-            else Menus.ShowRoom(data.Name, choices, data.Summary + "\n" + LabTopicsText(data).Split(new[] { "\n\n" }, StringSplitOptions.None)[0].Replace("\n", "　"));
+            else
+            {
+                // 題材の一覧はボタンと同じなので、まだ使えない題材だけを書く（監査 U2：長い一覧が切れていた）
+                var pending = data.Topics.Where(x => x.Status != TopicStatus.Verified).Select(x => x.Title).ToList();
+                Menus.ShowRoom(data.Name, choices, data.Summary + (pending.Count > 0 ? "\n準備中の題材：" + string.Join("・", pending) : ""));
+            }
         }
 
         /// <summary>研究室で扱う題材と、今の状態。</summary>
@@ -724,6 +823,7 @@ namespace ILW.Game
         public string RecordText(LessonId id)
         {
             if (!Progress.Has(id)) return "まだ開いていません";
+            if (labAlgorithms.ContainsKey(id.Value)) return LabRecordText(id);
             var scores = Progress.Lesson(id).Exercises.Values.ToList();
             var attempts = scores.Sum(s => s.Attempts);
             if (attempts == 0) return "練習問題はまだ解いていません";
@@ -809,7 +909,12 @@ namespace ILW.Game
             terminal.SetPresenting(true);
             SetPlayerVisible(false);
             CameraRig.BeginObserve(center, terminal.StageYaw, ObserveDistance, Vector3.zero, LabLayout.DeviceDepth - 0.6f);
+            var next = NextLabLesson(id.Value);
+            AlgoPanel.NextLessonTitle = next == null ? null : labAlgorithms[next].Title;
+            AlgoPanel.DoneText = () => LabRecordText(id);
             AlgoPanel.Open(content, f => LoadLabCode(content.Id, f), Stage, new LessonExerciseProgress(this, id));
+            openAlgorithm = id.Value;
+            ResumeAlgorithm(id);
             Sfx.Play(Sfx.Kind.Open);
             States.EnterLesson();
         }
@@ -865,6 +970,8 @@ namespace ILW.Game
                 session = null;
             }
             if (AlgoPanel.IsOpen) AlgoPanel.Close();
+            openAlgorithm = null;
+            RefreshLabGuide();
             if (CodeLab.IsOpen) CodeLab.Close();
             CodeLabOverLesson = false;
             if (Stage != null) Destroy(Stage.gameObject);
@@ -967,6 +1074,12 @@ namespace ILW.Game
         private void OnDestroy()
         {
             Time.timeScale = 1f;
+            if (session == null && openAlgorithm != null && SaveStore != null)
+            {
+                // LAB の教材を開いたまま終了したときも続きを残す
+                RememberAlgorithmState();
+                SaveProgress();
+            }
             if (session != null && !session.IsEnded)
             {
                 // 教材を開いたまま終了したときも続きを残す

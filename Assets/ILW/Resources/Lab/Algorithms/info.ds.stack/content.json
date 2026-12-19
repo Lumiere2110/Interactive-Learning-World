@@ -4,6 +4,7 @@
   "room": "data-structures",
   "title": "スタック",
   "status": "verified",
+  "counts": {},
   "summary": "後に入れた値から先に取り出す（LIFO）。配列 stack と、入っている値の数 top で作る。",
   "variants": [
     {

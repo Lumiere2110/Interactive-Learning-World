@@ -4,6 +4,7 @@
   "room": "sorting",
   "title": "挿入ソート",
   "status": "verified",
+  "counts": {"compare": "比較"},
   "summary": "左側の並んだ部分に、次の値を正しい位置まで差し込むことを繰り返して、小さい順に並べる。",
   "variants": [
     {

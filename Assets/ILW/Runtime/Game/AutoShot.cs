@@ -625,9 +625,15 @@ namespace ILW.Game
                 lab.AlgoPanel.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Code);
                 yield return Seconds(0.5f);
                 yield return Shot(dir, "32zzd_step4_try_code");
-                lab.OpenLessonCodeFromLesson("info.graph.dfs", lab.AlgoPanel.Variant);
+                // 再帰の書き方を選ぶ（前に開いたときの書き方に戻っていることがあるため）
+                lab.OpenLessonCodeFromLesson("info.graph.dfs", "matrix.rec");
                 cl.StepInto();
-                while (cl.Machine.Depth < 3) { cl.StepInto(); while (cl.StepPending) yield return null; }
+                for (var guard = 0; cl.Machine.Depth < 3; guard++)
+                {
+                    if (guard > 2000) { Debug.LogError("[ILW] AutoShot: 深さ優先探索の呼び出しが 3 段にならない"); Application.Quit(1); yield break; }
+                    cl.StepInto();
+                    while (cl.StepPending) yield return null;
+                }
                 yield return Seconds(0.3f);
                 yield return Shot(dir, "32zze_lesson_dfs_step");
                 lab.CloseCodeLab();

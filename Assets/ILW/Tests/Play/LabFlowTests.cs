@@ -8,6 +8,7 @@ using ILW.Save;
 using ILW.World;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -136,9 +137,15 @@ namespace ILW.Tests.Play
             Assert.AreEqual(GameState.ChoosingLesson, game.States.State);
             Assert.AreEqual("ソート研究室", game.Menus.RoomTitleText);
             StringAssert.Contains("並べ替える", game.Menus.RoomLeadText);
-            StringAssert.Contains("バブルソート（第2段階）：利用できます", game.Menus.RoomLeadText);
-            StringAssert.Contains("選択ソート（第2段階）：利用できます", game.Menus.RoomLeadText);
-            StringAssert.Contains("クイックソート（第2段階）：利用できます", game.Menus.RoomLeadText);
+            StringAssert.DoesNotContain("準備中の題材", game.Menus.RoomLeadText, "すべて使えるので、題材の一覧は書かない（ボタンと同じ）");
+            // 監査 U1：教材が 5 つでも、名前・要約・成績（まだ開いていません）が切れずに見える
+            Canvas.ForceUpdateCanvases();
+            foreach (var id in new[] { "info.sort.bubble", "info.sort.selection", "info.sort.insertion", "info.sort.merge", "info.sort.quick" })
+            {
+                var text = game.Menus.FindButton("Pick_" + id).GetComponentInChildren<Text>();
+                StringAssert.Contains("まだ開いていません", text.text, id);
+                Assert.LessOrEqual(text.preferredHeight, text.rectTransform.rect.height + 1f, id + " の文がボタンに収まる");
+            }
             Assert.IsNotNull(game.Menus.FindButton("Pick_info.sort.bubble"), "検証済みのバブルソートを選べる");
             Assert.AreEqual("", game.Menus.RoomEmptyText);
             Press("Pick_Cancel");

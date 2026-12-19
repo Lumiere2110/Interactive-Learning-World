@@ -4,6 +4,7 @@
   "room": "basics",
   "title": "繰り返し：配列の合計",
   "status": "verified",
+  "counts": {},
   "summary": "for 文で a[0]〜a[n−1] を 1 つずつ足して、合計を求める。",
   "variants": [
     {

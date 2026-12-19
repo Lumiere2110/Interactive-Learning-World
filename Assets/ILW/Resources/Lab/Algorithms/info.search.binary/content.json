@@ -4,6 +4,7 @@
   "room": "searching",
   "title": "二分探索",
   "status": "verified",
+  "counts": {"compare": "値と x の比較"},
   "summary": "小さい順に並んだ配列で、探す範囲の真ん中と x を比べ、範囲を半分ずつ狭めて探す。",
   "variants": [
     {

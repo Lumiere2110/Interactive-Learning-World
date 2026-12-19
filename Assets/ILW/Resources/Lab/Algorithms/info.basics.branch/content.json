@@ -4,6 +4,7 @@
   "room": "basics",
   "title": "条件分岐：点数の評価",
   "status": "verified",
+  "counts": {"compare": "点数と基準の比較"},
   "summary": "if・else if・else で、点数 80 以上は 3、60 以上は 2、それ以外は 1 の評価に書き換える。",
   "variants": [
     {

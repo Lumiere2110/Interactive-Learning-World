@@ -4,10 +4,12 @@
   "room": "optimization",
   "title": "貪欲法",
   "status": "verified",
+  "counts": {"compare": "使えるか・選べるかの比較"},
   "summary": "その時点でいちばんよく見えるものを選び、選び直さずに進む方法。硬貨の両替（大きい硬貨から使う。硬貨 1・3・4 では最少にならないことがある）と、区間スケジューリング（いちばん早く終わる予定を選び続ける。こちらは必ず最大の数を選べる）を切り替えて、貪欲法が正しい場合と正しくない場合を観察する。",
   "variants": [
     {
       "id": "coin",
+      "counts": {"compare": "硬貨が使えるかの比較"},
       "label": "硬貨の両替",
       "code": "code-coin.c.txt",
       "entry": "pay",
@@ -24,6 +26,7 @@
     },
     {
       "id": "interval",
+      "counts": {"compare": "区間を選べるかの比較"},
       "label": "区間スケジューリング",
       "code": "code-interval.c.txt",
       "entry": "schedule",

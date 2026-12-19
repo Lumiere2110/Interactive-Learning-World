@@ -93,7 +93,7 @@ namespace ILW.Lab.Runtime
             var v = g.VariantIds.First(x => g.RunCode(x) == code);
             var t = g.Run(ops, v);
             var result = t.Events.Last(x => x.Kind == EventKind.Return).Result;
-            var s = "【" + content.Variant(v).Label + "】" + g.ProblemText(ops, v) + "。" + StructureOps.Format(g, ops[ops.Count - 1]) + " は " + result + " を返す。" + CountText(t.Totals);
+            var s = "【" + content.Variant(v).Label + "】" + g.ProblemText(ops, v) + "。" + StructureOps.Format(g, ops[ops.Count - 1]) + " は " + result + " を返す。" + CountText(content, v, t.Totals);
             var note = g.ExampleNote(ops, v);
             return note.Length > 0 ? s + "\n" + note : s;
         }

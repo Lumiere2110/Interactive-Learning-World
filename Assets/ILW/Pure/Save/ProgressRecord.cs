@@ -93,6 +93,9 @@ namespace ILW.Save
 
         public ExerciseScore Score(string kindId) => exercises.TryGetValue(kindId, out var s) ? s : ExerciseScore.Zero;
 
+        /// <summary>kinds のうち、1 回以上正解した種類の数（LAB の「済み」：理解度テストの全種類で正解、監査 X2）。</summary>
+        public int CorrectKinds(IEnumerable<string> kinds) => kinds.Distinct().Count(k => Score(k).Correct > 0);
+
         /// <summary>1問の結果を記録する。</summary>
         public void Record(string kindId, bool correct)
         {

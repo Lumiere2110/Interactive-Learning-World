@@ -4,6 +4,7 @@
   "room": "sorting",
   "title": "マージソート",
   "status": "verified",
+  "counts": {"compare": "比較"},
   "summary": "並んだ短い区間を 2 つずつ併合（マージ）して長い並んだ区間にすることを繰り返して、小さい順に並べる。",
   "variants": [
     {

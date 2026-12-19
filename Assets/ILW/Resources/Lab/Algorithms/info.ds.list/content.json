@@ -4,6 +4,7 @@
   "room": "data-structures",
   "title": "連結リスト",
   "status": "verified",
+  "counts": {"compare": "ノードの値と x の比較"},
   "summary": "値と「次のノードへのポインタ」を持つノードをつないで並べる。ノードは malloc で作り、free で返す。つなぎ替えだけで追加・削除できるが、位置で読むには先頭からたどる。",
   "variants": [
     {

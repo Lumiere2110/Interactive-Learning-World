@@ -4,6 +4,7 @@
   "room": "sorting",
   "title": "クイックソート",
   "status": "verified",
+  "counts": {"compare": "比較", "swap": "交換"},
   "summary": "ピボットを決めて、それより小さい値と、それ以外に分けることを繰り返して、小さい順に並べる。",
   "variants": [
     {

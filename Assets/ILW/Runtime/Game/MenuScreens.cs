@@ -151,7 +151,7 @@ namespace ILW.Game
                 t.alignment = TextAnchor.MiddleLeft;
                 t.rectTransform.offsetMin = new Vector2(24, 10);
                 t.rectTransform.offsetMax = new Vector2(-24, -10);
-                t.text = "<b><size=30>" + c.Title + "</size></b>\n<size=21>" + c.Summary + "</size>\n<size=20><color=#9FC6FF>" + c.Record + "</color></size>";
+                t.text = "<b><size=30>" + c.Title + "</size></b>\n<size=21>" + FirstSentence(c.Summary) + "</size>\n<size=20><color=#9FC6FF>" + c.Record + "</color></size>";
             }
             if (choices.Count == 0)
             {
@@ -159,6 +159,29 @@ namespace ILW.Game
                 UiKit.Label(roomList, "Empty", RoomEmptyText, 24, UiKit.WarningColor);
             }
             room.gameObject.SetActive(true);
+            FitRoomButtons(); // 幅が決まってから（見えている間に）高さを合わせる
+        }
+
+        /// <summary>一覧のボタンの高さを、名前・要約・成績が収まる高さにする（監査 U1。要約が 2 行になる教材がある）。</summary>
+        private void FitRoomButtons()
+        {
+            Canvas.ForceUpdateCanvases();
+            foreach (Transform child in roomList)
+            {
+                var le = child.GetComponent<LayoutElement>();
+                var t = child.GetComponentInChildren<Text>();
+                if (le == null || t == null) continue;
+                le.preferredHeight = Mathf.Max(110f, t.preferredHeight + 24f);
+            }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(roomList);
+        }
+
+        /// <summary>一覧に出す要約：最初の文だけ（全文は教材の中で読める）。</summary>
+        public static string FirstSentence(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var i = s.IndexOf('。');
+            return i >= 0 && i < s.Length - 1 ? s.Substring(0, i + 1) : s;
         }
 
         /// <summary>設定の画面を出す（タイトル画面・メニューの上に重ねる）。s を直接書き換える。</summary>
@@ -232,9 +255,8 @@ namespace ILW.Game
             UiKit.MakeColumn(rc, 16f);
             roomTitle = UiKit.Label(rc, "RoomName", "", 40, UiKit.TextColor);
             roomLead = UiKit.Label(rc, "Lead", "学ぶ教材を選んでください。", 24, UiKit.SubTextColor);
-            roomList = UiKit.CreateRect("List", rc, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            UiKit.MakeColumn(roomList, 12f);
-            roomList.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
+            // 教材が多い研究室でも、名前・要約・成績が切れないよう、流せる一覧にする（監査 U1）
+            roomList = UiKit.ScrollColumn(rc, "List", 12f);
             var back = UiKit.Button(rc, "Pick_Cancel", "戻る [Esc]", () => ChoosingCancelled?.Invoke(), 26);
             back.gameObject.AddComponent<LayoutElement>().preferredHeight = 64f;
 

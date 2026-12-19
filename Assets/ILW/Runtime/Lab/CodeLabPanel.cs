@@ -511,7 +511,7 @@ namespace ILW.Lab.Runtime
             {
                 var c = progress?.Code(s);
                 return "保存 " + (i + 1) + "：" + (c == null ? "空" : LineCount(c) + " 行");
-            })) + "　（保存しないと、ゲームを終えると消えます）";
+            })) + "\n（保存しないと、ゲームを終えると消えます）"; // 1 行に収まらないので、初めから 2 行にする（下のボタンに重ならない）
         }
 
         private static int LineCount(string s) => s.Length == 0 ? 0 : s.Split('\n').Length;

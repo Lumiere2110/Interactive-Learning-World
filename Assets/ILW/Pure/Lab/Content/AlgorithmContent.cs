@@ -15,9 +15,30 @@ namespace ILW.Lab.Content
     }
 
     /// <summary>アルゴリズムの書き方（変種）1つ：表示する C のコードと計算量。</summary>
+    /// <summary>
+    /// 画面の「回数」に出す名前（監査 T1）。エンジンの比較・交換・書き込みの記録を、その教材では何と呼ぶか。
+    /// null の回数は出さない（その教材のエンジンは、その記録をしないことをテストで確かめる）。書き込みは 1 回以上のときだけ出す。
+    /// </summary>
+    public sealed class CountNames
+    {
+        public string Compare, Swap, Write;
+
+        /// <summary>「辺を調べた 6 回・書き込み 2 回」の形。数はエンジンの記録をそのまま使う。</summary>
+        public string Text(int comparisons, int swaps, int writes)
+        {
+            var parts = new List<string>();
+            if (Compare != null) parts.Add(Compare + " " + comparisons + " 回");
+            if (Swap != null) parts.Add(Swap + " " + swaps + " 回");
+            if (writes > 0) parts.Add((Write ?? "書き込み") + " " + writes + " 回");
+            return parts.Count > 0 ? string.Join("・", parts) : "値どうしの比較・交換・書き込みは無い";
+        }
+    }
+
     public sealed class AlgorithmVariant
     {
         public string Id, Label, CodeFile;
+        /// <summary>この書き方だけの回数の名前（無ければ教材の counts）。</summary>
+        public CountNames Counts;
         /// <summary>データ構造の教材：テスト用の main（操作を読んで関数を呼び、中身を出す）の C のファイル。表示はしない。</summary>
         public string Harness;
         /// <summary>C のコードの関数の名前（gcc の検証で呼ぶ。引数は (int a[], int n)）。</summary>
@@ -103,6 +124,18 @@ namespace ILW.Lab.Content
         public IReadOnlyDictionary<string, string> Variables;
         public IReadOnlyList<LineNote> LineNotes;
         public IReadOnlyList<QuizItemData> Quiz;
+        /// <summary>回数の名前（教材の既定。書き方ごとに上書きできる）。</summary>
+        public CountNames Counts;
+
+        /// <summary>書き方 variant の回数の名前。</summary>
+        public CountNames CountsFor(string variant)
+        {
+            var v = variant == null ? null : Variants.FirstOrDefault(x => x.Id == variant);
+            return v?.Counts ?? Counts ?? new CountNames { Compare = "比較", Swap = "交換" };
+        }
+
+        /// <summary>書き方 variant の回数の文（画面の「回数」）。</summary>
+        public string CountText(string variant, int comparisons, int swaps, int writes) => CountsFor(variant).Text(comparisons, swaps, writes);
 
         public AlgorithmVariant Variant(string id) =>
             Variants.FirstOrDefault(v => v.Id == id) ?? throw new KeyNotFoundException("変種 " + id + " が無い。");
@@ -139,7 +172,7 @@ namespace ILW.Lab.Content
             try { root = JsonValue.Parse(json); }
             catch (JsonFormatException e) { throw new LabContentException(new[] { source + "：JSON の書き方が正しくない：" + e.Message }); }
             if (root.Kind != JsonKind.Object) throw new LabContentException(new[] { source + "：一番外側はオブジェクトであること。" });
-            Known(root, source, p, "format", "id", "room", "title", "summary", "status", "variants", "theory", "experiment", "texts", "variables", "lineNotes", "quiz");
+            Known(root, source, p, "format", "id", "room", "title", "summary", "status", "variants", "theory", "experiment", "texts", "variables", "lineNotes", "quiz", "counts");
             var f = root["format"];
             if (f == null || f.Kind != JsonKind.Number || f.AsNumber != Format) p.Add(source + "：format は " + Format + " であること。");
 
@@ -157,7 +190,7 @@ namespace ILW.Lab.Content
             var variants = new List<AlgorithmVariant>();
             foreach (var (v, path) in Objects(root, "variants", source, p))
             {
-                Known(v, path, p, "id", "label", "code", "entry", "harness", "complexity");
+                Known(v, path, p, "id", "label", "code", "entry", "harness", "complexity", "counts");
                 var cx = Obj(v, "complexity", path, p);
                 Complexity complexity = null;
                 if (cx != null)
@@ -175,10 +208,13 @@ namespace ILW.Lab.Content
                 }
                 var entry = Str(v, "entry", path, p);
                 if (entry != null && !Regex.IsMatch(entry, "^[a-z_][a-z0-9_]*$")) p.Add(path + ".entry は C の関数名（英小文字・数字・_）。");
-                variants.Add(new AlgorithmVariant { Id = Str(v, "id", path, p), Label = Str(v, "label", path, p), CodeFile = Str(v, "code", path, p), Entry = entry, Harness = OptStr(v, "harness"), Complexity = complexity });
+                variants.Add(new AlgorithmVariant { Id = Str(v, "id", path, p), Label = Str(v, "label", path, p), CodeFile = Str(v, "code", path, p), Entry = entry, Harness = OptStr(v, "harness"), Complexity = complexity, Counts = v["counts"] != null ? ReadCounts(v, path, p) : null });
             }
             if (variants.Count == 0) p.Add(source + "：variants が 1 つも無い。");
             c.Variants = variants;
+            // 回数の名前（必須。比較・交換の意味は教材ごとに違うので、名前を教材が決める）
+            if (root["counts"] == null) p.Add(source + "：counts（回数の名前）が無い。");
+            else c.Counts = ReadCounts(root, source, p);
 
             // 理論（すべて必須）
             var th = Obj(root, "theory", source, p);
@@ -345,6 +381,21 @@ namespace ILW.Lab.Content
             var v = o[key];
             if (v == null || v.Kind != JsonKind.String || string.IsNullOrWhiteSpace(v.AsString)) { p.Add(path + "：" + key + " は空でない文字列。"); return null; }
             return v.AsString;
+        }
+
+        /// <summary>counts：compare・swap・write はどれも省略できる（省略＝その教材では数えない。write は既定「書き込み」）。</summary>
+        private static CountNames ReadCounts(JsonValue o, string path, List<string> p)
+        {
+            var c = o["counts"];
+            if (c.Kind != JsonKind.Object) { p.Add(path + ".counts はオブジェクト。"); return null; }
+            Known(c, path + ".counts", p, "compare", "swap", "write");
+            string Name(string key)
+            {
+                if (c[key] == null) return null;
+                if (c[key].Kind != JsonKind.String || string.IsNullOrWhiteSpace(c[key].AsString)) { p.Add(path + ".counts." + key + " は空でない文字列。"); return null; }
+                return c[key].AsString;
+            }
+            return new CountNames { Compare = Name("compare"), Swap = Name("swap"), Write = Name("write") };
         }
 
         private static string OptStr(JsonValue o, string key) => o[key] != null && o[key].Kind == JsonKind.String ? o[key].AsString : null;

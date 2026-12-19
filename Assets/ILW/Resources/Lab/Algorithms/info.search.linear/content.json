@@ -4,6 +4,7 @@
   "room": "searching",
   "title": "線形探索",
   "status": "verified",
+  "counts": {"compare": "値と x の比較"},
   "summary": "配列の先頭から順に探す値 x と比べ、最初に等しかった位置を返す（無ければ -1）。",
   "variants": [
     {

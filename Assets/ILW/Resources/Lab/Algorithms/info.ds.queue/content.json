@@ -4,6 +4,7 @@
   "room": "data-structures",
   "title": "キュー",
   "status": "verified",
+  "counts": {},
   "summary": "先に入れた値から先に取り出す（FIFO）。配列をリングバッファ（終わりの次は先頭に戻る）として使い、先頭の位置 head と値の数 count で作る。",
   "variants": [
     {

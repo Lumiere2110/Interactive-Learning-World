@@ -4,6 +4,7 @@
   "room": "data-structures",
   "title": "配列",
   "status": "verified",
+  "counts": {},
   "summary": "a[0]〜a[n−1] に値を詰めて並べる。位置を指定した読み出しはすぐできるが、途中への追加・削除では後ろの値をずらす。",
   "variants": [
     {

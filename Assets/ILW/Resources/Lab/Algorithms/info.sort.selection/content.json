@@ -4,6 +4,7 @@
   "room": "sorting",
   "title": "選択ソート",
   "status": "verified",
+  "counts": {"compare": "比較", "swap": "交換"},
   "summary": "まだ並んでいない範囲から最小の値を選び、その範囲の先頭と入れ替えることを繰り返して、小さい順に並べる。",
   "variants": [
     {

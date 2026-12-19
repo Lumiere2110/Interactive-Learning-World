@@ -4,6 +4,7 @@
   "room": "searching",
   "title": "KMP法",
   "status": "verified",
+  "counts": {"compare": "文字の比較"},
   "summary": "文字列 T の中から、パターン P と同じ並びの場所をすべて探す。素朴な方法（P をすべての位置に当てて比べ直す）と、P の「失敗関数」を先に作って T を戻らずに探す KMP 法を切り替えて、比べる回数を比べる。",
   "variants": [
     {

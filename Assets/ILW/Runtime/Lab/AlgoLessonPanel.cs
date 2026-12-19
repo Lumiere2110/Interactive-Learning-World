@@ -108,6 +108,7 @@ namespace ILW.Lab.Runtime
         public string CountersText => counters != null ? counters.text : "";
         public string VariablesText => variables != null ? variables.text : "";
         public string LineNoteText => lineNote != null ? lineNote.text : "";
+        public string SummaryText => summary != null ? summary.text : "";
         /// <summary>コード表示で光らせている行（表示の行番号、0 から。無ければ -1）。</summary>
         public int HighlightedLine { get; private set; } = -1;
         public CCode CurrentCode { get; private set; }
@@ -228,6 +229,37 @@ namespace ILW.Lab.Runtime
             canvas.enabled = true;
             SelectTab(Tab.Theory);
         }
+
+        /// <summary>理解度テストの下に出す「次の教材」の名前（null なら最後の教材。開く前に Game Core が入れる）。</summary>
+        public string NextLessonTitle { get; set; }
+        /// <summary>「次の教材へ」が押された。</summary>
+        public event Action NextLessonRequested;
+        /// <summary>この教材が済んだか（理解度テストの全種類で正解）の文（開く前・答えた後に Game Core が入れる）。</summary>
+        public Func<string> DoneText { get; set; }
+
+        /// <summary>続きの場所（監査 X1）：今の段階・書き方・例。実験で変えたデータや再生の位置は残さない（ユーザーの選択）。</summary>
+        public (Tab tab, string variant, int example) ResumePoint => (CurrentTab, Variant, ExampleIndex);
+
+        /// <summary>
+        /// 開いた直後に、前回の段階・書き方・例へ戻す。教材データが変わって戻せないときは false（呼んだ側が理由を出す）。
+        /// </summary>
+        public bool Resume(Tab tab, string variant, int example, out string reason)
+        {
+            reason = null;
+            if (!Enum.IsDefined(typeof(Tab), tab)) reason = "段階 " + tab + " が無い";
+            else if (variant == null || !Algorithm.VariantIds.Contains(variant)) reason = "書き方 " + variant + " が今の教材に無い";
+            else if (example < 0 || example >= ExampleCount) reason = "例 " + (example + 1) + " が今の教材に無い";
+            if (reason != null) return false;
+            Variant = variant;
+            ExampleIndex = example;
+            if (GraphAlgorithm != null) ExperimentInput = Graph.ToOps(GraphAlgorithm, Variant);
+            InitAppliedExperiment(); // 実験の値は、戻した書き方のものにする（最適化研究室は書き方で値の形が違う）
+            SelectTab(tab);
+            return true;
+        }
+
+        /// <summary>見出しの説明の後ろに、短いお知らせを足す（続きに戻せなかった理由など）。</summary>
+        public void Notice(string text) => summary.text = content.Summary.Replace(' ', ' ') + "\n<color=#FFB36B>" + text + "</color>";
 
         public void Close()
         {
@@ -457,7 +489,7 @@ namespace ILW.Lab.Runtime
             {
                 // 値を返すプログラム：返す値と、そのときの説明（数値はエンジンの結果）
                 lines.Add("返す値：" + t.ReturnValue() + "（" + Narration.Describe(content, t, t.Length) + "）");
-                lines.Add(CountText(t.Totals));
+                lines.Add(CountText(content, algorithm.VariantIds[0], t.Totals));
                 return string.Join("\n", lines);
             }
             var ends = t.PassEnds();
@@ -475,7 +507,7 @@ namespace ILW.Lab.Runtime
             foreach (var v in algorithm.VariantIds)
             {
                 var r = algorithm.Run(input, v, target);
-                lines.Add((algorithm.VariantIds.Count > 1 ? content.Variant(v).Label + "：" : "") + CountText(r.Totals) +
+                lines.Add((algorithm.VariantIds.Count > 1 ? content.Variant(v).Label + "：" : "") + CountText(content, v, r.Totals) +
                           "（" + word + " " + r.Events.Count(x => x.Kind == EventKind.Pass) + " 回）");
             }
             return string.Join("\n", lines);
@@ -495,7 +527,7 @@ namespace ILW.Lab.Runtime
                 var shown = g.Show(t.Final, v);
                 var rest = shown.StartsWith(graph + "。", StringComparison.Ordinal) ? shown.Substring(graph.Length + 1) : shown;
                 lines.Add("【" + content.Variant(v).Label + "】" + StructureOps.Format(g, o[o.Length - 1]) + " → " + t.Events.Last(x => x.Kind == EventKind.Return).Result +
-                          "　" + rest + "　" + CountText(t.Totals));
+                          "　" + rest + "　" + CountText(content, v, t.Totals));
             }
             return string.Join("\n", lines);
         }
@@ -515,7 +547,7 @@ namespace ILW.Lab.Runtime
                     lines.Add((m + 1) + ". " + StructureOps.Format(st, ops[m]) + " → " + t.Events[k].Result + "　中身 " + st.Show(t.StateAt(k + 1), v));
                     m++;
                 }
-                lines.Add(CountText(t.Totals));
+                lines.Add(CountText(content, v, t.Totals));
             }
             return string.Join("\n", lines);
         }
@@ -1247,6 +1279,10 @@ namespace ILW.Lab.Runtime
                 NewQuestion();
             }, 22), 50);
             quizScore = UiKit.Label(right, "Score", "", 18, UiKit.SubTextColor);
+            // 次の教材へ（監査 X2。順は研究室の端末の一覧、研究室の最後なら案内板の次の研究室）
+            if (NextLessonTitle != null)
+                UiKit.Height(UiKit.Button(right, "Quiz_NextLesson", "次の教材へ：" + NextLessonTitle, () => NextLessonRequested?.Invoke(), 20), 46);
+            else UiKit.Label(right, "Quiz_Last", "これが LAB の最後の教材。", 18, UiKit.SubTextColor);
         }
 
         private Text questionText, questionCode;
@@ -1310,8 +1346,8 @@ namespace ILW.Lab.Runtime
             quizScore.text = progress == null ? "" : "成績：" + string.Join("　", QuizKinds.All.Select(k =>
             {
                 var s = progress.Score(k);
-                return QuizKinds.Title(k) + " " + s.Correct + "/" + s.Attempts;
-            }));
+                return QuizKinds.Title(k) + "\u00A0" + s.Correct + "/" + s.Attempts; // 種類と数を別の行に分けない
+            })) + (DoneText != null ? "\n" + DoneText() : "");
         }
 
         // ---------------------------------------------------------------- 表示の更新
@@ -1381,7 +1417,7 @@ namespace ILW.Lab.Runtime
                 if (lineNote != null)
                 {
                     var note = noteLine >= 0 ? content.NoteFor(CurrentCode.Lines[noteLine].Trim()) : null;
-                    lineNote.text = noteLine < 0 ? "この処理（確定・終わり）は、コードの特定の行ではなく、繰り返しが進んだ結果を表す。"
+                    lineNote.text = noteLine < 0 ? NoLineNote(e, content.Text("pass_word", new Dictionary<string, string>()))
                         : note == null ? "（かっこ・空行）" : "<b>" + (noteLine + 1) + " 行目【" + note.Kind + "】</b>\n" + note.Text;
                 }
             }
@@ -1410,9 +1446,27 @@ namespace ILW.Lab.Runtime
             return string.Join("　", parts);
         }
 
-        /// <summary>回数（書き込みは、書き込みのあるアルゴリズムだけ出す）。</summary>
-        public static string CountText(Counters c) =>
-            "比較 " + c.Comparisons + " 回・交換 " + c.Swaps + " 回" + (c.Writes > 0 ? "・書き込み " + c.Writes + " 回" : "");
+        /// <summary>
+        /// 光る行が無い処理の「行の説明」（監査 T2）。処理の種類ごとに書く（前はどの教材でもソートの「確定・終わり」の文だった）。
+        /// passWord は教材の区切りの呼び方（パス・操作・繰り返しなど）。
+        /// </summary>
+        public static string NoLineNote(AlgoEvent e, string passWord)
+        {
+            if (e == null) return "まだ始めていない。「1 歩進む」か「再生」で、コードの今の行が光る。";
+            switch (e.Kind)
+            {
+                case EventKind.Pass: return "この処理は、" + (e.A + 1) + " 回目の" + passWord + "の始まりの区切り。コードの特定の行ではない（次の 1 歩から、その" + passWord + "の行が光る）。";
+                case EventKind.Fix: return "この処理（確定）は、コードの特定の行ではなく、繰り返しが進んだ結果、この位置の値がもう動かないことを表す。";
+                case EventKind.Done: return "この処理（終わり）は、コードの特定の行ではなく、全体が終わって、すべての位置が確定したことを表す。";
+                default: return "この処理は、コードの特定の行には当たらない（画面に経過を見せるための区切り）。";
+            }
+        }
+
+        /// <summary>回数。名前は教材ごと（教材データの counts。数はエンジンの記録のまま）。書き込みは 1 回以上のときだけ。</summary>
+        public string CountText(Counters c, string variant = null) => CountText(content, variant ?? Variant, c);
+
+        public static string CountText(AlgorithmContent content, string variant, Counters c) =>
+            content.CountText(variant, c.Comparisons, c.Swaps, c.Writes);
 
         /// <summary>結果と、教材データの計算量の説明（回数はエンジンの記録）。</summary>
         private string ResultText(Trace t, int k)
