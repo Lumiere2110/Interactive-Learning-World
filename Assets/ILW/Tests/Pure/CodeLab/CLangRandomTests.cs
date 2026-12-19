@@ -149,7 +149,7 @@ namespace ILW.Tests.Pure.CodeLab
         }
 
         /// <summary>count 個のプログラムを 1 つのファイルにまとめる（gcc の呼び出しを減らすため）。</summary>
-        private static string Bundle(ulong seed, int count)
+        internal static string Bundle(ulong seed, int count)
         {
             var rng = new SplitMix64(seed);
             var sb = new StringBuilder("#include <stdio.h>\n");

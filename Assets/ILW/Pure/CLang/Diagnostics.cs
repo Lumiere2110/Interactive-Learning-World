@@ -66,6 +66,8 @@ namespace ILW.CLang
         public int MaxObject = 64 << 10;
         /// <summary>出力の大きさ（バイト）。</summary>
         public int MaxOutput = 20_000;
+        /// <summary>1 歩ずつ見るための記録の数（歩）。超えたら記録をやめる（設計書 5 章）。</summary>
+        public int MaxHistory = 200_000;
         /// <summary>コードの行の数。</summary>
         public int MaxLines = 400;
         /// <summary>コードの文字の数。</summary>

@@ -225,12 +225,145 @@ namespace ILW.Tests.Play
             Assert.AreEqual("<color=#00000000>00000</color>x", CodeLabPanel.Monospaced("\t x"));
         }
 
-        [Test]
-        public void 一行ずつと戻るは準備中として押せない()
+        private IEnumerator WaitIdle(int maxFrames = 600)
+        {
+            for (var i = 0; i < maxFrames && (P.StepPending || P.GoingToEnd); i++) yield return null;
+            Assert.IsFalse(P.StepPending || P.GoingToEnd, "1 歩が終わらない");
+        }
+
+        [UnityTest]
+        public IEnumerator 一歩ずつ進めると記憶の図と説明が変わり_戻ると前の図に戻る()
         {
             Open();
-            Assert.IsFalse(P.FindButton("StepPending").interactable);
-            Assert.IsFalse(P.FindButton("BackPending").interactable);
+            P.LoadSample("array");
+            Press("StepInto");
+            Assert.AreEqual(CodeLabPanel.RunStatus.Debugging, P.Status);
+            Assert.IsTrue(P.Editor.readOnly, "1 歩ずつ見ている間は書き換えない");
+            var first = P.Machine.PausedLine;
+            Assert.AreEqual(first, P.RunningLine, "止まっている行を光らせる");
+            var a = P.ShownMemory.Frames[0].Vars.Single(b => b.Title == "a");
+            Assert.IsTrue(a.Rows[0].All(c => c.Value == "？"));
+            Assert.IsNotNull(GameObject.Find("Cell_" + a.Obj + "_0"), "マスが画面にある");
+            Assert.IsFalse(P.FindButton("Back").interactable, "最初は戻れない");
+
+            Press("StepInto");
+            yield return WaitIdle();
+            a = P.ShownMemory.Frames[0].Vars.Single(b => b.Title == "a");
+            Assert.AreEqual("31", a.Rows[0][0].Value);
+            StringAssert.Contains("a[0] に 31 を入れた", P.NarrationShownText);
+            StringAssert.Contains("バイトを 0 で埋めた", P.NarrationShownText);
+            Assert.AreNotEqual(first, P.RunningLine);
+            var after = P.Machine.DumpState();
+
+            Press("Back");
+            Assert.AreEqual(first, P.RunningLine);
+            Assert.IsTrue(P.ShownMemory.Frames[0].Vars.Single(b => b.Title == "a").Rows[0].All(c => c.Value == "？"));
+            Press("StepInto");
+            yield return WaitIdle();
+            Assert.AreEqual(after, P.Machine.DumpState(), "進む → 戻る → 進むで同じ状態");
+
+            Press("Run"); // 「▶ 最後まで」
+            for (var i = 0; i < 600 && P.Machine.State == RunState.Running; i++) yield return null;
+            Assert.AreEqual(RunState.Finished, P.Machine.State);
+            Assert.AreEqual(CRunner.Run(Sample("array"), null, CLimits.Default).Output, P.Machine.Output);
+            Assert.IsTrue(P.FindButton("ToStart").interactable, "最後まで行っても最初へ戻れる");
+            Press("ToStart");
+            Assert.AreEqual(first, P.RunningLine);
+            Press("Stop"); // 「■ 終える」
+            Assert.AreEqual(CodeLabPanel.RunStatus.Cancelled, P.Status);
+            Assert.IsFalse(P.Editor.readOnly);
+        }
+
+        [UnityTest]
+        public IEnumerator リストは矢印で次の箱を指し_呼び出しの積み重ねが見える()
+        {
+            Open();
+            P.LoadSample("list");
+            Press("StepInto");
+            for (var i = 0; i < 200 && P.ShownMemory.Heap.Count < 3; i++) { Press("StepInto"); yield return WaitIdle(); }
+            Assert.GreaterOrEqual(P.ShownMemory.Heap.Count, 3);
+            yield return null; // 並べ終わってから矢印を描く
+            Assert.Greater(P.ArrowCount, 0, "ポインタは矢印で描く");
+
+            P.LoadSample("recursion");
+            Assert.AreEqual(CodeLabPanel.RunStatus.Debugging, P.Status, "1 歩ずつ見ている間は読み込めない");
+            Press("Stop");
+            P.LoadSample("recursion");
+            Press("StepInto");
+            for (var i = 0; i < 100 && P.Machine.Depth < 3; i++) { Press("StepInto"); yield return WaitIdle(); }
+            CollectionAssert.AreEqual(new[] { "fact", "fact", "main" }, P.ShownMemory.Frames.Select(f => f.Function));
+            Assert.IsNotNull(GameObject.Find("Frame_fact"), "呼び出しの箱が画面にある");
+
+            // 1 行は fact の中で止まらない
+            var depth = P.Machine.Depth;
+            Press("StepOver");
+            yield return WaitIdle();
+            Assert.LessOrEqual(P.Machine.Depth, depth);
+        }
+
+        [UnityTest]
+        public IEnumerator 再生で自動で進み_一時停止で止まる_速さを変えられる()
+        {
+            Open();
+            P.LoadSample("loop");
+            Press("Play");
+            Assert.IsTrue(P.Playing);
+            Press("Faster"); Press("Faster");
+            Assert.AreEqual(16f, P.Speed);
+            for (var i = 0; i < 60; i++) yield return null;
+            var n = P.Machine.HistoryCount;
+            Assert.GreaterOrEqual(n, 8, "1 秒で 16 歩ほど進む");
+            Press("Play");
+            Assert.IsFalse(P.Playing);
+            for (var i = 0; i < 30; i++) yield return null;
+            Assert.AreEqual(n, P.Machine.HistoryCount, "一時停止中は進まない");
+        }
+
+        [UnityTest]
+        public IEnumerator 止まるコードは止まった行が赤くなり_戻ると止まる前に戻る()
+        {
+            Open();
+            P.LoadSample("bug-array");
+            Press("StepInto");
+            Press("Run");
+            for (var i = 0; i < 600 && P.Machine.State == RunState.Running; i++) yield return null;
+            Assert.AreEqual(RunState.Stopped, P.Machine.State);
+            Assert.AreEqual(11, P.ErrorLine);
+            Assert.IsNotNull(P.FindButton("Problem_0"));
+            StringAssert.Contains("止まった：", P.NarrationShownText);
+            Press("Back");
+            Assert.AreEqual(RunState.Running, P.Machine.State);
+            Assert.AreEqual(0, P.ErrorLine);
+            Assert.AreEqual(11, P.RunningLine);
+        }
+
+        [UnityTest]
+        public IEnumerator 記録が上限に達したら長すぎると出し_結果だけ出す()
+        {
+            Open();
+            P.Limits = new CLimits { MaxHistory = 30 };
+            P.LoadSample("loop");
+            Press("StepInto");
+            Press("Run");
+            for (var i = 0; i < 600 && P.Machine.State == RunState.Running; i++) yield return null;
+            Assert.AreEqual(RunState.Finished, P.Machine.State);
+            Assert.IsTrue(P.Machine.HistoryFull);
+            StringAssert.Contains("1 歩ずつ見られない（長すぎる）", P.StatusShownText);
+            Assert.AreEqual(CRunner.Run(Sample("loop"), null, CLimits.Default).Output, P.Machine.Output);
+            Assert.IsFalse(P.FindButton("Back").interactable);
+        }
+
+        [UnityTest]
+        public IEnumerator 長い関数の1行は少しずつ進み_固まらない()
+        {
+            Open();
+            P.Editor.text = "int work(void)\n{\n    int s = 0;\n    for (int i = 0; i < 20000; i++) s += i % 7;\n    return s;\n}\nint main(void)\n{\n    int r = work();\n    return r % 100;\n}\n";
+            Press("StepInto");
+            Press("StepOver");
+            Assert.IsTrue(P.StepPending, "1 フレームでは終わらない");
+            yield return WaitIdle(2000);
+            Assert.AreEqual(10, P.Machine.PausedLine);
+            Assert.LessOrEqual(P.LongestSliceSteps, CodeLabPanel.SliceSize * (long)CodeLabPanel.MaxSlicesPerFrame);
         }
     }
 }

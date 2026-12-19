@@ -102,11 +102,20 @@ namespace ILW.CLang
 
         private int Text(Expr e)
         {
-            var s = Printer.Print(e);
+            var s = Printer.Print(e).Replace("((void *)0)", "NULL"); // NULL のマクロ（Lexer）を、書いたとおり NULL と出す
             var k = prog.Texts.IndexOf(s);
             if (k >= 0) return k;
             prog.Texts.Add(s);
             return prog.Texts.Count - 1;
+        }
+
+        /// <summary>struct の型の番号（Field 命令の C。malloc した記憶をどの形で使ったかを記憶の図に出すため）。</summary>
+        private int StructIndex(CType st)
+        {
+            var k = prog.StructTypes.IndexOf(st);
+            if (k >= 0) return k;
+            prog.StructTypes.Add(st);
+            return prog.StructTypes.Count - 1;
         }
 
         private static int KindOf(CType t) => t.Kind == TypeKind.Char ? 1 : t.Kind == TypeKind.Int ? 4 : 8;
@@ -300,7 +309,7 @@ namespace ILW.CLang
                 {
                     Emit(Op.Stmt, i);
                     Condition(i.Test, "if");
-                    var jz = Emit(Op.Jz, i);
+                    var jz = Emit(Op.Jz, i, 0, Text(i.Test));
                     Statement(i.Then);
                     if (i.Else != null)
                     {
@@ -318,7 +327,7 @@ namespace ILW.CLang
                     var top = Here;
                     Emit(Op.Stmt, w);
                     Condition(w.Test, "while");
-                    var jz = Emit(Op.Jz, w);
+                    var jz = Emit(Op.Jz, w, 0, Text(w.Test));
                     loops.Add(loop);
                     Statement(w.Body);
                     loops.RemoveAt(loops.Count - 1);
@@ -338,7 +347,7 @@ namespace ILW.CLang
                     var cond = Here;
                     Emit(Op.Stmt, w.Test);
                     Condition(w.Test, "do 〜 while");
-                    Emit(Op.Jnz, w, top);
+                    Emit(Op.Jnz, w, top, Text(w.Test));
                     foreach (var k in loop.Breaks) Patch(k, Here);
                     foreach (var k in loop.Continues) Patch(k, cond);
                     break;
@@ -355,7 +364,7 @@ namespace ILW.CLang
                     {
                         Emit(Op.Stmt, f);
                         Condition(f.Test, "for");
-                        jz = Emit(Op.Jz, f);
+                        jz = Emit(Op.Jz, f, 0, Text(f.Test));
                     }
                     loops.Add(loop);
                     Statement(f.Body);
@@ -624,7 +633,7 @@ namespace ILW.CLang
                     if (!st.Struct.Complete) throw Stop(m, "struct " + st.Struct.Tag + " の中身が定義されていない。");
                     var f = st.Struct.Field(m.Name);
                     if (f == null) throw Stop(m, "struct " + st.Struct.Tag + " に " + m.Name + " というメンバーは無い。");
-                    Emit(Op.Field, m, f.Value.offset, Text(m));
+                    Emit(Op.Field, m, f.Value.offset, Text(m), StructIndex(st));
                     return f.Value.type;
                 }
                 case Unary u when u.Op == "*":
@@ -824,7 +833,7 @@ namespace ILW.CLang
             else throw Stop(c, "? : の 2 つの値の型が合わない（" + tt + " と " + et + "）。");
             var ct = Value(c.Test);
             if (ct == null || !ct.IsScalar) throw Stop(c.Test, "? の前には数かポインタの条件を書く。");
-            var jz = Emit(Op.Jz, c);
+            var jz = Emit(Op.Jz, c, 0, Text(c.Test));
             Branch(c.Then, tt, result);
             var jmp = Emit(Op.Jmp, c);
             Patch(jz, Here);

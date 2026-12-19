@@ -16,11 +16,15 @@ namespace ILW.Lab.Runtime
     /// コード実験室（Phase 6c、設計書 docs/CODE_LAB_DESIGN.md §6・§7）。プログラミング研究室の端末から開く。
     /// C のコードを書いて（打てるのは ASCII だけ：Q7）、ゲームの中の C（ILW.CLang）で実行し、出力・誤り・お知らせを出す。
     /// Web 版はスレッドが使えないので、実行は 1 フレームに少しずつ（<see cref="FrameBudgetMs"/> ミリ秒まで）進める。
-    /// 1 行ずつ進める・戻る・メモリの表示は 6d で作る（今は「準備中」と出す）。
+    /// 1 歩ずつ進める・戻る・記憶の図は 6d（CodeLabPanel.Debug.cs）。
     /// </summary>
-    public sealed class CodeLabPanel : MonoBehaviour
+    public sealed partial class CodeLabPanel : MonoBehaviour
     {
-        public enum RunStatus { Idle, Running, Finished, Stopped, CompileFailed, Cancelled }
+        /// <summary>Debugging：1 歩ずつ見ている（実行の結果は Machine.State を見る）。</summary>
+        public enum RunStatus { Idle, Running, Finished, Stopped, CompileFailed, Cancelled, Debugging }
+
+        /// <summary>左（コード）・中央（記憶の図）・右（結果）の境目（画面の幅に対する割合）。</summary>
+        public const float EditorRight = 0.36f, MemoryRight = 0.66f;
 
         /// <summary>1 フレームに実行に使う時間の目安（ミリ秒）。これを超えたら次のフレームへ回す。</summary>
         public const int FrameBudgetMs = 8;
@@ -37,7 +41,8 @@ namespace ILW.Lab.Runtime
         private Text gutter, statusText, outputText, problemsText, countsText, messageText, slotText;
         private RectTransform viewport, content, highlight, problemColumn;
         private ScrollRect scroll;
-        private Button runButton, stopButton;
+        private Button runButton, stopButton, clearButton;
+        private Text narrationHeading, narrationText;
         private readonly List<Button> problemButtons = new List<Button>();
 
         private ProgressRecord progress;
@@ -117,13 +122,14 @@ namespace ILW.Lab.Runtime
             crt.offsetMin = new Vector2(-180, 20); crt.offsetMax = new Vector2(-24, -20);
 
             BuildEditor(t);
+            BuildMemory(t);
             BuildRight(t);
             BuildControls(t);
         }
 
         private void BuildEditor(Transform t)
         {
-            var box = UiKit.CreatePanel("EditorBox", t, new Vector2(0, 0), new Vector2(0.55f, 1), new Vector2(16, 110), new Vector2(-8, -104), new Color(0.05f, 0.07f, 0.10f, 1f)).rectTransform;
+            var box = UiKit.CreatePanel("EditorBox", t, new Vector2(0, 0), new Vector2(EditorRight, 1), new Vector2(16, 110), new Vector2(-8, -104), new Color(0.05f, 0.07f, 0.10f, 1f)).rectTransform;
             viewport = UiKit.CreateRect("Viewport", box, Vector2.zero, Vector2.one, new Vector2(4, 4), new Vector2(-4, -4));
             viewport.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f);
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -177,11 +183,11 @@ namespace ILW.Lab.Runtime
 
         private void BuildRight(Transform t)
         {
-            var right = UiKit.CreatePanel("RightColumn", t, new Vector2(0.55f, 0), new Vector2(1, 1), new Vector2(8, 40), new Vector2(-16, -104), UiKit.PanelColor).rectTransform;
+            var right = UiKit.CreatePanel("RightColumn", t, new Vector2(MemoryRight, 0), new Vector2(1, 1), new Vector2(8, 40), new Vector2(-16, -104), UiKit.PanelColor).rectTransform;
             UiKit.MakeColumn(right, 6f, 14);
             UiKit.Heading(right, "ひな形（読み込んで書き換える）");
-            var grid = UiKit.Grid(right, "Samples", new Vector2(196, 40), 4, 6);
-            UiKit.Height(grid, 2 * 46f);
+            var grid = UiKit.Grid(right, "Samples", new Vector2(196, 38), 3, 5);
+            UiKit.Height(grid, 3 * 43f);
             foreach (var s in CodeSamples.All)
             {
                 var sample = s;
@@ -191,18 +197,21 @@ namespace ILW.Lab.Runtime
             for (var i = 0; i < ProgressRecord.CodeSlots.Count; i++)
             {
                 var slot = i;
-                UiKit.Button(saveRow, "Save_" + (i + 1), "保存 " + (i + 1), () => SaveSlot(slot), 18);
+                UiKit.Button(saveRow, "Save_" + (i + 1), "保存 " + (i + 1), () => SaveSlot(slot), 16);
             }
             for (var i = 0; i < ProgressRecord.CodeSlots.Count; i++)
             {
                 var slot = i;
-                UiKit.Button(saveRow, "Load_" + (i + 1), "読込 " + (i + 1), () => LoadSlot(slot), 18);
+                UiKit.Button(saveRow, "Load_" + (i + 1), "読込 " + (i + 1), () => LoadSlot(slot), 16);
             }
             slotText = UiKit.Label(right, "Slots", "", 16, UiKit.SubTextColor);
             messageText = UiKit.Label(right, "Message", "", 18, UiKit.WarningColor);
 
             UiKit.Heading(right, "実行の結果");
-            statusText = UiKit.Label(right, "Status", "", 20, UiKit.TextColor);
+            statusText = UiKit.Label(right, "Status", "", 19, UiKit.TextColor);
+            narrationHeading = UiKit.Heading(right, "今の処理（最後の 1 歩でしたこと）");
+            narrationText = UiKit.Label(right, "Narration", "", 17, new Color(0.85f, 0.92f, 1f));
+            narrationText.supportRichText = false;
             var outBox = UiKit.CreatePanel("OutputBox", right, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.05f, 1f));
             outBox.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
             var outScroll = UiKit.ScrollColumn(outBox.transform, "OutputScroll", 0f);
@@ -219,16 +228,13 @@ namespace ILW.Lab.Runtime
 
         private void BuildControls(Transform t)
         {
-            var controls = UiKit.CreatePanel("Controls", t, new Vector2(0, 0), new Vector2(0.55f, 0), new Vector2(16, 40), new Vector2(-8, 102), UiKit.PanelColor).rectTransform;
+            var controls = UiKit.CreatePanel("Controls", t, new Vector2(0, 0), new Vector2(MemoryRight, 0), new Vector2(16, 40), new Vector2(-8, 102), UiKit.PanelColor).rectTransform;
             var c = controls.gameObject.AddComponent<HorizontalLayoutGroup>();
-            c.spacing = 6; c.padding = new RectOffset(8, 8, 6, 6); c.childControlWidth = true; c.childControlHeight = true; c.childForceExpandWidth = true; c.childForceExpandHeight = true;
-            runButton = UiKit.Button(controls, "Run", "▶ 実行", Run, 22);
-            stopButton = UiKit.Button(controls, "Stop", "■ 止める", Cancel, 22);
-            var step = UiKit.Button(controls, "StepPending", "1 行ずつ（準備中）", null, 18);
-            step.interactable = false;
-            var back = UiKit.Button(controls, "BackPending", "戻る（準備中）", null, 18);
-            back.interactable = false;
-            UiKit.Button(controls, "Clear", "出力を消す", ClearResults, 18);
+            c.spacing = 5; c.padding = new RectOffset(8, 8, 6, 6); c.childControlWidth = true; c.childControlHeight = true; c.childForceExpandWidth = true; c.childForceExpandHeight = true;
+            runButton = UiKit.Button(controls, "Run", "▶ 実行", Run, 20);
+            stopButton = UiKit.Button(controls, "Stop", "■ 止める", Cancel, 20);
+            BuildStepControls(controls);
+            clearButton = UiKit.Button(controls, "Clear", "出力を消す", ClearResults, 17);
         }
 
         // ---------------------------------------------------------------- 開く・閉じる
@@ -248,7 +254,7 @@ namespace ILW.Lab.Runtime
 
         public void Close()
         {
-            if (Status == RunStatus.Running) Cancel();
+            if (Status == RunStatus.Running || Status == RunStatus.Debugging) Cancel();
             editor.DeactivateInputField();
             canvas.enabled = false;
         }
@@ -301,6 +307,7 @@ namespace ILW.Lab.Runtime
         public void Run()
         {
             if (Status == RunStatus.Running) return;
+            if (Status == RunStatus.Debugging) { ContinueToEnd(); return; }
             ClearResults();
             runSource = editor.text;
             compiled = CRunner.Compile(runSource, CLimits.Default);
@@ -324,6 +331,7 @@ namespace ILW.Lab.Runtime
         /// <summary>実行を途中でやめる（止めた行を光らせたまま残す）。</summary>
         public void Cancel()
         {
+            if (Status == RunStatus.Debugging) { EndSession(); return; }
             if (Status != RunStatus.Running) return;
             Status = RunStatus.Cancelled;
             editor.readOnly = false;
@@ -333,7 +341,7 @@ namespace ILW.Lab.Runtime
 
         public void ClearResults()
         {
-            if (Status == RunStatus.Running) return;
+            if (Status == RunStatus.Running || Status == RunStatus.Debugging) return;
             Status = RunStatus.Idle;
             machine = null;
             compiled = null;
@@ -346,6 +354,7 @@ namespace ILW.Lab.Runtime
         {
             if (!IsOpen) return;
             if (Status == RunStatus.Running) Step();
+            else if (Status == RunStatus.Debugging) DebugUpdate();
         }
 
         private void Step()
@@ -413,7 +422,7 @@ namespace ILW.Lab.Runtime
         /// <summary>今のコードを消す操作の確かめ。書き換えていなければすぐ true。</summary>
         private bool Confirm(string key, string message)
         {
-            if (Status == RunStatus.Running) { messageText.text = "実行中は読み込めません（先に「止める」）。"; return false; }
+            if (Status == RunStatus.Running || Status == RunStatus.Debugging) { messageText.text = "実行中は読み込めません（先に「止める」）。"; return false; }
             if (!dirty || pendingConfirm == key) { pendingConfirm = null; return true; }
             pendingConfirm = key;
             messageText.text = message;
@@ -444,6 +453,7 @@ namespace ILW.Lab.Runtime
         }
 
         private int pendingCaret = -1;
+        private int scrolledLine;
 
         // ---------------------------------------------------------------- 表示
 
@@ -460,9 +470,16 @@ namespace ILW.Lab.Runtime
 
         private void RefreshAll()
         {
-            runButton.interactable = Status != RunStatus.Running;
-            stopButton.interactable = Status == RunStatus.Running;
+            if (Status == RunStatus.Debugging) SyncDebugLines();
+            runButton.interactable = Status != RunStatus.Running && !(Status == RunStatus.Debugging && (machine.State != RunState.Running || toEnd));
+            UiKit.SetButtonText(runButton, Status == RunStatus.Debugging ? "▶ 最後まで" : "▶ 実行");
+            stopButton.interactable = Status == RunStatus.Running || Status == RunStatus.Debugging;
+            UiKit.SetButtonText(stopButton, Status == RunStatus.Debugging ? "■ 終える" : "■ 止める");
+            clearButton.interactable = Status != RunStatus.Running && Status != RunStatus.Debugging;
+            RefreshStepControls();
             statusText.text = StatusText();
+            narrationText.text = NarrationText();
+            RefreshMemory();
             OutputShownText = OutputText();
             outputText.text = Monospaced(OutputShownText);
             RefreshProblems();
@@ -480,6 +497,7 @@ namespace ILW.Lab.Runtime
                 case RunStatus.Stopped: return "実行の途中で止まりました（" + machine.Error.Line + " 行目）。";
                 case RunStatus.CompileFailed: return "翻訳できませんでした（実行していません）。誤り " + compiled.Errors.Count + " 件。";
                 case RunStatus.Cancelled: return "「止める」で実行をやめました（" + RunningLine + " 行目）。";
+                case RunStatus.Debugging: return DebugStatusText();
                 default: return "";
             }
         }
@@ -525,7 +543,7 @@ namespace ILW.Lab.Runtime
             problemButtons.Clear();
             var lines = new List<CDiagnostic>();
             if (Status == RunStatus.CompileFailed) lines.AddRange(compiled.Errors);
-            if (Status == RunStatus.Stopped) lines.Add(machine.Error);
+            if (Status == RunStatus.Stopped || (Status == RunStatus.Debugging && machine.State == RunState.Stopped)) lines.Add(machine.Error);
             foreach (var d in lines.Take(8))
             {
                 var line = d.Line;
@@ -543,7 +561,8 @@ namespace ILW.Lab.Runtime
             if (lines.Count > 8) sb.Append("ほかに " + (lines.Count - 8) + " 件\n");
             if (machine != null && Status != RunStatus.Running)
                 foreach (var n in machine.Notes) sb.Append("お知らせ：").Append(n).Append('\n');
-            if (Status == RunStatus.Finished && machine.Notes.Count == 0) sb.Append("誤り・お知らせはありません。");
+            var finished = Status == RunStatus.Finished || (Status == RunStatus.Debugging && machine.State == RunState.Finished);
+            if (finished && machine.Notes.Count == 0) sb.Append("誤り・お知らせはありません。");
             problemsText.text = sb.ToString().TrimEnd('\n');
         }
 
@@ -630,7 +649,8 @@ namespace ILW.Lab.Runtime
                     ScrollTo(line);
                 }
             }
-            else if (RunningLine > 0 && Status == RunStatus.Running) ScrollTo(RunningLine);
+            else if (RunningLine > 0 && (Status == RunStatus.Running || Status == RunStatus.Debugging) && RunningLine != scrolledLine) { scrolledLine = RunningLine; ScrollTo(RunningLine); }
+            if (arrowsDirty) DrawArrows();
         }
     }
 }

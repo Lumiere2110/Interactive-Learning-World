@@ -105,6 +105,8 @@ namespace ILW.CLang
         public List<VarInfo> Globals { get; } = new List<VarInfo>();
         public List<byte[]> Strings { get; } = new List<byte[]>();
         public List<string> Texts { get; } = new List<string>();
+        /// <summary>-> と . で使った struct の型（Field 命令の C が番号）。</summary>
+        public List<CType> StructTypes { get; } = new List<CType>();
         public int MainIndex { get; set; } = -1;
         public string[] SourceLines { get; set; }
     }

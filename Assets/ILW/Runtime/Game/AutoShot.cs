@@ -563,6 +563,46 @@ namespace ILW.Game
                 while (cl.Status == ILW.Lab.Runtime.CodeLabPanel.RunStatus.Running) yield return null;
                 yield return Seconds(0.3f);
                 yield return Shot(dir, "32zz4_codelab_limit");
+                // 6d：1 歩ずつ・記憶の図
+                cl.LoadSample("array");
+                cl.LoadSample("array");
+                cl.StepInto();
+                cl.StepInto();
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz5_step_array");
+                cl.Cancel();
+                cl.LoadSample("list");
+                cl.StepInto();
+                while (cl.ShownMemory.Heap.Count < 3 || cl.Machine.Depth > 1) { cl.StepInto(); while (cl.StepPending) yield return null; }
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz6_step_list_arrows");
+                cl.Cancel();
+                cl.LoadSample("recursion");
+                cl.StepInto();
+                while (cl.Machine.Depth < 4) { cl.StepInto(); while (cl.StepPending) yield return null; }
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz7_step_recursion");
+                cl.StepInto(); cl.StepInto();
+                while (cl.StepPending) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz8_step_return");
+                cl.Cancel();
+                cl.LoadSample("bug-array");
+                cl.StepInto();
+                cl.Run();
+                while (cl.GoingToEnd) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz9_step_stopped");
+                cl.Cancel();
+                cl.LoadSample("loop");
+                cl.Limits = new ILW.CLang.CLimits { MaxHistory = 40 };
+                cl.StepInto();
+                cl.Run();
+                while (cl.Machine.State == ILW.CLang.RunState.Running) yield return null;
+                yield return Seconds(0.3f);
+                yield return Shot(dir, "32zz9b_step_too_long");
+                cl.Limits = ILW.CLang.CLimits.Default;
+                cl.Cancel();
                 lab.CloseLesson();
                 yield return Frames(3);
 

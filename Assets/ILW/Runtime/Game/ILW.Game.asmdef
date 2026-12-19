@@ -13,6 +13,7 @@
         "ILW.Lab.Quiz",
         "ILW.Lab.Runtime",
         "ILW.Algo.Core",
+        "ILW.CLang",
         "ILW.Save",
         "ILW.Visualization",
         "ILW.LearningUI",

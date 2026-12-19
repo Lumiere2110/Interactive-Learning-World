@@ -33,6 +33,9 @@ namespace ILW.CLang
         public bool Freed;
         public int Line;
         public int Size;
+        /// <summary>malloc した記憶を、どの形で使ったか（記憶の図に出すため。-> で使った struct・読み書きの大きさ 1/4/8）。</summary>
+        public CType ShapeStruct;
+        public int ShapeKind;
     }
 
     public enum RunState { Running, Finished, Stopped }
@@ -42,7 +45,7 @@ namespace ILW.CLang
     /// 配列の外・値を入れる前の読み・NULL・free した記憶・int のあふれ・0 で割るなど（未定義動作）と、上限を超えることを見つけたら止める。
     /// Run(budget) で少しずつ実行できる（Web 版で 1 フレームずつ動かすため）。
     /// </summary>
-    public sealed class Machine
+    public sealed partial class Machine
     {
         private sealed class Frame
         {
@@ -155,11 +158,17 @@ namespace ILW.CLang
             memUsed += size;
             var o = new MemObj { Id = nextId++, Name = name, Kind = kind, Type = type, Size = size, Data = new byte[size], Init = new bool[size], Line = line };
             objects[o.Id] = o;
+            if (rec) undo.Add(() => objects.Remove(o.Id));
             return o;
         }
 
         private void Release(MemObj o)
         {
+            if (rec)
+            {
+                var d = o.Data; var i = o.Init; var p = o.Ptrs;
+                undo.Add(() => { o.Data = d; o.Init = i; o.Ptrs = p; });
+            }
             memUsed -= o.Size;
             o.Data = null;
             o.Init = null;
@@ -212,15 +221,22 @@ namespace ILW.CLang
             for (var k = 0; k < kind; k++)
                 if (!o.Init[p.Num + k])
                     throw Fail((text ?? PathOf(o, p.Num)) + " は、値を入れる前に読まれた（C では何が入っているか決まっていない）。");
+            Shape(o, kind);
+            Val r;
             if (kind == 8)
             {
-                if (o.Ptrs != null && o.Ptrs.TryGetValue(p.Num, out var v)) return v;
-                for (var k = 0; k < 8; k++)
-                    if (o.Data[p.Num + k] != 0) throw Fail((text ?? PathOf(o, p.Num)) + " をポインタとして読んだが、ポインタを書いた場所ではない。");
-                return Val.NullPtr;
+                if (o.Ptrs != null && o.Ptrs.TryGetValue(p.Num, out var v)) r = v;
+                else
+                {
+                    for (var k = 0; k < 8; k++)
+                        if (o.Data[p.Num + k] != 0) throw Fail((text ?? PathOf(o, p.Num)) + " をポインタとして読んだが、ポインタを書いた場所ではない。");
+                    r = Val.NullPtr;
+                }
             }
-            if (kind == 4) return Val.Int(BitConverter.ToInt32(o.Data, p.Num));
-            return Val.Int((sbyte)o.Data[p.Num]);
+            else if (kind == 4) r = Val.Int(BitConverter.ToInt32(o.Data, p.Num));
+            else r = Val.Int((sbyte)o.Data[p.Num]);
+            if (events != null && text != null) Note(StepEventKind.Read, text, Show(r, kind));
+            return r;
         }
 
         private void Write(Val p, int kind, Val v, string text)
@@ -228,7 +244,10 @@ namespace ILW.CLang
             var o = Target(p, text, "書こう");
             if (o.Kind == MemKind.String) throw Fail("文字列リテラル（\"…\"）は書き換えられない" + Of(text) + "。文字の配列 char s[] = \"…\"; にする。");
             CheckRange(o, p.Num, kind, text, "書こう");
+            Touch(o, p.Num, kind);
+            Shape(o, kind);
             ClearPtrs(o, p.Num, kind);
+            if (events != null) Note(StepEventKind.Write, text ?? PathOf(o, p.Num), Show(v, kind), o.Id, p.Num, kind);
             if (kind == 8)
             {
                 for (var k = 0; k < 8; k++) o.Data[p.Num + k] = 0;
@@ -312,7 +331,12 @@ namespace ILW.CLang
             var fr = frames[frames.Count - 1];
             foreach (var id in fr.Locals)
             {
-                if (objects.TryGetValue(id, out var o)) { Release(o); objects.Remove(id); }
+                if (objects.TryGetValue(id, out var o))
+                {
+                    Release(o);
+                    objects.Remove(id);
+                    if (rec) undo.Add(() => objects[o.Id] = o);
+                }
             }
             frames.RemoveAt(frames.Count - 1);
             if (frames.Count == 0)
@@ -342,6 +366,7 @@ namespace ILW.CLang
             if (fr.Pc >= code.Count) throw Fail("内部の誤り：関数の終わりを越えた。", CErrorKind.Semantic);
             var ins = code[fr.Pc++];
             curInstr = ins;
+            returned = false;
             if (++Steps > limits.MaxSteps)
             {
                 Steps--; // 数えるのは実行した命令だけ（上限を超えた命令は実行しない）
@@ -378,6 +403,8 @@ namespace ILW.CLang
                     Array.Copy(so.Data, src.Num, data, 0, ins.A);
                     Array.Copy(so.Init, src.Num, init, 0, ins.A);
                     var ptrs = so.Ptrs?.Where(kv => kv.Key >= src.Num && kv.Key < src.Num + ins.A).Select(kv => (kv.Key - src.Num, kv.Value)).ToList();
+                    Touch(dobj, dst.Num, ins.A);
+                    if (events != null) Note(StepEventKind.Write, PathOf(dobj, dst.Num), "（" + PathOf(so, src.Num) + " を写した）", dobj.Id, dst.Num, ins.A);
                     ClearPtrs(dobj, dst.Num, ins.A);
                     Array.Copy(data, 0, dobj.Data, dst.Num, ins.A);
                     Array.Copy(init, 0, dobj.Init, dst.Num, ins.A);
@@ -394,6 +421,8 @@ namespace ILW.CLang
                     var p = stack[sp - 1];
                     var o = Target(p, null, "書こう");
                     CheckRange(o, p.Num, ins.A, null, "書こう");
+                    Touch(o, p.Num, ins.A);
+                    if (events != null) Note(StepEventKind.Write, PathOf(o, p.Num), null, o.Id, p.Num, ins.A); // 値が null：0 で埋めた
                     ClearPtrs(o, p.Num, ins.A);
                     for (var k = 0; k < ins.A; k++) { o.Data[p.Num + k] = 0; o.Init[p.Num + k] = true; }
                     break;
@@ -469,14 +498,25 @@ namespace ILW.CLang
                     var p = PopV();
                     var text = TextOf(ins.B);
                     if (p.Obj == 0) throw Fail("NULL ポインタのメンバーを使おうとした" + Of(text) + "。NULL でないか先に確かめる。");
-                    Target(p, text, "使おう");
+                    var fo = Target(p, text, "使おう");
+                    if (fo.Kind == MemKind.Heap && fo.ShapeStruct == null && ins.C >= 0 && ins.C < prog.StructTypes.Count)
+                    {
+                        if (rec) { var old = fo.ShapeKind; undo.Add(() => { fo.ShapeStruct = null; fo.ShapeKind = old; }); }
+                        fo.ShapeStruct = prog.StructTypes[ins.C];
+                    }
                     Push(new Val { Obj = p.Obj, Num = p.Num + ins.A });
                     break;
                 }
                 case Op.TruncChar: Push(Val.Int((sbyte)PopInt())); break;
                 case Op.Jmp: fr.Pc = ins.A; break;
-                case Op.Jz: if (PopV().IsZero) fr.Pc = ins.A; break;
-                case Op.Jnz: if (!PopV().IsZero) fr.Pc = ins.A; break;
+                case Op.Jz:
+                case Op.Jnz:
+                {
+                    var cv = PopV();
+                    if (events != null && ins.B >= 0) Note(StepEventKind.Cond, TextOf(ins.B), cv.IsZero ? "0（偽）" : (cv.IsPointer ? "NULL でない" : cv.Num.ToString()) + "（真）");
+                    if (cv.IsZero == (ins.Op == Op.Jz)) fr.Pc = ins.A;
+                    break;
+                }
                 case Op.IncDec:
                 {
                     var p = PopV();
@@ -499,31 +539,54 @@ namespace ILW.CLang
                 {
                     var args = new Val[ins.B];
                     for (var i = ins.B - 1; i >= 0; i--) args[i] = PopV();
-                    PushFrame(prog.Functions[ins.A], args, ins.C == 1);
+                    var callee = prog.Functions[ins.A];
+                    if (events != null) Note(StepEventKind.Call, callee.Name + "(" + string.Join(", ", args.Select((a, i) => Show(a, KindOfType(callee.Locals[i].Type)))) + ")", null);
+                    PushFrame(callee, args, ins.C == 1);
                     break;
                 }
                 case Op.Builtin:
                 {
                     var args = new Val[ins.B];
                     for (var i = ins.B - 1; i >= 0; i--) args[i] = PopV();
+                    var before = output.Count;
                     var r = CallBuiltin((BuiltinFn)ins.A, args);
+                    if (events != null) NoteBuiltin((BuiltinFn)ins.A, args, r, before);
                     if (ins.C == 1) Push(r);
                     break;
                 }
-                case Op.Ret: PopFrame(PopV(), true); break;
-                case Op.RetVoid: PopFrame(null, false); break;
+                case Op.Ret:
+                {
+                    var rv = PopV();
+                    if (events != null && inMain) Note(StepEventKind.Return, fr.F.Name, Show(rv, KindOfType(fr.F.Returns)));
+                    PopFrame(rv, true);
+                    returned = true;
+                    break;
+                }
+                case Op.RetVoid:
+                    if (events != null && inMain) Note(StepEventKind.Return, fr.F.Name, null);
+                    PopFrame(null, false);
+                    returned = true;
+                    break;
                 case Op.FallOff:
                     if (fr.Want) throw Fail("関数 " + fr.F.Name + " が return をせずに終わったのに、呼んだ側がその値を使った（C では値が決まっていない）。");
+                    if (events != null && inMain) Note(StepEventKind.Return, fr.F.Name, null);
                     PopFrame(null, false);
+                    returned = true;
                     break;
                 case Op.Stmt:
                     LineCounts.TryGetValue(ins.Line, out var cnt);
                     LineCounts[ins.Line] = cnt + 1;
+                    if (rec)
+                    {
+                        var line = ins.Line;
+                        undo.Add(() => { if (cnt == 0) LineCounts.Remove(line); else LineCounts[line] = cnt; });
+                    }
                     break;
                 case Op.Decl:
                 {
                     if (objects.TryGetValue(fr.Locals[ins.A], out var o))
                     {
+                        Touch(o, 0, o.Size);
                         for (var k = 0; k < o.Size; k++) o.Init[k] = false;
                         o.Ptrs = null;
                     }
@@ -629,6 +692,7 @@ namespace ILW.CLang
                     if (o.Kind != MemKind.Heap) throw Fail(Describe(o) + " は malloc で確保したものではないので free できない。");
                     if (o.Freed) throw Fail("同じ記憶（" + Where(o) + "）を 2 回 free した。");
                     if (p.Num != 0) throw Fail("free には malloc が返した位置（先頭）を渡す（" + p.Num + " バイトずれている）。");
+                    if (rec) undo.Add(() => o.Freed = false);
                     o.Freed = true;
                     Release(o);
                     return Val.Int(0);
