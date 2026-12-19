@@ -1,0 +1,97 @@
+/* A* 探索：格子の地図で、f = g + h（歩数 + ゴールまでの見込み）が最小のマスから調べて、最短の歩数を求める */
+#define W 8
+#define H 6
+#define INF 99          /* まだ歩数が分からないマス（どの歩数より大きい数） */
+
+int wall[H][W];         /* wall[y][x] が 1 なら壁 */
+int sx = 0, sy = 0;     /* スタートのマス (x, y) */
+int gx = 7, gy = 5;     /* ゴールのマス (x, y) */
+int g[H][W];            /* g[y][x]：スタートからの、今わかっている最少の歩数 */
+int open[H][W];         /* 1 なら候補（見つけたが、まだ調べていない） */
+int done[H][W];         /* 1 なら調べ終えた（歩数が確定した） */
+int from[H][W];         /* 直前のマス（y * W + x。無ければ -1） */
+int count = 0;          /* 調べたマスの数 */
+int dx[4] = {0, 0, -1, 1};  /* 上・下・左・右 */
+int dy[4] = {-1, 1, 0, 0};
+
+void start(int x, int y)
+{
+    sx = x;                             /*@start:x,y*/
+    sy = y;
+}
+
+void goal(int x, int y)
+{
+    gx = x;                             /*@goal:x,y*/
+    gy = y;
+}
+
+void add_wall(int x, int y)
+{
+    wall[y][x] = 1;                     /*@wall:x,y*/
+}
+
+int h(int x, int y)             /* ゴールまでの見込みの歩数：横と縦の差の合計（マンハッタン距離） */
+{
+    int ax, ay;
+
+    ax = x > gx ? x - gx : gx - x;
+    ay = y > gy ? y - gy : gy - y;
+    return ax + ay;
+}
+
+int search(void)
+{
+    int x, y, k, f, bx, by, bf, bh, nx, ny;
+
+    for (y = 0; y < H; y++) {
+        for (x = 0; x < W; x++) {
+            g[y][x] = INF;
+            open[y][x] = 0;
+            done[y][x] = 0;
+            from[y][x] = -1;
+        }
+    }
+    count = 0;
+    g[sy][sx] = 0;                      /*@begin:sx,sy*/
+    open[sy][sx] = 1;
+    while (1) {
+        bx = -1;                        /*@round:count*/
+        by = -1;
+        bf = INF;
+        bh = INF;
+        for (y = 0; y < H; y++) {
+            for (x = 0; x < W; x++) {
+                if (open[y][x]) {
+                    f = g[y][x] + h(x, y);
+                    if (f < bf || (f == bf && h(x, y) < bh)) {  /*@cand:x,y,f,bf?*/
+                        bx = x;         /*@better:x,y,f*/
+                        by = y;
+                        bf = f;
+                        bh = h(x, y);
+                    }
+                }
+            }
+        }
+        if (bx == -1) {                 /*@none:count?*/
+            return -1;
+        }
+        open[by][bx] = 0;               /*@take:bx,by*/
+        done[by][bx] = 1;
+        count++;
+        if (bx == gx && by == gy) {     /*@reach:bx,by?*/
+            return g[by][bx];
+        }
+        for (k = 0; k < 4; k++) {
+            nx = bx + dx[k];
+            ny = by + dy[k];
+            if (nx >= 0 && nx < W && ny >= 0 && ny < H && !wall[ny][nx] && !done[ny][nx]) {  /*@next:nx,ny?*/
+                if (g[by][bx] + 1 < g[ny][nx]) {  /*@relax:nx,ny?*/
+                    g[ny][nx] = g[by][bx] + 1;    /*@upd:nx,ny*/
+                    from[ny][nx] = by * W + bx;
+                    open[ny][nx] = 1;
+                }
+            }
+        }
+    }
+}

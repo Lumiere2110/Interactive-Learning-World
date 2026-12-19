@@ -32,7 +32,8 @@
     {
       "title": "A*探索",
       "stage": 6,
-      "status": "planned"
+      "status": "verified",
+      "algorithm": "info.graph.astar"
     }
   ]
 }

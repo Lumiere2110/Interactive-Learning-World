@@ -71,6 +71,22 @@ namespace ILW.Tests.Pure.Lab
             int[] Tasks(params int[] ab) => Enumerable.Range(0, ab.Length / 2).Select(k => E(3, ab[2 * k], ab[2 * k + 1])).Append(E(4)).ToArray();
             int[] Items(int cap, params int[] wv) => Enumerable.Range(0, wv.Length / 2).Select(k => E(3, wv[2 * k], wv[2 * k + 1])).Append(E(4, cap)).ToArray();
             var list = new List<int[]>();
+            if (g is IMapAlgorithm map)
+            {
+                // 地図：壁なし・回り込む壁・道が無い（ゴールを囲む）・スタートの隣がゴール・続けて 2 回 search・最初のスタートとゴールのまま、と乱数
+                int[] Map(int sx, int sy, int gx, int gy, params int[] w) =>
+                    new[] { E(1, sx, sy), E(2, gx, gy) }.Concat(Enumerable.Range(0, w.Length / 2).Select(k => E(3, w[2 * k], w[2 * k + 1]))).Append(E(4)).ToArray();
+                list.Add(Map(1, 1, 6, 4));
+                list.Add(Map(0, 2, 7, 2, 4, 0, 4, 1, 4, 2, 4, 3, 4, 4));
+                list.Add(Map(7, 2, 1, 0, 2, 0, 1, 1, 7, 1));
+                list.Add(Map(0, 0, 7, 5, 6, 5, 7, 4));
+                list.Add(Map(3, 3, 4, 3));
+                list.Add(new[] { E(4) });
+                list.Add(Map(0, 0, 5, 0, 2, 0, 2, 1).Concat(new[] { E(3, 3, 3), E(1, 6, 5), E(4) }).ToArray());
+                var mr = new SplitMix64(8282UL);
+                for (var t = 0; t < 40; t++) list.Add(g.RandomOps(mr, 0, variant));
+                return list;
+            }
             if (variant == "coin")
             {
                 list.Add(Coins(6, 1, 3, 4));

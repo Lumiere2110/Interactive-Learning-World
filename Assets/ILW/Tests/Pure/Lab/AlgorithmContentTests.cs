@@ -374,6 +374,25 @@ namespace ILW.Tests.Pure.Lab
                 // 正解や別の間違いと同じ値になった選択肢は出さない（その場合は見つからなくてよい）
                 if (w.Count == 1) Assert.AreEqual(R(value), w[0].Text, q.Prompt + "：" + key);
             }
+            if (g is ILW.Algo.Applied.AStar astar)
+            {
+                string Way(int v) => v < 0 ? "−1（道が無い）" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var m = astar.MapOf(q.Array);
+                var dist = ILW.Tests.Pure.Algo.AStarModels.BfsDistance(m);
+                var isAstar = !q.Prompt.Contains("h = 0");
+                Assert.AreEqual(Way(dist), q.CorrectChoice.Text, q.Prompt);
+                void WrongWay(string key, int value)
+                {
+                    var w = wrong.Where(x => x.Reason.Contains(key)).ToList();
+                    Assert.LessOrEqual(w.Count, 1, key);
+                    if (w.Count == 1) Assert.AreEqual(Way(value), w[0].Text, q.Prompt + "：" + key);
+                }
+                WrongWay("マンハッタン距離", System.Math.Abs(m.Sx - m.Gx) + System.Math.Abs(m.Sy - m.Gy));
+                WrongWay("調べたマスの数", ILW.Tests.Pure.Algo.AStarModels.Search(m, isAstar).order.Count);
+                if (dist >= 0) WrongWay("スタートも数えた", dist + 1);
+                Assert.AreEqual(wrong.Count, wrong.Count(x => x.Reason.Contains("マンハッタン距離") || x.Reason.Contains("調べたマスの数") || x.Reason.Contains("スタートも数えた")));
+                return;
+            }
             if (g is ILW.Algo.Applied.Queens)
             {
                 var n = last.a;
@@ -653,6 +672,17 @@ namespace ILW.Tests.Pure.Lab
                         int row = int.Parse(e.TextArgs["row"]), col = int.Parse(e.TextArgs["col"]), r = int.Parse(e.TextArgs["r"]), qr = int.Parse(e.TextArgs["q"]);
                         Assert.Less(r, row, q.Prompt);
                         yes = qr == col || System.Math.Abs(qr - col) == row - r; // 同じ列か、同じ斜め
+                        break;
+                    }
+                    case ILW.Algo.Applied.AStar.Id:
+                    {
+                        // f < bf、または f が同じで h < bh（∞ は INF = 99）。f = g + h も確かめる
+                        int Num(string k) => e.TextArgs[k] == "∞" ? 99 : int.Parse(e.TextArgs[k]);
+                        // 隣の歩数の比べ：進んだ歩数 ng < 今の g
+                        if (e.TextKey.StartsWith("relax_", StringComparison.Ordinal)) { yes = Num("ng") < Num("gv"); break; }
+                        Assert.IsTrue(e.TextKey.StartsWith("cand_", StringComparison.Ordinal), e.TextKey);
+                        Assert.AreEqual(Num("g") + Num("h"), Num("f"), q.Prompt);
+                        yes = Num("f") < Num("bf") || (Num("f") == Num("bf") && Num("h") < Num("bh"));
                         break;
                     }
                     default: Assert.Fail("判定が無い：" + id); return;

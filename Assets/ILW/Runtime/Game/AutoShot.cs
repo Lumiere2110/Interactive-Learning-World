@@ -489,6 +489,41 @@ namespace ILW.Game
                 lab.CloseLesson();
                 yield return Frames(3);
 
+                // 第 6 段階③：A* 探索（グラフ理論研究室）。A* の途中・壁を回り込む途中・終わり、h = 0 の終わり、操作実験
+                foreach (var (example, zero, line, nth, name) in new[]
+                         {
+                             (0, false, "cand", 12, "32zq_astar_open"), (1, false, "relax", 30, "32zr_astar_wall"),
+                             (1, false, "", 0, "32zs_astar_done"), (1, true, "", 0, "32zt_zero_done"),
+                         })
+                {
+                    lab.UseTerminal(lab.Lab.TerminalOf("graphs"));
+                    yield return Frames(3);
+                    Press(lab, "Pick_info.graph.astar");
+                    yield return Seconds(1.2f);
+                    ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Animation);
+                    if (zero) Press(lab, "Var_zero");
+                    Press(lab, "Ex_" + example);
+                    var tr = ap.Player.Trace;
+                    var hits = tr.Events.Select((e, k) => (e, k)).Where(x => x.e.LineId == line).ToList();
+                    ap.Player.JumpTo(hits.Count == 0 ? tr.Length : hits[System.Math.Min(nth, hits.Count - 1)].k + 1);
+                    yield return Seconds(0.6f);
+                    yield return Shot(dir, name);
+                    lab.CloseLesson();
+                    yield return Frames(3);
+                }
+                lab.UseTerminal(lab.Lab.TerminalOf("graphs"));
+                yield return Frames(3);
+                Press(lab, "Pick_info.graph.astar");
+                yield return Seconds(1.2f);
+                ap.SelectTab(ILW.Lab.Runtime.AlgoLessonPanel.Tab.Experiment);
+                Press(lab, "Grid_Ex1");
+                Press(lab, "Map_4_4");
+                ap.Player.JumpTo(ap.Player.Trace.Length);
+                yield return Seconds(0.6f);
+                yield return Shot(dir, "32zu_astar_experiment");
+                lab.CloseLesson();
+                yield return Frames(3);
+
                 var library = lab.LabPlan.Room("library");
                 var lin = CampusBuilder.V(Directions.Unit(library.Into));
                 lab.Lab.DoorOf("library").Open();

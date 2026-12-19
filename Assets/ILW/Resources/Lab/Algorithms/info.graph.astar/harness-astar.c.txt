@@ -1,0 +1,25 @@
+static void ilw_bits(int a[H][W]) { int ilw_x, ilw_y, ilw_b; printf(" /"); for (ilw_y = 0; ilw_y < H; ilw_y++) { ilw_b = 0; for (ilw_x = 0; ilw_x < W; ilw_x++) if (a[ilw_y][ilw_x]) ilw_b += 1 << ilw_x; printf(" %d", ilw_b); } }
+static void ilw_dump(void) { int ilw_x, ilw_y; printf(" | %d %d %d %d %d", sx, sy, gx, gy, count); ilw_bits(wall); ilw_bits(open); ilw_bits(done); printf(" /"); for (ilw_y = 0; ilw_y < H; ilw_y++) for (ilw_x = 0; ilw_x < W; ilw_x++) printf(" %d", g[ilw_y][ilw_x]); printf(" /"); for (ilw_y = 0; ilw_y < H; ilw_y++) for (ilw_x = 0; ilw_x < W; ilw_x++) printf(" %d", from[ilw_y][ilw_x]); printf("\n"); }
+int main(void)
+{
+    int ilw_t, ilw_c, ilw_m, ilw_j, ilw_op, ilw_x, ilw_y, ilw_i, ilw_k;
+    if (scanf("%d", &ilw_t) != 1) return 2;
+    for (ilw_c = 0; ilw_c < ilw_t; ilw_c++) {
+        if (scanf("%d", &ilw_m) != 1) return 3;
+        /* テスト用：前のケースの値を、エンジンの最初の状態に戻す */
+        for (ilw_i = 0; ilw_i < H; ilw_i++) for (ilw_k = 0; ilw_k < W; ilw_k++) { wall[ilw_i][ilw_k] = 0; g[ilw_i][ilw_k] = 0; open[ilw_i][ilw_k] = 0; done[ilw_i][ilw_k] = 0; from[ilw_i][ilw_k] = 0; }
+        sx = 0; sy = 0; gx = W - 1; gy = H - 1; count = 0;
+        printf("case\n");
+        for (ilw_j = 0; ilw_j < ilw_m; ilw_j++) {
+            if (scanf("%d %d %d", &ilw_op, &ilw_x, &ilw_y) != 3) return 4;
+            if (ilw_op == 1) { start(ilw_x, ilw_y); printf("ret 0\n"); }
+            else if (ilw_op == 2) { goal(ilw_x, ilw_y); printf("ret 0\n"); }
+            else if (ilw_op == 3) { add_wall(ilw_x, ilw_y); printf("ret 0\n"); }
+            else if (ilw_op == 4) printf("ret %d\n", search());
+            else return 5;
+        }
+        printf("end");
+        ilw_dump();
+    }
+    return 0;
+}

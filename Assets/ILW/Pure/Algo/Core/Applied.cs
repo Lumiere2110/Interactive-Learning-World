@@ -178,6 +178,46 @@ namespace ILW.Algo.Core
         int[] OpsOf(IReadOnlyList<int> values, string variantId);
     }
 
+    /// <summary>
+    /// 地図で見せる教材（第 6 段階③：A* 探索）。表の装置に地図を出し、操作実験ではマスを押して壁・スタート・ゴールを置く（値の欄は使わない）。
+    /// </summary>
+    public interface IMapAlgorithm : IGridAlgorithm
+    {
+        int MapWidth { get; }
+        int MapHeight { get; }
+
+        /// <summary>操作の並びから地図へ（最初はスタートが左上、ゴールが右下）。</summary>
+        MapSpec MapOf(IReadOnlyList<int> ops);
+
+        /// <summary>地図から操作の並びへ（start・goal・壁を上の行の左から・search）。</summary>
+        int[] OpsOfMap(MapSpec map, string variantId);
+
+        /// <summary>調べたマスの数（最後の search の後）。search が無ければ −1。</summary>
+        int Examined(IReadOnlyList<int> ops, string variantId);
+    }
+
+    /// <summary>地図：壁（Walls[x, y]）とスタート・ゴール。</summary>
+    public sealed class MapSpec
+    {
+        public int Width, Height;
+        public bool[,] Walls;
+        public int Sx, Sy, Gx, Gy;
+
+        public static MapSpec Empty(int width, int height) => new MapSpec { Width = width, Height = height, Walls = new bool[width, height] };
+
+        public int WallCount
+        {
+            get
+            {
+                var n = 0;
+                foreach (var w in Walls) if (w) n++;
+                return n;
+            }
+        }
+
+        public MapSpec Clone() => new MapSpec { Width = Width, Height = Height, Walls = (bool[,])Walls.Clone(), Sx = Sx, Sy = Sy, Gx = Gx, Gy = Gy };
+    }
+
     /// <summary>操作実験の値の欄。同じ Row の欄は 1 行に並べる。Item が数の欄（Name = "count"）の値以上なら出さない。</summary>
     public sealed class GridParam
     {

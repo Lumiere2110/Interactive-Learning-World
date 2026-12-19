@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ILW.Algo.Core;
 using ILW.Lab.Content;
+using ILW.Lab.Quiz;
 using ILW.LearningUI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -37,9 +38,17 @@ namespace ILW.Lab.Runtime
             GridBoard = null;
         }
 
-        /// <summary>操作の並びの書き方（最後の操作の種類で決まる）。</summary>
+        /// <summary>地図の教材（A*）。書き方（A* と h = 0）は同じ操作を使うので、操作の並びからは決まらない。</summary>
+        public IMapAlgorithm MapAlgorithm => Algorithm as IMapAlgorithm;
+        /// <summary>操作実験の地図（地図の教材だけ）。</summary>
+        public MapSpec GridMap { get; private set; }
+        /// <summary>マスを押したときに置くもの（wall・start・goal）。</summary>
+        public string MapMode { get; private set; } = "wall";
+
+        /// <summary>操作の並びの書き方（最後の操作の種類で決まる。地図の教材は今の書き方のまま）。</summary>
         private string GridVariantOf(IReadOnlyList<int> ops)
         {
+            if (MapAlgorithm != null) return Variant;
             var code = StructureOps.Decode(ops[ops.Count - 1]).code;
             return GridAlgorithm.VariantIds.First(v => GridAlgorithm.RunCode(v) == code);
         }
@@ -59,13 +68,27 @@ namespace ILW.Lab.Runtime
             return GridAlgorithm.OpsOf(GridAlgorithm.ParamsOf(new int[0], Variant), Variant);
         }
 
-        private void InitGridExperiment() => GridValues = GridAlgorithm.ParamsOf(ExampleInput(0), Variant);
+        private void InitGridExperiment()
+        {
+            GridValues = GridAlgorithm.ParamsOf(ExampleInput(0), Variant);
+            if (MapAlgorithm != null) GridMap = MapAlgorithm.MapOf(ExampleInput(0));
+        }
 
-        private int[] GridOps() => GridAlgorithm.OpsOf(GridValues, Variant);
+        private int[] GridOps() => MapAlgorithm != null ? MapAlgorithm.OpsOfMap(GridMap, Variant) : GridAlgorithm.OpsOf(GridValues, Variant);
+
+        /// <summary>予測の問題の書き方：地図の教材は問題の文に書いた書き方の名前から（ほかは操作の並びから）。</summary>
+        private string GridQuestionVariant(QuizQuestion q) =>
+            MapAlgorithm == null ? GridVariantOf(q.Array) : GridAlgorithm.VariantIds.FirstOrDefault(v => q.Prompt.Contains("（" + content.Variant(v).Label + "）")) ?? Variant;
 
         /// <summary>具体例：問題と、書き方ごとの返す値（数値はすべてエンジンの結果）。</summary>
         public static string GridExampleText(IGridAlgorithm g, AlgorithmContent content, IReadOnlyList<int> ops)
         {
+            if (g is IMapAlgorithm map)
+            {
+                // 地図：返す値（最短の歩数）は書き方によらない。調べるマスの数を書き方ごとに並べる
+                var r = g.Run(ops, g.VariantIds[0]).Events.Last(x => x.Kind == EventKind.Return).Result;
+                return g.ProblemText(ops, g.VariantIds[0]) + "。search は " + (r < 0 ? "−1（道が無い）" : r + "（最短の歩数）") + " を返す。\n" + g.ExampleNote(ops, g.VariantIds[0]);
+            }
             var code = StructureOps.Decode(ops[ops.Count - 1]).code;
             var v = g.VariantIds.First(x => g.RunCode(x) == code);
             var t = g.Run(ops, v);
@@ -79,11 +102,24 @@ namespace ILW.Lab.Runtime
         private string GridExampleButton(int e)
         {
             var raw = RawExample(e);
+            if (MapAlgorithm != null) return "例 " + (e + 1) + "（壁 " + MapAlgorithm.MapOf(raw).WallCount + " 個）";
             return "例 " + (e + 1) + "（" + (GridAlgorithm.VariantIds.Count > 1 ? content.Variant(GridVariantOf(raw)).Label : StructureOps.Format(GridAlgorithm, raw[raw.Length - 1])) + "）";
         }
 
         private void GridLegend(Text l)
         {
+            if (MapAlgorithm != null)
+            {
+                UiKit.SetWrapped(l,
+                    "マスの表が地図（x が横、y が縦）。S がスタート、G がゴール、暗い灰色の「壁」には入れない。マスの数は g + h（h = 0 の書き方は g）。\n" +
+                    "<color=#FAD14D>■ 黄色・少し浮く</color>：今調べているマス・隣のマス\n" +
+                    "<color=#FA8C40>■ 橙色</color>：今 g を書いたマス\n" +
+                    "<color=#59CC80>■ 緑</color>：調べ終えた（歩数が確定した）マス\n" +
+                    "<color=#7FA8E0>■ 青</color>：候補（見つけたが、まだ調べていない）\n" +
+                    "<color=#B885F2>■ 紫</color>：今の候補（f が最小）。見つけた後は最短経路\n" +
+                    "暗い台はまだ見つけていないマス。表の下の行に、調べたマスの数。");
+                return;
+            }
             UiKit.SetWrapped(l,
                 "マスの表で、硬貨の列・予定の帯（横が時刻）・dp の表・盤を表す。\n" +
                 "<color=#FAD14D>■ 黄色・少し浮く</color>：今調べている・使う表のマス\n" +
@@ -99,6 +135,7 @@ namespace ILW.Lab.Runtime
         /// </summary>
         private void BuildGridExperiment()
         {
+            if (MapAlgorithm != null) { BuildMapExperiment(); return; }
             UiKit.Heading(left, "問題の値（± で変える）");
             var table = UiKit.CreateRect("GridTable", left, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.MakeColumn(table, 2f);
@@ -171,6 +208,129 @@ namespace ILW.Lab.Runtime
             OpMessage = "";
             LoadOps();
             BuildGridTable();
+        }
+
+        // ---- 地図の操作実験（A*） ----
+
+        private static string[] MapModes => new[] { "wall", "start", "goal" };
+        private static string MapModeLabel(string m) => m == "wall" ? "壁を置く・消す" : m == "start" ? "スタートを置く" : "ゴールを置く";
+
+        /// <summary>
+        /// 地図の操作実験：置くもの（壁・スタート・ゴール）を選び、地図のマス（Map_x_y）を押す。壁は押すたびに置く・消す。
+        /// 変えるたびに、地図を操作の並び（start・goal・壁・search）にして実行し直し、search の始まりから見せる。
+        /// </summary>
+        private void BuildMapExperiment()
+        {
+            UiKit.Heading(left, "地図（マスを押して置く）");
+            var modes = UiKit.Row(left, "MapModes", 40);
+            foreach (var m in MapModes)
+            {
+                var mode = m;
+                UiKit.Button(modes, "MapMode_" + m, MapModeLabel(m), () => { MapMode = mode; RefreshMapButtons(); }, 15);
+            }
+            var w = MapAlgorithm.MapWidth;
+            var grid = UiKit.Grid(left, "Map", new Vector2(50, 32), w, 3);
+            for (var y = 0; y < MapAlgorithm.MapHeight; y++)
+            for (var x = 0; x < w; x++)
+            {
+                int cx = x, cy = y;
+                UiKit.Button(grid.transform, "Map_" + x + "_" + y, "", () => PressMapCell(cx, cy), 15);
+            }
+            UiKit.Height(grid, MapAlgorithm.MapHeight * 35f + 4f);
+            var r2 = UiKit.Row(left, "GridExRow", 40);
+            for (var e = 0; e < ExampleCount; e++)
+            {
+                var index = e;
+                UiKit.Button(r2, "Grid_Ex" + e, GridExampleButton(e), () => SetMap(MapAlgorithm.MapOf(RawExample(index))), 15);
+            }
+            UiKit.Button(r2, "Grid_Random", "乱数で作る", () => SetMap(MapAlgorithm.MapOf(GridAlgorithm.RandomOps(new SplitMix64(Seed++), 0, Variant))), 15);
+            UiKit.Button(r2, "Map_Clear", "壁を消す", () =>
+            {
+                var m = GridMap.Clone();
+                m.Walls = new bool[m.Width, m.Height];
+                SetMap(m);
+            }, 15);
+            VariantRow(left, LoadOps);
+            OpsList(left);
+            InfoColumn(right, true);
+            RefreshMapButtons();
+        }
+
+        /// <summary>マス (x, y) を押す：今の置くものに合わせて地図を変える（置けなければ理由を出して変えない）。</summary>
+        public void PressMapCell(int x, int y)
+        {
+            var m = GridMap.Clone();
+            bool isStart = x == m.Sx && y == m.Sy, isGoal = x == m.Gx && y == m.Gy;
+            string why = null;
+            if (MapMode == "wall")
+            {
+                if (isStart || isGoal) why = "スタートとゴールのマスには壁を置けない。";
+                else m.Walls[x, y] = !m.Walls[x, y];
+            }
+            else
+            {
+                var start = MapMode == "start";
+                if (m.Walls[x, y]) why = "(" + x + ", " + y + ") は壁なので、" + (start ? "スタート" : "ゴール") + "にできない（先に壁を消す）。";
+                else if (start ? isGoal : isStart) why = "スタートとゴールは別のマスにする。";
+                else if (start) { m.Sx = x; m.Sy = y; }
+                else { m.Gx = x; m.Gy = y; }
+            }
+            if (why != null) { OpMessage = why; Refresh(); return; }
+            SetMap(m);
+        }
+
+        public void SetMap(MapSpec m)
+        {
+            try { GridAlgorithm.Run(MapAlgorithm.OpsOfMap(m, Variant), Variant); }
+            catch (InvalidOperationException ex) { OpMessage = ex.Message; Refresh(); return; }
+            GridMap = m;
+            OpMessage = "";
+            LoadOps();
+            RefreshMapButtons();
+        }
+
+        /// <summary>地図のボタンの文字と色（壁・S・G）と、置くもののボタンの印。</summary>
+        private void RefreshMapButtons()
+        {
+            if (MapAlgorithm == null || GridMap == null) return;
+            foreach (var m in MapModes)
+            {
+                var b = FindButton("MapMode_" + m);
+                if (b != null) UiKit.SetSelected(b, m == MapMode);
+            }
+            for (var y = 0; y < MapAlgorithm.MapHeight; y++)
+            for (var x = 0; x < MapAlgorithm.MapWidth; x++)
+            {
+                var b = FindButton("Map_" + x + "_" + y);
+                if (b == null) continue;
+                var s = x == GridMap.Sx && y == GridMap.Sy ? "S" : x == GridMap.Gx && y == GridMap.Gy ? "G" : GridMap.Walls[x, y] ? "壁" : "";
+                UiKit.SetButtonText(b, s);
+                UiKit.SetButtonColor(b, GridMap.Walls[x, y] ? new Color(0.16f, 0.17f, 0.20f) : s.Length > 0 ? new Color(0.25f, 0.45f, 0.70f) : UiKit.ButtonColor);
+            }
+        }
+
+        /// <summary>地図の操作の並び：start・goal・壁（まとめて個数）・search。今の操作に印。</summary>
+        private string MapOpsText(Trace t, int k)
+        {
+            var rets = t.Events.Where(e => e.Kind == EventKind.Return).ToList();
+            var passes = t.Events.Take(k).Count(x => x.Kind == EventKind.Pass) - 1;
+            var lines = new List<string>();
+            for (var m = 0; m < rets.Count; m++)
+            {
+                var op = rets[m].TextArgs["op"];
+                var done = t.Events.Take(k).Count(x => x.Kind == EventKind.Return) > m;
+                if (op.StartsWith("wall", StringComparison.Ordinal))
+                {
+                    if (m > 0 && rets[m - 1].TextArgs["op"].StartsWith("wall", StringComparison.Ordinal)) continue;
+                    var last = m;
+                    while (last + 1 < rets.Count && rets[last + 1].TextArgs["op"].StartsWith("wall", StringComparison.Ordinal)) last++;
+                    var nowW = passes >= m && passes <= last;
+                    lines.Add((nowW ? "▶ " : "　") + (m + 1) + (last > m ? "〜" + (last + 1) : "") + ". wall（壁 " + (last - m + 1) + " 個）");
+                    continue;
+                }
+                lines.Add((passes == m ? "▶ " : "　") + (m + 1) + ". " + op + (done ? " → " + rets[m].Result : ""));
+            }
+            return string.Join("\n", lines);
         }
     }
 }

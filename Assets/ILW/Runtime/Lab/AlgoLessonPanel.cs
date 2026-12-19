@@ -928,6 +928,7 @@ namespace ILW.Lab.Runtime
             if (st == null) return "";
             if (GraphAlgorithm != null) return GraphOpsText(t, k);
             if (StringAlgorithm != null) return StringOpsText(t, k);
+            if (MapAlgorithm != null) return MapOpsText(t, k);
             var lines = new List<string>();
             var m = -1;
             for (var j = 0; j < t.Length; j++)
@@ -1239,7 +1240,7 @@ namespace ILW.Lab.Runtime
             {
                 // 再帰の予測は、問題の関数の書き方で出す
                 if (RecursionAlgorithm != null && QuizKind == QuizKinds.Predict) Variant = RecursionVariantOf(Question.Array[0]);
-                if (GridAlgorithm != null && QuizKind == QuizKinds.Predict) Variant = GridVariantOf(Question.Array);
+                if (GridAlgorithm != null && QuizKind == QuizKinds.Predict) Variant = GridQuestionVariant(Question);
                 Load(Question.Array);
             }
             RefreshScore();

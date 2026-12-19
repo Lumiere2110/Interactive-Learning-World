@@ -17,4 +17,6 @@
 
 **表で見せる教材（IGridAlgorithm：最適化研究室）**：`Pure/Algo/Applied/Optimization.cs`。書き方ごとに使う操作の種類（`OpCodes`）が違ってよく、最後の操作（`RunCode`）が答えを求める。`View(状態, 今の処理, 書き方)` が `GridView`（マスの文字と役割 `GridRole`・行と列の名前・下の行）を作ると、表の装置（`GridDevice`）に出る。状態は**今の処理の後**（`Trace.StateAt(k)` と `EventAt(k)`）なので、書いた値はもう状態にある。操作実験は値の欄（`Params`・`ParamsOf`・`OpsOf`。名前 count の欄より後ろの品物の欄は出さない）。C の行の印の名前は英小文字だけ（数字は印として読まれない）。問題の出し方は `Pure/Lab/Quiz/OptimizationQuiz.cs`、テストは `Tests/Pure/Algo/OptimizationTests.cs`（総当たりの模型は `OptimizationModels`）
 
+**地図で見せる教材（IMapAlgorithm：A*探索）**：`IGridAlgorithm` に地図の行き来（`MapOf`・`OpsOfMap`、地図は `MapSpec`）と調べたマスの数（`Examined`）を足した形。書き方（A* と h = 0）が同じ操作を使うので、例や予測の問題で書き方を変えない（予測の問題の書き方は問題の文の書き方の名前から決める）。操作実験は値の欄ではなく、地図のマスのボタン（`Map_x_y`）と置くもの（`MapMode_wall`・`MapMode_start`・`MapMode_goal`）。テストは `Tests/Pure/Algo/AStarTests.cs`（別に書いた模型は `AStarModels`）
+
 6. **確認**：純C#・EditMode・PlayMode のテスト、自動撮影（`-ilw-autoshot`）で 5 段階の画面を見る

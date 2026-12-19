@@ -23,7 +23,7 @@ namespace ILW.Lab.Quiz
                 var t = g.Run(ops, variant);
                 var result = t.Events.Last(e => e.Kind == EventKind.Return).Result;
                 var (why, wrongs) = GridWrongs(g, variant, ops, result);
-                var choices = Choices(Ret(result), why, wrongs);
+                var choices = g is AStar ? Choices(Way(result), why, wrongs) : Choices(Ret(result), why, wrongs);
                 if (choices.Count < 3) continue;
                 var last = StructureOps.Format(g, ops.Last());
                 var prompt = content.Title + (g.VariantIds.Count > 1 ? "（" + content.Variant(variant).Label + "）" : "") + "：" + g.ProblemText(ops, variant) + "。" + last + " が返す値は？";
@@ -33,10 +33,23 @@ namespace ILW.Lab.Quiz
 
         private static string Ret(int v) => v < 0 ? "−1（払えない）" : S(v);
 
+        /// <summary>A* の返す値（道が無ければ −1）。</summary>
+        public static string Way(int v) => v < 0 ? "−1（道が無い）" : S(v);
+
         private static (string why, List<(string, string)> wrongs) GridWrongs(IGridAlgorithm g, string variant, int[] ops, int result)
         {
             var d = ops.Select(StructureOps.Decode).ToList();
             var wrongs = new List<(string, string)>();
+            if (g is AStar astar)
+            {
+                var m = astar.MapOf(ops);
+                var manhattan = System.Math.Abs(m.Sx - m.Gx) + System.Math.Abs(m.Sy - m.Gy);
+                var count = astar.Examined(ops, variant);
+                wrongs.Add((Way(manhattan), "壁を無視して、横と縦の差の合計（マンハッタン距離 h）を数えた場合。h は見込みで、壁があると実際の歩数はもっと多い。"));
+                wrongs.Add((Way(count), "調べたマスの数（count）。返すのはゴールまでの歩数。"));
+                if (result >= 0) wrongs.Add((Way(result + 1), "経路のマスの数を、スタートも数えた場合。歩数は動いた回数なので 1 少ない。"));
+                return (result < 0 ? "壁に囲まれて、スタートからゴールへの道が無い（候補が無くなる）。" : "スタートからゴールまでの最短の歩数は " + result + "（壁をよけて、上下左右に 1 歩ずつ）。", wrongs);
+            }
             if (g is Queens)
             {
                 var n = d.Last().a;
