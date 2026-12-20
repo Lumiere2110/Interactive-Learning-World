@@ -67,6 +67,20 @@
           return result;
         };
       })();
+      // ILW：Unity が作る入力欄（スマホのキーボード用）の自動の大文字化・自動修正を止める
+      (function () {
+        function plain(el) {
+          if (!el || (el.tagName !== "TEXTAREA" && el.tagName !== "INPUT")) return;
+          el.setAttribute("autocapitalize", "off");
+          el.setAttribute("autocorrect", "off");
+          el.setAttribute("autocomplete", "off");
+          el.setAttribute("spellcheck", "false");
+        }
+        new MutationObserver(function (list) {
+          list.forEach(function (m) { m.addedNodes.forEach(function (n) { plain(n); if (n.querySelectorAll) n.querySelectorAll("textarea,input").forEach(plain); }); });
+        }).observe(document.documentElement, { childList: true, subtree: true });
+        document.addEventListener("focusin", function (e) { plain(e.target); }, true);
+      })();
       var loaderUrl = buildUrl + "/WebGL.loader.js";
       var config = {
         arguments: [],
