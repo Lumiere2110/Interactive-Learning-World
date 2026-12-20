@@ -39,9 +39,9 @@ namespace ILW.Lab.Runtime
 
         private void BuildLessonControls(Transform right)
         {
-            var row = UiKit.Row(right, "LessonRow", 38f);
-            pickerButton = UiKit.Button(row, "LessonPicker", "教材のコードを開く", () => ShowPicker(!PickerOpen), 17);
-            resetButton = UiKit.Button(row, "LessonReset", "教材のままに戻す", ResetLesson, 17);
+            var row = UiKit.Row(right, "LessonRow", UiKit.Pick(38f, 46f));
+            pickerButton = UiKit.Button(row, "LessonPicker", "教材のコードを開く", () => ShowPicker(!PickerOpen), UiKit.Pick(17, 20));
+            resetButton = UiKit.Button(row, "LessonReset", "教材のままに戻す", ResetLesson, UiKit.Pick(17, 20));
             sourceText = UiKit.Label(right, "Source", "", 16, UiKit.SubTextColor);
         }
 
@@ -52,8 +52,10 @@ namespace ILW.Lab.Runtime
             UiKit.Heading(pickerPanel, "教材の C のコード");
             pickerHint = UiKit.Label(pickerPanel, "PickerHint", "教材のコードに、試すための main をつないで開く。書き換えたものは教材の書き方ごとに自動で保存する（★ は書き換えあり）。", 15, UiKit.SubTextColor);
             pickerList = UiKit.ScrollColumn(pickerPanel, "PickerList", 4f);
-            var close = UiKit.Button(pickerPanel, "PickerClose", "閉じる", () => ShowPicker(false), 17);
-            UiKit.Height(close, 36f);
+            // スマホ：一覧が知らせ（「もう一度押す」など）の欄を隠すので、一覧の中にも出す
+            if (UiKit.SmallScreen) pickerMessage = UiKit.Label(pickerPanel, "PickerMessage", "", 18, UiKit.WarningColor);
+            var close = UiKit.Button(pickerPanel, "PickerClose", "閉じる", () => ShowPicker(false), UiKit.Pick(17, 20));
+            UiKit.Height(close, UiKit.Pick(36f, 44f));
             pickerPanel.gameObject.SetActive(false);
         }
 
@@ -81,8 +83,8 @@ namespace ILW.Lab.Runtime
                 var label = b.GetComponentInChildren<Text>();
                 label.alignment = TextAnchor.MiddleLeft;
                 label.resizeTextForBestFit = false;
-                label.fontSize = 15;
-                UiKit.Height(b, 32f);
+                label.fontSize = UiKit.Pick(15, 20);
+                UiKit.Height(b, UiKit.Pick(32f, 44f));
                 if (CurrentLesson == e) UiKit.SetButtonColor(b, new Color(0.20f, 0.35f, 0.55f, 1f));
             }
         }
@@ -115,6 +117,7 @@ namespace ILW.Lab.Runtime
                 ? "前に書き換えた「" + e.LessonTitle + "」のコードを開いた。教材のままに戻すなら「教材のままに戻す」。"
                 : "「" + e.LessonTitle + "」の C のコード（" + ShortLabel(e.VariantLabel) + "）の下に、試すための main をつないだ。書き換えたものは自動で保存する。";
             ShowPicker(false);
+            ShowPane(SmallPane.Code);
             RefreshSource();
             return true;
         }

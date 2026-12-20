@@ -44,6 +44,14 @@ namespace ILW.Lab.Runtime
         private RectTransform viewport, content, highlight, problemColumn;
         private ScrollRect scroll;
         private Button runButton, stopButton, clearButton;
+        /// <summary>スマホの欄の切り替え（コード・記憶の図・ひな形と保存・結果。PC では null）。</summary>
+        public SmallPanes Small { get; private set; }
+        private Text pickerMessage;
+        public enum SmallPane { Code, Memory, Tools, Results }
+        /// <summary>スマホの上の帯の高さ・下の操作の帯の高さ。</summary>
+        public const float SmallTop = 52f, SmallControls = 56f, SmallOutputHeight = 220f;
+        public const string Summary = "C のコードを書いて実行する。打てるのは半角の英数字と記号（日本語は貼り付けとひな形のコメントだけ）。入力欄の Esc は入力欄を離れるだけ（書いたものは消えない）。";
+        public const string SmallSummary = "Cのコードを書いて実行する。コードの欄を指で触ると、画面の下に打ち込む欄が出る（打ち終わったら「OK」）。日本語はコメントの中だけに書ける。";
         private Text narrationHeading, narrationText;
         private readonly List<Button> problemButtons = new List<Button>();
 
@@ -91,7 +99,7 @@ namespace ILW.Lab.Runtime
 
         public static CodeLabPanel Create()
         {
-            var canvas = UiKit.CreateCanvas("CodeLabPanel", 21);
+            var canvas = UiKit.CreateCanvas("CodeLabPanel", 21, compact: true);
             var p = canvas.gameObject.AddComponent<CodeLabPanel>();
             p.canvas = canvas;
             p.Build();
@@ -112,23 +120,63 @@ namespace ILW.Lab.Runtime
         {
             var t = canvas.transform;
             UiKit.CreatePanel("Shade", t, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.03f, 0.04f, 0.06f, 0.96f));
-            var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -92), Vector2.zero, UiKit.PanelColor).transform;
+            var small = UiKit.SmallScreen;
+            var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, small ? -SmallTop : -92), Vector2.zero, UiKit.PanelColor).transform;
             UiKit.CreatePanel("Accent", top, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 4), UiKit.AccentColor);
-            UiKit.CreateText("Title", top, "コード実験室", 38, UiKit.TextColor, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(0.25f, 1), new Vector2(28, 8), new Vector2(-12, -8));
-            UiKit.CreateText("Summary", top,
-                "C のコードを書いて実行する。打てるのは半角の英数字と記号（日本語は貼り付けとひな形のコメントだけ）。入力欄の Esc は入力欄を離れるだけ（書いたものは消えない）。",
-                20, UiKit.SubTextColor, TextAnchor.MiddleLeft, new Vector2(0.25f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-200, -8));
-            var close = UiKit.Button(top, "CloseButton", "閉じる [Esc]", () => CloseRequested?.Invoke());
+            if (small)
+                UiKit.CreateText("Title", top, "コード実験室", 26, UiKit.TextColor, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(16, 4), new Vector2(-124, -4));
+            else
+            {
+                UiKit.CreateText("Title", top, "コード実験室", 38, UiKit.TextColor, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(0.25f, 1), new Vector2(28, 8), new Vector2(-12, -8));
+                UiKit.CreateText("Summary", top, Summary,
+                    20, UiKit.SubTextColor, TextAnchor.MiddleLeft, new Vector2(0.25f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-200, -8));
+            }
+            var close = UiKit.Button(top, "CloseButton", small ? "閉じる" : "閉じる [Esc]", () => CloseRequested?.Invoke());
             var crt = (RectTransform)close.transform;
             crt.anchorMin = new Vector2(1, 0); crt.anchorMax = new Vector2(1, 1);
-            crt.offsetMin = new Vector2(-180, 20); crt.offsetMax = new Vector2(-24, -20);
+            crt.offsetMin = small ? new Vector2(-116, 8) : new Vector2(-180, 20); crt.offsetMax = small ? new Vector2(-8, -8) : new Vector2(-24, -20);
 
             BuildEditor(t);
             BuildMemory(t);
             BuildRight(t);
             BuildControls(t);
             BuildPicker(t);
+            if (small) BuildSmall(t);
         }
+
+        /// <summary>
+        /// スマホの並べ方（docs/MOBILE_DESIGN.md M4 案 A）：コード・記憶の図・ひな形と保存・結果を、同じ場所に 1 つずつ出す。
+        /// 上にその切り替えのボタン、下に実行と 1 歩ずつの操作。
+        /// </summary>
+        private void BuildSmall(Transform t)
+        {
+            var paneTop = SmallTop + 4f;
+            var areaTop = paneTop + SmallPanes.ButtonHeight + 6f;
+            RectTransform Area(string name)
+            {
+                var rt = (RectTransform)t.Find(name);
+                rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+                rt.offsetMin = new Vector2(8, SmallControls + 4f); rt.offsetMax = new Vector2(-8, -areaTop);
+                return rt;
+            }
+            var panes = new[] { Area("EditorBox"), Area("MemoryColumn"), Area("RightColumn"), Area("ResultsColumn") };
+            Area("LessonPickerPanel");
+            var controls = (RectTransform)t.Find("Controls");
+            controls.anchorMin = Vector2.zero; controls.anchorMax = new Vector2(1, 0);
+            controls.offsetMin = new Vector2(8, 6); controls.offsetMax = new Vector2(-8, SmallControls - 2f);
+            Small = new SmallPanes(t, paneTop, new[] { "Code", "Memory", "Tools", "Results" }, new[] { "コード", "記憶の図", "ひな形・保存", "結果" }, panes);
+        }
+
+        /// <summary>スマホなら欄を出す（PC では何もしない）。</summary>
+        private void ShowPane(SmallPane pane)
+        {
+            if (Small == null) return;
+            Small.Show((int)pane);
+            if (pane == SmallPane.Memory) arrowsDirty = true; // 隠れている間は並びが決まらないので、出たら描き直す
+        }
+
+        /// <summary>今出している欄（PC では null）。</summary>
+        public SmallPane? ShownPane => Small == null ? (SmallPane?)null : (SmallPane)Small.Shown;
 
         private void BuildEditor(Transform t)
         {
@@ -191,38 +239,59 @@ namespace ILW.Lab.Runtime
 
         private void BuildRight(Transform t)
         {
-            var right = UiKit.CreatePanel("RightColumn", t, new Vector2(MemoryRight, 0), new Vector2(1, 1), new Vector2(8, 40), new Vector2(-16, -104), UiKit.PanelColor).rectTransform;
-            UiKit.MakeColumn(right, 6f, 14);
+            var small = UiKit.SmallScreen;
+            var column = UiKit.CreatePanel("RightColumn", t, new Vector2(MemoryRight, 0), new Vector2(1, 1), new Vector2(8, 40), new Vector2(-16, -104), UiKit.PanelColor).rectTransform;
+            UiKit.MakeColumn(column, 6f, 14);
+            // スマホ：ひな形・保存は流せる列に（使い方の文も、上の帯の代わりにここへ）
+            var right = column;
+            if (small)
+            {
+                right = UiKit.ScrollColumn(column, "ToolsScroll", 6f);
+                UiKit.Label(right, "Summary", SmallSummary, 18, UiKit.SubTextColor);
+            }
             UiKit.Heading(right, "ひな形（読み込んで書き換える）");
-            var grid = UiKit.Grid(right, "Samples", new Vector2(196, 38), 3, 5);
-            UiKit.Height(grid, 3 * 43f);
+            // スマホ：欄の幅いっぱいを使い、ボタンを大きく（文字が縮みすぎないように）
+            var cell = small ? new Vector2(340, 46) : new Vector2(196, 38);
+            var grid = UiKit.Grid(right, "Samples", cell, 3, 5);
+            UiKit.Height(grid, Mathf.CeilToInt(CodeSamples.All.Count / 3f) * (cell.y + 5f));
             foreach (var s in CodeSamples.All)
             {
                 var sample = s;
-                UiKit.Button(grid.transform, "Sample_" + s.Id, s.Title, () => LoadSample(sample.Id), 16);
+                UiKit.Button(grid.transform, "Sample_" + s.Id, s.Title, () => { LoadSample(sample.Id); ShowPane(SmallPane.Code); }, small ? 20 : 16);
             }
-            var saveRow = UiKit.Row(right, "SaveRow", 40f);
+            var saveRow = UiKit.Row(right, "SaveRow", UiKit.Pick(40f, 46f));
             for (var i = 0; i < ProgressRecord.CodeSlots.Count; i++)
             {
                 var slot = i;
-                UiKit.Button(saveRow, "Save_" + (i + 1), "保存 " + (i + 1), () => SaveSlot(slot), 16);
+                UiKit.Button(saveRow, "Save_" + (i + 1), "保存 " + (i + 1), () => SaveSlot(slot), UiKit.Pick(16, 20));
             }
             for (var i = 0; i < ProgressRecord.CodeSlots.Count; i++)
             {
                 var slot = i;
-                UiKit.Button(saveRow, "Load_" + (i + 1), "読込 " + (i + 1), () => LoadSlot(slot), 16);
+                UiKit.Button(saveRow, "Load_" + (i + 1), "読込 " + (i + 1), () => { LoadSlot(slot); ShowPane(SmallPane.Code); }, UiKit.Pick(16, 20));
             }
             slotText = UiKit.Label(right, "Slots", "", 16, UiKit.SubTextColor);
             BuildLessonControls(right);
             messageText = UiKit.Label(right, "Message", "", 18, UiKit.WarningColor);
 
+            if (small)
+            {
+                // スマホ：結果は別の欄に
+                // 説明・誤りの一覧で出力の箱が押しつぶされないよう、上下に流せる列にして、出力の箱には高さを持たせる
+                var results = UiKit.CreatePanel("ResultsColumn", t, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, UiKit.PanelColor).rectTransform;
+                UiKit.MakeColumn(results, 6f, 14);
+                right = UiKit.ScrollColumn(results, "ResultsScroll", 6f);
+            }
             UiKit.Heading(right, "実行の結果");
             statusText = UiKit.Label(right, "Status", "", 19, UiKit.TextColor);
             narrationHeading = UiKit.Heading(right, "今の処理（最後の 1 歩でしたこと）");
             narrationText = UiKit.Label(right, "Narration", "", 17, new Color(0.85f, 0.92f, 1f));
             narrationText.supportRichText = false;
+            if (small) clearButton = UiKit.Height(UiKit.Button(right, "Clear", "出力を消す", ClearResults, 18), 40f); // 下の操作の帯に入りきらないので、結果の欄に置く
             var outBox = UiKit.CreatePanel("OutputBox", right, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.05f, 1f));
-            outBox.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
+            var outLayout = outBox.gameObject.AddComponent<LayoutElement>();
+            outLayout.flexibleHeight = small ? 0f : 1f;
+            if (small) { outLayout.minHeight = SmallOutputHeight; outLayout.preferredHeight = SmallOutputHeight; }
             var outScroll = UiKit.ScrollColumn(outBox.transform, "OutputScroll", 0f);
             outputText = UiKit.Label(outScroll, "Output", "", 18, new Color(0.85f, 1f, 0.85f));
             outputText.supportRichText = true; // 空白を数字と同じ幅にするため（Monospaced を見る）
@@ -240,10 +309,11 @@ namespace ILW.Lab.Runtime
             var controls = UiKit.CreatePanel("Controls", t, new Vector2(0, 0), new Vector2(MemoryRight, 0), new Vector2(16, 40), new Vector2(-8, 102), UiKit.PanelColor).rectTransform;
             var c = controls.gameObject.AddComponent<HorizontalLayoutGroup>();
             c.spacing = 5; c.padding = new RectOffset(8, 8, 6, 6); c.childControlWidth = true; c.childControlHeight = true; c.childForceExpandWidth = true; c.childForceExpandHeight = true;
-            runButton = UiKit.Button(controls, "Run", "▶ 実行", Run, 20);
+            if (UiKit.SmallScreen) { c.spacing = 4; c.padding = new RectOffset(4, 4, 4, 4); }
+            runButton = UiKit.Button(controls, "Run", "▶ 実行", () => { Run(); ShowPane(SmallPane.Results); }, 20);
             stopButton = UiKit.Button(controls, "Stop", "■ 止める", Cancel, 20);
             BuildStepControls(controls);
-            clearButton = UiKit.Button(controls, "Clear", "出力を消す", ClearResults, 17);
+            if (!UiKit.SmallScreen) clearButton = UiKit.Button(controls, "Clear", "出力を消す", ClearResults, 17);
         }
 
         // ---------------------------------------------------------------- 開く・閉じる
@@ -279,10 +349,13 @@ namespace ILW.Lab.Runtime
             if (settingCode) return c == '\r' ? '\0' : c;
             if (validatedFrame != Time.frameCount) { validatedFrame = Time.frameCount; validatedThisFrame = 0; tabTyped = false; }
             validatedThisFrame++;
+            c = CodeInput.Straighten(c); // スマホのキーボードの “ ” ‘ ’ は半角の " ' にする
+            if (c == CodeInput.LongDash) return c; // 「--」が変わったもの。OnEdited で「--」に戻す
             if (c == '\t') { tabTyped = validatedThisFrame == 1; return ' '; }
             if (c == '\n' || (c >= 0x20 && c < 0x7F)) return c;
             if (c == '\r') return '\n';
-            if (Pasting()) return c < 0x20 ? '\0' : c;
+            // スマホ：画面の下の入力欄から、全部の文字がまとめて入り直す（日本語のコメントも）。貼り付けと同じに受け付ける
+            if (Pasting() || TouchTyping) return c < 0x20 ? '\0' : c;
             messageText.text = "打てるのは半角の英数字と記号だけ（日本語はひな形のコメントか、貼り付けで入れる）。";
             return '\0';
         }
@@ -292,9 +365,23 @@ namespace ILW.Lab.Runtime
 
         private bool Pasting() => PasteHeld != null && PasteHeld();
 
+        /// <summary>スマホのキーボードで打っている（タッチの画面、または画面のキーボードを使っている）。</summary>
+        private bool TouchTyping => UiKit.SmallScreen || editor.touchScreenKeyboard != null;
+
         private void OnEdited(string text)
         {
             if (editor.wasCanceled) return; // Esc で戻された値は使わない（OnEndEdit で戻す）
+            if (!settingCode && text.IndexOf(CodeInput.LongDash) >= 0)
+            {
+                // スマホのキーボードが「--」を「—」に変えたもの：「--」に戻す（文字の位置はその分だけ後ろへ）
+                var caret = editor.caretPosition + CodeInput.DashesBefore(text, editor.caretPosition);
+                settingCode = true;
+                try { editor.text = CodeInput.ExpandDashes(text); }
+                finally { settingCode = false; }
+                editor.caretPosition = Mathf.Min(caret, editor.text.Length);
+                OnEdited(editor.text);
+                return;
+            }
             lastText = text;
             lastEditFrame = Time.frameCount;
             dirty = true;
@@ -476,6 +563,7 @@ namespace ILW.Lab.Runtime
             var text = editor.text;
             var pos = 0;
             for (var l = 1; l < line && pos < text.Length; pos++) if (text[pos] == '\n') l++;
+            ShowPane(SmallPane.Code);
             ScrollTo(line);
             if (editor.readOnly) return;
             pendingCaret = pos; // 入力欄が使えるようになってから置く（LateUpdate）
@@ -520,7 +608,7 @@ namespace ILW.Lab.Runtime
         {
             if (Status == RunStatus.Debugging) SyncDebugLines();
             runButton.interactable = Status != RunStatus.Running && !(Status == RunStatus.Debugging && (machine.State != RunState.Running || toEnd));
-            UiKit.SetButtonText(runButton, Status == RunStatus.Debugging ? "▶ 最後まで" : "▶ 実行");
+            UiKit.SetButtonText(runButton, Status == RunStatus.Debugging ? UiKit.Pick("▶ 最後まで", "▶最後へ") : "▶ 実行");
             stopButton.interactable = Status == RunStatus.Running || Status == RunStatus.Debugging;
             UiKit.SetButtonText(stopButton, Status == RunStatus.Debugging ? "■ 終える" : "■ 止める");
             clearButton.interactable = Status != RunStatus.Running && Status != RunStatus.Debugging;
@@ -705,7 +793,8 @@ namespace ILW.Lab.Runtime
                 }
             }
             else if (RunningLine > 0 && (Status == RunStatus.Running || Status == RunStatus.Debugging) && RunningLine != scrolledLine) { scrolledLine = RunningLine; ScrollTo(RunningLine); }
-            if (arrowsDirty) DrawArrows();
+            if (arrowsDirty && arrowLayer.gameObject.activeInHierarchy) DrawArrows();
+            if (pickerMessage != null && pickerMessage.text != messageText.text) pickerMessage.text = messageText.text; // スマホで記憶の図が隠れている間は、出てから描く
         }
     }
 }

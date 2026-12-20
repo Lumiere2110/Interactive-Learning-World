@@ -90,7 +90,7 @@ namespace ILW.Tests.Play
         }
 
         /// <summary>見えている文字と板が画面の中に収まり、文字が小さすぎず、文が切れていないこと。</summary>
-        private static void AssertFits(Canvas canvas, string what)
+        private static void AssertFits(Canvas canvas, string what, int minFont = MinFont, bool scrolledText = false)
         {
             var root = (RectTransform)canvas.transform;
             var r = root.rect;
@@ -98,9 +98,12 @@ namespace ILW.Tests.Play
             var checkedTexts = 0;
             foreach (var g in canvas.GetComponentsInChildren<Graphic>(false))
             {
-                if (!g.enabled || !g.gameObject.activeInHierarchy || InsideScroll(g.transform, root)) continue;
+                if (!g.enabled || !g.gameObject.activeInHierarchy) continue;
+                // 流せる列の中は画面の外に出てよい（scrolledText なら、文字の大きさだけ確かめる）
+                var scrolled = InsideScroll(g.transform, root);
+                if (scrolled && !scrolledText) continue;
                 g.rectTransform.GetWorldCorners(corners);
-                foreach (var w in corners)
+                if (!scrolled) foreach (var w in corners)
                 {
                     var p = root.InverseTransformPoint(w);
                     Assert.IsTrue(p.x >= r.xMin - 1 && p.x <= r.xMax + 1 && p.y >= r.yMin - 1 && p.y <= r.yMax + 1,
@@ -114,7 +117,7 @@ namespace ILW.Tests.Play
                     Assert.GreaterOrEqual(BestFitSize(t), 18, what + "：" + Path(t.transform, root) + "「" + t.text + "」が縮みすぎ（高さ " + t.rectTransform.rect.height + "・幅 " + t.rectTransform.rect.width + "）");
                     continue;
                 }
-                Assert.GreaterOrEqual(t.fontSize, MinFont, what + "：" + Path(t.transform, root) + " の文字が小さい");
+                Assert.GreaterOrEqual(t.fontSize, minFont, what + "：" + Path(t.transform, root) + " の文字が小さい");
                 Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height + 2f, what + "：" + Path(t.transform, root) + "「" + t.text + "」が切れる");
                 if (t.horizontalOverflow == HorizontalWrapMode.Overflow)
                     Assert.LessOrEqual(t.preferredWidth, t.rectTransform.rect.width + 2f, what + "：" + Path(t.transform, root) + "「" + t.text + "」が横にはみ出す");
@@ -408,6 +411,116 @@ namespace ILW.Tests.Play
                 yield return null;
             }
             Assert.IsEmpty(paneIssues, string.Join("\n", paneIssues.Distinct().Take(60)));
+        }
+
+        // ---------------------------------------------------------------- M4 コード実験室
+
+        private Canvas Lab => game.CodeLab.GetComponent<Canvas>();
+
+        [UnityTest]
+        public IEnumerator スマホでは_コード実験室は4つの欄を切り替えて出し_どの欄も収まる()
+        {
+            yield return Create(GameBootstrap.Facility.AlgorithmLab);
+            game.OpenCodeLab();
+            var lab = game.CodeLab;
+            Assert.IsNotNull(lab.Small, "スマホの並べ方で作る");
+            Assert.AreEqual(UiKit.SmallReference, Lab.GetComponent<CanvasScaler>().referenceResolution);
+            Assert.AreEqual(4, lab.Small.Count);
+            Assert.AreEqual(CodeLabPanel.SmallPane.Code, lab.ShownPane);
+            foreach (var size in Sizes)
+            {
+                SetSize(Lab, size);
+                for (var i = 0; i < lab.Small.Count; i++)
+                {
+                    lab.Small.Show(i);
+                    for (var k = 0; k < lab.Small.Count; k++) Assert.AreEqual(k == i, lab.Small.Pane(k).gameObject.activeSelf, "欄は 1 つだけ出る");
+                    Relayout(Lab);
+                    // 欄の文章はスマホで 18 以上（UiKit.Label）
+                    AssertFits(Lab, "コード実験室 " + (CodeLabPanel.SmallPane)i + " " + size, 18, true);
+                    if (i == (int)CodeLabPanel.SmallPane.Results)
+                    {
+                        var box = (RectTransform)lab.Small.Pane(i).GetComponentsInChildren<Image>(true).First(x => x.name == "OutputBox").transform;
+                        Assert.GreaterOrEqual(box.rect.height, CodeLabPanel.SmallOutputHeight - 0.5f, "出力の箱が押しつぶされない " + size);
+                    }
+                }
+                lab.ShowPicker(true);
+                Relayout(Lab);
+                AssertFits(Lab, "教材のコードの一覧 " + size, 18, true);
+                lab.ShowPicker(false);
+            }
+            Lab.renderMode = RenderMode.ScreenSpaceOverlay;
+
+            // 実行すると結果の欄、誤りの行へ移るとコードの欄、ひな形を読み込むとコードの欄
+            lab.Small.Show((int)CodeLabPanel.SmallPane.Tools);
+            lab.FindButton("Run").onClick.Invoke();
+            Assert.AreEqual(CodeLabPanel.SmallPane.Results, lab.ShownPane);
+            lab.GoToLine(2);
+            Assert.AreEqual(CodeLabPanel.SmallPane.Code, lab.ShownPane);
+            lab.Small.Show((int)CodeLabPanel.SmallPane.Tools);
+            yield return null;
+            lab.FindButton("Sample_" + ILW.CLang.CodeSamples.All[1].Id).onClick.Invoke();
+            Assert.AreEqual(CodeLabPanel.SmallPane.Code, lab.ShownPane);
+
+            // 1 歩ずつ見ている間の記憶の図（リスト：箱・ポインタの矢印）も収まり、マスの文字が縮みすぎない
+            lab.LoadSample("list");
+            lab.FindButton("StepInto").onClick.Invoke();
+            Assert.AreEqual(CodeLabPanel.SmallPane.Code, lab.ShownPane, "1 歩ずつ見始めたら、光る行のあるコードの欄");
+            for (var i = 0; i < 200 && lab.ShownMemory.Heap.Count < 3; i++)
+            {
+                lab.StepInto();
+                for (var k = 0; k < 600 && (lab.StepPending || lab.GoingToEnd); k++) yield return null;
+            }
+            Assert.GreaterOrEqual(lab.ShownMemory.Heap.Count, 3);
+            lab.Small.Show((int)CodeLabPanel.SmallPane.Memory);
+            yield return null;
+            yield return null;
+            Assert.Greater(lab.ArrowCount, 0, "記憶の図を出したら矢印を描く");
+            foreach (var size in Sizes)
+            {
+                SetSize(Lab, size);
+                Relayout(Lab);
+                AssertFits(Lab, "記憶の図（リスト） " + size, 18, true);
+            }
+            Lab.renderMode = RenderMode.ScreenSpaceOverlay;
+            lab.Cancel();
+            game.CloseCodeLab();
+        }
+
+        [UnityTest]
+        public IEnumerator スマホのキーボードの曲がった引用符と長い横線は_Cの記号に直し_日本語のコメントは残す()
+        {
+            yield return Create(GameBootstrap.Facility.AlgorithmLab);
+            game.OpenCodeLab();
+            var editor = game.CodeLab.Editor;
+            // 代入も、打ったのと同じ検査を通る（スマホの入力欄は、変わるたびに全部の文字を入れ直す）
+            editor.text = "// 日本語のコメント\nprintf(\u201Chi\u201D); char c = \u2018a\u2019; i\u2014;";
+            Assert.AreEqual("// 日本語のコメント\nprintf(\"hi\"); char c = 'a'; i--;", editor.text);
+            game.CloseCodeLab();
+        }
+
+        [Test]
+        public void 引用符と横線の直し方()
+        {
+            Assert.AreEqual('"', CodeInput.Straighten('\u201C'));
+            Assert.AreEqual('"', CodeInput.Straighten('\u201D'));
+            Assert.AreEqual('\'', CodeInput.Straighten('\u2019'));
+            Assert.AreEqual('-', CodeInput.Straighten('\u2013'));
+            Assert.AreEqual('x', CodeInput.Straighten('x'));
+            Assert.AreEqual('あ', CodeInput.Straighten('あ'));
+            Assert.AreEqual("for (i = n; i > 0; i--) a--;", CodeInput.ExpandDashes("for (i = n; i > 0; i\u2014) a\u2014;"));
+            Assert.AreEqual(1, CodeInput.DashesBefore("a\u2014b\u2014", 2));
+        }
+
+        [UnityTest]
+        public IEnumerator PCでは_コード実験室は今までどおりで_打った日本語は入らない()
+        {
+            yield return Create(GameBootstrap.Facility.AlgorithmLab, touch: false);
+            game.OpenCodeLab();
+            Assert.IsNull(game.CodeLab.Small);
+            Assert.IsNull(game.CodeLab.ShownPane);
+            game.CodeLab.Editor.text = "int x = あ; printf(\u201Chi\u201D);";
+            Assert.AreEqual("int x = ; printf(\"hi\");", game.CodeLab.Editor.text, "PC で打った日本語は今までどおり入らない。曲がった引用符は直す");
+            game.CloseCodeLab();
         }
     }
 }

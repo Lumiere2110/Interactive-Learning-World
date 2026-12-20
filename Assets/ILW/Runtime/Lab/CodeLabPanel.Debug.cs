@@ -63,14 +63,17 @@ namespace ILW.Lab.Runtime
 
         private void BuildStepControls(RectTransform controls)
         {
-            toStartButton = UiKit.Button(controls, "ToStart", "|◀ 最初へ", ToStartOfRun, 17);
-            backButton = UiKit.Button(controls, "Back", "◀ 戻る", StepBack, 18);
-            stepButton = UiKit.Button(controls, "StepInto", "1 歩 ▶", StepInto, 18);
-            overButton = UiKit.Button(controls, "StepOver", "1 行 ▶▶", StepOver, 18);
-            playButton = UiKit.Button(controls, "Play", "再生", TogglePlay, 18);
-            slowerButton = UiKit.Button(controls, "Slower", "遅く", () => SetSpeed(speedIndex - 1), 16);
-            speedText = UiKit.CreateText("Speed", controls, "", 16, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            fasterButton = UiKit.Button(controls, "Faster", "速く", () => SetSpeed(speedIndex + 1), 16);
+            var small = UiKit.SmallScreen;
+            // スマホ：1 歩ずつ見始めるときは、コードの欄（光る行）を出す
+            Action code = () => { if (ShownPane == SmallPane.Tools || ShownPane == SmallPane.Results) ShowPane(SmallPane.Code); };
+            toStartButton = UiKit.Button(controls, "ToStart", small ? "|◀" : "|◀ 最初へ", ToStartOfRun, small ? 20 : 17);
+            backButton = UiKit.Button(controls, "Back", small ? "◀" : "◀ 戻る", StepBack, small ? 20 : 18);
+            stepButton = UiKit.Button(controls, "StepInto", small ? "1歩▶" : "1 歩 ▶", () => { code(); StepInto(); }, small ? 20 : 18);
+            overButton = UiKit.Button(controls, "StepOver", small ? "1行▶▶" : "1 行 ▶▶", () => { code(); StepOver(); }, small ? 20 : 18);
+            playButton = UiKit.Button(controls, "Play", "再生", () => { code(); TogglePlay(); }, small ? 20 : 18);
+            slowerButton = UiKit.Button(controls, "Slower", small ? "遅" : "遅く", () => SetSpeed(speedIndex - 1), small ? 20 : 16);
+            speedText = UiKit.CreateText("Speed", controls, "", small ? 20 : 16, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            fasterButton = UiKit.Button(controls, "Faster", small ? "速" : "速く", () => SetSpeed(speedIndex + 1), small ? 20 : 16);
         }
 
         private void RefreshStepControls()
@@ -82,12 +85,12 @@ namespace ILW.Lab.Runtime
             stepButton.interactable = canStart || (idle && running);
             overButton.interactable = canStart || (idle && running);
             playButton.interactable = canStart || (debugging && running && !toEnd && !freeRun);
-            UiKit.SetButtonText(playButton, playing ? "一時停止" : "再生");
+            UiKit.SetButtonText(playButton, playing ? UiKit.Pick("一時停止", "停止") : "再生");
             backButton.interactable = idle && machine.BackCount > 0;
             toStartButton.interactable = idle && machine.BackCount > 0;
             slowerButton.interactable = speedIndex > 0;
             fasterButton.interactable = speedIndex < Speeds.Length - 1;
-            speedText.text = Speeds[speedIndex].ToString("0", CultureInfo.InvariantCulture) + " 歩/秒";
+            speedText.text = Speeds[speedIndex].ToString("0", CultureInfo.InvariantCulture) + (Small != null ? "/秒" : " 歩/秒");
         }
 
         public void SetSpeed(int index)
@@ -379,7 +382,7 @@ namespace ILW.Lab.Runtime
                 }
                 var grid = UiKit.CreateRect("Cells", holder, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 var g = grid.gameObject.AddComponent<GridLayoutGroup>();
-                g.cellSize = new Vector2(70, 42);
+                g.cellSize = UiKit.SmallScreen ? new Vector2(120, 70) : new Vector2(70, 42); // スマホは欄が広いので、マスと文字を大きく
                 g.spacing = new Vector2(3, 3);
                 g.constraint = GridLayoutGroup.Constraint.Flexible;
                 g.childAlignment = TextAnchor.UpperLeft;
@@ -396,17 +399,19 @@ namespace ILW.Lab.Runtime
             var cell = UiKit.CreatePanel("Cell_" + c.Obj + "_" + c.Off, grid, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, bg).rectTransform;
             if (c.Label.Length > 0)
             {
-                var l = UiKit.CreateText("Label", cell, c.Label, 11, UiKit.SubTextColor, TextAnchor.UpperCenter, Vector2.zero, Vector2.one, new Vector2(2, 0), new Vector2(-2, -1));
+                var l = UiKit.CreateText("Label", cell, c.Label, UiKit.Pick(11, 18), UiKit.SubTextColor, TextAnchor.UpperCenter, Vector2.zero, Vector2.one, new Vector2(2, 0), new Vector2(-2, -1));
                 l.supportRichText = false;
                 l.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
-            var v = UiKit.CreateText("Value", cell, c.Value, 16, c.Unset ? UiKit.SubTextColor : UiKit.TextColor, c.Label.Length > 0 ? TextAnchor.LowerCenter : TextAnchor.MiddleCenter,
+            // スマホ：日本語の文は空白が無いと折り返されず縮むので、区切りで改行する
+            var value = UiKit.SmallScreen && c.Value == MemoryView.UnsetBoxText ? "まだ読み書き\nしていない" : c.Value;
+            var v = UiKit.CreateText("Value", cell, value, 16, c.Unset ? UiKit.SubTextColor : UiKit.TextColor, c.Label.Length > 0 ? TextAnchor.LowerCenter : TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, new Vector2(2, 2), new Vector2(-2, -2));
             v.supportRichText = false;
             v.resizeTextForBestFit = true;
-            v.resizeTextMinSize = 9;
-            v.resizeTextMaxSize = 16;
-            if (c.Label.Length > 0) ((RectTransform)v.transform).offsetMax = new Vector2(-2, -13);
+            v.resizeTextMinSize = UiKit.Pick(9, 14);
+            v.resizeTextMaxSize = UiKit.Pick(16, 22);
+            if (c.Label.Length > 0) ((RectTransform)v.transform).offsetMax = new Vector2(-2, UiKit.Pick(-13f, -22f));
             cellRects[(c.Obj, c.Off)] = cell;
             if (c.TargetObj > 0) pointerCells.Add(c);
         }

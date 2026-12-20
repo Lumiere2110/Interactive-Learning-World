@@ -81,7 +81,7 @@ namespace ILW.EditorTools
         }
 
         /// <summary>
-        /// Web 版の index.html を直す（Unity の既定のテンプレートから2か所）。
+        /// Web 版の index.html を直す（Unity の既定のテンプレートから）。
         /// (1) 進捗の保存をブラウザに残す設定を有効にする。既定ではコメントで、保存がブラウザの保存場所（IndexedDB）に書き出されず再読み込みで消える。
         /// (2) マウスを画面に閉じ込める機能（ポインターロック）の失敗を、遊びを止める警告にしない。
         ///     ブラウザは Esc で外した直後などに失敗を返すことがあり、Unity は既定でそれを「エラーが起きた」という警告にしてしまう。
@@ -118,6 +118,22 @@ namespace ILW.EditorTools
                 "          if (result && typeof result.catch === \"function\") result.catch(function (e) { console.warn(\"[ILW] pointer lock: \" + e); });\n" +
                 "          return result;\n" +
                 "        };\n" +
+                "      })();\n" +
+                // (4) スマホの画面のキーボードで打つ入力欄（Unity が作る textarea）の、自動の大文字化・自動修正・候補・スペルの印を止める
+                //     （C のコードを打つので、int が Int になったり言葉が直されたりしないように。M4）
+                "      // ILW：Unity が作る入力欄（スマホのキーボード用）の自動の大文字化・自動修正を止める\n" +
+                "      (function () {\n" +
+                "        function plain(el) {\n" +
+                "          if (!el || (el.tagName !== \"TEXTAREA\" && el.tagName !== \"INPUT\")) return;\n" +
+                "          el.setAttribute(\"autocapitalize\", \"off\");\n" +
+                "          el.setAttribute(\"autocorrect\", \"off\");\n" +
+                "          el.setAttribute(\"autocomplete\", \"off\");\n" +
+                "          el.setAttribute(\"spellcheck\", \"false\");\n" +
+                "        }\n" +
+                "        new MutationObserver(function (list) {\n" +
+                "          list.forEach(function (m) { m.addedNodes.forEach(function (n) { plain(n); if (n.querySelectorAll) n.querySelectorAll(\"textarea,input\").forEach(plain); }); });\n" +
+                "        }).observe(document.documentElement, { childList: true, subtree: true });\n" +
+                "        document.addEventListener(\"focusin\", function (e) { plain(e.target); }, true);\n" +
                 "      })();\n" + loader);
             html = html.Replace(banner, banner +
                 "        // ILW：ポインターロックの失敗は遊びに影響しないので、警告を出さずにコンソールへ記録する（ほかのエラーは今までどおり）\n" +

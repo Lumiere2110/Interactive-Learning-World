@@ -41,6 +41,9 @@ namespace ILW.CLang
 
     public sealed class MemoryView
     {
+        /// <summary>一度も読み書きしていない箱（malloc した直後など）を 1 つのマスで見せるときの文。</summary>
+        public const string UnsetBoxText = "まだ読み書きしていない";
+
         /// <summary>呼び出しの積み重ね（今の関数が先頭）。</summary>
         public List<FrameView> Frames = new List<FrameView>();
         /// <summary>出していない下の呼び出しの数。</summary>
@@ -134,7 +137,7 @@ namespace ILW.CLang
                 return b;
             }
             b.TypeText = o.Line + " 行目の malloc（" + o.Size + " バイト）";
-            b.Rows.Add(new List<MemCellView> { new MemCellView { Label = "", Value = "まだ読み書きしていない", Unset = true, Obj = o.Id, Off = 0, Size = o.Size } });
+            b.Rows.Add(new List<MemCellView> { new MemCellView { Label = "", Value = MemoryView.UnsetBoxText, Unset = true, Obj = o.Id, Off = 0, Size = o.Size } });
             b.RowLabels.Add("");
             return b;
         }
