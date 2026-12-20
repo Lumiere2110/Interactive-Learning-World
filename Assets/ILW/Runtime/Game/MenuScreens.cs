@@ -66,7 +66,7 @@ namespace ILW.Game
         /// <param name="webScreenNote">設定の画面の項目を Web 版の言葉にするか。</param>
         public static MenuScreens Create(bool canQuit, bool webScreenNote)
         {
-            var canvas = UiKit.CreateCanvas("Menus", 25);
+            var canvas = UiKit.CreateCanvas("Menus", 25, true);
             var m = canvas.gameObject.AddComponent<MenuScreens>();
             m.canvas = canvas;
             m.canQuit = canQuit;
@@ -107,12 +107,12 @@ namespace ILW.Game
         {
             HideAll();
             Clear(pauseColumn);
-            UiKit.Label(pauseColumn, "Heading", "メニュー", 40, UiKit.TextColor, TextAnchor.MiddleCenter);
+            UiKit.Label(pauseColumn, "Heading", "メニュー", UiKit.Pick(40, 30), UiKit.TextColor, TextAnchor.MiddleCenter);
             MenuButton(pauseColumn, "Pause_Resume", "再開", () => ResumeRequested?.Invoke());
             if (inLesson) MenuButton(pauseColumn, "Pause_CloseLesson", "教材を閉じる", () => CloseLessonRequested?.Invoke());
             MenuButton(pauseColumn, "Pause_Settings", "設定", null).onClick.AddListener(OpenSettingsFromMenu);
             if (canQuit) MenuButton(pauseColumn, "Pause_Quit", "ゲームを終了", () => QuitRequested?.Invoke());
-            UiKit.Label(pauseColumn, "Hint", "Esc でも再開できます", 20, UiKit.SubTextColor, TextAnchor.MiddleCenter);
+            if (!UiKit.SmallScreen) UiKit.Label(pauseColumn, "Hint", "Esc でも再開できます", 20, UiKit.SubTextColor, TextAnchor.MiddleCenter); // スマホに Esc は無い
             pause.gameObject.SetActive(true);
         }
 
@@ -207,38 +207,48 @@ namespace ILW.Game
 
         // ---------------------------------------------------------------- 組み立て
 
+        /// <summary>中央の箱。小さい画面では、画面の端から margin を残して収まる大きさに縮める。</summary>
+        private static Image Box(Transform parent, Vector2 normalHalf, Vector2 smallHalf)
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            var h = UiKit.SmallScreen ? smallHalf : normalHalf;
+            return UiKit.CreatePanel("Box", parent, c, c, -h, h, UiKit.PanelColor);
+        }
+
         private void Build()
         {
             var t = canvas.transform;
-            var c = new Vector2(0.5f, 0.5f);
+            var small = UiKit.SmallScreen;
 
             // タイトル画面：左側の帯にタイトルとボタン（背景はキャンパスの景色）
             title = UiKit.CreateRect("TitleScreen", t, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            var band = UiKit.CreatePanel("Band", title, Vector2.zero, new Vector2(0, 1), Vector2.zero, new Vector2(820, 0), new Color(0.05f, 0.08f, 0.12f, 0.78f));
+            var band = UiKit.CreatePanel("Band", title, Vector2.zero, new Vector2(0, 1), Vector2.zero, new Vector2(UiKit.Pick(820f, 560f), 0), new Color(0.05f, 0.08f, 0.12f, 0.78f));
             var accent = UiKit.CreatePanel("Accent", band.transform, new Vector2(1, 0), Vector2.one, new Vector2(-6, 0), Vector2.zero, UiKit.AccentColor);
             accent.raycastTarget = false;
-            var col = UiKit.CreateRect("Column", band.transform, Vector2.zero, Vector2.one, new Vector2(90, 120), new Vector2(-90, -170));
-            UiKit.MakeColumn(col, 22f);
-            UiKit.Label(col, "Title", GameTitle, 62, UiKit.TextColor);
-            UiKit.Label(col, "Subtitle", Subtitle, 28, UiKit.SubTextColor);
-            Spacer(col, 40f);
+            var col = small
+                ? UiKit.CreateRect("Column", band.transform, Vector2.zero, Vector2.one, new Vector2(36, 20), new Vector2(-36, -24))
+                : UiKit.CreateRect("Column", band.transform, Vector2.zero, Vector2.one, new Vector2(90, 120), new Vector2(-90, -170));
+            UiKit.MakeColumn(col, UiKit.Pick(22f, 10f));
+            UiKit.Label(col, "Title", GameTitle, UiKit.Pick(62, 40), UiKit.TextColor);
+            UiKit.Label(col, "Subtitle", Subtitle, UiKit.Pick(28, 22), UiKit.SubTextColor);
+            Spacer(col, UiKit.Pick(40f, 6f));
             startButton = MenuButton(col, "Title_Start", "はじめる", () => StartRequested?.Invoke());
             MenuButton(col, "Title_Settings", "設定", null).onClick.AddListener(OpenSettingsFromMenu);
             if (canQuit) MenuButton(col, "Title_Quit", "ゲームを終了", () => QuitRequested?.Invoke());
-            Spacer(col, 30f);
-            titleInfo = UiKit.Label(col, "Info", "", 22, UiKit.SubTextColor);
+            Spacer(col, UiKit.Pick(30f, 4f));
+            titleInfo = UiKit.Label(col, "Info", "", UiKit.Pick(22, 20), UiKit.SubTextColor);
 
             // Esc のメニュー：画面を暗くして中央に
             pause = UiKit.CreateRect("PauseMenu", t, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.CreatePanel("Dim", pause, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.55f));
-            var pauseBox = UiKit.CreatePanel("Box", pause, c, c, new Vector2(-300, -300), new Vector2(300, 300), UiKit.PanelColor);
-            pauseColumn = UiKit.CreateRect("Column", pauseBox.transform, Vector2.zero, Vector2.one, new Vector2(60, 40), new Vector2(-60, -40));
-            UiKit.MakeColumn(pauseColumn, 18f);
+            var pauseBox = Box(pause, new Vector2(300, 300), new Vector2(260, 185)); // スマホ：見出しとボタン 3 つが入る高さ
+            pauseColumn = UiKit.CreateRect("Column", pauseBox.transform, Vector2.zero, Vector2.one, new Vector2(UiKit.Pick(60, 40), UiKit.Pick(40, 20)), new Vector2(-UiKit.Pick(60, 40), -UiKit.Pick(40, 20)));
+            UiKit.MakeColumn(pauseColumn, UiKit.Pick(18f, 10f));
 
             // 出口の確認
             confirm = UiKit.CreateRect("ConfirmExit", t, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.CreatePanel("Dim", confirm, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.45f));
-            var confirmBox = UiKit.CreatePanel("Box", confirm, c, c, new Vector2(-380, -150), new Vector2(380, 150), UiKit.PanelColor);
+            var confirmBox = Box(confirm, new Vector2(380, 150), new Vector2(380, 150));
             var cc = UiKit.CreateRect("Column", confirmBox.transform, Vector2.zero, Vector2.one, new Vector2(50, 36), new Vector2(-50, -36));
             UiKit.MakeColumn(cc, 20f);
             confirmQuestion = UiKit.Label(cc, "Question", ReturnToTitleQuestion, 36, UiKit.TextColor, TextAnchor.MiddleCenter);
@@ -250,30 +260,33 @@ namespace ILW.Game
             // 部屋の教材選び
             room = UiKit.CreateRect("RoomMenu", t, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.CreatePanel("Dim", room, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.35f));
-            var roomBox = UiKit.CreatePanel("Box", room, c, c, new Vector2(-560, -380), new Vector2(560, 380), UiKit.PanelColor);
-            var rc = UiKit.CreateRect("Column", roomBox.transform, Vector2.zero, Vector2.one, new Vector2(50, 40), new Vector2(-50, -40));
-            UiKit.MakeColumn(rc, 16f);
-            roomTitle = UiKit.Label(rc, "RoomName", "", 40, UiKit.TextColor);
+            var roomBox = Box(room, new Vector2(560, 380), new Vector2(488, 266));
+            var rc = UiKit.CreateRect("Column", roomBox.transform, Vector2.zero, Vector2.one, new Vector2(UiKit.Pick(50, 24), UiKit.Pick(40, 16)), new Vector2(-UiKit.Pick(50, 24), -UiKit.Pick(40, 16)));
+            UiKit.MakeColumn(rc, UiKit.Pick(16f, 8f));
+            roomTitle = UiKit.Label(rc, "RoomName", "", UiKit.Pick(40, 30), UiKit.TextColor);
             roomLead = UiKit.Label(rc, "Lead", "学ぶ教材を選んでください。", 24, UiKit.SubTextColor);
             // 教材が多い研究室でも、名前・要約・成績が切れないよう、流せる一覧にする（監査 U1）
             roomList = UiKit.ScrollColumn(rc, "List", 12f);
-            var back = UiKit.Button(rc, "Pick_Cancel", "戻る [Esc]", () => ChoosingCancelled?.Invoke(), 26);
-            back.gameObject.AddComponent<LayoutElement>().preferredHeight = 64f;
+            var back = UiKit.Button(rc, "Pick_Cancel", UiKit.SmallScreen ? "戻る" : "戻る [Esc]", () => ChoosingCancelled?.Invoke(), 26);
+            var backLe = back.gameObject.AddComponent<LayoutElement>();
+            backLe.preferredHeight = backLe.minHeight = UiKit.Pick(64f, 52f); // 一覧が長くても押しつぶさない
 
             // 設定（ほかの画面の上に重ねる）
             settings = UiKit.CreateRect("Settings", t, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.CreatePanel("Dim", settings, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.45f));
-            var sBox = UiKit.CreatePanel("Box", settings, c, c, new Vector2(-440, -330), new Vector2(440, 330), UiKit.PanelColor);
-            var sc = UiKit.CreateRect("Column", sBox.transform, Vector2.zero, Vector2.one, new Vector2(50, 40), new Vector2(-50, -40));
-            UiKit.MakeColumn(sc, 18f);
-            UiKit.Label(sc, "Heading", "設定", 40, UiKit.TextColor, TextAnchor.MiddleCenter);
+            var sBox = Box(settings, new Vector2(440, 330), new Vector2(460, 266));
+            var sc = UiKit.CreateRect("Column", sBox.transform, Vector2.zero, Vector2.one, new Vector2(UiKit.Pick(50, 30), UiKit.Pick(40, 16)), new Vector2(-UiKit.Pick(50, 30), -UiKit.Pick(40, 16)));
+            UiKit.MakeColumn(sc, UiKit.Pick(18f, 10f));
+            UiKit.Label(sc, "Heading", "設定", UiKit.Pick(40, 30), UiKit.TextColor, TextAnchor.MiddleCenter);
             volumeText = StepperRow(sc, "音量", "Settings_Volume", () => { editing.StepVolume(-1); Changed(); }, () => { editing.StepVolume(1); Changed(); });
-            sensitivityText = StepperRow(sc, "マウスの感度", "Settings_Sensitivity", () => { editing.StepSensitivity(-1); Changed(); }, () => { editing.StepSensitivity(1); Changed(); });
-            screenButton = ToggleRow(sc, webScreenNote ? "全画面（ブラウザの枠も消す）" : "画面", "Settings_Screen", () => { editing.FullScreen = !editing.FullScreen; Changed(); });
+            // スマホはマウスを使わないので、マウスの感度は出さない
+            if (!small) sensitivityText = StepperRow(sc, "マウスの感度", "Settings_Sensitivity", () => { editing.StepSensitivity(-1); Changed(); }, () => { editing.StepSensitivity(1); Changed(); });
+            screenButton = ToggleRow(sc, small ? "全画面" : webScreenNote ? "全画面（ブラウザの枠も消す）" : "画面", "Settings_Screen", () => { editing.FullScreen = !editing.FullScreen; Changed(); });
             viewButton = ToggleRow(sc, "視点", "Settings_View", () => { editing.FirstPerson = !editing.FirstPerson; Changed(); });
-            Spacer(sc, 10f);
+            Spacer(sc, UiKit.Pick(10f, 2f));
             var close = UiKit.Button(sc, "Settings_Close", "閉じる", HideSettings, 28);
-            close.gameObject.AddComponent<LayoutElement>().preferredHeight = 64f;
+            var closeLe = close.gameObject.AddComponent<LayoutElement>();
+            closeLe.preferredHeight = closeLe.minHeight = UiKit.Pick(64f, 52f);
         }
 
         private void Changed()
@@ -286,7 +299,7 @@ namespace ILW.Game
         {
             if (editing == null) return;
             volumeText.text = Mathf.RoundToInt(editing.Volume * 100f) + "%";
-            sensitivityText.text = editing.MouseSensitivity.ToString("0.00", CultureInfo.InvariantCulture);
+            if (sensitivityText != null) sensitivityText.text = editing.MouseSensitivity.ToString("0.00", CultureInfo.InvariantCulture);
             UiKit.SetButtonText(screenButton, webScreenNote
                 ? (editing.FullScreen ? "全画面にする（オン）" : "全画面にしない（オフ）")
                 : (editing.FullScreen ? "全画面" : "ウィンドウ"));
@@ -296,7 +309,8 @@ namespace ILW.Game
         private static Button MenuButton(Transform parent, string name, string label, Action onClick)
         {
             var b = UiKit.Button(parent, name, label, onClick, 30);
-            b.gameObject.AddComponent<LayoutElement>().preferredHeight = 72f;
+            var le = b.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = le.minHeight = UiKit.Pick(72f, 56f);
             return b;
         }
 
@@ -326,12 +340,12 @@ namespace ILW.Game
             return b;
         }
 
-        private const float LabelWidth = 300f;
+        private static float LabelWidth => UiKit.Pick(300f, 200f);
 
         /// <summary>中身の幅を自分で決める行（項目の名前の幅をそろえる）。</summary>
         private static RectTransform FixedRow(Transform parent, string name)
         {
-            var row = UiKit.Row(parent, name, 64f, 12f);
+            var row = UiKit.Row(parent, name, UiKit.Pick(64f, 52f), 12f);
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             return row;
         }

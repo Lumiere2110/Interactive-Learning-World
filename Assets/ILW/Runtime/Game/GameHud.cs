@@ -27,7 +27,7 @@ namespace ILW.Game
 
         public static GameHud Create()
         {
-            var canvas = UiKit.CreateCanvas("Hud", 10);
+            var canvas = UiKit.CreateCanvas("Hud", 10, true);
             var hud = canvas.gameObject.AddComponent<GameHud>();
             hud.canvas = canvas;
             hud.Build();
@@ -41,8 +41,8 @@ namespace ILW.Game
             crosshair = UiKit.CreatePanel("Crosshair", t, c, c, new Vector2(-4, -4), new Vector2(4, 4), new Color(1, 1, 1, 0.85f));
 
             promptBack = UiKit.CreatePanel("PromptBack", t, new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-                new Vector2(-360, 170), new Vector2(360, 236), UiKit.PanelColor);
-            prompt = UiKit.CreateText("Prompt", promptBack.transform, "", 30, UiKit.TextColor, TextAnchor.MiddleCenter,
+                new Vector2(UiKit.Pick(-360, -280), 170), new Vector2(UiKit.Pick(360, 280), UiKit.Pick(236, 256)), UiKit.PanelColor); // スマホは右下のボタンに重ならない幅（文は 2 行まで入る）
+            prompt = UiKit.CreateText("Prompt", promptBack.transform, "", UiKit.Pick(30, 24), UiKit.TextColor, TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             SetPrompt(null);
 
@@ -53,14 +53,14 @@ namespace ILW.Game
             helpShadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
 
             hint = UiKit.CreateText("Hint", t, "", 26, UiKit.TextColor, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-600, -120), new Vector2(600, -70));
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(UiKit.Pick(-600, -480), -120), new Vector2(UiKit.Pick(600, 480), -70));
             hint.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.7f);
             notice = UiKit.CreateText("Notice", t, "", 26, UiKit.WarningColor, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-600, 250), new Vector2(600, 300));
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(UiKit.Pick(-600, -480), 250), new Vector2(UiKit.Pick(600, 480), 300));
             notice.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
 
             warnings = UiKit.CreateText("Warnings", t, "", 22, UiKit.WarningColor, TextAnchor.UpperLeft,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -400), new Vector2(1100, -20));
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -400), new Vector2(UiKit.Pick(1100, 900), -20));
 
             // どのアプリ・サイトにも左下に小さくリポジトリ名を出す（作品の共通ルール）。
             // 教材の画面（並び順 20）より手前に出すため、専用の画面（並び順 30）に置く
@@ -79,13 +79,21 @@ namespace ILW.Game
         }
 
         private bool touchMode;
-        public const string TouchHelp = "左側：移動　右側をなぞる：視点　右下のボタン：ジャンプ・調べる・走る・視点";
+        public const string TouchHelp = "左側：移動　右側をなぞる：視点"; // ボタンには名前が書いてあるので、説明は指の操作だけ
 
         /// <summary>スマホのとき：操作の説明と「調べる」の案内をタッチの言い方にする。</summary>
         public void SetTouchMode(bool on)
         {
             touchMode = on;
-            if (on) help.text = TouchHelp;
+            if (!on) return;
+            help.text = TouchHelp;
+            // 右下はタッチのボタンがあるので、操作の説明は左上に出す
+            var rt = help.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.offsetMin = new Vector2(16, -44);
+            rt.offsetMax = new Vector2(600, -10);
+            help.alignment = TextAnchor.UpperLeft;
+            help.fontSize = 20;
         }
 
         public string HelpText => help.text;

@@ -13,6 +13,32 @@ namespace ILW.LearningUI
         public static readonly Color AccentColor = new Color(0.40f, 0.68f, 1f);
         public static readonly Color WarningColor = new Color(1f, 0.78f, 0.35f);
 
+        /// <summary>
+        /// スマホなどの小さい画面か（Game Core が最初に決める。docs/MOBILE_DESIGN.md の M2）。
+        /// 小さい画面では、compact で作った画面を <see cref="SmallReference"/> 基準にして文字を大きく出す。
+        /// </summary>
+        public static bool SmallScreen { get; set; }
+
+        /// <summary>小さい画面の基準：画面がこれより小さければ全体を縮め、どの向きにもこの大きさ以上の場所を使える（Expand）。</summary>
+        public static readonly Vector2 SmallReference = new Vector2(1000, 560);
+
+        /// <summary>小さい画面なら small、そうでなければ normal。</summary>
+        public static float Pick(float normal, float small) => SmallScreen ? small : normal;
+        public static int Pick(int normal, int small) => SmallScreen ? small : normal;
+
+        /// <summary>画面全体の Canvas（1920×1080 基準で拡大縮小）。compact なら、小さい画面では <see cref="SmallReference"/> 基準。</summary>
+        public static Canvas CreateCanvas(string name, int sortingOrder, bool compact)
+        {
+            var c = CreateCanvas(name, sortingOrder);
+            if (compact && SmallScreen)
+            {
+                var scaler = c.GetComponent<CanvasScaler>();
+                scaler.referenceResolution = SmallReference;
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            }
+            return c;
+        }
+
         /// <summary>画面全体の Canvas（1920×1080 基準で拡大縮小）。</summary>
         public static Canvas CreateCanvas(string name, int sortingOrder)
         {

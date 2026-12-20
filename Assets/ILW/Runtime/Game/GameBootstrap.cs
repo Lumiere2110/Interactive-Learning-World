@@ -182,6 +182,8 @@ namespace ILW.Game
             saveProblems.AddRange(settingsProblems);
             foreach (var p in settingsProblems) Debug.LogWarning("[ILW] 設定：" + p);
 
+            // スマホ（タッチの画面）は小さい画面として、メニューと画面の表示の文字を大きくする（M2）
+            UiKit.SmallScreen = TouchControls.Detect();
             Hud = GameHud.Create();
             if (TouchControls.Detect())
             {
