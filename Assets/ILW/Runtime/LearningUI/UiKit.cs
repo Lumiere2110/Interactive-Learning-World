@@ -25,6 +25,7 @@ namespace ILW.LearningUI
         /// <summary>小さい画面なら small、そうでなければ normal。</summary>
         public static float Pick(float normal, float small) => SmallScreen ? small : normal;
         public static int Pick(int normal, int small) => SmallScreen ? small : normal;
+        public static string Pick(string normal, string small) => SmallScreen ? small : normal;
 
         /// <summary>画面全体の Canvas（1920×1080 基準で拡大縮小）。compact なら、小さい画面では <see cref="SmallReference"/> 基準。</summary>
         public static Canvas CreateCanvas(string name, int sortingOrder, bool compact)
@@ -116,7 +117,8 @@ namespace ILW.LearningUI
         /// <summary>列の中に置く文章（幅に合わせて折り返し、高さは文章に合わせる）。</summary>
         public static Text Label(Transform parent, string name, string text, int size, Color color, TextAnchor alignment = TextAnchor.UpperLeft)
         {
-            var t = CreateText(name, parent, text, size, color, alignment, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            // スマホでは 18 より小さくしない（列の文章は高さが文章に合わせて伸びるので、大きくしても収まる）
+            var t = CreateText(name, parent, text, SmallScreen ? Mathf.Max(size, SmallMinLabel) : size, color, alignment, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             t.verticalOverflow = VerticalWrapMode.Overflow;
             return t;
         }
@@ -135,6 +137,22 @@ namespace ILW.LearningUI
 
         /// <summary>見出し。</summary>
         public static Text Heading(Transform parent, string text) => Label(parent, "Heading", text, 24, SectionColor);
+
+        /// <summary>スマホの列の文章のいちばん小さい文字。</summary>
+        public const int SmallMinLabel = 18;
+        /// <summary>スマホの教材の欄の中身の幅（欄 560 から余白を引いた幅）。</summary>
+        public const float SmallPaneContent = 528f;
+
+        /// <summary>
+        /// 選ぶボタンを並べる行。PC は 1 行（高さ height）。スマホは smallColumns 列の升目にする
+        /// （1 行に詰めると長い名前の文字が縮みすぎるため。1 つの高さ 42）。
+        /// </summary>
+        public static RectTransform ChoiceRow(Transform parent, string name, float height, int smallColumns, float spacing = 6f)
+        {
+            if (!SmallScreen) return Row(parent, name, height, spacing);
+            var w = (SmallPaneContent - spacing * (smallColumns - 1)) / smallColumns;
+            return (RectTransform)Grid(parent, name, new Vector2(w, 42f), smallColumns, spacing).transform;
+        }
 
         /// <summary>横に並べる行（高さ固定）。</summary>
         public static RectTransform Row(Transform parent, string name, float height, float spacing = 6f)
@@ -212,6 +230,14 @@ namespace ILW.LearningUI
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 40f;
             return content;
+        }
+
+        /// <summary>流さない列（高さは中身に合わせる）。外側が流せるとき（スマホの教材の欄）に、流せる列の代わりに使う。</summary>
+        public static RectTransform PlainColumn(Transform parent, string name, float spacing = 10f)
+        {
+            var col = CreateRect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            MakeColumn(col, spacing, 4);
+            return col;
         }
 
         /// <summary>列の中に置く固定の高さの部品にする。</summary>

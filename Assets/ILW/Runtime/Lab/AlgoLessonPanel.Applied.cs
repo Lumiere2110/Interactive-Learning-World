@@ -325,7 +325,7 @@ namespace ILW.Lab.Runtime
             // 例のボタンで書き方が変わることがあるので、書き方のボタンの印をいつも今の書き方に合わせる
             foreach (var kv in variantButtons)
                 if (kv.Value != null) UiKit.SetSelected(kv.Value, kv.Key == Variant);
-            var recText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "RecArgText");
+            var recText = FindLive(left, "RecArgText");
             if (recText != null && RecursionAlgorithm != null) recText.text = RecursionAlgorithm.Function(Variant) + "(" + RecursionArg + ")";
         }
     }

@@ -223,12 +223,22 @@ namespace ILW.LessonViews.Info.Graph
         private void BuildRight(Transform right)
         {
             UiKit.Heading(right, "ダイクストラ法のステップ");
-            var steps = UiKit.Row(right, "Steps", 38);
+            var steps = UiKit.Row(right, "Steps", UiKit.Pick(38f, 58f)); // スマホは手順の文が 2 行になる
             playButton = UiKit.Button(steps, "StepPlay", "▶ 再生", TogglePlay, 18);
             UiKit.Button(steps, "StepPrev", "◀ 前", () => { StopPlaying(); MoveStep(-1); }, 18);
             stepText = UiKit.Label(steps, "StepText", "", 17, UiKit.TextColor, TextAnchor.MiddleCenter);
             UiKit.Button(steps, "StepNext", "次 ▶", () => { StopPlaying(); MoveStep(+1); }, 18);
             UiKit.Button(steps, "StepAll", "最後まで", () => { StopPlaying(); Step = null; Refresh(); }, 18);
+            if (UiKit.SmallScreen)
+            {
+                // スマホ：手順の文（長い）に幅を取られてボタンの文字が縮みすぎないよう、5 つを同じ幅にする
+                foreach (Transform c in steps)
+                {
+                    var le = c.GetComponent<LayoutElement>() ?? c.gameObject.AddComponent<LayoutElement>();
+                    le.preferredWidth = 1f;
+                    le.flexibleWidth = 1f;
+                }
+            }
             caption = UiKit.Label(right, "Caption", "", 16, UiKit.WarningColor);
             UiKit.Heading(right, "距離の表");
             table = UiKit.Label(right, "Table", "", 17, UiKit.TextColor);

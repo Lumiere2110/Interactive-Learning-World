@@ -27,6 +27,12 @@ namespace ILW.LearningUI
         private Text fallbackBody;
         private LessonSession session;
         private string message;
+        private RectTransform bottomBar;
+        /// <summary>スマホの並べ方（PC では null）。</summary>
+        public SmallLessonLayout Small { get; private set; }
+        /// <summary>スマホの上の帯の高さ・お知らせの帯の高さ。</summary>
+        public const float SmallTop = 60f;
+        public const float SmallNotice = 60f;
 
         public bool IsOpen => canvas != null && canvas.enabled;
         public string TitleText => title != null ? title.text : "";
@@ -43,7 +49,7 @@ namespace ILW.LearningUI
 
         public static LessonPanel Create()
         {
-            var canvas = UiKit.CreateCanvas("LessonPanel", 20);
+            var canvas = UiKit.CreateCanvas("LessonPanel", 20, compact: true);
             var panel = canvas.gameObject.AddComponent<LessonPanel>();
             panel.canvas = canvas;
             panel.Build();
@@ -54,6 +60,7 @@ namespace ILW.LearningUI
         private void Build()
         {
             var t = canvas.transform;
+            if (UiKit.SmallScreen) { BuildSmall(); return; }
             // 上の帯
             var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -92), Vector2.zero, UiKit.PanelColor).transform;
             UiKit.CreatePanel("Accent", top, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 4), UiKit.AccentColor);
@@ -98,6 +105,50 @@ namespace ILW.LearningUI
                 Vector2.zero, Vector2.one, new Vector2(24, 4), new Vector2(-24, -4));
         }
 
+        /// <summary>
+        /// スマホの枠（docs/MOBILE_DESIGN.md M3 案 A）：上の帯は題名とボタンだけ。左右の欄と概要は 1 つずつ左に出し、右の窓に 3D の図を映す。
+        /// お知らせは、ある時だけ画面の下の幅いっぱいに出す。
+        /// </summary>
+        private void BuildSmall()
+        {
+            var t = canvas.transform;
+            var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -(SmallTop - 8)), Vector2.zero, UiKit.PanelColor).transform;
+            UiKit.CreatePanel("Accent", top, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 4), UiKit.AccentColor);
+            title = UiKit.CreateText("Title", top, "", 26, UiKit.TextColor, TextAnchor.MiddleLeft,
+                Vector2.zero, Vector2.one, new Vector2(16, 4), new Vector2(-262, -4));
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 20;
+            title.resizeTextMaxSize = 26;
+            var buttons = UiKit.CreateRect("Buttons", top, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-254, 8), new Vector2(-8, -8));
+            var row = buttons.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 8;
+            row.childControlWidth = true;
+            row.childControlHeight = true;
+            row.childForceExpandWidth = true;
+            UiKit.Button(buttons, "ResetButton", "最初に戻す", () => session?.Reset(), 20);
+            UiKit.Button(buttons, "CloseButton", "閉じる", () => CloseRequested?.Invoke(), 20);
+
+            Small = SmallLessonLayout.Create(canvas, SmallTop, SmallLessonLayout.Margin);
+            left = Small.Left;
+            right = Small.Right;
+            summary = Small.InfoText;
+
+            fallback = UiKit.CreatePanel("Fallback", t, Vector2.zero, Vector2.one,
+                new Vector2(SmallLessonLayout.Margin, SmallNotice), new Vector2(-SmallLessonLayout.Margin, -SmallTop), UiKit.PanelColor).rectTransform;
+            var scroll = UiKit.ScrollColumn(fallback, "Scroll");
+            scroll.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(20, 20, 14, 14);
+            fallbackBody = UiKit.Label(scroll, "Body", "", 22, UiKit.TextColor);
+
+            bottomBar = UiKit.CreatePanel("BottomBar", t, Vector2.zero, new Vector2(1, 0),
+                new Vector2(SmallLessonLayout.Margin, SmallLessonLayout.Margin), new Vector2(-SmallLessonLayout.Margin, SmallNotice - 6), UiKit.PanelColor).rectTransform;
+            notice = UiKit.CreateText("Notice", bottomBar, "", 20, UiKit.WarningColor, TextAnchor.MiddleLeft,
+                Vector2.zero, Vector2.one, new Vector2(14, 2), new Vector2(-14, -2));
+            notice.resizeTextForBestFit = true;
+            notice.resizeTextMinSize = 14;
+            notice.resizeTextMaxSize = 20;
+            notice.lineSpacing = 0.9f;
+        }
+
         /// <summary>教材を開く。stage は 3D 表示を置く場所。</summary>
         public void Open(LessonSession lessonSession, Transform stage, IExerciseProgress progress = null)
         {
@@ -111,10 +162,19 @@ namespace ILW.LearningUI
 
             View = LessonViewRegistry.Create(session.Id);
             var hasView = View != null;
-            left.gameObject.SetActive(hasView);
-            right.gameObject.SetActive(hasView);
+            if (Small != null) Small.SetColumnsVisible(hasView);
+            else
+            {
+                left.gameObject.SetActive(hasView);
+                right.gameObject.SetActive(hasView);
+            }
             fallback.gameObject.SetActive(!hasView);
             if (hasView) View.Build(new LessonViewContext(session, left, right, stage, ShowMessage, progress));
+            if (Small != null)
+            {
+                Small.Refresh();
+                Small.Show(SmallLessonLayout.Pane.Left);
+            }
 
             session.SnapshotChanged += Render;
             canvas.enabled = true;
@@ -155,6 +215,14 @@ namespace ILW.LearningUI
                 parts.AddRange(snapshot.Diagnostics.Where(d => d.Level != DiagnosticLevel.Info).Select(d => "開発中：" + d.Message));
             if (View == null) parts.Add("開発中：この教材の操作画面はまだ無い。");
             notice.text = string.Join("　／　", parts);
+            if (Small != null)
+            {
+                // スマホ：お知らせがある時だけ、下の帯を出す（無ければ欄と窓を下まで広げる）
+                var has = parts.Count > 0;
+                bottomBar.gameObject.SetActive(has);
+                var bottom = has ? SmallNotice : SmallLessonLayout.Margin;
+                Small.SetBounds(SmallTop, bottom, bottom);
+            }
         }
 
         private string FallbackBody(LessonSnapshot snapshot)

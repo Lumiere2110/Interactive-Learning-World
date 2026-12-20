@@ -112,7 +112,9 @@ namespace ILW.LessonViews.Math.Sets
             UiKit.Button(sizeRow, "SizePlus", "+", () => ChangeSize(+1), 28).gameObject.AddComponent<LayoutElement>().preferredWidth = 60;
 
             UiKit.Heading(left, ParamLabel(def, BinaryRelationLesson.PresetParameter));
-            var presets = UiKit.Grid(left, "Presets", new Vector2(258, 34), 2);
+            // スマホは 1 列（長い名前の文字が縮みすぎないように）
+            var presetColumns = UiKit.Pick(2, 1);
+            var presets = UiKit.Grid(left, "Presets", UiKit.SmallScreen ? new Vector2(UiKit.SmallPaneContent, 34) : new Vector2(258, 34), presetColumns);
             def.Parameters.TryGetValue(BinaryRelationLesson.PresetParameter, out var presetText);
             foreach (var id in RelationPresets.AllChoices)
             {
@@ -121,7 +123,7 @@ namespace ILW.LessonViews.Math.Sets
                 presetButtons[id] = UiKit.Button(presets.transform, "Preset_" + id, label,
                     () => context.Change(BinaryRelationLesson.PresetParameter, ParameterValue.Choice(captured)), 18);
             }
-            Fit(presets, RelationPresets.AllChoices.Count / 2 + RelationPresets.AllChoices.Count % 2, 34);
+            Fit(presets, (RelationPresets.AllChoices.Count + presetColumns - 1) / presetColumns, 34);
 
             UiKit.Heading(left, ParamLabel(def, BinaryRelationLesson.RelationParameter) + "（a 行 b 列のマス ＝ 対 (a, b)）");
             matrixGrid = UiKit.Grid(left, "Matrix", new Vector2(44, 44), 1);

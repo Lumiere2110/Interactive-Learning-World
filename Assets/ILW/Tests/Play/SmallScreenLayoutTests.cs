@@ -1,6 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using ILW.Game;
+using ILW.Lab.Runtime;
+using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Save;
 using NUnit.Framework;
@@ -134,6 +137,60 @@ namespace ILW.Tests.Play
             return s;
         }
 
+        /// <summary>
+        /// 欄（流せる列）の中身が、欄の幅に収まること。欄の中の文字は 18 以上（PC と同じ大きさ。小さい画面の基準なので PC より大きく見える）で、切れないこと。
+        /// 中の流せる箱（コードの欄）で横に流れる行は、その箱で切り取って見せるので見ない。
+        /// </summary>
+        /// <summary>欄の中の文字の問題（全部の教材を見てから、まとめて出す）。</summary>
+        private static readonly List<string> paneIssues = new List<string>();
+
+        private static void AssertPaneFits(RectTransform pane, string what)
+        {
+            var view = pane.GetComponentInChildren<RectMask2D>(false);
+            Assert.IsNotNull(view, what + "：欄が流せない");
+            var box = pane.rect;
+            var corners = new Vector3[4];
+            var texts = 0;
+            foreach (var g in pane.GetComponentsInChildren<Graphic>(false))
+            {
+                if (!g.enabled || !g.gameObject.activeInHierarchy) continue;
+                var mask = g.GetComponentInParent<RectMask2D>();
+                if (mask != view) continue;
+                g.rectTransform.GetWorldCorners(corners);
+                foreach (var w in corners)
+                {
+                    var x = pane.InverseTransformPoint(w).x;
+                    Assert.IsTrue(x >= box.xMin - 1 && x <= box.xMax + 1, what + "：" + Path(g.transform, pane) + " が欄の幅からはみ出す（x " + x + "、欄 " + box.xMin + "〜" + box.xMax + "）");
+                }
+                if (!(g is Text t) || string.IsNullOrEmpty(t.text)) continue;
+                texts++;
+                if (t.resizeTextForBestFit)
+                {
+                    var used = BestFitSize(t);
+                    if (used < 14) paneIssues.Add(what + "：" + Path(t.transform, pane) + "「" + t.text + "」が " + used + " に縮む");
+                    continue;
+                }
+                // 列の文章は 18 以上（UiKit.Label）。表のマス（決まった大きさ）の見出しは PC と同じ 16〜17 のものがある
+                if (t.fontSize < 16) paneIssues.Add(what + "：" + Path(t.transform, pane) + " の文字が " + t.fontSize);
+                Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height + 2f, what + "：" + Path(t.transform, pane) + "「" + t.text + "」が切れる");
+            }
+            Assert.Greater(texts, 0, what + "：欄に文字が無い");
+        }
+
+        /// <summary>出せる欄をすべて順に出して、画面と欄に収まることを確かめる。</summary>
+        private static void AssertAllPanes(Canvas canvas, SmallLessonLayout small, string what)
+        {
+            foreach (SmallLessonLayout.Pane pane in System.Enum.GetValues(typeof(SmallLessonLayout.Pane)))
+            {
+                if (!small.PaneButton(pane).gameObject.activeSelf) continue;
+                small.Show(pane);
+                Relayout(canvas);
+                AssertFits(canvas, what + " " + pane + "（" + small.PaneLabel(pane) + "）");
+                AssertPaneFits(small.PanePanel(pane), what + " " + pane);
+            }
+            small.Show(SmallLessonLayout.Pane.Left);
+        }
+
         private Canvas Menus => game.Menus.GetComponent<Canvas>();
         private Canvas Hud => game.Hud.GetComponent<Canvas>();
 
@@ -224,6 +281,133 @@ namespace ILW.Tests.Play
                 AssertFits(Hud, "歩くときの表示 " + size);
             }
             Assert.AreEqual(GameHud.TouchHelp, game.Hud.HelpText);
+        }
+
+        // ---------------------------------------------------------------- M3 教材の画面
+
+        private Canvas Algo => game.AlgoPanel.GetComponent<Canvas>();
+        private Canvas Lesson => game.LessonPanel.GetComponent<Canvas>();
+
+        [UnityTest]
+        public IEnumerator スマホでは_教材の画面は欄を1つずつ出し_右の窓に図を映す()
+        {
+            yield return Create(GameBootstrap.Facility.AlgorithmLab);
+            game.OpenAlgorithm(LessonId.Parse("info.sort.bubble"));
+            var small = game.AlgoPanel.Small;
+            Assert.IsNotNull(small, "スマホの並べ方で作る");
+            Assert.AreEqual(UiKit.SmallReference, Algo.GetComponent<CanvasScaler>().referenceResolution);
+            // 欄は 1 つだけ出る。切り替えボタンの名前は欄の見出し
+            Assert.AreEqual(SmallLessonLayout.Pane.Left, small.Shown);
+            Assert.IsTrue(small.PanePanel(SmallLessonLayout.Pane.Left).gameObject.activeSelf);
+            Assert.IsFalse(small.PanePanel(SmallLessonLayout.Pane.Right).gameObject.activeSelf);
+            Assert.AreEqual("定義", small.PaneLabel(SmallLessonLayout.Pane.Left));
+            Assert.AreEqual("メリット", small.PaneLabel(SmallLessonLayout.Pane.Right));
+            small.PaneButton(SmallLessonLayout.Pane.Right).onClick.Invoke();
+            Assert.IsFalse(small.PanePanel(SmallLessonLayout.Pane.Left).gameObject.activeSelf);
+            Assert.IsTrue(small.PanePanel(SmallLessonLayout.Pane.Right).gameObject.activeSelf);
+            // 概要（見出しの説明）は「概要」の欄に出る
+            small.PaneButton(SmallLessonLayout.Pane.Info).onClick.Invoke();
+            Assert.AreEqual(game.AlgoPanel.SummaryText, small.InfoText.text);
+            StringAssert.Contains(game.AlgoPanel.Content.Summary.Substring(0, 6), small.InfoText.text);
+
+            // 3D の図は、欄の右の窓に映す（カメラの描く範囲を窓に合わせる）
+            yield return null;
+            var cam = UnityEngine.Camera.main;
+            Assert.Greater(cam.rect.xMin, 0.3f, "カメラは欄の右から描く");
+            Assert.LessOrEqual(cam.rect.xMax, 1.0001f);
+            Assert.Greater(cam.rect.width, 0.2f);
+            Assert.Less(cam.rect.yMax, 1f, "上の帯の下まで");
+
+            // 再生の操作が無い段階（理論）では窓を下まで、ある段階では操作の上まで
+            Assert.AreEqual(SmallLessonLayout.Margin, small.Bottom);
+            game.AlgoPanel.SelectTab(AlgoLessonPanel.Tab.Animation);
+            Assert.AreEqual(AlgoLessonPanel.SmallBottom, small.Bottom);
+
+            // コード実験室を上に開く間と、閉じた後は、カメラは画面全体を描く
+            game.OpenLessonCodeFromLesson("info.sort.bubble", game.AlgoPanel.Variant);
+            yield return null;
+            Assert.AreEqual(new Rect(0, 0, 1, 1), cam.rect, "コード実験室の間");
+            game.CloseCodeLab();
+            yield return null;
+            Assert.Greater(cam.rect.xMin, 0.3f, "教材に戻ると窓に戻る");
+            game.CloseLesson();
+            yield return null;
+            Assert.AreEqual(new Rect(0, 0, 1, 1), cam.rect, "教材を閉じた後");
+        }
+
+        [UnityTest]
+        public IEnumerator PCでは_教材の画面は今までどおり()
+        {
+            yield return Create(GameBootstrap.Facility.AlgorithmLab, touch: false);
+            game.OpenAlgorithm(LessonId.Parse("info.sort.bubble"));
+            Assert.IsNull(game.AlgoPanel.Small);
+            Assert.AreEqual(new Vector2(1920, 1080), Algo.GetComponent<CanvasScaler>().referenceResolution);
+            yield return null;
+            Assert.AreEqual(new Rect(0, 0, 1, 1), UnityEngine.Camera.main.rect);
+            game.CloseLesson();
+            game.StartGame();
+        }
+
+        [UnityTest]
+        public IEnumerator すべてのLABの教材の_すべての段階と欄が収まる()
+        {
+            paneIssues.Clear();
+            yield return Create(GameBootstrap.Facility.AlgorithmLab);
+            var first = true;
+            foreach (var id in game.LabLessonOrder)
+            {
+                game.OpenAlgorithm(LessonId.Parse(id));
+                var small = game.AlgoPanel.Small;
+                SetSize(Algo, Sizes[0]);
+                foreach (AlgoLessonPanel.Tab tab in System.Enum.GetValues(typeof(AlgoLessonPanel.Tab)))
+                {
+                    game.AlgoPanel.SelectTab(tab);
+                    AssertAllPanes(Algo, small, id + " " + tab);
+                    if (first)
+                    {
+                        // 細長い画面でも（窓が広がるだけ）
+                        SetSize(Algo, Sizes[1]);
+                        AssertAllPanes(Algo, small, id + " " + tab + " " + Sizes[1]);
+                        SetSize(Algo, Sizes[0]);
+                    }
+                }
+                first = false;
+                Algo.renderMode = RenderMode.ScreenSpaceOverlay;
+                game.CloseLesson();
+                yield return null;
+            }
+            Assert.IsEmpty(paneIssues, string.Join("\n", paneIssues.Distinct().Take(60)));
+        }
+
+        [UnityTest]
+        public IEnumerator キャンパスの授業の画面が収まり_お知らせはある時だけ出る()
+        {
+            paneIssues.Clear();
+            yield return Create(GameBootstrap.Facility.Campus);
+            game.StartGame();
+            yield return null;
+            foreach (var id in new[] { "math.sets.binary-relation", "info.graph.shortest-path", ILW.Lessons.Eng.Circuit.CircuitLesson.IdText })
+            {
+                game.OpenLesson(LessonId.Parse(id));
+                var small = game.LessonPanel.Small;
+                Assert.IsNotNull(small, id);
+                foreach (var size in Sizes)
+                {
+                    SetSize(Lesson, size);
+                    AssertAllPanes(Lesson, small, id + " " + size);
+                }
+                var bar = Lesson.transform.Find("BottomBar");
+                Assert.AreEqual(!string.IsNullOrEmpty(game.LessonPanel.NoticeText), bar.gameObject.activeSelf, id + "：お知らせの帯");
+                game.LessonPanel.ShowMessage("この操作はできません。先に頂点を選んでください。");
+                Assert.IsTrue(bar.gameObject.activeSelf, id + "：お知らせがあると帯を出す");
+                Assert.AreEqual(LessonPanel.SmallNotice, small.Bottom);
+                Relayout(Lesson);
+                AssertFits(Lesson, id + " お知らせ");
+                Lesson.renderMode = RenderMode.ScreenSpaceOverlay;
+                game.CloseLesson();
+                yield return null;
+            }
+            Assert.IsEmpty(paneIssues, string.Join("\n", paneIssues.Distinct().Take(60)));
         }
     }
 }

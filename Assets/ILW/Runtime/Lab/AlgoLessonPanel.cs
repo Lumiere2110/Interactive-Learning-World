@@ -24,6 +24,12 @@ namespace ILW.Lab.Runtime
         public const float RightWidth = 560f;
 
         private static readonly string[] TabTitles = { "STEP 1 理論", "STEP 2 アニメーション", "STEP 3 操作実験", "STEP 4 プログラミング", "STEP 5 理解度テスト" };
+        /// <summary>スマホのタブの名前（幅が狭いので短く）。</summary>
+        private static readonly string[] SmallTabTitles = { "1 理論", "2 アニメーション", "3 操作実験", "4 プログラミング", "5 理解度テスト" };
+        /// <summary>スマホの上の帯（題名とタブ）の高さ。</summary>
+        public const float SmallTop = 106f;
+        /// <summary>スマホの窓の下の帯（再生の操作）の高さ。</summary>
+        public const float SmallBottom = 60f;
 
         private Canvas canvas;
         private Text title, summary;
@@ -31,6 +37,8 @@ namespace ILW.Lab.Runtime
         private readonly List<Button> tabButtons = new List<Button>();
         private Text speedText;
         private Button playToggle;
+        /// <summary>スマホの並べ方（PC では null）。</summary>
+        public SmallLessonLayout Small { get; private set; }
 
         private AlgorithmContent content;
         private Func<string, CCode> loadCode;
@@ -120,7 +128,7 @@ namespace ILW.Lab.Runtime
 
         public static AlgoLessonPanel Create()
         {
-            var canvas = UiKit.CreateCanvas("AlgoLessonPanel", 20);
+            var canvas = UiKit.CreateCanvas("AlgoLessonPanel", 20, compact: true);
             var p = canvas.gameObject.AddComponent<AlgoLessonPanel>();
             p.canvas = canvas;
             p.Build();
@@ -140,42 +148,91 @@ namespace ILW.Lab.Runtime
         private void Build()
         {
             var t = canvas.transform;
-            var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -92), Vector2.zero, UiKit.PanelColor).transform;
+            var small = UiKit.SmallScreen;
+            var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, small ? -52 : -92), Vector2.zero, UiKit.PanelColor).transform;
             UiKit.CreatePanel("Accent", top, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 4), UiKit.AccentColor);
-            title = UiKit.CreateText("Title", top, "", 38, UiKit.TextColor, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(0.3f, 1), new Vector2(28, 8), new Vector2(-12, -8));
-            summary = UiKit.CreateText("Summary", top, "", 20, UiKit.SubTextColor, TextAnchor.MiddleLeft, new Vector2(0.3f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-200, -8));
-            var close = UiKit.Button(top, "CloseButton", "閉じる [Esc]", () => CloseRequested?.Invoke());
+            Button close;
+            if (small)
+            {
+                // スマホ：上の帯は題名と「閉じる」だけ。概要は欄の「概要」に出す
+                title = UiKit.CreateText("Title", top, "", 26, UiKit.TextColor, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(16, 4), new Vector2(-124, -4));
+                title.resizeTextForBestFit = true;
+                title.resizeTextMinSize = 20;
+                title.resizeTextMaxSize = 26;
+                close = UiKit.Button(top, "CloseButton", "閉じる", () => CloseRequested?.Invoke());
+            }
+            else
+            {
+                title = UiKit.CreateText("Title", top, "", 38, UiKit.TextColor, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(0.3f, 1), new Vector2(28, 8), new Vector2(-12, -8));
+                summary = UiKit.CreateText("Summary", top, "", 20, UiKit.SubTextColor, TextAnchor.MiddleLeft, new Vector2(0.3f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-200, -8));
+                close = UiKit.Button(top, "CloseButton", "閉じる [Esc]", () => CloseRequested?.Invoke());
+            }
             var crt = (RectTransform)close.transform;
             crt.anchorMin = new Vector2(1, 0); crt.anchorMax = new Vector2(1, 1);
-            crt.offsetMin = new Vector2(-180, 20); crt.offsetMax = new Vector2(-24, -20);
+            crt.offsetMin = small ? new Vector2(-116, 8) : new Vector2(-180, 20); crt.offsetMax = small ? new Vector2(-8, -8) : new Vector2(-24, -20);
 
             // 5 段階のタブ
-            var tabs = UiKit.CreateRect("Tabs", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(16, -150), new Vector2(-16, -100));
+            var tabs = small
+                ? UiKit.CreateRect("Tabs", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(8, -100), new Vector2(-8, -58))
+                : UiKit.CreateRect("Tabs", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(16, -150), new Vector2(-16, -100));
             var row = tabs.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.spacing = 8; row.childControlWidth = true; row.childControlHeight = true; row.childForceExpandWidth = true; row.childForceExpandHeight = true;
             for (var i = 0; i < TabTitles.Length; i++)
             {
                 var tab = (Tab)i;
-                tabButtons.Add(UiKit.Button(tabs, "Tab_" + tab, TabTitles[i], () => SelectTab(tab), 24));
+                tabButtons.Add(UiKit.Button(tabs, "Tab_" + tab, small ? SmallTabTitles[i] : TabTitles[i], () => SelectTab(tab), small ? 20 : 24));
             }
 
-            left = UiKit.CreatePanel("LeftColumn", t, new Vector2(0, 0), new Vector2(0, 1), new Vector2(16, 76), new Vector2(16 + LeftWidth, -162), UiKit.PanelColor).rectTransform;
-            UiKit.MakeColumn(left, 8f, 16);
-            right = UiKit.CreatePanel("RightColumn", t, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-16 - RightWidth, 76), new Vector2(-16, -162), UiKit.PanelColor).rectTransform;
-            UiKit.MakeColumn(right, 8f, 16);
+            if (small)
+            {
+                // スマホ（M3 案 A）：欄を 1 つずつ左に出し、右の窓に 3D の図を映す
+                Small = SmallLessonLayout.Create(canvas, SmallTop, SmallBottom);
+                left = Small.Left;
+                right = Small.Right;
+                summary = Small.InfoText;
+            }
+            else
+            {
+                left = UiKit.CreatePanel("LeftColumn", t, new Vector2(0, 0), new Vector2(0, 1), new Vector2(16, 76), new Vector2(16 + LeftWidth, -162), UiKit.PanelColor).rectTransform;
+                UiKit.MakeColumn(left, 8f, 16);
+                right = UiKit.CreatePanel("RightColumn", t, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-16 - RightWidth, 76), new Vector2(-16, -162), UiKit.PanelColor).rectTransform;
+                UiKit.MakeColumn(right, 8f, 16);
+            }
 
-            // 再生の操作（STEP 2〜4 で共通。画面の下の中央）
-            controls = UiKit.CreatePanel("Playback", t, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-380, 8), new Vector2(380, 68), UiKit.PanelColor).rectTransform;
+            // 再生の操作（STEP 2〜4 で共通。PC は画面の下の中央、スマホは窓の下）
+            controls = small
+                ? UiKit.CreatePanel("Playback", t, Vector2.zero, new Vector2(1, 0), new Vector2(SmallLessonLayout.WindowLeft, SmallLessonLayout.Margin), new Vector2(-SmallLessonLayout.Margin, SmallBottom - 6), UiKit.PanelColor).rectTransform
+                : UiKit.CreatePanel("Playback", t, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-380, 8), new Vector2(380, 68), UiKit.PanelColor).rectTransform;
             var c = controls.gameObject.AddComponent<HorizontalLayoutGroup>();
-            c.spacing = 6; c.padding = new RectOffset(8, 8, 6, 6); c.childControlWidth = true; c.childControlHeight = true; c.childForceExpandWidth = true; c.childForceExpandHeight = true;
-            UiKit.Button(controls, "Play_Reset", "リセット", () => Player.Reset(), 20);
-            UiKit.Button(controls, "Play_Back", "◀ 1 歩戻る", () => { Player.Pause(); Player.StepBack(); }, 20);
+            c.spacing = small ? 4 : 6; c.padding = small ? new RectOffset(4, 4, 4, 4) : new RectOffset(8, 8, 6, 6); c.childControlWidth = true; c.childControlHeight = true; c.childForceExpandWidth = true; c.childForceExpandHeight = true;
+            UiKit.Button(controls, "Play_Reset", small ? "最初" : "リセット", () => Player.Reset(), 20);
+            UiKit.Button(controls, "Play_Back", small ? "◀" : "◀ 1 歩戻る", () => { Player.Pause(); Player.StepBack(); }, 20);
             playToggle = UiKit.Button(controls, "Play_Toggle", "再生", TogglePlay, 20);
-            UiKit.Button(controls, "Play_Step", "1 歩進む ▶", () => { Player.Pause(); Player.StepForward(); }, 20);
-            UiKit.Button(controls, "Play_Slower", "遅く", () => SetSpeed(Player.Speed / 2f), 20);
+            UiKit.Button(controls, "Play_Step", small ? "▶" : "1 歩進む ▶", () => { Player.Pause(); Player.StepForward(); }, 20);
+            UiKit.Button(controls, "Play_Slower", small ? "遅" : "遅く", () => SetSpeed(Player.Speed / 2f), 20);
             speedText = UiKit.CreateText("Speed", controls, "", 20, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            UiKit.Button(controls, "Play_Faster", "速く", () => SetSpeed(Player.Speed * 2f), 20);
+            UiKit.Button(controls, "Play_Faster", small ? "速" : "速く", () => SetSpeed(Player.Speed * 2f), 20);
         }
+
+        /// <summary>再生ボタンの文字（スマホは幅が狭いので短く）。</summary>
+        private string PlayLabel => Player.IsPlaying ? UiKit.Pick("一時停止", "停止") : "再生";
+
+        /// <summary>欄の中の、今使っている（消す途中でない）文字を名前で探す。スマホでは欄が隠れていても探せるように、隠れた物も見る。</summary>
+        private Text FindLive(Transform column, string name)
+        {
+            foreach (var x in column.GetComponentsInChildren<Text>(true))
+            {
+                if (x.name != name) continue;
+                var alive = true;
+                for (var p = x.transform; p != null && p != column; p = p.parent) if (!p.gameObject.activeSelf) { alive = false; break; }
+                if (alive) return x;
+            }
+            return null;
+        }
+
+        /// <summary>欄の中の流せる列。スマホでは欄そのものが流せるので、流さない列にする（流せる列を重ねない）。</summary>
+        private static RectTransform ColumnScroll(Transform parent, string name) =>
+            UiKit.SmallScreen ? UiKit.PlainColumn(parent, name) : UiKit.ScrollColumn(parent, name);
 
         // ---------------------------------------------------------------- 開く・閉じる
 
@@ -227,6 +284,7 @@ namespace ILW.Lab.Runtime
             Player.Moved += OnMoved;
             quizNumbers.Clear();
             canvas.enabled = true;
+            Small?.Show(SmallLessonLayout.Pane.Left);
             SelectTab(Tab.Theory);
         }
 
@@ -259,7 +317,11 @@ namespace ILW.Lab.Runtime
         }
 
         /// <summary>見出しの説明の後ろに、短いお知らせを足す（続きに戻せなかった理由など）。</summary>
-        public void Notice(string text) => summary.text = content.Summary.Replace(' ', ' ') + "\n<color=#FFB36B>" + text + "</color>";
+        public void Notice(string text)
+        {
+            summary.text = content.Summary.Replace(' ', ' ') + "\n<color=#FFB36B>" + text + "</color>";
+            Small?.Show(SmallLessonLayout.Pane.Info); // スマホではお知らせのある概要を出す
+        }
 
         public void Close()
         {
@@ -391,14 +453,14 @@ namespace ILW.Lab.Runtime
         {
             if (Player == null || !IsOpen) return;
             Player.Tick(Time.deltaTime); // メニューの間（時間が止まっている間）は進まない
-            UiKit.SetButtonText(playToggle, Player.IsPlaying ? "一時停止" : "再生");
+            UiKit.SetButtonText(playToggle, PlayLabel);
         }
 
         private void TogglePlay()
         {
             if (Player.IsPlaying) Player.Pause();
             else Player.Play();
-            UiKit.SetButtonText(playToggle, Player.IsPlaying ? "一時停止" : "再生");
+            UiKit.SetButtonText(playToggle, PlayLabel);
         }
 
         private void SetSpeed(float s)
@@ -430,6 +492,12 @@ namespace ILW.Lab.Runtime
                 case Tab.Code: BuildCode(); LoadCodeInput(); break;
                 case Tab.Quiz: Variant = Algorithm.VariantIds[0]; BuildQuiz(); LoadExample(0); NewQuestion(); break; // 問題は最初の書き方で作るので、装置も同じ書き方にする
             }
+            if (Small != null)
+            {
+                // 再生の操作が無い段階では、窓を下まで広げる
+                Small.SetBounds(SmallTop, controls.gameObject.activeSelf ? SmallBottom : SmallLessonLayout.Margin);
+                Small.Refresh();
+            }
         }
 
         // ---------------------------------------------------------------- STEP 1 理論
@@ -437,7 +505,7 @@ namespace ILW.Lab.Runtime
         private void BuildTheory()
         {
             var th = content.Theory;
-            var l = UiKit.ScrollColumn(left, "TheoryScroll");
+            var l = ColumnScroll(left, "TheoryScroll");
             Section(l, "定義", th.Definition);
             Section(l, "使用目的", th.Purpose);
             Section(l, "基本原理", th.Principle);
@@ -445,7 +513,7 @@ namespace ILW.Lab.Runtime
             Section(l, "前提条件", string.Join("\n", th.Preconditions.Select(s => "・" + s)));
             Section(l, "適用範囲", th.Scope);
 
-            var r = UiKit.ScrollColumn(right, "TheoryScroll2");
+            var r = ColumnScroll(right, "TheoryScroll2");
             Section(r, "メリット", string.Join("\n", th.Pros.Select(s => "・" + s)));
             Section(r, "デメリット", string.Join("\n", th.Cons.Select(s => "・" + s)));
             foreach (var v in content.Variants)
@@ -596,7 +664,7 @@ namespace ILW.Lab.Runtime
                 UiKit.Label(parent, "VariantName", "書き方：" + content.Variant(Variant).Label, 18, UiKit.SubTextColor);
                 return;
             }
-            var row = UiKit.Row(parent, "Variants", 46);
+            var row = UiKit.ChoiceRow(parent, "Variants", 46, 1);
             foreach (var v in Algorithm.VariantIds)
             {
                 var variant = v;
@@ -756,7 +824,7 @@ namespace ILW.Lab.Runtime
             UiKit.CreateText("SizeText", size, "", 22, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.Button(size, "Size_Plus", "＋", () => Resize(ExperimentInput.Length + 1), 24);
             UiKit.Heading(left, "初期状態");
-            var kinds = UiKit.Row(left, "Kinds", 44);
+            var kinds = UiKit.ChoiceRow(left, "Kinds", 44, 2);
             foreach (InputKind k in Enum.GetValues(typeof(InputKind)))
             {
                 if (Algorithm.NeedsSortedInput && k == InputKind.Reversed) continue; // 前提（小さい順）を満たさない
@@ -1217,13 +1285,14 @@ namespace ILW.Lab.Runtime
 
         private void BuildCodeLines()
         {
-            if (codeBox == null || !codeBox.gameObject.activeInHierarchy)
+            // 欄を作り直すと、前の欄は隠してから消す（スマホでは欄ごと隠れていることがあるので、自分の箱が隠れたかで見る）
+            if (codeBox == null || !codeBox.parent.parent.gameObject.activeSelf)
             {
                 // 長いコード（グラフ・木など 60 行を超えるもの）も読めるよう、流せる欄に並べる（光っている行へ自動で流す）
                 var box = UiKit.CreatePanel("Code", left, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.05f, 0.07f, 0.10f, 1f));
                 var le = box.gameObject.AddComponent<LayoutElement>();
-                le.flexibleHeight = 1f;
-                le.minHeight = 200f;
+                le.flexibleHeight = UiKit.Pick(1f, 0f);
+                le.minHeight = UiKit.Pick(200f, 300f); // スマホは欄が流れるので、コードの箱は決まった高さ（中は流せる）
                 UiKit.MakeColumn(box.rectTransform, 0f, 6);
                 codeBox = UiKit.ScrollColumn(box.transform, "CodeScroll", 0f);
                 codeScroll = codeBox.parent.GetComponent<ScrollRect>();
@@ -1265,7 +1334,7 @@ namespace ILW.Lab.Runtime
                 UiKit.Button(grid.transform, "QuizKind_" + k, QuizKinds.Title(k), () => { QuizKind = kind; NewQuestion(); }, 20);
             }
             UiKit.Heading(left, "問題");
-            var scroll = UiKit.ScrollColumn(left, "QuestionScroll");
+            var scroll = ColumnScroll(left, "QuestionScroll");
             questionText = UiKit.Label(scroll, "Question", "", 22, UiKit.TextColor);
             questionCode = UiKit.Label(scroll, "QuestionCode", "", 18, new Color(0.80f, 0.88f, 1f));
             UiKit.Heading(right, "選択肢");
@@ -1359,8 +1428,8 @@ namespace ILW.Lab.Runtime
             var k = Player.Position;
             var state = Player.State;
             var e = Player.LastEvent;
-            if (speedText != null) speedText.text = "速さ " + Player.Speed.ToString("0.##", CultureInfo.InvariantCulture) + " 倍";
-            var sizeText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "SizeText");
+            if (speedText != null) speedText.text = (Small != null ? "×" : "速さ ") + Player.Speed.ToString("0.##", CultureInfo.InvariantCulture) + (Small != null ? "" : " 倍");
+            var sizeText = FindLive(left, "SizeText");
             if (sizeText != null) sizeText.text = ExperimentInput.Length + " 個";
 
             if (narration != null) narration.text = Narration.Describe(content, t, k);
@@ -1372,19 +1441,19 @@ namespace ILW.Lab.Runtime
             else if (dataLine != null)
                 dataLine.text = "[" + string.Join(", ", state.Values) + "]" + (Algorithm.UsesTarget ? "　x = " + Target : "") +
                                 (Device.ShowUnfixed ? "　確定：" + state.FixedFlags.Count(f => f) + " / " + state.Count : "");
-            var targetText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "TargetText");
+            var targetText = FindLive(left, "TargetText");
             if (targetText != null) targetText.text = "x = " + Target;
             if (resultLine != null) resultLine.text = ResultText(t, k);
             if (opsText != null) opsText.text = OpsText(t, k);
-            var opValueText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpValueText");
+            var opValueText = FindLive(left, "OpValueText");
             if (opValueText != null) opValueText.text = "x = " + OpValue;
-            var opIndexText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpIndexText");
+            var opIndexText = FindLive(left, "OpIndexText");
             if (opIndexText != null) opIndexText.text = "i = " + OpIndex;
-            var graphN = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "GraphNText");
+            var graphN = FindLive(left, "GraphNText");
             if (graphN != null && Graph != null) graphN.text = "頂点 " + Graph.N + " 個・" + (Graph.Directed ? "有向" : "無向");
-            var graphS = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "GraphSText");
+            var graphS = FindLive(left, "GraphSText");
             if (graphS != null && Graph != null) graphS.text = GraphAlgorithm.UsesSource(Variant) ? "出発点 s = " + Graph.Source : "（クラスカル法は出発点を使わない）";
-            var opParentText = left.GetComponentsInChildren<Text>().FirstOrDefault(x => x.name == "OpParentText");
+            var opParentText = FindLive(left, "OpParentText");
             if (opParentText != null) opParentText.text = "p = " + OpParent;
             RefreshApplied();
 

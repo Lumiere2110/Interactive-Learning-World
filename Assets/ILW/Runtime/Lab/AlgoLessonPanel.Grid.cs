@@ -141,7 +141,7 @@ namespace ILW.Lab.Runtime
             UiKit.MakeColumn(table, 2f);
             gridTable = table;
             BuildGridTable();
-            var r2 = UiKit.Row(left, "GridExRow", 42);
+            var r2 = UiKit.ChoiceRow(left, "GridExRow", 42, 2);
             for (var e = 0; e < ExampleCount; e++)
             {
                 var index = e;
@@ -237,7 +237,7 @@ namespace ILW.Lab.Runtime
                 UiKit.Button(grid.transform, "Map_" + x + "_" + y, "", () => PressMapCell(cx, cy), 15);
             }
             UiKit.Height(grid, MapAlgorithm.MapHeight * 35f + 4f);
-            var r2 = UiKit.Row(left, "GridExRow", 40);
+            var r2 = UiKit.ChoiceRow(left, "GridExRow", 40, 2);
             for (var e = 0; e < ExampleCount; e++)
             {
                 var index = e;

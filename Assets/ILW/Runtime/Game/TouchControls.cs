@@ -19,10 +19,15 @@ namespace ILW.Game
         public static Vector2Int? ScreenOverride;
 
         /// <summary>タッチの操作を使うか：スマホ・タブレットのブラウザ、またはページのアドレスに touch=1（PC で確かめる用）。</summary>
+        /// <summary>PC 版をタッチの画面で起動する引数（確かめる用）。</summary>
+        public const string TouchArgument = "-ilw-touch";
+
         public static bool Detect()
         {
             if (ForceTouch.HasValue) return ForceTouch.Value;
             if (Application.isMobilePlatform) return true;
+            // 確かめる用：PC 版を -ilw-touch で起動すると、タッチの画面にする（自動撮影でスマホの大きさを撮る）
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), TouchArgument) >= 0) return true;
             var url = Application.absoluteURL ?? "";
             return url.Contains("touch=1");
         }
