@@ -4,6 +4,8 @@ using System.Linq;
 using ILW.Campus;
 using ILW.EMBuilding.Layout;
 using ILW.Game;
+using ILW.LessonViews.Physics.Electrostatics;
+using ILW.Lessons.Physics.Electrostatics;
 using ILW.Save;
 using ILW.World;
 using NUnit.Framework;
@@ -84,7 +86,7 @@ namespace ILW.Tests.Play
 
         private void Press(string name)
         {
-            var b = game.Menus.FindButton(name);
+            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name);
             Assert.IsNotNull(b, "ボタン " + name + " が画面にある");
             b.onClick.Invoke();
         }
@@ -216,6 +218,80 @@ namespace ILW.Tests.Play
             Assert.IsFalse(game.Menus.TitleVisible);
             Assert.Less(FlatDistance(game.Motor.transform.position, CampusBuilder.V(game.Plan.EMGateArrival)), 0.2f);
             Assert.AreEqual(GameBootstrap.Arrival.Default, GameBootstrap.NextArrival, "使ったら戻す");
+        }
+        private IEnumerator OpenCoulomb()
+        {
+            yield return Create(GameBootstrap.Facility.EMBuilding);
+            game.UseTerminal(game.EM.TerminalOf(1));
+            Assert.AreEqual(GameState.ChoosingLesson, game.States.State);
+            Press("Pick_" + CoulombLesson.IdText);
+            yield return null;
+            Assert.AreEqual(GameState.InLesson, game.States.State);
+        }
+
+        [UnityTest]
+        public IEnumerator 実験装置からクーロンの法則を開くと実験台の上に電荷と力の矢印が出る()
+        {
+            yield return OpenCoulomb();
+            var view = game.LessonPanel.View as CoulombView;
+            Assert.IsNotNull(view, "研究棟の教材の画面");
+            Assert.AreEqual(2, view.Stage.ArrowCount);
+            var expected = (float)CoulombDisplay.ForceScale.Length(view.Result.Magnitude);
+            Assert.AreEqual(expected, view.Stage.ArrowLength1, 1e-5f, "矢印の長さは表示の約束（対数）どおり");
+            StringAssert.Contains("21.6 μN", view.ResultText);
+            StringAssert.Contains("k = 1/(4πε0) = 8.9876×10^9", view.TheoryText, "k は CODATA の ε0 から計算した値");
+            // 盤の上：q1 は左、q2 は右（2 倍に拡大）、距離 5 cm → 3D で 10 cm
+            Assert.AreEqual(0.10f, Vector3.Distance(view.Stage.Charge1.position, view.Stage.Charge2.position), 1e-3f);
+            var bench = CampusBuilder.V(game.EMPlan.Bench);
+            Assert.Less(Vector2.Distance(new Vector2(game.Stage.position.x, game.Stage.position.z), new Vector2(bench.x, bench.z)), 0.01f, "3D 表示は実験台の盤の上");
+            Assert.IsFalse(game.Plan == null ? false : game.Plan.Wings.Any(w => w.Rooms.Any(r => r.Lessons.Any(id => id.Value == CoulombLesson.IdText))), "キャンパスの棟には出ない");
+            game.CloseLesson();
+            Assert.AreEqual(GameState.Exploring, game.States.State);
+        }
+
+        [UnityTest]
+        public IEnumerator 予測を決めて実験し_比較で一致を判定する()
+        {
+            yield return OpenCoulomb();
+            var view = (CoulombView)game.LessonPanel.View;
+            view.SelectStep(CoulombStep.Predict);
+            Assert.IsNotNull(view.Task);
+            StringAssert.Contains("いま q1 = +3 nC、q2 = -2 nC、r = 5 cm。", view.PromptText);
+            Press("Pred_commit");
+            Assert.IsFalse(view.Committed, "倍率と向きを選ぶまで決められない");
+            view.ChooseRatio(view.Task.CorrectRatio);
+            view.ChooseKind(view.Task.CorrectKind);
+            Press("Pred_commit");
+            Assert.IsTrue(view.Committed);
+            Assert.AreEqual(CoulombStep.Experiment, view.Step);
+            var after = view.Task.After;
+            Press("Exp_apply");
+            Assert.IsTrue(view.Applied);
+            Assert.AreEqual(after, view.Result.Setting, "予測した変更が実験台の設定になる");
+            Assert.IsTrue(view.Comparison.RatioCorrect && view.Comparison.KindCorrect);
+            Press("Exp_compare");
+            Assert.AreEqual(CoulombStep.Compare, view.Step);
+            StringAssert.Contains("一致", view.CompareText);
+            Press("Cmp_again");
+            Assert.AreEqual(CoulombStep.Predict, view.Step);
+            Assert.IsFalse(view.Committed);
+            Assert.AreEqual(after, view.Task.Before, "次の予測はいまの設定から");
+        }
+
+        [UnityTest]
+        public IEnumerator 範囲外の値は理由を出して拒否し_確認問題では力の矢印を隠す()
+        {
+            yield return OpenCoulomb();
+            var view = (CoulombView)game.LessonPanel.View;
+            view.SelectStep(CoulombStep.Experiment);
+            for (var i = 0; i < 3; i++) Press("Val_q1_plus5");
+            Assert.AreEqual(8, view.Result.Setting.Q1, "+3 → +8 → 範囲外（13）は拒否して 8 のまま");
+            StringAssert.Contains("範囲外", game.LessonPanel.NoticeText);
+            Press("ViewTab_Exercise");
+            Assert.IsTrue(view.ExerciseMode);
+            Assert.AreEqual(0, view.Stage.ArrowCount, "力の矢印と値は答えになるので出さない");
+            Press("ViewTab_Observe");
+            Assert.AreEqual(2, view.Stage.ArrowCount);
         }
     }
 }

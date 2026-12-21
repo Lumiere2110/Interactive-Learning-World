@@ -145,12 +145,13 @@ namespace ILW.Tests.Pure.Learning
             var reg = new LessonRegistry();
             // 教材のアセンブリを追加したらここにも足す（ArchitectureRulesTests が ILW.Lessons.* の一覧と照合する）。
             // dotnet test では全教材が1つのアセンブリにまとまるので、同じアセンブリは1回だけ登録する
-            foreach (var asm in new[] { typeof(BinaryRelationLesson).Assembly, typeof(ILW.Lessons.Info.Graph.ShortestPathLesson).Assembly, typeof(ILW.Lessons.Eng.Circuit.CircuitLesson).Assembly }.Distinct())
+            foreach (var asm in new[] { typeof(BinaryRelationLesson).Assembly, typeof(ILW.Lessons.Info.Graph.ShortestPathLesson).Assembly, typeof(ILW.Lessons.Eng.Circuit.CircuitLesson).Assembly,
+                         typeof(ILW.Lessons.Physics.Electrostatics.CoulombLesson).Assembly }.Distinct())
                 reg.RegisterFromAssembly(asm);
             return reg;
         }
 
-        internal static readonly string[] LessonAssemblies = { "ILW.Lessons.Eng.Circuit", "ILW.Lessons.Info.Graph", "ILW.Lessons.Math.Sets" };
+        internal static readonly string[] LessonAssemblies = { "ILW.Lessons.Eng.Circuit", "ILW.Lessons.Info.Graph", "ILW.Lessons.Math.Sets", "ILW.Lessons.Physics.Electrostatics" };
 
         [Test]
         public void すべての教材データが読めてファイル名とIDが一致する()

@@ -35,6 +35,9 @@
         "ILW.Models.Eng",
         "ILW.Lessons.Eng.Circuit",
         "ILW.LessonViews.Eng.Circuit",
+        "ILW.Models.Physics",
+        "ILW.Lessons.Physics.Electrostatics",
+        "ILW.LessonViews.Physics.Electrostatics",
         "UnityEngine.UI",
         "Unity.TextMeshPro"
     ],

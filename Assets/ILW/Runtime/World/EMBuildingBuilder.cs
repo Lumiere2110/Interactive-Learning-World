@@ -50,6 +50,8 @@ namespace ILW.World
         private static readonly Color Dark = new Color(0.12f, 0.14f, 0.18f);
         public static Color Accent => EMAccent;
         public const float ExitDoorHeight = 3.0f;
+        /// <summary>実験台の天板の高さ（m）。</summary>
+        public const float BenchTop = 0.9f;
 
         public static EMBuildingWorld Build(EMBuildingPlan plan)
         {
@@ -271,7 +273,7 @@ namespace ILW.World
             var b = plan.Bench;
             var depth = EMBuildingLayout.BenchDepth;
             var width = EMBuildingLayout.BenchWidth;
-            const float top = 0.9f;
+            const float top = BenchTop;
             var desk = new MeshBuilder();
             desk.Box(new Vector3(b.X, top - 0.03f, b.Z), new Vector3(depth, 0.06f, width));
             foreach (var dx in new[] { -1f, 1f })

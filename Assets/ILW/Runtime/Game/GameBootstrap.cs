@@ -228,7 +228,8 @@ namespace ILW.Game
 
         private void BuildCampus()
         {
-            Plan = CampusLayout.Plan(Catalog.Lessons.Select(l => new CampusLesson(l.Id, l.Unit)));
+            // 電磁気学研究棟の教材はキャンパスの棟に出さない（研究棟の実験装置に出す）
+            Plan = CampusLayout.Plan(Catalog.Lessons.Where(l => !EMBuildingLayout.IsBuildingLesson(l.Id.Value)).Select(l => new CampusLesson(l.Id, l.Unit)));
             Campus = CampusBuilder.Build(Plan);
             foreach (var t in Campus.Terminals) t.Used += UseTerminal;
             foreach (var d in Campus.Doors) WireDoor(d);
@@ -899,8 +900,13 @@ namespace ILW.Game
         {
             choosingAt = terminal;
             States.UseTerminal();
-            Menus.ShowRoom(terminal.Label, new List<LessonChoice>(), "実験を選んでください。", "実験はまだ置いていません（作成中）。");
+            var choices = EMLessons().Select(l => new LessonChoice(l.Id, l.Title, l.Summary, RecordText(l.Id))).ToList();
+            if (choices.Count == 0) Menus.ShowRoom(terminal.Label, choices, "実験を選んでください。", "実験はまだ置いていません（作成中）。");
+            else Menus.ShowRoom(terminal.Label, choices, "実験を選んでください。理論 → 予測 → 実験 → 比較 → 確認問題（練習問題のタブ）の順に進めます。");
         }
+
+        /// <summary>研究棟の教材（ID の始まりで決める。1 階の実験室だけが開いている）。</summary>
+        private IEnumerable<LessonDefinition> EMLessons() => Catalog.Lessons.Where(l => EMBuildingLayout.IsBuildingLesson(l.Id.Value));
 
         /// <summary>研究室で扱う題材と、今の状態。</summary>
         public static string LabTopicsText(LabRoomData data)
@@ -953,9 +959,28 @@ namespace ILW.Game
         /// </summary>
         public void OpenLesson(LessonId id)
         {
-            if (!States.CanEnterLesson || Campus == null) return; // LAB の教材は Phase 3 から（別の仕組み）
-            var room = Plan.RoomOf(id);
-            var terminal = Campus.TerminalOf(room);
+            if (!States.CanEnterLesson || (Campus == null && EM == null)) return; // LAB の教材は別の仕組み（OpenAlgorithm）
+            RoomTerminal terminal;
+            Vector3 stand, center;
+            float yaw, maxDistance;
+            if (EM != null)
+            {
+                // 研究棟：実験装置の端末の前に立ち、実験台の盤の上を 3D 表示の場所にする
+                terminal = choosingAt ?? EM.TerminalOf(EM.VisibleFloor);
+                yaw = terminal.StageYaw;
+                stand = terminal.transform.position - Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 0.9f;
+                center = CampusBuilder.V(EMPlan.Bench, EMBuildingLayout.FloorY(EM.VisibleFloor) + EMBuildingBuilder.BenchTop + 0.022f);
+                maxDistance = 3.2f;
+            }
+            else
+            {
+                var room = Plan.RoomOf(id);
+                terminal = Campus.TerminalOf(room);
+                yaw = room.StageYaw;
+                stand = CampusBuilder.V(room.StandPoint);
+                center = terminal.StagePosition;
+                maxDistance = CampusLayout.TerminalDepth - 0.6f;
+            }
             session = LessonSession.Start(Catalog.Registry, Catalog.Definition(id), new LessonContext());
 
             // 前回の続きから（戻せなければ理由を出して最初から）
@@ -972,17 +997,15 @@ namespace ILW.Game
                 }
             }
 
-            Motor.Teleport(CampusBuilder.V(room.StandPoint), room.StageYaw);
-            CameraRig.SetYaw(room.StageYaw);
+            Motor.Teleport(stand, yaw);
+            CameraRig.SetYaw(yaw);
             presenting = terminal;
             choosingAt = null;
-            var center = terminal.StagePosition;
-            var yaw = terminal.StageYaw;
-            Stage = BuildStage(center, yaw);
+            Stage = EM != null ? BuildBenchStage(center, yaw) : BuildStage(center, yaw);
             terminal.SetPresenting(true);
             SetPlayerVisible(false);
             // カメラは部屋の中に収まる距離まで（ドアの側の壁を越えない）
-            CameraRig.BeginObserve(center, yaw, ObserveDistance, Vector3.zero, CampusLayout.TerminalDepth - 0.6f);
+            CameraRig.BeginObserve(center, yaw, EM != null ? 2.4f : ObserveDistance, Vector3.zero, maxDistance);
 
             LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
             if (LessonPanel.View is IObservePreference pref) CameraRig.SetObservePitch(pref.ObservePitch);
@@ -1083,6 +1106,14 @@ namespace ILW.Game
             CameraRig.EndObserve();
             if (fromPause) States.CloseLessonFromPause();
             else States.ExitLesson();
+        }
+
+        /// <summary>研究棟の実験台の上の 3D 表示の場所（背景の板は置かない。実験台の盤がそのまま舞台）。</summary>
+        private static Transform BuildBenchStage(Vector3 center, float yaw)
+        {
+            var stage = new GameObject("LessonStage").transform;
+            stage.SetPositionAndRotation(center, Quaternion.Euler(0f, yaw, 0f));
+            return stage;
         }
 
         /// <summary>3D 表示の場所と、見やすくするための暗い背景の板。</summary>

@@ -1,0 +1,152 @@
+{
+  "id": "physics.electrostatics.coulomb",
+  "unit": "静電気",
+  "title": "クーロンの法則（2つの電荷の間の力）",
+  "summary": "盤の上の2つの点電荷の電気量と距離を変えて、はたらく力の大きさと向きを確かめる。予測してから実験し、計算した値と比べる。",
+  "goals": [
+    "2つの点電荷の間の力の大きさ F = k|q1 q2|/r² を、単位を SI（C・m・N）にそろえて計算できる",
+    "距離を2倍にすると力は1/4倍、電気量を2倍にすると力は2倍になることを、式と実験の両方で説明できる",
+    "同じ符号の電荷はしりぞけ合い、違う符号の電荷は引き合うことを、力の向きで示せる",
+    "2つの電荷が受ける力は、電気量が違っても大きさが同じで向きが反対（作用・反作用）であることを説明できる",
+    "この計算が点電荷・真空・静止という理想化したモデルであることと、実際の実験とのずれの原因を挙げられる"
+  ],
+  "terms": [
+    {
+      "term": "電荷",
+      "definition": "物体が帯びている電気。正と負がある。この教材では電荷を大きさの無い点（点電荷）として扱う。"
+    },
+    {
+      "term": "電気量",
+      "definition": "電荷の量。単位は C（クーロン）。1 nC（ナノクーロン）は 10^-9 C。電子1個の電気量の大きさは 1.602176634×10^-19 C（電気素量）。"
+    },
+    {
+      "term": "クーロン力",
+      "definition": "2つの電荷の間にはたらく力。2つの電荷を結ぶ直線の方向にはたらき、同じ符号ならしりぞけ合い、違う符号なら引き合う。"
+    },
+    {
+      "term": "クーロンの法則",
+      "definition": "2つの点電荷の間の力の大きさは、電気量の積に比例し、距離の2乗に反比例する（F = k|q1 q2|/r²）。"
+    },
+    {
+      "term": "作用・反作用",
+      "definition": "q1 が q2 から受ける力と、q2 が q1 から受ける力は、大きさが等しく向きが反対。電気量が違っても大きさは同じ。"
+    },
+    {
+      "term": "真空の誘電率",
+      "definition": "ε0 = 8.8541878188×10^-12 F/m（CODATA 2022）。クーロンの法則の比例定数 k は k = 1/(4πε0) で決まる。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "クーロンの法則",
+      "expression": "F = k |q1 q2| / r²",
+      "meaning": "F：力の大きさ（N）、q1・q2：電気量（C）、r：距離（m）。k = 1/(4πε0) ≈ 8.99×10^9 N·m²/C²。"
+    },
+    {
+      "name": "比例定数",
+      "expression": "k = 1 / (4π ε0)",
+      "meaning": "この教材は ε0 = 8.8541878188×10^-12 F/m（CODATA 2022）から k を計算して使う（k ≈ 8.9876×10^9 N·m²/C²）。高校の教科書では 9.0×10^9 と丸めることが多い。"
+    },
+    {
+      "name": "発展：ベクトルの式",
+      "expression": "F(1←2) = k q1 q2 (r1 − r2) / |r1 − r2|³",
+      "meaning": "大学初年の書き方。q1 q2 が正（同符号）なら q2 から q1 へ向かう向き（しりぞけ合う）、負なら逆向き（引き合う）。向きまで1つの式で表せる。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "理想化したモデル",
+      "body": "この教材の計算は、(1) 電荷は大きさの無い点、(2) まわりは真空、(3) 電荷は止まっている、とした場合の値。実際の帯電した球では、球の大きさが距離に比べて無視できないと、電荷が偏って点電荷の式からずれる。空気中では真空より力がわずかに小さい。電荷は湿気などで少しずつ逃げる。"
+    },
+    {
+      "heading": "単位をそろえる",
+      "body": "式に入れる前に、nC は ×10^-9 で C に、cm は ×10^-2 で m に直す。cm のまま r を入れると、力は 10^4 倍も大きく出てしまう。"
+    },
+    {
+      "heading": "矢印の長さ（表示の約束）",
+      "body": "力の大きさは 10^-8 N から 10^-2 N まで 6 桁も変わるので、矢印の長さは大きさの対数で決めている（10倍になるごとに同じだけ伸びる）。長さの比は力の比ではない。比は横に書いた数値で読む。"
+    },
+    {
+      "heading": "予測 → 実験 → 比較",
+      "body": "「予測」で、設定を変えたら力が何倍になるか、向きがどうなるかを先に答える。「実験」で実際に変えて、「比較」で予測と計算を並べる。外れたら、式のどこ（2乗・積）を見落としたかを考える。"
+    }
+  ],
+  "parameters": {
+    "q1": {
+      "label": "q1（nC）",
+      "help": "左の電荷の電気量。−10〜+10 nC。0 にすると力ははたらかない。"
+    },
+    "q2": {
+      "label": "q2（nC）",
+      "help": "右の電荷の電気量。−10〜+10 nC。"
+    },
+    "r": {
+      "label": "距離 r（cm）",
+      "help": "2つの電荷の中心の間の距離。1〜50 cm（盤の幅は 60 cm）。"
+    }
+  },
+  "texts": {
+    "kind.repel": "同じ符号なので、しりぞけ合う",
+    "kind.attract": "違う符号なので、引き合う",
+    "kind.none": "力ははたらかない",
+    "result.force": "力の大きさ F = {f}（{kind}）。q1 と q2 が受ける力は、大きさが同じで向きが反対。",
+    "result.zero": "{name} が 0 なので、力ははたらかない（F = 0 N）。",
+    "step.units.title": "1. 単位を SI にそろえる",
+    "step.units": "q1 = {q1} C、q2 = {q2} C、r = {r} m",
+    "step.formula.title": "2. クーロンの法則に入れる",
+    "step.formula": "F = k|q1 q2|/r² = {k} × |({q1}) × ({q2})| / ({r})² = {f}",
+    "step.reaction.title": "3. 作用・反作用",
+    "step.reaction": "q1 が受ける力も q2 が受ける力も大きさは {f}。向きは反対（2つの電荷を結ぶ直線の上）。",
+    "explain.result.title": "結果",
+    "explain.ideal.title": "理想化と現実のずれ",
+    "explain.ideal": "点電荷・真空・静止としたときの値。空気中（比誘電率 1.0006）では、力はこの値より約 {air} 小さい。実際の帯電球では、球の大きさや電荷の偏り・電荷が逃げることでもずれる。",
+    "explain.near": "r = {r} は近い。実際の帯電球では、球の大きさが距離に比べて無視できず、電荷が偏るので、点電荷の式からのずれが大きくなる。",
+    "arrow.legend": "矢印の長さは力の大きさの対数（10倍で {per} 伸びる）。長さの比は力の比ではないので、比は数値で読む。",
+    "arrow.clipped": "（表示できる範囲の外なので、矢印は最短または最長で止めている）",
+    "predict.change.distance": "距離 r を {from} から {to} にする",
+    "predict.change.charge1": "q1 を {from} から {to} にする",
+    "predict.change.both": "q1 を {q1from} から {q1to} に、q2 を {q2from} から {q2to} にする",
+    "predict.change.flip": "q1 の符号を変えて {from} から {to} にする",
+    "predict.prompt": "いま {state}。{change}と、力の大きさは何倍になる？ 力の向き（引き合う／しりぞけ合う）はどうなる？",
+    "predict.unavailable": "q1・q2 のどちらかが 0 のときは予測の問題を出せない（力が 0 で、倍率が決まらない）。電荷を 0 以外にしてから「予測の問題を作る」を押す。",
+    "predict.numeric": "（任意）変えた後の力の大きさを、有効数字2桁で予測する。計算した値の ±5% 以内なら一致とする。",
+    "compare.ratio": "倍率：予測 {predicted} 倍 → 計算 {correct} 倍（{measured}）",
+    "compare.kind": "向き：予測「{predicted}」 → 計算「{correct}」",
+    "compare.numeric": "数値：予測 {predicted} → 計算 {measured}（ずれ {error}、±5% 以内なら一致）",
+    "compare.numeric.none": "数値：予測しなかった",
+    "compare.why.distance": "力は距離の2乗に反比例する：r が2倍なら 1/2² = 1/4 倍、3倍なら 1/9 倍、半分なら 4 倍。",
+    "compare.why.charge": "力は電気量の積 |q1 q2| に比例する：片方が2倍なら2倍、両方が2倍なら 2×2 = 4 倍。",
+    "compare.why.flip": "符号を変えても |q1 q2| は同じなので、大きさは変わらない（1倍）。変わるのは向き（引き合う ⇔ しりぞけ合う）。",
+    "state": "q1 = {q1}、q2 = {q2}、r = {r}",
+    "exercise.ratio.title": "倍率",
+    "exercise.ratio.description": "設定を変えたとき、力の大きさが何倍になるかを選ぶ。",
+    "exercise.direction.title": "向き",
+    "exercise.direction.description": "電荷の符号から、力の向きを選ぶ。",
+    "exercise.value.title": "大きさ",
+    "exercise.value.description": "単位をそろえて、力の大きさを計算する。",
+    "exercise.reaction.title": "作用反作用",
+    "exercise.reaction.description": "2つの電荷が受ける力の大きさを比べる。",
+    "exercise.ratio.prompt": "{state} のとき、{change}と、力の大きさは何倍になる？",
+    "exercise.ratio.correct": "正解：{answer}",
+    "exercise.ratio.wrong": "不正解：正しくは {answer}",
+    "exercise.direction.prompt": "{state} のとき、q2 が q1 から受ける力の向きは？",
+    "exercise.direction.toward": "q1 に近づく向き",
+    "exercise.direction.away": "q1 から遠ざかる向き",
+    "exercise.direction.correct": "正解：{kind}",
+    "exercise.direction.wrong": "不正解：{kind}",
+    "exercise.value.prompt": "{state} のとき、力の大きさ F は？（k = 1/(4πε0)、真空とする）",
+    "exercise.value.correct": "正解：F = {answer}",
+    "exercise.value.wrong": "不正解：正しくは F = {answer}",
+    "exercise.value.mistake.no-square": "選んだ値は r を2乗し忘れたときの値。",
+    "exercise.value.mistake.cm": "選んだ値は r を cm のまま入れたときの値（m に直していない）。",
+    "exercise.value.mistake.no-k": "選んだ値は比例定数 k を掛け忘れたときの値。",
+    "exercise.value.how": "F = k|q1 q2|/r² = {k} × |({q1}) × ({q2})| / ({r})² = {f}",
+    "exercise.reaction.prompt": "{state} のとき、q1 が q2 から受ける力と、q2 が q1 から受ける力の大きさを比べると？",
+    "exercise.reaction.q1": "q1 が受ける力の方が大きい",
+    "exercise.reaction.q2": "q2 が受ける力の方が大きい",
+    "exercise.reaction.same": "同じ大きさ",
+    "exercise.reaction.correct": "正解：どちらも {f}（作用・反作用で大きさは同じ、向きは反対）",
+    "exercise.reaction.wrong": "不正解：どちらも {f}。電気量が違っても、受ける力の大きさは同じ（作用・反作用）",
+    "exercise.choose-one": "1つ選んでから答え合わせをする。"
+  }
+}

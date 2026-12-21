@@ -721,6 +721,32 @@ namespace ILW.Game
                 em.Interactor.Refresh();
                 yield return Shot(dir, "42_em_lab");
 
+                // 実験 1：クーロンの法則（理論 → 予測 → 実験 → 比較 → 確認問題）
+                em.Interactor.TryInteract();
+                yield return Frames(3);
+                Press(em, "Pick_physics.electrostatics.coulomb");
+                yield return Seconds(1.2f);
+                yield return Shot(dir, "42a_em_coulomb_theory");
+                Press(em, "Step_predict");
+                yield return Frames(3);
+                Press(em, "Pred_ratio_1_4");
+                Press(em, "Pred_kind_attract");
+                yield return Frames(3);
+                yield return Shot(dir, "42b_em_coulomb_predict");
+                Press(em, "Pred_commit");
+                yield return Frames(3);
+                Press(em, "Exp_apply");
+                yield return Frames(5);
+                yield return Shot(dir, "42c_em_coulomb_experiment");
+                Press(em, "Exp_compare");
+                yield return Frames(3);
+                yield return Shot(dir, "42d_em_coulomb_compare");
+                Press(em, "ViewTab_Exercise");
+                yield return Frames(5);
+                yield return Shot(dir, "42e_em_coulomb_exercise");
+                em.CloseLesson();
+                yield return Frames(5);
+
                 em.Motor.Teleport(CampusBuilder.V(p.ExitTrigger.Center), 180f);
                 erig.SetYaw(180f);
                 yield return Frames(5);

@@ -97,6 +97,14 @@ namespace ILW.EMBuilding.Layout
             return System.Math.Max(1, System.Math.Min(FloorCount, n));
         }
 
+        /// <summary>
+        /// 研究棟の教材の ID の始まり（キャンパスの棟には出さず、研究棟の実験装置に出す）。
+        /// 教材のコード（ILW.Lessons.Physics.Electrostatics の CoulombLesson.EMBuildingPrefix）と同じであることをテストで確かめる。
+        /// </summary>
+        public const string LessonPrefix = "physics.electrostatics.";
+
+        public static bool IsBuildingLesson(string lessonId) => lessonId != null && lessonId.StartsWith(LessonPrefix, StringComparison.Ordinal);
+
         public static EMBuildingPlan Plan()
         {
             return new EMBuildingPlan(new[]

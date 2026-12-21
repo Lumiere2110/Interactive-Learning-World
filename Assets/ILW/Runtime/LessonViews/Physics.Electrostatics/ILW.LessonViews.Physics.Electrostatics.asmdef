@@ -1,0 +1,17 @@
+{
+    "name": "ILW.LessonViews.Physics.Electrostatics",
+    "rootNamespace": "ILW.LessonViews.Physics.Electrostatics",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
+        "ILW.Models.Physics",
+        "ILW.Lessons.Physics.Electrostatics",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
