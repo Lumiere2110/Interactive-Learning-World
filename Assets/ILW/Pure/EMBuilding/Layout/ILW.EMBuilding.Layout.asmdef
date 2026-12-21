@@ -1,0 +1,7 @@
+{
+    "name": "ILW.EMBuilding.Layout",
+    "rootNamespace": "ILW.EMBuilding.Layout",
+    "references": ["ILW.Campus"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

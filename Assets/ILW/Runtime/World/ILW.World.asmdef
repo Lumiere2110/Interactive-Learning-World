@@ -7,6 +7,7 @@
         "ILW.Player",
         "ILW.Campus",
         "ILW.Lab.Layout",
+        "ILW.EMBuilding.Layout",
         "Unity.TextMeshPro"
     ],
     "autoReferenced": true,

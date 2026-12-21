@@ -18,6 +18,8 @@ namespace ILW.World
         public IReadOnlyList<RoomTerminal> Terminals { get; internal set; }
         /// <summary>ALGORITHM LAB への連絡通路のドア（情報棟が無ければ null）。</summary>
         public Player.Interactable LabGate { get; internal set; }
+        /// <summary>電磁気学研究棟への連絡通路のドア（物理棟が無ければロビーの北の壁、あれば物理棟の突き当たり）。</summary>
+        public Player.Interactable EMGate { get; internal set; }
 
         public RoomTerminal TerminalOf(CampusRoom room) => Terminals.Single(t => t.Room == room);
         public CampusDoor DoorOf(CampusRoom room) => Doors.Single(d => d.Room == room);
@@ -61,6 +63,8 @@ namespace ILW.World
             var terminals = new List<RoomTerminal>();
             foreach (var wing in plan.Wings)
                 BuildWing(t, plan, wing, doors, terminals, world);
+            if (plan.EMGateOnLobby)
+                world.EMGate = BuildEMGate(t, V(plan.EMGate), YawOf(V(plan.EMGateOutward)));
             world.Doors = doors;
             world.Terminals = terminals;
             return world;
@@ -338,6 +342,8 @@ namespace ILW.World
                     default: throw new InvalidOperationException("南向きの棟には対応していない（出口がある）。");
                 }
             }
+            // 電磁気学研究棟への連絡通路（物理棟が無いあいだはロビーの北の壁の、物理棟の予定地）
+            if (plan.EMGateOnLobby) north.Add(new Gap(plan.EMGate.X - L.MinX, LabGateWidth, LabGateHeight));
             WallLine(walls, cols, new Vec2(L.MinX, L.MaxZ), new Vec2(L.MaxX, L.MaxZ), H, north);
             WallLine(walls, cols, new Vec2(L.MinX, L.MinZ), new Vec2(L.MinX, L.MaxZ), H, west);
             WallLine(walls, cols, new Vec2(L.MaxX, L.MinZ), new Vec2(L.MaxX, L.MaxZ), H, east);
@@ -516,10 +522,13 @@ namespace ILW.World
                 WallLine(walls, cols, P(cursor, side * half), P(length, side * half), CampusLayout.CorridorHeight);
             }
             // 突き当たりの壁と窓（情報棟は ALGORITHM LAB への連絡通路のドア）
-            var isGate = plan.LabGateWing == wing;
+            var isLabGate = plan.LabGateWing == wing;
+            var isEMGate = plan.EMGateWing == wing;
+            var isGate = isLabGate || isEMGate;
             WallLine(walls, cols, P(length, half), P(length, -half), CampusLayout.CorridorHeight,
                 isGate ? new[] { new Gap(half, LabGateWidth, LabGateHeight) } : null);
-            if (isGate) world.LabGate = BuildLabGate(t, V(P(length, 0f)), CampusBuilder.YawOf(V(wing.Outward)));
+            if (isLabGate) world.LabGate = BuildLabGate(t, V(P(length, 0f)), CampusBuilder.YawOf(V(wing.Outward)));
+            if (isEMGate) world.EMGate = BuildEMGate(t, V(P(length, 0f)), CampusBuilder.YawOf(V(wing.Outward)));
             var window = new MeshBuilder();
             if (!isGate)
             window.Box(V(P(length - WallThickness / 2f - 0.02f, 0f), 2.0f),
@@ -556,15 +565,23 @@ namespace ILW.World
         /// ALGORITHM LAB への連絡通路のドア（自動ドアのガラス戸と看板）。調べるとシーンを切り替える（切り替えは Game Core）。
         /// position は壁の上のドアの中心、outward は廊下の先（LAB の方）の向き（度）。
         /// </summary>
-        private static Player.Interactable BuildLabGate(Transform parent, Vector3 position, float outwardYaw)
+        private static Player.Interactable BuildLabGate(Transform parent, Vector3 position, float outwardYaw) =>
+            BuildGate(parent, "LabGate", position, outwardYaw, "ALGORITHM LAB 連絡通路", Palette.Information, new Color(0.35f, 0.75f, 0.95f), "ALGORITHM LAB へ行く");
+
+        /// <summary>電磁気学研究棟への連絡通路のドア（設計：docs/EM_BUILDING_DESIGN.md §2.1）。</summary>
+        public static readonly Color EMAccent = new Color(0.98f, 0.66f, 0.22f);
+        private static Player.Interactable BuildEMGate(Transform parent, Vector3 position, float outwardYaw) =>
+            BuildGate(parent, "EMGate", position, outwardYaw, "電磁気学研究棟 連絡通路", EMAccent, new Color(0.95f, 0.78f, 0.45f), "電磁気学研究棟へ行く");
+
+        private static Player.Interactable BuildGate(Transform parent, string name, Vector3 position, float outwardYaw, string sign, Color accent, Color glassColor, string prompt)
         {
-            var g = Group(parent, "LabGate");
+            var g = Group(parent, name);
             g.localPosition = position;
             g.localRotation = Quaternion.Euler(0f, outwardYaw, 0f); // ローカルの +z が LAB の方
             var glass = new MeshBuilder();
             glass.Box(new Vector3(-LabGateWidth / 4f, LabGateHeight / 2f, 0f), new Vector3(LabGateWidth / 2f - 0.05f, LabGateHeight - 0.08f, 0.05f));
             glass.Box(new Vector3(LabGateWidth / 4f, LabGateHeight / 2f, 0f), new Vector3(LabGateWidth / 2f - 0.05f, LabGateHeight - 0.08f, 0.05f));
-            Palette.CreateMeshObject("Glass", glass.Build("LabGateGlass"), new Color(0.35f, 0.75f, 0.95f), g, 0.6f);
+            Palette.CreateMeshObject("Glass", glass.Build("LabGateGlass"), glassColor, g, 0.6f);
             var frame = new MeshBuilder();
             frame.Box(new Vector3(0f, LabGateHeight + 0.05f, 0f), new Vector3(LabGateWidth + 0.2f, 0.1f, 0.35f));
             frame.Box(new Vector3(-LabGateWidth / 2f - 0.05f, LabGateHeight / 2f, 0f), new Vector3(0.1f, LabGateHeight, 0.35f));
@@ -573,13 +590,13 @@ namespace ILW.World
             var col = g.gameObject.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, LabGateHeight / 2f, 0f);
             col.size = new Vector3(LabGateWidth, LabGateHeight, WallThickness);
-            SignBoard(g, "LabGateSign", "ALGORITHM LAB 連絡通路", new Vector3(0f, LabGateHeight + 0.55f, -WallThickness / 2f - 0.05f),
-                Vector3.back, new Vector2(2.6f, 0.5f), Palette.Information, 0.05f); // 廊下の側（ローカルの -z）から読む
+            SignBoard(g, name + "Sign", sign, new Vector3(0f, LabGateHeight + 0.55f, -WallThickness / 2f - 0.05f),
+                Vector3.back, new Vector2(2.6f, 0.5f), accent, 0.05f); // 廊下の側（ローカルの -z）から読む
             var focus = new GameObject("Focus");
             focus.transform.SetParent(g, false);
             focus.transform.localPosition = new Vector3(0f, 0f, -0.4f);
             var it = focus.AddComponent<Player.Interactable>();
-            it.Prompt = "ALGORITHM LAB へ行く";
+            it.Prompt = prompt;
             it.Range = 2.4f;
             return it;
         }

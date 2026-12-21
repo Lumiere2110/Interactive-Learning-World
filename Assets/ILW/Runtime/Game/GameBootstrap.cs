@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using ILW.Campus;
 using ILW.Camera;
+using ILW.EMBuilding.Layout;
 using ILW.Lab.Content;
 using ILW.Lab.Layout;
 using ILW.Lab.Quiz;
@@ -45,6 +46,8 @@ namespace ILW.Game
         Campus,
         /// <summary>ALGORITHM LAB（キャンパスの情報棟から来る）。</summary>
         AlgorithmLab,
+        /// <summary>電磁気学研究棟（キャンパスのロビーの北の壁の連絡通路から来る。設計：docs/EM_BUILDING_DESIGN.md）。</summary>
+        EMBuilding,
     }
 
     /// <summary>シーンを切り替えたあと、どこに立つか。</summary>
@@ -54,6 +57,8 @@ namespace ILW.Game
         Default,
         /// <summary>LAB から戻った：情報棟の連絡通路のドアの前（タイトル画面は出さない）。</summary>
         FromLab,
+        /// <summary>電磁気学研究棟から戻った：その連絡通路のドアの前（タイトル画面は出さない）。</summary>
+        FromEMBuilding,
     }
 
         public GameStateMachine States { get; private set; }
@@ -62,6 +67,7 @@ namespace ILW.Game
 
         public const string CampusScene = "Main";
         public const string LabScene = "AlgorithmLab";
+        public const string EMScene = "EMBuilding";
 
         /// <summary>シーンに置くときに決める施設（シーンのファイルに保存される）。</summary>
         [SerializeField] private Facility facility = Facility.Campus;
@@ -84,6 +90,9 @@ namespace ILW.Game
         public LabWorld Lab { get; private set; }
         public LabPlan LabPlan { get; private set; }
         public IReadOnlyList<LabRoomData> LabRooms { get; private set; } = new LabRoomData[0];
+        /// <summary>電磁気学研究棟（研究棟のシーンだけ）。</summary>
+        public EMBuildingWorld EM { get; private set; }
+        public EMBuildingPlan EMPlan { get; private set; }
         private readonly List<string> labProblems = new List<string>();
         private Vector3 spawnPosition;
         private float spawnYaw;
@@ -166,6 +175,7 @@ namespace ILW.Game
             NextArrival = Arrival.Default;
             Catalog = LessonCatalog.FromResources();
             if (CurrentFacility == Facility.Campus) BuildCampus();
+            else if (CurrentFacility == Facility.EMBuilding) BuildEMBuilding();
             else BuildLab();
             States = new GameStateMachine(CurrentFacility == Facility.Campus && ArrivedAs == Arrival.Default ? GameState.Title : GameState.Exploring);
 
@@ -223,17 +233,67 @@ namespace ILW.Game
             foreach (var t in Campus.Terminals) t.Used += UseTerminal;
             foreach (var d in Campus.Doors) WireDoor(d);
             if (Campus.LabGate != null) Campus.LabGate.Interacted += GoToLab;
+            if (Campus.EMGate != null) Campus.EMGate.Interacted += GoToEMBuilding;
             if (ArrivedAs == Arrival.FromLab && Plan.LabGateArrival.HasValue)
             {
                 // LAB から戻った：連絡通路のドアの前で、ロビーの方を向く
                 spawnPosition = CampusBuilder.V(Plan.LabGateArrival.Value);
                 spawnYaw = CampusBuilder.YawOf(-CampusBuilder.V(Directions.Unit(Plan.LabGateWing.Outward)));
             }
+            else if (ArrivedAs == Arrival.FromEMBuilding)
+            {
+                // 研究棟から戻った：連絡通路のドアの前で、ドアと反対の方（ロビーの中）を向く
+                spawnPosition = CampusBuilder.V(Plan.EMGateArrival);
+                spawnYaw = CampusBuilder.YawOf(-CampusBuilder.V(Directions.Unit(Plan.EMGateOutward)));
+            }
             else
             {
                 spawnPosition = CampusBuilder.V(Plan.Spawn);
                 spawnYaw = Plan.SpawnYaw;
             }
+        }
+
+        private void BuildEMBuilding()
+        {
+            EMPlan = EMBuildingLayout.Plan();
+            EM = EMBuildingBuilder.Build(EMPlan);
+            foreach (var p in EM.ElevatorPanels) p.Interacted += UseElevator;
+            foreach (var t in EM.Terminals) t.Used += UseTerminal;
+            spawnPosition = CampusBuilder.V(EMPlan.Spawn);
+            spawnYaw = EMPlan.SpawnYaw;
+        }
+
+        // ---------------------------------------------------------------- 電磁気学研究棟のエレベーター
+
+        /// <summary>エレベーターの階の一覧で、階 n を表す ID（教材ではないので成績は無い）。</summary>
+        public static LessonId FloorChoice(int floor) => LessonId.Parse("physics.elevator.floor-" + floor);
+        private const string FloorChoicePrefix = "physics.elevator.floor-";
+
+        /// <summary>エレベーターの操作盤：行き先の階を選ぶ画面を出す（作っていない階にも行ける。実験室は閉じている）。</summary>
+        public void UseElevator()
+        {
+            if (States.State != GameState.Exploring || EM == null) return;
+            choosingAt = null;
+            States.UseTerminal();
+            var now = EM.VisibleFloor;
+            var choices = EMPlan.Floors.OrderByDescending(f => f.Number).Select(f => new LessonChoice(FloorChoice(f.Number),
+                f.Label + "　" + f.RoomName, f.Topics,
+                (f.Number == now ? "今いる階" : "") + (f.Open ? "" : (f.Number == now ? "・" : "") + EMBuildingBuilder.PreparingText(f)))).ToList();
+            Menus.ShowRoom("エレベーター（今：" + now + "階）", choices, "行き先の階を選んでください。");
+        }
+
+        /// <summary>階 n へ移る（エレベーターのかごの中に立ち、扉の方を向く）。</summary>
+        public void GoToFloor(int floor)
+        {
+            if (EM == null) return;
+            EM.ShowFloor(floor);
+            Motor.Teleport(CampusBuilder.V(EMPlan.ElevatorStand, EMBuildingLayout.FloorY(floor)), 180f);
+            CameraRig.SetYaw(180f);
+            CameraRig.SnapNow();
+            Interactor.Refresh();
+            Sfx.Play(Sfx.Kind.Door);
+            var f = EMPlan.Floor(floor);
+            Hud?.ShowNotice(f.Label + "に着きました：" + f.RoomName + (f.Open ? "" : "（" + EMBuildingBuilder.PreparingText(f) + "）"));
         }
 
         /// <summary>ドアの音と、閉められなかったときのお知らせ。</summary>
@@ -325,13 +385,21 @@ namespace ILW.Game
         }
 
         /// <summary>出口の確認を出す範囲（キャンパス：ロビーの出口、LAB：連絡通路の入口）。</summary>
-        public Box2 ExitTrigger => CurrentFacility == Facility.Campus ? Plan.ExitTrigger : LabPlan.ExitTrigger;
+        public Box2 ExitTrigger => CurrentFacility == Facility.Campus ? Plan.ExitTrigger
+            : CurrentFacility == Facility.EMBuilding ? EMPlan.ExitTrigger : LabPlan.ExitTrigger;
 
         /// <summary>キャンパスの情報棟の連絡通路から ALGORITHM LAB へ。</summary>
         public void GoToLab()
         {
             if (States.State != GameState.Exploring || LeavingTo != null) return;
             Leave(LabScene, Arrival.Default);
+        }
+
+        /// <summary>キャンパスの連絡通路から電磁気学研究棟へ。</summary>
+        public void GoToEMBuilding()
+        {
+            if (States.State != GameState.Exploring || LeavingTo != null) return;
+            Leave(EMScene, Arrival.Default);
         }
 
         /// <summary>進捗と設定を保存してからシーンを切り替える。</summary>
@@ -577,7 +645,7 @@ namespace ILW.Game
             CameraRig.SetYaw(spawnYaw);
             CameraRig.Target = Motor.transform;
             // LAB は屋内だけなので背景は暗い色
-            if (CurrentFacility == Facility.AlgorithmLab) cam.backgroundColor = new Color(0.08f, 0.10f, 0.14f);
+            if (CurrentFacility != Facility.Campus) cam.backgroundColor = new Color(0.08f, 0.10f, 0.14f);
             CameraRig.ModeChanged += m => Avatar.SetHeadVisible(m == ViewMode.ThirdPerson);
             Interactor.ForwardProvider = () => CameraRig.FlatForward;
         }
@@ -724,6 +792,7 @@ namespace ILW.Game
         public void CheckExit()
         {
             if (LeavingTo != null) return;
+            if (EM != null && EM.VisibleFloor != 1) return; // 出口は 1 階だけ
             var p = Motor.transform.position;
             if (ExitTrigger.Contains(new Vec2(p.x, p.z))) States.AskExit();
         }
@@ -736,6 +805,12 @@ namespace ILW.Game
                 // LAB の出口：キャンパスの情報棟の連絡通路の前へ（タイトル画面は出さない）
                 Menus.HideAll();
                 Leave(CampusScene, Arrival.FromLab);
+                return;
+            }
+            if (CurrentFacility == Facility.EMBuilding)
+            {
+                Menus.HideAll();
+                Leave(CampusScene, Arrival.FromEMBuilding);
                 return;
             }
             SaveProgress();
@@ -760,6 +835,7 @@ namespace ILW.Game
         {
             if (States.State != GameState.Exploring) return;
             if (terminal.LabRoomId != null) { UseLabTerminal(terminal); return; }
+            if (CurrentFacility == Facility.EMBuilding) { UseEMTerminal(terminal); return; }
             choosingAt = terminal;
             States.UseTerminal();
             // LAB へ移した教材は一覧に出さず、移った先を案内する（保存データの成績は消さずに残す）
@@ -818,6 +894,14 @@ namespace ILW.Game
             }
         }
 
+        /// <summary>電磁気学研究棟の実験装置：実験を選ぶ画面を出す（実験は E3・E4 で置く）。</summary>
+        private void UseEMTerminal(RoomTerminal terminal)
+        {
+            choosingAt = terminal;
+            States.UseTerminal();
+            Menus.ShowRoom(terminal.Label, new List<LessonChoice>(), "実験を選んでください。", "実験はまだ置いていません（作成中）。");
+        }
+
         /// <summary>研究室で扱う題材と、今の状態。</summary>
         public static string LabTopicsText(LabRoomData data)
         {
@@ -844,7 +928,13 @@ namespace ILW.Game
         public void ChooseLesson(LessonId id)
         {
             if (States.State != GameState.ChoosingLesson) return;
-            if (CurrentFacility == Facility.AlgorithmLab && id.Value == CodeLabChoice.Value) OpenCodeLab();
+            if (CurrentFacility == Facility.EMBuilding && id.Value.StartsWith(FloorChoicePrefix, StringComparison.Ordinal))
+            {
+                choosingAt = null;
+                States.CancelChoosing();
+                GoToFloor(int.Parse(id.Value.Substring(FloorChoicePrefix.Length), System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else if (CurrentFacility == Facility.AlgorithmLab && id.Value == CodeLabChoice.Value) OpenCodeLab();
             else if (CurrentFacility == Facility.AlgorithmLab && id.Value == LessonCodeChoice.Value) { OpenCodeLab(); CodeLab.ShowPicker(true); }
             else if (CurrentFacility == Facility.AlgorithmLab) OpenAlgorithm(id);
             else OpenLesson(id);
@@ -1065,6 +1155,7 @@ namespace ILW.Game
                     break;
                 case GameState.ConfirmingExit:
                     if (CurrentFacility == Facility.AlgorithmLab) Menus.ShowConfirmExit("キャンパスに戻りますか？", "情報棟の連絡通路に出ます。");
+                    else if (CurrentFacility == Facility.EMBuilding) Menus.ShowConfirmExit("キャンパスに戻りますか？", "研究棟への連絡通路の前に出ます。");
                     else Menus.ShowConfirmExit();
                     break;
                 case GameState.ChoosingLesson:

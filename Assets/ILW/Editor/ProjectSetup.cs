@@ -19,7 +19,8 @@ namespace ILW.EditorTools
         public const string ScenePath = "Assets/Scenes/Main.unity";
         /// <summary>ALGORITHM LAB のシーン（キャンパスの情報棟の連絡通路から入る）。</summary>
         public const string LabScenePath = "Assets/Scenes/AlgorithmLab.unity";
-        public static readonly string[] AllScenes = { ScenePath, LabScenePath };
+        public const string EMScenePath = "Assets/Scenes/EMBuilding.unity";
+        public static readonly string[] AllScenes = { ScenePath, LabScenePath, EMScenePath };
         public const string MaterialPath = "Assets/ILW/Art/Resources/" + Palette.BaseMaterialPath + ".mat";
         public const string BuildPath = "Builds/Windows/InteractiveLearningWorld.exe";
 
@@ -206,6 +207,10 @@ namespace ILW.EditorTools
             var lab = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             new GameObject("Game").AddComponent<GameBootstrap>().SetFacilityForScene(GameBootstrap.Facility.AlgorithmLab);
             EditorSceneManager.SaveScene(lab, LabScenePath);
+            // 電磁気学研究棟：同じく施設の設定だけ変えて置く
+            var em = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject("Game").AddComponent<GameBootstrap>().SetFacilityForScene(GameBootstrap.Facility.EMBuilding);
+            EditorSceneManager.SaveScene(em, EMScenePath);
             EditorBuildSettings.scenes = AllScenes.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
 
             PlayerSettings.productName = "Interactive Learning World";

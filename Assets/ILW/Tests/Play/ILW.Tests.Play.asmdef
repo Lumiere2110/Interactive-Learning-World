@@ -7,6 +7,7 @@
         "ILW.Player",
         "ILW.World",
         "ILW.Campus",
+        "ILW.EMBuilding.Layout",
         "ILW.Lab.Layout",
         "ILW.Lab.Content",
         "ILW.Lab.Quiz",

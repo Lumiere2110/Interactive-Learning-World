@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using ILW.Camera;
 using ILW.Campus;
+using ILW.EMBuilding.Layout;
 using ILW.Learning.Core;
 using ILW.World;
 using UnityEngine;
@@ -659,6 +660,78 @@ namespace ILW.Game
                 back.ReadDeviceInput = false;
                 yield return Frames(20);
                 yield return Shot(dir, "35_back_from_lab");
+                game = back;
+                rig = back.CameraRig;
+                plan = back.Plan;
+            }
+
+            // 電磁気学研究棟：ロビーの北の壁の連絡通路から入り、エレベーターで階を移り、出口からキャンパスへ戻る（設計：docs/EM_BUILDING_DESIGN.md）
+            {
+                var o = CampusBuilder.V(Directions.Unit(plan.EMGateOutward));
+                game.Motor.Teleport(CampusBuilder.V(plan.EMGateArrival), CampusBuilder.YawOf(o));
+                rig.SetYaw(CampusBuilder.YawOf(o));
+                yield return Frames(20);
+                game.Interactor.Refresh();
+                yield return Shot(dir, "36_em_gate");
+                game.Interactor.TryInteract();
+                GameBootstrap em = null;
+                yield return WaitFor(GameBootstrap.Facility.EMBuilding, g => em = g);
+                if (em == null) { Debug.LogError("[ILW] AutoShot: 研究棟のシーンに切り替わらなかった"); Application.Quit(1); yield break; }
+                em.ReadDeviceInput = false;
+                var erig = em.CameraRig;
+                yield return Frames(20);
+                yield return Shot(dir, "37_em_hall");
+                erig.SetMode(ViewMode.FirstPerson);
+                em.Motor.Teleport(new Vector3(-2.5f, 0f, -1.5f), 0f);
+                erig.SetYaw(0f);
+                yield return Frames(5);
+                yield return Shot(dir, "38_em_hall_directory");
+                erig.SetMode(ViewMode.ThirdPerson);
+
+                // エレベーター：操作盤を調べて階を選ぶ
+                var panel = em.EM.ElevatorPanels[0].transform.position;
+                em.Motor.Teleport(new Vector3(panel.x, 0f, panel.z - 0.3f), 0f);
+                erig.SetYaw(0f);
+                yield return Frames(10);
+                em.Interactor.Refresh();
+                yield return Shot(dir, "39_em_elevator_panel");
+                em.Interactor.TryInteract();
+                yield return Frames(5);
+                yield return Shot(dir, "40_em_elevator_menu");
+                Press(em, "Pick_" + GameBootstrap.FloorChoice(3).Value);
+                yield return Frames(10);
+                var p = em.EMPlan;
+                em.Motor.Teleport(CampusBuilder.V(p.RoomDoor - new Vec2(3.5f, 0f), EMBuildingLayout.FloorY(3)), 90f);
+                erig.SetYaw(90f);
+                yield return Frames(10);
+                yield return Shot(dir, "41_em_3f_preparing");
+
+                // 1 階へ戻り、実験室の中
+                em.Motor.Teleport(CampusBuilder.V(p.ElevatorStand, EMBuildingLayout.FloorY(3)), 0f);
+                yield return Frames(3);
+                em.Interactor.Refresh();
+                em.UseElevator();
+                yield return Frames(3);
+                Press(em, "Pick_" + GameBootstrap.FloorChoice(1).Value);
+                yield return Frames(5);
+                var term = em.EM.TerminalOf(1);
+                em.Motor.Teleport(term.transform.position + new Vector3(-0.9f, 0f, 0f), 90f);
+                erig.SetYaw(90f);
+                yield return Frames(10);
+                em.Interactor.Refresh();
+                yield return Shot(dir, "42_em_lab");
+
+                em.Motor.Teleport(CampusBuilder.V(p.ExitTrigger.Center), 180f);
+                erig.SetYaw(180f);
+                yield return Frames(5);
+                yield return Shot(dir, "43_em_exit_confirm");
+                Press(em, "Exit_Yes");
+                GameBootstrap back2 = null;
+                yield return WaitFor(GameBootstrap.Facility.Campus, g => back2 = g);
+                if (back2 == null) { Debug.LogError("[ILW] AutoShot: 研究棟からキャンパスに戻らなかった"); Application.Quit(1); yield break; }
+                back2.ReadDeviceInput = false;
+                yield return Frames(20);
+                yield return Shot(dir, "44_back_from_em");
             }
 
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);

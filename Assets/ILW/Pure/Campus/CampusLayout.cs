@@ -208,25 +208,37 @@ namespace ILW.Campus
         public CampusWing LabGateWing => Wings.FirstOrDefault(w => w.Subject == CampusLayout.LabGateSubject);
 
         /// <summary>連絡通路のドアの中心（その棟の廊下の突き当たりの壁の上）。棟が無ければ null。</summary>
-        public Vec2? LabGate
-        {
-            get
-            {
-                var w = LabGateWing;
-                if (w == null) return null;
-                var c = w.Corridor;
-                switch (w.Outward)
-                {
-                    case Direction.North: return new Vec2(w.Entrance.X, c.MaxZ);
-                    case Direction.South: return new Vec2(w.Entrance.X, c.MinZ);
-                    case Direction.East: return new Vec2(c.MaxX, w.Entrance.Z);
-                    default: return new Vec2(c.MinX, w.Entrance.Z);
-                }
-            }
-        }
+        public Vec2? LabGate => LabGateWing == null ? (Vec2?)null : CorridorEnd(LabGateWing);
 
         /// <summary>LAB から戻ったときに立つ位置（連絡通路のドアの手前）。</summary>
         public Vec2? LabGateArrival => LabGate.HasValue ? LabGate.Value - Directions.Unit(LabGateWing.Outward) * 2f : (Vec2?)null;
+
+        /// <summary>棟の廊下の突き当たりの壁の中心。</summary>
+        public static Vec2 CorridorEnd(CampusWing w)
+        {
+            var c = w.Corridor;
+            switch (w.Outward)
+            {
+                case Direction.North: return new Vec2(w.Entrance.X, c.MaxZ);
+                case Direction.South: return new Vec2(w.Entrance.X, c.MinZ);
+                case Direction.East: return new Vec2(c.MaxX, w.Entrance.Z);
+                default: return new Vec2(c.MinX, w.Entrance.Z);
+            }
+        }
+
+        /// <summary>
+        /// 電磁気学研究棟への連絡通路のドアがある棟（物理棟。キャンパスの物理の教材が無ければ棟は無く null）。
+        /// 設計：docs/EM_BUILDING_DESIGN.md §2.1。
+        /// </summary>
+        public CampusWing EMGateWing => Wings.FirstOrDefault(w => w.Subject == CampusLayout.EMGateSubject);
+        /// <summary>電磁気学研究棟への連絡通路のドアの中心。物理棟があればその廊下の突き当たり、無ければロビーの北の壁の物理棟の予定地。</summary>
+        public Vec2 EMGate => EMGateWing != null ? CorridorEnd(EMGateWing) : CampusLayout.WingAnchor(CampusLayout.EMGateSubject).entrance;
+        /// <summary>ドアの外向き（研究棟の方）。</summary>
+        public Direction EMGateOutward => EMGateWing != null ? EMGateWing.Outward : CampusLayout.WingAnchor(CampusLayout.EMGateSubject).outward;
+        /// <summary>ドアがロビーの壁にある（物理棟が無い）。</summary>
+        public bool EMGateOnLobby => EMGateWing == null;
+        /// <summary>研究棟から戻ったときに立つ位置（ドアの手前）。</summary>
+        public Vec2 EMGateArrival => EMGate - Directions.Unit(EMGateOutward) * 2f;
     }
 
     /// <summary>
@@ -255,6 +267,8 @@ namespace ILW.Campus
         public const float TerminalDepth = 7f;
         /// <summary>ALGORITHM LAB への連絡通路は情報棟の廊下の突き当たり（設計：docs/ALGORITHM_LAB_DESIGN.md、2026-12-18 決定）。</summary>
         public const Subject LabGateSubject = Subject.Information;
+        /// <summary>電磁気学研究棟への連絡通路は物理棟の予定地（設計：docs/EM_BUILDING_DESIGN.md、2026-12-21 決定）。</summary>
+        public const Subject EMGateSubject = Subject.Physics;
 
         /// <summary>分野ごとの棟の入口の位置と向き（ほかの分野の教材が増えても、棟の場所は動かない）。</summary>
         public static (Vec2 entrance, Direction outward) WingAnchor(Subject subject)

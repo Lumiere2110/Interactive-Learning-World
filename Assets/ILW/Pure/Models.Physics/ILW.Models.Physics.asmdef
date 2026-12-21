@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Models.Physics",
+    "rootNamespace": "ILW.Models.Physics",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
