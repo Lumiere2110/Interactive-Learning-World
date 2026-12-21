@@ -33,6 +33,7 @@ namespace ILW.Camera
         private Vector3 observeOffset;
         private float observeYaw, observePitch, observeDistance;
         private float observeMax = MaxObserveDistance;
+        private float observeMin = MinObserveDistance;
         private bool observeCollision = true;
 
         /// <summary>教材の 3D 表示を観察している。</summary>
@@ -81,16 +82,18 @@ namespace ILW.Camera
         /// </summary>
         /// <param name="maxDistance">離れられる最大の距離（部屋の中なら部屋に収まる距離）。null なら <see cref="MaxObserveDistance"/>。</param>
         /// <param name="collide">true なら、見る点とカメラの間に壁があるとき手前に寄せる（タイトル画面の遠景では false）。</param>
-        public void BeginObserve(Vector3 focus, float yaw, float distance, Vector3 screenOffset, float? maxDistance = null, bool collide = true)
+        /// <param name="minDistance">近づける最小の距離（実験台の上の小さなものを見るとき）。null なら <see cref="MinObserveDistance"/>。</param>
+        public void BeginObserve(Vector3 focus, float yaw, float distance, Vector3 screenOffset, float? maxDistance = null, bool collide = true, float? minDistance = null)
         {
             IsObserving = true;
-            observeMax = Mathf.Max(MinObserveDistance, maxDistance ?? MaxObserveDistance);
+            observeMin = Mathf.Clamp(minDistance ?? MinObserveDistance, 0.5f, MinObserveDistance);
+            observeMax = Mathf.Max(observeMin, maxDistance ?? MaxObserveDistance);
             observeCollision = collide;
             observeFocus = focus;
             observeOffset = screenOffset;
             observeYaw = yaw;
             observePitch = 4f;
-            observeDistance = Mathf.Clamp(distance, MinObserveDistance, observeMax);
+            observeDistance = Mathf.Clamp(distance, observeMin, observeMax);
         }
 
         /// <summary>観察の中心のまわりを回る向き（度）を直接決める（タイトル画面でゆっくり回すため）。</summary>
@@ -120,7 +123,7 @@ namespace ILW.Camera
         /// <summary>観察中に近づく（正）／離れる（負）。</summary>
         public void Zoom(float amount)
         {
-            observeDistance = Mathf.Clamp(observeDistance - amount, MinObserveDistance, observeMax);
+            observeDistance = Mathf.Clamp(observeDistance - amount, observeMin, observeMax);
         }
 
         /// <summary>観察中のカメラの目標の位置と向き。</summary>

@@ -24,6 +24,9 @@ namespace ILW.Lessons.Physics.Electrostatics
             yield return new TextRequirement("kind.repel");
             yield return new TextRequirement("kind.attract");
             yield return new TextRequirement("kind.none");
+            yield return new TextRequirement("kind.short.repel");
+            yield return new TextRequirement("kind.short.attract");
+            yield return new TextRequirement("kind.short.none");
             yield return new TextRequirement("result.force", "f", "kind");
             yield return new TextRequirement("result.zero", "name");
             yield return new TextRequirement("step.units.title");
@@ -66,6 +69,10 @@ namespace ILW.Lessons.Physics.Electrostatics
 
         public string Kind(Interaction kind) =>
             kind == Interaction.Repel ? T("kind.repel") : kind == Interaction.Attract ? T("kind.attract") : T("kind.none");
+
+        /// <summary>向きの短い言葉（予測の比較で使う）。</summary>
+        public string KindShort(Interaction kind) =>
+            kind == Interaction.Repel ? T("kind.short.repel") : kind == Interaction.Attract ? T("kind.short.attract") : T("kind.short.none");
 
         public string State(CoulombSetting s) => Fill("state", "q1", NanoCoulomb(s.Q1), "q2", NanoCoulomb(s.Q2), "r", Centimeter(s.R));
 
@@ -135,7 +142,7 @@ namespace ILW.Lessons.Physics.Electrostatics
             {
                 Fill("compare.ratio", "predicted", c.PredictedRatio ?? "－", "correct", t.CorrectRatio,
                     "measured", Force(t.BeforeResult.Magnitude) + " → " + Force(t.AfterResult.Magnitude)),
-                Fill("compare.kind", "predicted", c.PredictedKind.HasValue ? Kind(c.PredictedKind.Value) : "－", "correct", Kind(t.CorrectKind)),
+                Fill("compare.kind", "predicted", c.PredictedKind.HasValue ? KindShort(c.PredictedKind.Value) : "－", "correct", KindShort(t.CorrectKind)),
                 c.PredictedForce.HasValue
                     ? Fill("compare.numeric", "predicted", Force(c.PredictedForce.Value), "measured", Force(t.AfterResult.Magnitude),
                         "error", (c.RelativeError.Value * 100).ToString("+0.0;-0.0;0.0", System.Globalization.CultureInfo.InvariantCulture) + "%")

@@ -11,4 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/AlgorithmLab.unity
     guid: 58d807d81f3205741bb0cb9fae0c52de
+  - enabled: 1
+    path: Assets/Scenes/EMBuilding.unity
+    guid: febb339b51e74b44ab12754b03795768
   m_configObjects: {}

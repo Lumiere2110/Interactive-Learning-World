@@ -344,7 +344,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             UiKit.SetWrapped(resultText, texts.Result(r));
             UiKit.SetWrapped(stepsText, string.Join("\n", snapshot.Steps.Select(st => "<b>" + st.Title + "</b>\n" + st.Detail)));
             var clipped = r.Magnitude > 0 && CoulombDisplay.ForceScale.Clipped(r.Magnitude);
-            UiKit.SetWrapped(legendText, "表示の約束：盤の 1 cm を 3D で 2 cm に拡大。赤＝正、青＝負の電荷（球の大きさは電気量の目安）。黄の矢印＝力。"
+            UiKit.SetWrapped(legendText, "表示の約束：盤の 1 cm を 3D で 2 cm に拡大。赤＝正、青＝負の電荷（球の大きさは電気量の目安）。黄の矢印＝力（2 つの電荷の外側に描く。引き合うときは外から電荷を指す）。"
                 + texts.Fill("arrow.legend", "per", Mathf.RoundToInt((float)(CoulombDisplay.ForceScale.LengthPerDecade / CoulombDisplay.BoardToWorld * 100)) + " cm（盤の目盛りで）")
                 + (clipped ? texts.T("arrow.clipped") : ""));
             var ex = context.Session.Explanations;

@@ -17,3 +17,19 @@ namespace ILW.Lessons.Physics.Electrostatics
         public static double SphereRadius(int nanoCoulomb) => nanoCoulomb == 0 ? 0.02 : 0.025 + 0.025 * (System.Math.Abs(nanoCoulomb) - 1) / 9.0;
     }
 }
+
+namespace ILW.Lessons.Physics.Electrostatics
+{
+    /// <summary>
+    /// 実験 2・3 の表示の約束。盤の 1 cm は 3D で 2 cm（<see cref="CoulombDisplay.BoardToWorld"/>）、盤の +y は奥（3D の +z）。
+    /// 電場の矢印は対数の長さ：基準 10^6 N/C で 0.30 m、5 桁下（10 N/C）で 0.04 m。実験 2・3 の電場（約 25〜9×10^5 N/C）は切らずに入る。
+    /// 盤全体の目安の矢印は短い（10 cm ごとの点で 0.02〜0.08 m）。力の矢印は実験 1 と同じ。
+    /// </summary>
+    public static class FieldDisplay
+    {
+        public static readonly ILW.Models.Physics.Display.LogArrowScale FieldScale = new ILW.Models.Physics.Display.LogArrowScale(1e6, 5, 0.04, 0.30);
+        public static readonly ILW.Models.Physics.Display.LogArrowScale GridScale = new ILW.Models.Physics.Display.LogArrowScale(1e6, 5, 0.02, 0.08);
+        /// <summary>盤全体の目安の矢印を置く間隔（cm）。</summary>
+        public const int GridStep = 10;
+    }
+}

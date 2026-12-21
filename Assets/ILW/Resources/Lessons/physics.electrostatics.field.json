@@ -1,0 +1,144 @@
+{
+  "id": "physics.electrostatics.field",
+  "unit": "静電気",
+  "title": "電場と試験電荷（E = F / q）",
+  "summary": "盤の中心の電荷 Q のまわりに試験電荷 q を置き、受ける力 F と電場 E を比べる。q を変えても E は変わらないことを、予測してから確かめる。",
+  "goals": [
+    "点 P の電場 E を、そこに置いた試験電荷 q が受ける力 F を使って E = F/q と定義できる",
+    "試験電荷 q を2倍にすると F は2倍になるが E は変わらないこと（E は P の場所と源の電荷だけで決まる）を説明できる",
+    "点電荷 Q がつくる電場の大きさ E = k|Q|/r² を、単位を SI にそろえて計算できる",
+    "正の電荷の電場は外向き、負の電荷の電場は内向きであり、負の試験電荷は電場と逆向きの力を受けることを示せる"
+  ],
+  "terms": [
+    {
+      "term": "電場（電界）",
+      "definition": "電荷のまわりの空間の性質。点 P に電荷 q を置いたときに受ける力 F から E = F/q で決める。単位は N/C（= V/m）。向きは正の電荷が受ける力の向き。"
+    },
+    {
+      "term": "試験電荷",
+      "definition": "電場を調べるために置く小さな電荷。まわりの電荷（源の電荷）を動かさないくらい小さいとする。"
+    },
+    {
+      "term": "源の電荷",
+      "definition": "電場をつくっている電荷。この実験では盤の中心の Q。"
+    },
+    {
+      "term": "点電荷の電場",
+      "definition": "点電荷 Q から距離 r の点の電場の大きさは E = k|Q|/r²。Q が正なら Q から遠ざかる向き、負なら Q に近づく向き。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "電場の定義",
+      "expression": "E = F / q",
+      "meaning": "F：試験電荷が受ける力（N）、q：試験電荷の電気量（C）。q を変えると F は変わるが、比 F/q は変わらない。"
+    },
+    {
+      "name": "点電荷の電場",
+      "expression": "E = k |Q| / r²",
+      "meaning": "Q：源の電荷（C）、r：Q から P までの距離（m）。k = 1/(4πε0)。q は式に入らない。"
+    },
+    {
+      "name": "力と電場",
+      "expression": "F = q E",
+      "meaning": "q が正なら F は E と同じ向き、負なら逆向き。"
+    },
+    {
+      "name": "発展：ベクトルの式",
+      "expression": "E(P) = k Q (rP − rQ) / |rP − rQ|³",
+      "meaning": "大学初年の書き方。Q の符号で向きまで表せる。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "なぜ電場を考えるか",
+      "body": "力 F は、置いた電荷 q によって変わる。F を q で割った E = F/q は q によらず、場所 P と源の電荷 Q だけで決まる。だから「その場所の性質」として電場を考える。"
+    },
+    {
+      "heading": "理想化したモデル",
+      "body": "源の電荷・試験電荷は大きさの無い点、まわりは真空、電荷は止まっているとする。実際には試験電荷を近づけると、源の電荷（導体の上の電荷など）が引き寄せられて配置が変わり、電場が変わる。だから試験電荷は小さくする。"
+    },
+    {
+      "heading": "矢印の長さ（表示の約束）",
+      "body": "電場の大きさは場所によって何桁も変わるので、矢印の長さは大きさの対数で決めている（10倍で同じだけ伸びる）。比は数値で読む。盤の上の薄い矢印は、盤全体の電場の向きの目安。"
+    }
+  ],
+  "parameters": {
+    "source": {
+      "label": "源の電荷 Q（nC）",
+      "help": "盤の中心の電荷。−10〜+10 nC。"
+    },
+    "test": {
+      "label": "試験電荷 q（nC）",
+      "help": "点 P に置く小さな電荷。−5〜+5 nC。0 にすると力ははたらかないが、電場は決まっている。"
+    },
+    "x": {
+      "label": "P の x（cm）",
+      "help": "盤の中心から右へ。−30〜30 cm。"
+    },
+    "y": {
+      "label": "P の y（cm）",
+      "help": "盤の中心から奥へ。−20〜20 cm。"
+    }
+  },
+  "texts": {
+    "state": "Q = {Q}、q = {q}、P = ({x}, {y}) cm（Q からの距離 {r}）",
+    "dir.out": "Q から遠ざかる向き",
+    "dir.in": "Q に近づく向き",
+    "result.field": "点 P の電場 E = {e}（{dir}）。",
+    "result.field.zero": "Q が 0 なので、電場は無い（E = 0 N/C）。",
+    "result.force": "試験電荷が受ける力 F = {f}（{dir}）。F/q = {fq} で、E と同じ。",
+    "result.force.zero": "試験電荷は力を受けない（q か Q が 0）。電場 E は q を置かなくても決まっている。",
+    "step.units.title": "1. 単位を SI にそろえる",
+    "step.units": "Q = {Q} C、q = {q} C、r = {r} m",
+    "step.field.title": "2. 点電荷の電場",
+    "step.field": "E = k|Q|/r² = {k} × |{Q}| / ({r})² = {e}",
+    "step.force.title": "3. 試験電荷が受ける力（クーロンの法則）",
+    "step.force": "F = k|Q q|/r² = |q| E = |{q}| × {e} = {f}",
+    "step.check.title": "4. F / q を求める",
+    "step.check": "F / |q| = {f} / |{q}| = {fq}（E と同じ。q によらない）",
+    "step.check.none": "q = 0 なので F/q は求められない。E は q が無くても決まっている。",
+    "explain.result.title": "結果",
+    "explain.ideal.title": "理想化と現実のずれ",
+    "explain.ideal": "点電荷・真空・静止、そして試験電荷が源の電荷を動かさないとした値。実際の実験で大きな試験電荷を近づけると、源の電荷の配置が変わって電場がずれる。",
+    "arrow.legend": "矢印の長さは大きさの対数（10倍で {per} 伸びる）。水色＝電場 E、黄＝試験電荷が受ける力 F。比は数値で読む。",
+    "arrow.clipped": "（表示できる範囲の外なので、矢印は最短または最長で止めている）",
+    "predict.change.test-double": "試験電荷 q を {from} から {to} にする",
+    "predict.change.test-flip": "試験電荷 q の符号を変えて {from} から {to} にする",
+    "predict.change.source-double": "源の電荷 Q を {from} から {to} にする",
+    "predict.change.source-flip": "源の電荷 Q の符号を変えて {from} から {to} にする",
+    "predict.change.distance-double": "P を {from} から {to} に動かす（Q からの距離が2倍）",
+    "predict.change.distance-half": "P を {from} から {to} に動かす（Q からの距離が半分）",
+    "predict.prompt": "いま {state}。{change}と、点 P の電場 E の大きさは何倍になる？ E の向きは変わる？",
+    "predict.unavailable": "Q が 0 のときは予測の問題を出せない（電場が 0 で、倍率が決まらない）。Q を 0 以外にする。",
+    "same.yes": "変わらない",
+    "same.no": "逆向きになる",
+    "compare.ratio": "E の倍率：予測 {predicted} 倍 → 計算 {correct} 倍（{measured}）",
+    "compare.dir": "E の向き：予測「{predicted}」 → 計算「{correct}」",
+    "compare.force": "参考：試験電荷が受ける力 F は {before} → {after}",
+    "compare.why.test": "E は源の電荷 Q と場所 P だけで決まり、試験電荷 q によらない。q を変えて変わるのは F = qE の方（q が2倍なら F も2倍、符号が変われば F の向きが逆）。",
+    "compare.why.source": "E = k|Q|/r² は Q に比例する：Q が2倍なら E も2倍。",
+    "compare.why.source-flip": "Q の符号を変えても |Q| は同じなので大きさは変わらない。向きは逆になる（正なら外向き、負なら内向き）。",
+    "compare.why.distance": "E は距離の2乗に反比例する：r が2倍なら 1/4 倍、半分なら 4 倍。",
+    "exercise.ratio.title": "倍率",
+    "exercise.ratio.description": "設定を変えたとき、電場 E が何倍になるかを選ぶ。",
+    "exercise.independence.title": "E と F",
+    "exercise.independence.description": "試験電荷を変えたとき、E と F がそれぞれどうなるかを選ぶ。",
+    "exercise.direction.title": "力の向き",
+    "exercise.direction.description": "電荷の符号から、試験電荷が受ける力の向きを選ぶ。",
+    "exercise.value.title": "大きさ",
+    "exercise.value.description": "点電荷の電場の大きさを計算する。",
+    "exercise.choose-one": "1つ選んでから答え合わせをする。",
+    "exercise.ratio.prompt": "{state} のとき、{change}と、点 P の電場 E の大きさは何倍になる？",
+    "exercise.independence.prompt": "{state} のとき、試験電荷を {from} から {to} にすると、点 P の電場 E と、試験電荷が受ける力 F はそれぞれ何倍になる？",
+    "exercise.independence.choice": "E は {e} 倍、F は {f} 倍",
+    "exercise.direction.prompt": "{state} のとき、試験電荷が受ける力の向きは？",
+    "exercise.value.prompt": "{state} のとき、点 P の電場の大きさ E は？（真空とする）",
+    "exercise.value.mistake.no-square": "選んだ値は r を2乗し忘れたときの値。",
+    "exercise.value.mistake.cm": "選んだ値は r を cm のまま入れたときの値（m に直していない）。",
+    "exercise.value.mistake.force": "選んだ値は試験電荷が受ける力 F の大きさ（単位は N）。電場は F を q で割った E = F/q。",
+    "exercise.value.how": "E = k|Q|/r² = {k} × |{Q}| / ({r})² = {e}",
+    "exercise.correct": "正解：{answer}",
+    "exercise.wrong": "不正解：正しくは {answer}"
+  }
+}

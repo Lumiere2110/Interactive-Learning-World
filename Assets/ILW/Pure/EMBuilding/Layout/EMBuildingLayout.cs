@@ -105,6 +105,19 @@ namespace ILW.EMBuilding.Layout
 
         public static bool IsBuildingLesson(string lessonId) => lessonId != null && lessonId.StartsWith(LessonPrefix, StringComparison.Ordinal);
 
+        /// <summary>1 階の実験装置で選ぶ順（実験 1・2・3）。ここに無い研究棟の教材は後ろに ID 順で並べる。</summary>
+        public static readonly string[] LessonOrder =
+        {
+            LessonPrefix + "coulomb", LessonPrefix + "field", LessonPrefix + "superposition",
+        };
+
+        /// <summary>実験装置のメニューでの順番（小さいほど先）。</summary>
+        public static int OrderOf(string lessonId)
+        {
+            var i = Array.IndexOf(LessonOrder, lessonId);
+            return i >= 0 ? i : LessonOrder.Length;
+        }
+
         public static EMBuildingPlan Plan()
         {
             return new EMBuildingPlan(new[]

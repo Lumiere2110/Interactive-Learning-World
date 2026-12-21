@@ -22,7 +22,11 @@ namespace ILW.Tests.Play
             var c = LessonCatalog.FromResources();
             CollectionAssert.IsEmpty(c.Problems, string.Join("\n", c.Problems));
             CollectionAssert.AreEquivalent(
-                new[] { "math.sets.binary-relation", "info.graph.shortest-path", "eng.circuit.dc" },
+                new[]
+                {
+                    "math.sets.binary-relation", "info.graph.shortest-path", "eng.circuit.dc",
+                    "physics.electrostatics.coulomb", "physics.electrostatics.field", "physics.electrostatics.superposition",
+                },
                 c.Lessons.Select(l => l.Id.Value));
         }
     }

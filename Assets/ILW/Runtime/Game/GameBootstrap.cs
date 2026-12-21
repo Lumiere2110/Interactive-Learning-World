@@ -294,7 +294,7 @@ namespace ILW.Game
             Interactor.Refresh();
             Sfx.Play(Sfx.Kind.Door);
             var f = EMPlan.Floor(floor);
-            Hud?.ShowNotice(f.Label + "に着きました：" + f.RoomName + (f.Open ? "" : "（" + EMBuildingBuilder.PreparingText(f) + "）"));
+            Hud?.ShowNotice(f.Label + "に着きました：" + f.RoomName + (f.Open ? "" : "・" + EMBuildingBuilder.PreparingText(f)));
         }
 
         /// <summary>ドアの音と、閉められなかったときのお知らせ。</summary>
@@ -906,7 +906,8 @@ namespace ILW.Game
         }
 
         /// <summary>研究棟の教材（ID の始まりで決める。1 階の実験室だけが開いている）。</summary>
-        private IEnumerable<LessonDefinition> EMLessons() => Catalog.Lessons.Where(l => EMBuildingLayout.IsBuildingLesson(l.Id.Value));
+        private IEnumerable<LessonDefinition> EMLessons() => Catalog.Lessons.Where(l => EMBuildingLayout.IsBuildingLesson(l.Id.Value))
+            .OrderBy(l => EMBuildingLayout.OrderOf(l.Id.Value)).ThenBy(l => l.Id.Value, StringComparer.Ordinal);
 
         /// <summary>研究室で扱う題材と、今の状態。</summary>
         public static string LabTopicsText(LabRoomData data)
@@ -1005,7 +1006,7 @@ namespace ILW.Game
             terminal.SetPresenting(true);
             SetPlayerVisible(false);
             // カメラは部屋の中に収まる距離まで（ドアの側の壁を越えない）
-            CameraRig.BeginObserve(center, yaw, EM != null ? 2.4f : ObserveDistance, Vector3.zero, maxDistance);
+            CameraRig.BeginObserve(center, yaw, EM != null ? 1.45f : ObserveDistance, Vector3.zero, maxDistance, minDistance: EM != null ? 1.2f : (float?)null);
 
             LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
             if (LessonPanel.View is IObservePreference pref) CameraRig.SetObservePitch(pref.ObservePitch);

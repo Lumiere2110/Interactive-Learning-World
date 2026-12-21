@@ -85,7 +85,7 @@ namespace ILW.World
         public static string DirectoryText(EMBuildingPlan plan)
         {
             var lines = plan.Floors.OrderByDescending(f => f.Number).Select(f =>
-                "<b>" + f.Label + "</b>  " + f.RoomName + (f.Open ? "" : "  <color=#9AA4B0>" + PreparingText(f) + "</color>"));
+                "<b>" + f.Label + "</b>  " + f.RoomName + (f.Open ? "" : "  <color=#9AA4B0>準備中・Phase " + f.Phase + "</color>"));
             return "<size=120%>電磁気学研究棟 フロア案内</size>\n" + string.Join("\n", lines);
         }
 
@@ -128,8 +128,8 @@ namespace ILW.World
 
             if (floor.Number == 1)
             {
-                SignText(t, "BuildingName", "電磁気学研究棟", new Vector3(4.6f, 2.6f, L.MaxZ - inset - 0.03f), Vector3.back, 0.16f, Dark);
-                SignText(t, "BuildingNameEn", "Electromagnetism Building", new Vector3(4.6f, 2.15f, L.MaxZ - inset - 0.03f), Vector3.back, 0.07f, Dark);
+                SignText(t, "BuildingName", "電磁気学研究棟", new Vector3(5.0f, 2.75f, L.MaxZ - inset - 0.03f), Vector3.back, 0.12f, Dark);
+                SignText(t, "BuildingNameEn", "Electromagnetism Building", new Vector3(5.0f, 2.05f, L.MaxZ - inset - 0.03f), Vector3.back, 0.05f, Dark);
                 BuildExit(t, plan);
                 foreach (var x in new[] { -6.5f, 6.5f })
                     PropMeshes.Bench(PropMeshes.Spot(t, "Bench", new Vector3(x, 0f, L.MinZ + 1.0f), 180f));

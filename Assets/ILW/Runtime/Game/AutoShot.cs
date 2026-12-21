@@ -747,6 +747,39 @@ namespace ILW.Game
                 em.CloseLesson();
                 yield return Frames(5);
 
+                // 実験 2：電場と試験電荷
+                em.Interactor.TryInteract();
+                yield return Frames(3);
+                Press(em, "Pick_physics.electrostatics.field");
+                yield return Seconds(1.2f);
+                Press(em, "Step_experiment");
+                yield return Frames(5);
+                yield return Shot(dir, "42f_em_field_experiment");
+                Press(em, "Step_predict");
+                yield return Frames(3);
+                yield return Shot(dir, "42g_em_field_predict");
+                em.CloseLesson();
+                yield return Frames(5);
+
+                // 実験 3：重ね合わせと電気力線（予測の間は線を隠す → 実験で出す）
+                em.Interactor.TryInteract();
+                yield return Frames(3);
+                Press(em, "Pick_physics.electrostatics.superposition");
+                yield return Seconds(1.2f);
+                yield return Shot(dir, "42h_em_superposition_lines");
+                Press(em, "Step_predict");
+                yield return Frames(3);
+                yield return Shot(dir, "42i_em_superposition_predict");
+                Press(em, "Step_experiment");
+                Press(em, "Preset_three");
+                yield return Frames(5);
+                yield return Shot(dir, "42j_em_superposition_three");
+                Press(em, "ViewTab_Exercise");
+                yield return Frames(5);
+                yield return Shot(dir, "42k_em_superposition_exercise");
+                em.CloseLesson();
+                yield return Frames(5);
+
                 em.Motor.Teleport(CampusBuilder.V(p.ExitTrigger.Center), 180f);
                 erig.SetYaw(180f);
                 yield return Frames(5);

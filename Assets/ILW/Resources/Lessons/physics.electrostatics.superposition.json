@@ -1,0 +1,154 @@
+{
+  "id": "physics.electrostatics.superposition",
+  "unit": "静電気",
+  "title": "電場の重ね合わせと電気力線",
+  "summary": "電荷を3つまで置き、点 P の電場を各電荷からの電場のベクトルの和として確かめる。盤全体の電気力線で、電場の向きのつながりを見る。",
+  "goals": [
+    "いくつかの電荷がつくる電場は、各電荷がつくる電場のベクトルの和（重ね合わせ）であることを説明できる",
+    "2つの電荷の間の点の電場を、向きを考えて足し合わせて求められる",
+    "電気力線は正の電荷から出て負の電荷に入り、交わらず、密なところほど電場が強いことを読み取れる",
+    "双極子・同符号の2つの電荷の電気力線の形の違いを説明できる"
+  ],
+  "terms": [
+    {
+      "term": "重ね合わせの原理",
+      "definition": "いくつかの電荷がある点につくる電場は、それぞれの電荷が単独でつくる電場のベクトルの和になる。"
+    },
+    {
+      "term": "合成電場",
+      "definition": "各電荷からの電場を、向きも含めて足した電場。"
+    },
+    {
+      "term": "電気力線",
+      "definition": "各点で電場の向きに接するように引いた線。正の電荷から出て負の電荷に入る（または遠くへ行く）。2本の電気力線は交わらない。"
+    },
+    {
+      "term": "電気双極子",
+      "definition": "大きさが同じで符号が反対の2つの電荷の組。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "重ね合わせ",
+      "expression": "E = E_A + E_B + E_C",
+      "meaning": "各電荷がつくる電場をベクトルとして足す。大きさだけを足すのではない。"
+    },
+    {
+      "name": "成分で足す",
+      "expression": "Ex = Σ Ex,i、Ey = Σ Ey,i、|E| = √(Ex² + Ey²)",
+      "meaning": "向きの違う電場は、x・y の成分に分けて足すと計算できる。"
+    },
+    {
+      "name": "発展：ベクトルの式",
+      "expression": "E(P) = Σ k Q_i (rP − r_i) / |rP − r_i|³",
+      "meaning": "大学初年の書き方。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "重ね合わせ",
+      "body": "電場はベクトルなので、向きの違う電場を足すと、大きさの和より小さくなることがある。同じ大きさで逆向きなら打ち消し合って 0 になる。"
+    },
+    {
+      "heading": "電気力線の約束",
+      "body": "この教材では、電荷から出す線の本数を電気量の大きさに比例させている（0.5 nC あたり1本）。正の電荷から出した線は電場の向きに、足りない分は負の電荷から逆向きにたどる。線は数値計算（ルンゲ＝クッタ法）で引いた近似の曲線で、盤の外に出たら止めている。"
+    },
+    {
+      "heading": "矢印の長さ（表示の約束）",
+      "body": "矢印の長さは電場の大きさの対数（10倍で同じだけ伸びる）。細い色つきの矢印が各電荷からの電場、太い緑の矢印が合成電場。比は数値で読む。"
+    }
+  ],
+  "parameters": {
+    "qa": {
+      "label": "A の電気量（nC）",
+      "help": "−10〜+10 nC。0 にすると置かない。"
+    },
+    "xa": {
+      "label": "A の x（cm）",
+      "help": "−25〜25 cm。"
+    },
+    "ya": {
+      "label": "A の y（cm）",
+      "help": "−15〜15 cm（奥が +）。"
+    },
+    "qb": {
+      "label": "B の電気量（nC）",
+      "help": "−10〜+10 nC。0 にすると置かない。"
+    },
+    "xb": {
+      "label": "B の x（cm）",
+      "help": "−25〜25 cm。"
+    },
+    "yb": {
+      "label": "B の y（cm）",
+      "help": "−15〜15 cm。"
+    },
+    "qc": {
+      "label": "C の電気量（nC）",
+      "help": "−10〜+10 nC。0 にすると置かない。"
+    },
+    "xc": {
+      "label": "C の x（cm）",
+      "help": "−25〜25 cm。"
+    },
+    "yc": {
+      "label": "C の y（cm）",
+      "help": "−15〜15 cm。"
+    },
+    "px": {
+      "label": "P の x（cm）",
+      "help": "電場を調べる点。−30〜30 cm。"
+    },
+    "py": {
+      "label": "P の y（cm）",
+      "help": "−20〜20 cm。"
+    }
+  },
+  "texts": {
+    "state.charge": "{name} = {q}（{x}, {y}）",
+    "state": "{charges}、P = {point}",
+    "compass.east": "→ 右",
+    "compass.northeast": "↗ 右奥",
+    "compass.north": "↑ 奥",
+    "compass.northwest": "↖ 左奥",
+    "compass.west": "← 左",
+    "compass.southwest": "↙ 左手前",
+    "compass.south": "↓ 手前",
+    "compass.southeast": "↘ 右手前",
+    "compass.zero": "0（打ち消し合う）",
+    "dir.angle": "右から反時計回りに {deg}°",
+    "result.net": "点 P の合成電場 E = {e}（向き：{dir}）。",
+    "result.zero": "点 P では各電荷からの電場が打ち消し合い、合成電場は 0。",
+    "step.each.title": "1. 各電荷が P につくる電場",
+    "step.each": "E_{name}：Q = {q}、距離 {r} m → {e}（{dir}）",
+    "step.sum.title": "2. ベクトルとして足す",
+    "step.sum": "E = (Ex, Ey) = ({ex}, {ey}) N/C、大きさ {e}",
+    "step.lines.title": "3. 電気力線",
+    "step.lines": "{n} 本（負の電荷に入った線 {on} 本、盤の外に出た線など {out} 本）",
+    "explain.result.title": "結果",
+    "explain.ideal.title": "理想化と現実のずれ",
+    "explain.ideal": "点電荷・真空・静止とした値。電荷どうしも力をおよぼし合うので、実際には固定しておかないと動いてしまう。",
+    "explain.lines": "電気力線は数値計算で引いた近似の線。線の本数は電気量に比例させた約束で、線の無い所にも電場はある。",
+    "arrow.legend": "矢印の長さは大きさの対数（10倍で {per} 伸びる）。細い色の矢印＝各電荷からの電場、緑の太い矢印＝合成電場。比は数値で読む。",
+    "arrow.clipped": "（表示できる範囲の外なので、矢印は最短または最長で止めている）",
+    "predict.prompt": "いま {state}。点 P を {point} に置くと、合成電場の向きはどれ？（↑ は盤の奥）",
+    "predict.unavailable": "この配置では、向きがはっきり決まる P の候補が無い。電荷の配置を変えてから「問題を作り直す」を押す。",
+    "compare.dir": "向き：予測「{predicted}」 → 計算「{correct}」",
+    "compare.each": "各電荷からの電場：{list}",
+    "compare.why": "電場はベクトルなので、各電荷からの電場を向きも含めて足す（重ね合わせ）。近い電荷・大きい電荷からの電場ほど強い。",
+    "compare.why.zero": "各電荷からの電場が、同じ大きさで逆向きになって打ち消し合った。大きさだけを足すと 0 にならない。",
+    "exercise.direction.title": "向き",
+    "exercise.direction.description": "いくつかの電荷がある点につくる合成電場の向きを選ぶ。",
+    "exercise.direction.prompt": "{state} のとき、点 P の合成電場の向きは？（↑ は盤の奥）",
+    "exercise.value.title": "大きさ",
+    "exercise.value.description": "2つの電荷の真ん中の電場の大きさを、向きを考えて求める。",
+    "exercise.value.prompt": "{state} のとき、点 P（2つの電荷の真ん中）の電場の大きさは？（真空とする）",
+    "exercise.choose-one": "1つ選んでから答え合わせをする。",
+    "exercise.value.mistake.add": "選んだ値は、2つの電場の大きさをそのまま足した値（向きを考えていない）。",
+    "exercise.value.mistake.sub": "選んだ値は、2つの電場の大きさを引いた値（向きを考えていない）。",
+    "exercise.value.mistake.one": "選んだ値は、片方（A）の電荷の電場だけの値。",
+    "exercise.value.mistake.cm": "選んだ値は、距離を cm のまま入れたときの値（m に直していない）。",
+    "exercise.correct": "正解：{answer}",
+    "exercise.wrong": "不正解：正しくは {answer}"
+  }
+}

@@ -12,6 +12,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using CompassDirection = ILW.Lessons.Physics.Electrostatics.CompassDirection;
 
 namespace ILW.Tests.Play
 {
@@ -238,6 +239,11 @@ namespace ILW.Tests.Play
             Assert.AreEqual(2, view.Stage.ArrowCount);
             var expected = (float)CoulombDisplay.ForceScale.Length(view.Result.Magnitude);
             Assert.AreEqual(expected, view.Stage.ArrowLength1, 1e-5f, "矢印の長さは表示の約束（対数）どおり");
+            // 引き合う：矢印は 2 つの電荷の外側から電荷を指す（相手の電荷を突き抜けない）
+            var c1 = view.Stage.Charge1.localPosition;
+            var c2 = view.Stage.Charge2.localPosition;
+            Assert.LessOrEqual(view.Stage.ArrowStart1.x + view.Stage.ArrowLength1, c1.x + 1e-4f, "q1 の矢印は q1 より左にあり、先が q1 に向く");
+            Assert.GreaterOrEqual(view.Stage.ArrowStart2.x - view.Stage.ArrowLength2, c2.x - 1e-4f, "q2 の矢印は q2 より右にあり、先が q2 に向く");
             StringAssert.Contains("21.6 μN", view.ResultText);
             StringAssert.Contains("k = 1/(4πε0) = 8.9876×10^9", view.TheoryText, "k は CODATA の ε0 から計算した値");
             // 盤の上：q1 は左、q2 は右（2 倍に拡大）、距離 5 cm → 3D で 10 cm
@@ -292,6 +298,106 @@ namespace ILW.Tests.Play
             Assert.AreEqual(0, view.Stage.ArrowCount, "力の矢印と値は答えになるので出さない");
             Press("ViewTab_Observe");
             Assert.AreEqual(2, view.Stage.ArrowCount);
+        }
+
+        private IEnumerator OpenEM(string id)
+        {
+            yield return Create(GameBootstrap.Facility.EMBuilding);
+            game.UseTerminal(game.EM.TerminalOf(1));
+            Press("Pick_" + id);
+            yield return null;
+            Assert.AreEqual(GameState.InLesson, game.States.State);
+        }
+
+        [UnityTest]
+        public IEnumerator 実験装置のメニューは実験1_2_3の順に並ぶ()
+        {
+            yield return Create(GameBootstrap.Facility.EMBuilding);
+            game.UseTerminal(game.EM.TerminalOf(1));
+            var names = game.Menus.ButtonNames().Where(n => n.StartsWith("Pick_") && n != "Pick_Cancel").ToArray();
+            CollectionAssert.AreEqual(new[] { "Pick_" + CoulombLesson.IdText, "Pick_" + FieldLesson.IdText, "Pick_" + SuperpositionLesson.IdText }, names);
+        }
+
+        [UnityTest]
+        public IEnumerator 実験2_電場とFの矢印が出て_試験電荷を変えてもEは同じ()
+        {
+            yield return OpenEM(FieldLesson.IdText);
+            var view = game.LessonPanel.View as FieldView;
+            Assert.IsNotNull(view);
+            var arrows = view.Stage.Arrows;
+            Assert.IsTrue(arrows.ContainsKey("Field") && arrows.ContainsKey("Force"));
+            Assert.Greater(arrows.Keys.Count(k => k.StartsWith("Grid_")), 20, "盤全体の電場の目安");
+            Assert.AreEqual((float)FieldDisplay.FieldScale.Length(view.Result.Field.Length), arrows["Field"].length, 1e-5f);
+            Assert.Greater(Vector3.Dot(arrows["Field"].dir, Vector3.right), 0.999f, "正の Q の右の点：E は右向き（外向き）");
+            Assert.Greater(Vector3.Dot(arrows["Force"].dir, Vector3.right), 0.999f, "F（3.6 μN と小さい）も盤に沿って右向き（立たない）");
+            StringAssert.Contains("3.60 kN/C", view.ResultText);
+            view.SelectStep(CoulombStep.Experiment);
+            Press("Val_test_plus");
+            Assert.AreEqual(2, view.Result.Setting.Test);
+            StringAssert.Contains("E = 3.60 kN/C", view.ResultText, "q を 2 倍にしても E は同じ");
+            StringAssert.Contains("F = 7.19 μN", view.ResultText, "F は 2 倍");
+            for (var i = 0; i < 2; i++) Press("Val_test_plus5");
+            Assert.AreEqual(2, view.Result.Setting.Test, "+7 は範囲外で拒否");
+            StringAssert.Contains("範囲外", game.LessonPanel.NoticeText);
+
+            view.SelectStep(CoulombStep.Predict);
+            Assert.IsNotNull(view.Task);
+            view.ChooseRatio(view.Task.CorrectRatio);
+            view.ChooseSame(view.Task.CorrectSame);
+            Press("Pred_commit");
+            Press("Exp_apply");
+            Assert.AreEqual(view.Task.After, view.Result.Setting);
+            Assert.IsTrue(view.Comparison.RatioCorrect && view.Comparison.DirectionCorrect);
+            Press("Exp_compare");
+            StringAssert.Contains("一致", view.CompareText);
+
+            Press("ViewTab_Exercise");
+            Assert.AreEqual(0, view.Stage.ArrowCount, "確認問題では電場・力の矢印を出さない");
+            game.CloseLesson();
+        }
+
+        [UnityTest]
+        public IEnumerator 実験3_予測を決めるまで電気力線を隠し_実験で重ね合わせを見せる()
+        {
+            yield return OpenEM(SuperpositionLesson.IdText);
+            var view = game.LessonPanel.View as SuperpositionView;
+            Assert.IsNotNull(view);
+            Assert.Greater(view.Stage.LineCount, 8, "双極子の電気力線");
+            var arrows = view.Stage.Arrows;
+            Assert.IsTrue(arrows.ContainsKey("Field_A") && arrows.ContainsKey("Field_B") && arrows.ContainsKey("Net"));
+            Assert.Greater(Vector3.Dot(arrows["Net"].dir, Vector3.right), 0.999f, "双極子の上の点：合成電場は右（+ から − へ）");
+            StringAssert.Contains("2.54 kN/C", view.ResultText);
+
+            view.SelectStep(CoulombStep.Predict);
+            Assert.IsNotNull(view.Task);
+            Assert.AreEqual(0, view.Stage.LineCount, "予測の間は電気力線を出さない");
+            Assert.AreEqual(0, view.Stage.ArrowCount);
+            Assert.IsNotNull(view.Stage.Find("Point"), "問題の P の印は出す");
+            Press("Pred_dir_" + CompassDirection.Id(view.Task.CorrectDirection));
+            Press("Pred_commit");
+            Assert.AreEqual(CoulombStep.Experiment, view.Step);
+            Assert.AreEqual(0, view.Stage.LineCount, "P を置くまでは出さない");
+            Press("Exp_apply");
+            Assert.AreEqual(view.Task.After, view.Result.Setting);
+            Assert.Greater(view.Stage.LineCount, 0);
+            Press("Exp_compare");
+            StringAssert.Contains("一致", view.CompareText);
+
+            view.SelectStep(CoulombStep.Experiment);
+            Press("Preset_three");
+            Assert.AreEqual(3, view.Result.Contributions.Count);
+            Press("Edit_p");
+            var px = view.Result.Setting.PX;
+            Press("Val_px_plus5");
+            Assert.AreEqual(px + 5, view.Result.Setting.PX);
+            Press("Edit_a");
+            for (var i = 0; i < 4; i++) Press("Val_xa_plus5");
+            Assert.AreEqual(5, view.Result.Setting.Charges[0].X, "A を (−10, −5) から右へ。(10, −5) は B と同じ点なので 4 回目は拒否");
+            StringAssert.Contains("同じ点", game.LessonPanel.NoticeText);
+
+            Press("ViewTab_Exercise");
+            Assert.AreEqual(0, view.Stage.LineCount, "確認問題では電気力線を出さない");
+            game.CloseLesson();
         }
     }
 }

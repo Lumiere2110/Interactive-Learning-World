@@ -84,6 +84,14 @@ namespace ILW.Game
             return null;
         }
 
+        /// <summary>表示中のボタンの名前（画面の並び順）。</summary>
+        public System.Collections.Generic.List<string> ButtonNames()
+        {
+            var list = new System.Collections.Generic.List<string>();
+            foreach (var b in canvas.GetComponentsInChildren<Button>(false)) list.Add(b.name);
+            return list;
+        }
+
         public void HideAll()
         {
             title.gameObject.SetActive(false);

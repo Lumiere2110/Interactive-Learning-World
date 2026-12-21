@@ -117,7 +117,10 @@ namespace ILW.Tests.Play
         public void 教材ごとに部屋があり_部屋ごとにドアと端末がある()
         {
             CollectionAssert.IsEmpty(game.Catalog.Problems, string.Join("\n", game.Catalog.Problems));
-            Assert.AreEqual(game.Catalog.Lessons.Count, game.Plan.Rooms.Sum(r => r.Lessons.Count));
+            // 研究棟の教材（実験装置から開く）はキャンパスの部屋に置かない
+            var campusLessons = game.Catalog.Lessons.Count(l => !ILW.EMBuilding.Layout.EMBuildingLayout.IsBuildingLesson(l.Id.Value));
+            Assert.AreEqual(3, campusLessons);
+            Assert.AreEqual(campusLessons, game.Plan.Rooms.Sum(r => r.Lessons.Count));
             Assert.AreEqual(game.Plan.Rooms.Count, game.Campus.Doors.Count);
             Assert.AreEqual(game.Plan.Rooms.Count, game.Campus.Terminals.Count);
             Assert.AreEqual("集合と関係室", MathRoom.Name);

@@ -110,6 +110,16 @@ namespace ILW.Tests.Pure.Learning
             Assert.IsTrue(EMBuildingLayout.IsBuildingLesson(CoulombLesson.IdText));
             Assert.IsFalse(EMBuildingLayout.IsBuildingLesson("eng.circuit.dc"));
         }
+
+        [Test]
+        public void 実験装置のメニューは実験1_2_3の順で_教材のIDと一致する()
+        {
+            CollectionAssert.AreEqual(new[] { CoulombLesson.IdText, FieldLesson.IdText, SuperpositionLesson.IdText }, EMBuildingLayout.LessonOrder);
+            Assert.AreEqual(0, EMBuildingLayout.OrderOf(CoulombLesson.IdText));
+            Assert.AreEqual(2, EMBuildingLayout.OrderOf(SuperpositionLesson.IdText));
+            Assert.AreEqual(3, EMBuildingLayout.OrderOf("physics.electrostatics.other"), "一覧に無いものは後ろ");
+            foreach (var id in EMBuildingLayout.LessonOrder) Assert.IsTrue(EMBuildingLayout.IsBuildingLesson(id));
+        }
     }
 
     public class CoulombPredictionTests
