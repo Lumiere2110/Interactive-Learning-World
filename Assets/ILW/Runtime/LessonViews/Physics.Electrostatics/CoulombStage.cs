@@ -27,6 +27,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         private static readonly Color LabelColor = new Color(0.10f, 0.12f, 0.16f);
 
         private readonly List<GameObject> parts = new List<GameObject>();
+        private readonly List<Mesh> meshes = new List<Mesh>();
 
         /// <summary>今描いている矢印の始まり（ステージのローカル座標、テストで確かめる）。</summary>
         public Vector3 ArrowStart1 { get; private set; }
@@ -50,13 +51,22 @@ namespace ILW.LessonViews.Physics.Electrostatics
         /// <summary>盤の上の位置（m）→ ステージのローカル座標。</summary>
         public static Vector3 ToLocal(double boardX, float height) => new Vector3((float)(boardX * CoulombDisplay.BoardToWorld), height, 0f);
 
+        public void Clear()
+        {
+            foreach (var p in parts) if (p != null) Destroy(p);
+            parts.Clear();
+            foreach (var m in meshes) if (m != null) Destroy(m);
+            meshes.Clear();
+            ArrowCount = 0;
+            ArrowLength1 = ArrowLength2 = 0f;
+        }
+
+        private void OnDestroy() => Clear();
+
         public void Show(CoulombResult r, CoulombStageOptions options = null)
         {
             options = options ?? new CoulombStageOptions();
-            foreach (var p in parts) if (p != null) Destroy(p);
-            parts.Clear();
-            ArrowCount = 0;
-            ArrowLength1 = ArrowLength2 = 0f;
+            Clear();
 
             var s = r.Setting;
             var rad1 = (float)CoulombDisplay.SphereRadius(s.Q1);
@@ -75,7 +85,8 @@ namespace ILW.LessonViews.Physics.Electrostatics
             line.Box(new Vector3((c1.x + c2.x) / 2f, 0.004f, z), new Vector3(Mathf.Abs(c2.x - c1.x), 0.004f, 0.006f));
             line.Box(new Vector3(c1.x, 0.004f, z), new Vector3(0.006f, 0.004f, 0.04f));
             line.Box(new Vector3(c2.x, 0.004f, z), new Vector3(0.006f, 0.004f, 0.04f));
-            Add(Palette.CreateMeshObject("Distance", line.Build("CoulombDistance"), LabelColor, transform));
+            var distMesh = line.Build("CoulombDistance");
+            AddMesh(Palette.CreateMeshObject("Distance", distMesh, LabelColor, transform), distMesh);
             Label("DistanceLabel", "r = " + CoulombTexts.Centimeter(s.R), new Vector3((c1.x + c2.x) / 2f, 0.012f, z - 0.045f), LabelSize);
 
             if (!options.ShowArrows || r.Magnitude == 0) return;
@@ -106,9 +117,10 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             var b = new MeshBuilder();
             b.Sphere(Vector3.zero, radius, 6, 12);
-            var go = Palette.CreateMeshObject(name, b.Build(name), color, transform, 0.4f);
+            var mesh = b.Build(name);
+            var go = Palette.CreateMeshObject(name, mesh, color, transform, 0.4f);
             go.transform.localPosition = center;
-            Add(go);
+            AddMesh(go, mesh);
             return go.transform;
         }
 
@@ -119,10 +131,11 @@ namespace ILW.LessonViews.Physics.Electrostatics
             var b = new MeshBuilder();
             b.Prism(Vector3.zero, 0.008f, 0.008f, length - head, 8);
             b.Prism(new Vector3(0f, length - head, 0f), 0.022f, 0f, head, 8);
-            var go = Palette.CreateMeshObject(name, b.Build(name), ArrowColor, transform, 0.8f);
+            var mesh = b.Build(name);
+            var go = Palette.CreateMeshObject(name, mesh, ArrowColor, transform, 0.8f);
             go.transform.localPosition = start;
             go.transform.localRotation = Quaternion.Euler(0f, 0f, dir > 0 ? -90f : 90f); // 上向き（+y）の矢印を横に倒す
-            Add(go);
+            AddMesh(go, mesh);
             ArrowCount++;
         }
 
@@ -146,5 +159,11 @@ namespace ILW.LessonViews.Physics.Electrostatics
         }
 
         private void Add(GameObject go) => parts.Add(go);
+
+        private void AddMesh(GameObject go, Mesh mesh)
+        {
+            parts.Add(go);
+            meshes.Add(mesh);
+        }
     }
 }

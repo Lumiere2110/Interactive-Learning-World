@@ -120,6 +120,20 @@ namespace ILW.Tests.Pure.Learning
             Assert.AreEqual(3, EMBuildingLayout.OrderOf("physics.electrostatics.other"), "一覧に無いものは後ろ");
             foreach (var id in EMBuildingLayout.LessonOrder) Assert.IsTrue(EMBuildingLayout.IsBuildingLesson(id));
         }
+
+        [Test]
+        public void 単位換算の解説はcmのままだと1万分の1に小さく出ると説明し確認問題と一致する()
+        {
+            var def = LessonTestData.Load(CoulombLesson.IdText);
+            var section = def.Sections.Single(s => s.Heading == "単位をそろえる");
+            StringAssert.DoesNotContain("大きく", section.Body);
+            StringAssert.Contains("小さく", section.Body);
+            StringAssert.Contains("1/10^4", section.Body);
+            // 確認問題の「r を cm のまま入れた」選択肢とも同じ向き（1/10^4 倍）
+            var e = NewLesson().CreateExercise(CoulombExercises.Value, 5);
+            var d = (CoulombExerciseData)e.Data;
+            Assert.AreEqual(CoulombTexts.Force(d.Result.Magnitude * 1e-4), e.Choices.Single(c => c.Id == "cm").Label);
+        }
     }
 
     public class CoulombPredictionTests

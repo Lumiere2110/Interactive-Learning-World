@@ -38,7 +38,9 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public FieldComparison Comparison { get; private set; }
         public string ResultText => UiKit.Plain(resultText);
         public string StepsText => UiKit.Plain(stepsText);
+        public string LegendText => UiKit.Plain(legendText);
         public string PromptText => UiKit.Plain(predictPrompt);
+        public string ExperimentText => UiKit.Plain(experimentText);
         public string CompareText => UiKit.Plain(compareText);
 
         protected override string TheoryHeading => "理論：電場 E = F / q";
@@ -112,14 +114,20 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         protected override void EnsureTask()
         {
-            if (!Committed && (Task == null || !Task.Before.Equals(Result.Setting))) NewTask();
+            if (!Committed && (Task == null || (Result != null && !Task.Before.Equals(Result.Setting)))) CreateTask();
+        }
+
+        private void CreateTask()
+        {
+            if (Result == null) return;
+            PredictedRatio = null; PredictedSame = null; Committed = false; Applied = false; Comparison = null;
+            Task = FieldPrediction.Create(Result.Setting, seedCounter++);
         }
 
         public void NewTask()
         {
             if (Result == null) return;
-            PredictedRatio = null; PredictedSame = null; Committed = false; Applied = false; Comparison = null;
-            Task = FieldPrediction.Create(Result.Setting, seedCounter++);
+            CreateTask();
             Refresh();
         }
 
@@ -149,14 +157,37 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             if (!Committed || Applied || Task == null) return;
             if (!ChangeAll(FieldLesson.ValuesOf(Task.After))) return;
-            Applied = true;
-            Comparison = Task.Compare(PredictedRatio, PredictedSame);
-            Refresh();
+            if (!Applied)
+            {
+                Applied = true;
+                Comparison = Task.Compare(PredictedRatio, PredictedSame);
+                Refresh();
+            }
         }
 
         // ---------------- 描画 ----------------
 
-        protected override void OnSnapshot(LessonSnapshot s) => Result = s.ResultAs<FieldResult>();
+        protected override void OnSnapshot(LessonSnapshot s)
+        {
+            Result = s.ResultAs<FieldResult>();
+            SyncPredictionState();
+        }
+
+        private void SyncPredictionState()
+        {
+            if (Result == null) return;
+            if (!Committed)
+            {
+                if (Step == CoulombStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
+                    CreateTask();
+                return;
+            }
+            if (!Applied && Task != null && Result.Setting.Equals(Task.After))
+            {
+                Applied = true;
+                Comparison = Task.Compare(PredictedRatio, PredictedSame);
+            }
+        }
 
         protected override void RefreshObserve()
         {
@@ -176,10 +207,11 @@ namespace ILW.LessonViews.Physics.Electrostatics
             applyButton.transform.parent.gameObject.SetActive(showApply && Step == CoulombStep.Experiment);
             if (showApply) UiKit.SetButtonText(applyButton, "予測した変更を実験台で行う（" + texts.ChangeText(Task) + "）");
             compareButton.transform.parent.gameObject.SetActive(Applied && Step == CoulombStep.Experiment);
-            UiKit.SetWrapped(experimentText, Applied
+            var atTaskAfter = Applied && Task != null && r.Setting.Equals(Task.After);
+            UiKit.SetWrapped(experimentText, atTaskAfter
                 ? "変えた後：" + texts.ResultField(r) + "\n変える前の E " + FieldTexts.Field(Task.BeforeResult.Field.Length) + " の "
                   + SiFormat.RoundSig(Task.MeasuredRatio, 4).ToString(System.Globalization.CultureInfo.InvariantCulture) + " 倍。"
-                : Committed ? "予測は決まった。上のボタンで予測した変更を行う（自分で値を変えて試してもよい）。"
+                : showApply ? "予測は決まった。上のボタンで予測した変更を行う（自分で値を変えて試してもよい）。"
                 : "Q・q・P を変えて、E と F がどう変わるかを見る。q を変えても E が変わらないことを確かめる。");
             UiKit.SetWrapped(compareText, Comparison == null
                 ? "<color=#9AA8BA>まだ比べる結果が無い。「2 予測」で予測を決め、「3 実験」で予測した変更を行うと、ここに予測と計算が並ぶ。</color>"
@@ -189,7 +221,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             UiKit.SetWrapped(stepsText, string.Join("\n", Snapshot.Steps.Select(st => "<b>" + st.Title + "</b>\n" + st.Detail)));
             var clipped = (r.Field.Length > 0 && FieldDisplay.FieldScale.Clipped(r.Field.Length)) || (r.Force.Length > 0 && CoulombDisplay.ForceScale.Clipped(r.Force.Length));
             UiKit.SetWrapped(legendText, "表示の約束：盤の 1 cm を 3D で 2 cm に拡大。奥が +y。赤＝正、青＝負の電荷。紫の印＝点 P。薄い矢印＝盤全体の電場の向きの目安。"
-                + texts.Fill("arrow.legend", "per", Mathf.RoundToInt((float)(FieldDisplay.FieldScale.LengthPerDecade / CoulombDisplay.BoardToWorld * 100)) + " cm（盤の目盛りで）")
+                + texts.Fill("arrow.legend", "per", (FieldDisplay.FieldScale.LengthPerDecade / CoulombDisplay.BoardToWorld * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " cm（盤の目盛りで）")
                 + (clipped ? texts.T("arrow.clipped") : ""));
             UiKit.SetWrapped(idealText, string.Join("\n", Context.Session.Explanations.Where(e => e.Key == "ideal").Select(e => e.Body)));
             Draw(r, true);

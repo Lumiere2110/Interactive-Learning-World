@@ -4,11 +4,14 @@ using System.Linq;
 using ILW.Campus;
 using ILW.EMBuilding.Layout;
 using ILW.Game;
+using ILW.Learning.Core;
 using ILW.LessonViews.Physics.Electrostatics;
 using ILW.Lessons.Physics.Electrostatics;
 using ILW.Save;
+using ILW.Visualization.Text;
 using ILW.World;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -250,9 +253,21 @@ namespace ILW.Tests.Play
             Assert.AreEqual(0.10f, Vector3.Distance(view.Stage.Charge1.position, view.Stage.Charge2.position), 1e-3f);
             var bench = CampusBuilder.V(game.EMPlan.Bench);
             Assert.Less(Vector2.Distance(new Vector2(game.Stage.position.x, game.Stage.position.z), new Vector2(bench.x, bench.z)), 0.01f, "3D 表示は実験台の盤の上");
-            Assert.IsFalse(game.Plan == null ? false : game.Plan.Wings.Any(w => w.Rooms.Any(r => r.Lessons.Any(id => id.Value == CoulombLesson.IdText))), "キャンパスの棟には出ない");
             game.CloseLesson();
             Assert.AreEqual(GameState.Exploring, game.States.State);
+        }
+
+        [UnityTest]
+        public IEnumerator 研究棟の実験1から3はキャンパスの棟に出ない()
+        {
+            yield return Create(GameBootstrap.Facility.Campus);
+            Assert.IsNotNull(game.Plan, "キャンパス起動時は Plan がある");
+            CollectionAssert.IsEmpty(game.Catalog.Problems, string.Join("\n", game.Catalog.Problems));
+            foreach (var emId in new[] { CoulombLesson.IdText, FieldLesson.IdText, SuperpositionLesson.IdText })
+            {
+                Assert.IsTrue(game.Catalog.Lessons.Any(l => l.Id.Value == emId), emId + " は教材一覧にある");
+                Assert.IsFalse(game.Plan.Wings.Any(w => w.Rooms.Any(r => r.Lessons.Any(id => id.Value == emId))), emId + " はキャンパスの棟に出ない");
+            }
         }
 
         [UnityTest]
@@ -398,6 +413,378 @@ namespace ILW.Tests.Play
             Press("ViewTab_Exercise");
             Assert.AreEqual(0, view.Stage.LineCount, "確認問題では電気力線を出さない");
             game.CloseLesson();
+        }
+
+        private IEnumerator ReopenEM(string id)
+        {
+            if (game.States.State == GameState.InLesson) game.CloseLesson();
+            game.UseTerminal(game.EM.TerminalOf(1));
+            Press("Pick_" + id);
+            yield return null;
+            Assert.AreEqual(GameState.InLesson, game.States.State);
+        }
+
+        private void StepParameterTo(string id, int target)
+        {
+            while (game.Session.Snapshot.Parameters[id].AsInteger < target) Press("Val_" + id + "_plus");
+            while (game.Session.Snapshot.Parameters[id].AsInteger > target) Press("Val_" + id + "_minus");
+        }
+
+        [UnityTest]
+        public IEnumerator 実験1_予測とリセットや手動変更で矛盾しない()
+        {
+            yield return OpenCoulomb();
+            var view = (CoulombView)game.LessonPanel.View;
+
+            // 未確定のまま「2 予測」を開いてリセットすると、問題文と 3D が初期設定で揃う
+            view.SelectStep(CoulombStep.Experiment);
+            Press("Val_q1_plus5");
+            Assert.AreEqual(8, view.Result.Setting.Q1);
+            view.SelectStep(CoulombStep.Predict);
+            StringAssert.Contains("q1 = +8 nC", view.PromptText);
+            Press("ResetButton");
+            Assert.AreEqual(CoulombLesson.Initial, view.Result.Setting);
+            Assert.AreEqual(CoulombLesson.Initial, view.Task.Before);
+            StringAssert.Contains("q1 = +3 nC", view.PromptText);
+            StringAssert.DoesNotContain("q1 = +8 nC", view.PromptText);
+
+            // 予測を確定し、手動で課題の「変えた後」と同じ設定にすると比較へ進める
+            view.ChooseRatio(view.Task.CorrectRatio);
+            view.ChooseKind(view.Task.CorrectKind);
+            Press("Pred_commit");
+            Assert.IsFalse(view.Applied);
+            var after = view.Task.After;
+            StepParameterTo(CoulombLesson.Q1, after.Q1);
+            StepParameterTo(CoulombLesson.Q2, after.Q2);
+            StepParameterTo(CoulombLesson.R, after.R);
+            Assert.IsTrue(view.Applied, "手動で課題の変えた後にすると適用済みになる");
+            Assert.IsNotNull(view.Comparison);
+            StringAssert.Contains("変える前の力", view.ExperimentText);
+
+            // 適用後に「最初に戻す」で別の設定に変えると、矛盾した倍率文は出ず、比較の記録は残る
+            Press("ResetButton");
+            Assert.AreEqual(CoulombLesson.Initial, view.Result.Setting);
+            StringAssert.DoesNotContain("変える前の力", view.ExperimentText);
+            StringAssert.Contains("値を自由に変えて", view.ExperimentText);
+            Press("Exp_compare");
+            StringAssert.Contains("一致", view.CompareText);
+
+            // 予測確定後に課題と違う設定へ変えても、「予測した変更を行う」で課題の設定にできる
+            Press("Cmp_again");
+            view.ChooseRatio(view.Task.CorrectRatio);
+            view.ChooseKind(view.Task.CorrectKind);
+            Press("Pred_commit");
+            var expectedAfter = view.Task.After;
+            Press("Val_r_plus");
+            Assert.IsFalse(view.Applied);
+            Press("Exp_apply");
+            Assert.IsTrue(view.Applied);
+            Assert.AreEqual(expectedAfter, view.Result.Setting);
+            game.CloseLesson();
+        }
+
+        [UnityTest]
+        public IEnumerator 実験2_予測とリセットや手動変更で矛盾しない()
+        {
+            yield return OpenEM(FieldLesson.IdText);
+            var view = (FieldView)game.LessonPanel.View;
+
+            // 未確定のまま「2 予測」でリセットすると課題を作り直す
+            view.SelectStep(CoulombStep.Experiment);
+            Press("Val_source_plus5");
+            Assert.AreEqual(9, view.Result.Setting.Source);
+            view.SelectStep(CoulombStep.Predict);
+            StringAssert.Contains("Q = +9 nC", view.PromptText);
+            Press("ResetButton");
+            Assert.AreEqual(FieldLesson.Initial, view.Result.Setting);
+            Assert.AreEqual(FieldLesson.Initial, view.Task.Before);
+            StringAssert.Contains("Q = +4 nC", view.PromptText);
+            StringAssert.DoesNotContain("Q = +9 nC", view.PromptText);
+
+            // 予測確定後、手動で課題の「変えた後」にすると適用済みになり比較へ進める
+            view.ChooseRatio(view.Task.CorrectRatio);
+            view.ChooseSame(view.Task.CorrectSame);
+            Press("Pred_commit");
+            var after = view.Task.After;
+            StepParameterTo(FieldLesson.Source, after.Source);
+            StepParameterTo(FieldLesson.Test, after.Test);
+            StepParameterTo(FieldLesson.X, after.X);
+            StepParameterTo(FieldLesson.Y, after.Y);
+            Assert.IsTrue(view.Applied);
+            Assert.IsNotNull(view.Comparison);
+            StringAssert.Contains("変える前の E", view.ExperimentText);
+
+            // 適用後に「最初に戻す」で別の設定に変えると自由実験の表示になり、比較の記録は残る
+            Press("ResetButton");
+            Assert.AreEqual(FieldLesson.Initial, view.Result.Setting);
+            StringAssert.DoesNotContain("変える前の E", view.ExperimentText);
+            StringAssert.Contains("Q・q・P を変えて", view.ExperimentText);
+            Press("Exp_compare");
+            StringAssert.Contains("一致", view.CompareText);
+            game.CloseLesson();
+        }
+
+        [UnityTest]
+        public IEnumerator 実験3_予測とリセットや手動変更やプリセットで電気力線が隠れたままにならない()
+        {
+            yield return OpenEM(SuperpositionLesson.IdText);
+            var view = (SuperpositionView)game.LessonPanel.View;
+
+            // 未確定のまま「2 予測」でリセットすると、初期配置の課題に作り直し答えは隠したまま
+            view.SelectStep(CoulombStep.Experiment);
+            Press("Preset_three");
+            view.SelectStep(CoulombStep.Predict);
+            StringAssert.Contains("C = -4 nC", view.PromptText);
+            Assert.IsFalse(view.AnswersShown);
+            Assert.AreEqual(0, view.Stage.LineCount);
+            Press("ResetButton");
+            Assert.AreEqual(SuperpositionLesson.Initial, view.Result.Setting);
+            Assert.AreEqual(SuperpositionLesson.Initial, view.Task.Before);
+            StringAssert.DoesNotContain("C = -4 nC", view.PromptText);
+            Assert.IsFalse(view.AnswersShown, "予測を決める前は答えを見せない");
+            Assert.AreEqual(0, view.Stage.LineCount);
+
+            // 予測確定直後（まだ課題の前の設定のまま）は答えを見せない
+            Press("Pred_dir_" + CompassDirection.Id(view.Task.CorrectDirection));
+            Press("Pred_commit");
+            Assert.IsFalse(view.AnswersShown);
+            Assert.AreEqual(0, view.Stage.LineCount);
+            Assert.AreEqual(0, view.Stage.ArrowCount);
+
+            // 課題と違う設定（プリセット）に変えると、電気力線・矢印・結果が隠れたままにならない
+            var taskAfter = view.Task.After;
+            Press("Preset_three");
+            Assert.IsFalse(view.Applied);
+            Assert.IsTrue(view.AnswersShown, "課題と違う設定では隠れたままにしない");
+            Assert.Greater(view.Stage.LineCount, 0);
+            Assert.Greater(view.Stage.ArrowCount, 0);
+            StringAssert.DoesNotContain("出さない", view.ResultText);
+
+            // 後から「予測した変更を行う」を押すと課題の設定になり比較へ進める
+            Press("Exp_apply");
+            Assert.IsTrue(view.Applied);
+            Assert.AreEqual(taskAfter, view.Result.Setting);
+            Assert.IsTrue(view.AnswersShown);
+            Press("Exp_compare");
+            StringAssert.Contains("一致", view.CompareText);
+
+            // 適用後に別設定に変えても比較の記録は残り、実験欄は自由実験の表示になる
+            view.SelectStep(CoulombStep.Experiment);
+            Press("Preset_same");
+            StringAssert.Contains("配置を選ぶか", view.ExperimentText);
+            Press("Exp_compare");
+            StringAssert.Contains("一致", view.CompareText);
+
+            // 予測確定後、手動で課題の「変えた後」と同じ P に動かすと比較へ進める
+            Press("ResetButton");
+            Press("Cmp_again");
+            Press("Pred_dir_" + CompassDirection.Id(view.Task.CorrectDirection));
+            Press("Pred_commit");
+            var target = view.Task.After;
+            Assert.AreEqual(Presets.Dipole, view.Task.Before);
+            void MoveCoord(string id, int dest)
+            {
+                while (game.Session.Snapshot.Parameters[id].AsInteger < dest) Press("Val_" + id + "_plus5");
+                while (game.Session.Snapshot.Parameters[id].AsInteger > dest) Press("Val_" + id + "_minus5");
+            }
+            if (target.PX == -10 || target.PX == 10)
+            {
+                MoveCoord(SuperpositionLesson.PY, target.PY);
+                MoveCoord(SuperpositionLesson.PX, target.PX);
+            }
+            else
+            {
+                MoveCoord(SuperpositionLesson.PX, target.PX);
+                MoveCoord(SuperpositionLesson.PY, target.PY);
+            }
+            Assert.AreEqual(target, view.Result.Setting);
+            Assert.IsTrue(view.Applied, "手動で課題の P に合わせると適用済みになる");
+            Assert.IsTrue(view.AnswersShown);
+            Assert.Greater(view.Stage.LineCount, 0);
+            Press("Exp_compare");
+            StringAssert.Contains("一致", view.CompareText);
+            game.CloseLesson();
+        }
+
+        [UnityTest]
+        public IEnumerator 実験1と実験2と実験3のステージは動的メッシュだけを破棄し共有マテリアルとフォントを壊さない()
+        {
+            List<Mesh> DynamicMeshes(Component root) =>
+                root.GetComponentsInChildren<MeshFilter>(true).Where(mf => mf.GetComponent<TextMeshPro>() == null).Select(mf => mf.sharedMesh).ToList();
+            List<Material> SharedMaterials(Component root) =>
+                root.GetComponentsInChildren<MeshRenderer>(true).Where(mr => mr.GetComponent<TextMeshPro>() == null).Select(mr => mr.sharedMaterial).Distinct().ToList();
+
+            // 実験 1（CoulombStage）
+            yield return OpenCoulomb();
+            var v1 = (CoulombView)game.LessonPanel.View;
+            var font = Fonts.World;
+            Assert.IsNotNull(font);
+            var m1 = DynamicMeshes(v1.Stage);
+            var mats1 = SharedMaterials(v1.Stage);
+            Assert.IsNotEmpty(m1);
+            Assert.IsNotEmpty(mats1);
+            v1.SelectStep(CoulombStep.Experiment);
+            Press("Val_r_plus");
+            yield return null;
+            Assert.IsTrue(m1.All(m => m == null), "CoulombStage 再描画で古い動的メッシュを破棄する");
+            Assert.IsTrue(mats1.All(m => m != null), "共有マテリアルは壊さない");
+            Assert.IsTrue(font != null, "フォントは壊さない");
+
+            var m1After = DynamicMeshes(v1.Stage);
+            Assert.IsNotEmpty(m1After);
+            Assert.IsTrue(m1After.All(m => m != null));
+            game.CloseLesson();
+            yield return null;
+            Assert.IsTrue(m1After.All(m => m == null), "CoulombStage 破棄時に動的メッシュを破棄する");
+            Assert.IsTrue(mats1.All(m => m != null));
+            Assert.IsTrue(font != null);
+
+            // 実験 2（BoardStage：球・点印・格子矢印・E/F 矢印）
+            yield return ReopenEM(FieldLesson.IdText);
+            var v2 = (FieldView)game.LessonPanel.View;
+            var m2 = DynamicMeshes(v2.Stage);
+            var mats2 = SharedMaterials(v2.Stage);
+            Assert.Greater(m2.Count, 20);
+            Assert.IsNotEmpty(mats2);
+            v2.SelectStep(CoulombStep.Experiment);
+            Press("Val_test_plus");
+            yield return null;
+            Assert.IsTrue(m2.All(m => m == null), "実験 2 の再描画で古い動的メッシュを破棄する");
+            Assert.IsTrue(mats2.All(m => m != null));
+            Assert.IsTrue(font != null);
+            var m2After = DynamicMeshes(v2.Stage);
+            Assert.Greater(m2After.Count, 20);
+            Assert.IsTrue(m2After.All(m => m != null));
+            game.CloseLesson();
+            yield return null;
+            Assert.IsTrue(m2After.All(m => m == null), "実験 2 破棄時に動的メッシュを破棄する");
+
+            // 実験 3（BoardStage：球・点印・矢印・電気力線）
+            yield return ReopenEM(SuperpositionLesson.IdText);
+            var v3 = (SuperpositionView)game.LessonPanel.View;
+            var m3 = DynamicMeshes(v3.Stage);
+            var mats3 = SharedMaterials(v3.Stage);
+            Assert.Greater(m3.Count, 10);
+            Assert.IsNotEmpty(mats3);
+            v3.Stage.Clear();
+            yield return null;
+            Assert.IsTrue(m3.All(m => m == null), "BoardStage.Clear で動的メッシュを破棄する");
+            Assert.IsTrue(mats3.All(m => m != null));
+            Assert.IsTrue(font != null);
+
+            v3.SelectStep(CoulombStep.Experiment);
+            Press("Preset_three");
+            yield return null;
+            var m3After = DynamicMeshes(v3.Stage);
+            Assert.Greater(m3After.Count, 10);
+            Assert.IsTrue(m3After.All(m => m != null));
+            game.CloseLesson();
+            yield return null;
+            Assert.IsTrue(m3After.All(m => m == null), "BoardStage 破棄時に動的メッシュを破棄する");
+            Assert.IsTrue(mats3.All(m => m != null));
+            Assert.IsTrue(font != null);
+        }
+
+        [UnityTest]
+        public IEnumerator 実験1_数値予測の仮数ボタンでも指数はマイナス12から0を外れない()
+        {
+            yield return OpenCoulomb();
+            var view = (CoulombView)game.LessonPanel.View;
+            view.SelectStep(CoulombStep.Predict);
+            Press("PredNum_on");
+            Assert.IsTrue(view.NumericOn);
+
+            // 下限（1.0 ×10^-12）で仮数 − を押しても止まる
+            view.SetExponent(CoulombView.MinExponent);
+            view.SetMantissa(10);
+            for (var i = 0; i < 3; i++) Press("PredNum_m_minus");
+            Assert.AreEqual(CoulombView.MinExponent, view.Exponent);
+            Assert.AreEqual(10, view.Mantissa);
+
+            // 下限の 1 つ上からは正常に繰り下がる
+            view.SetExponent(CoulombView.MinExponent + 1);
+            view.SetMantissa(10);
+            Press("PredNum_m_minus");
+            Assert.AreEqual(CoulombView.MinExponent, view.Exponent);
+            Assert.AreEqual(99, view.Mantissa);
+
+            // 上限（9.9 ×10^0）で仮数 + を押しても止まる
+            view.SetExponent(CoulombView.MaxExponent);
+            view.SetMantissa(99);
+            for (var i = 0; i < 3; i++) Press("PredNum_m_plus");
+            Assert.AreEqual(CoulombView.MaxExponent, view.Exponent);
+            Assert.AreEqual(99, view.Mantissa);
+
+            // 上限の 1 つ下からは正常に繰り上がる
+            view.SetExponent(CoulombView.MaxExponent - 1);
+            view.SetMantissa(99);
+            Press("PredNum_m_plus");
+            Assert.AreEqual(CoulombView.MaxExponent, view.Exponent);
+            Assert.AreEqual(10, view.Mantissa);
+            game.CloseLesson();
+        }
+
+        [UnityTest]
+        public IEnumerator 実験2と実験3の凡例は10倍で2_6cmと出し実験1は5cmのまま()
+        {
+            yield return OpenCoulomb();
+            var v1 = (CoulombView)game.LessonPanel.View;
+            StringAssert.Contains("10倍で 5 cm", v1.LegendText);
+
+            yield return ReopenEM(FieldLesson.IdText);
+            var v2 = (FieldView)game.LessonPanel.View;
+            StringAssert.Contains("10倍で 2.6 cm", v2.LegendText);
+            StringAssert.DoesNotContain("10倍で 3 cm", v2.LegendText);
+
+            yield return ReopenEM(SuperpositionLesson.IdText);
+            var v3 = (SuperpositionView)game.LessonPanel.View;
+            StringAssert.Contains("10倍で 2.6 cm", v3.LegendText);
+            StringAssert.DoesNotContain("10倍で 3 cm", v3.LegendText);
+            game.CloseLesson();
+        }
+
+        [UnityTest]
+        public IEnumerator 実験装置のメニューで確認問題の進捗が種類数と済みで出る()
+        {
+            yield return Create(GameBootstrap.Facility.EMBuilding);
+            var coulombId = LessonId.Parse(CoulombLesson.IdText);
+            var superId = LessonId.Parse(SuperpositionLesson.IdText);
+
+            Assert.AreEqual("まだ開いていません", game.RecordText(coulombId));
+            Assert.IsFalse(game.IsEMLessonDone(coulombId));
+
+            // 実験 1（4 種類）のうち 1 種類正解 → 1/4 種類（まだ済みではない）
+            game.Progress.Lesson(coulombId).Record(CoulombExercises.Ratio, true);
+            StringAssert.Contains("1/4 種類", game.RecordText(coulombId));
+            StringAssert.DoesNotContain("★ 済み", game.RecordText(coulombId));
+            Assert.IsFalse(game.IsEMLessonDone(coulombId));
+
+            // 実験装置のメニュー表示にも反映される
+            game.UseTerminal(game.EM.TerminalOf(1));
+            var btn1 = game.Menus.FindButton("Pick_" + CoulombLesson.IdText).GetComponentInChildren<UnityEngine.UI.Text>().text;
+            StringAssert.Contains("1/4 種類", btn1);
+            StringAssert.DoesNotContain("★ 済み", btn1);
+            Press("Pick_Cancel");
+
+            // 実験 1 の全 4 種類に正解 → ★ 済み
+            foreach (var k in CoulombExercises.Kinds) game.Progress.Lesson(coulombId).Record(k, true);
+            Assert.IsTrue(game.IsEMLessonDone(coulombId));
+            StringAssert.Contains("★ 済み", game.RecordText(coulombId));
+            StringAssert.Contains("4 種類すべて", game.RecordText(coulombId));
+
+            // 実験 3（2 種類：ExerciseKinds から数を取るので分母は 2）
+            game.Progress.Lesson(superId).Record(SuperpositionExercises.Direction, true);
+            Assert.IsFalse(game.IsEMLessonDone(superId));
+            StringAssert.Contains("1/2 種類", game.RecordText(superId));
+            game.Progress.Lesson(superId).Record(SuperpositionExercises.Value, true);
+            Assert.IsTrue(game.IsEMLessonDone(superId));
+            StringAssert.Contains("★ 済み", game.RecordText(superId));
+            StringAssert.Contains("2 種類すべて", game.RecordText(superId));
+
+            game.UseTerminal(game.EM.TerminalOf(1));
+            StringAssert.Contains("★ 済み", game.Menus.FindButton("Pick_" + CoulombLesson.IdText).GetComponentInChildren<UnityEngine.UI.Text>().text);
+            StringAssert.Contains("★ 済み", game.Menus.FindButton("Pick_" + SuperpositionLesson.IdText).GetComponentInChildren<UnityEngine.UI.Text>().text);
+            Press("Pick_Cancel");
         }
     }
 }

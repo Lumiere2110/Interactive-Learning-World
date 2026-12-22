@@ -37,10 +37,17 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public bool Applied { get; private set; }
         /// <summary>実験で値を変える対象（"a"・"b"・"c"・"p"）。</summary>
         public string Editing { get; private set; } = "a";
-        /// <summary>電気力線と P の矢印を出しているか（予測を決めて実験するまでは出さない）。</summary>
-        public bool AnswersShown => !(Step == CoulombStep.Predict || (Committed && !Applied));
+        private bool HidingForPrediction =>
+            Result != null && (
+                (Step == CoulombStep.Predict && !Applied)
+                || (Committed && !Applied && Task != null && Result.Setting.Equals(Task.Before))
+            );
+        /// <summary>電気力線と P の矢印を出しているか（予測を決める前や、課題の答えがまだ見えていない段階では出さない）。</summary>
+        public bool AnswersShown => !HidingForPrediction;
         public string ResultText => UiKit.Plain(resultText);
+        public string LegendText => UiKit.Plain(legendText);
         public string PromptText => UiKit.Plain(predictPrompt);
+        public string ExperimentText => UiKit.Plain(experimentText);
         public string CompareText => UiKit.Plain(compareText);
 
         protected override string TheoryHeading => "理論：重ね合わせと電気力線";
@@ -125,14 +132,20 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         protected override void EnsureTask()
         {
-            if (!Committed && (Task == null || !Task.Before.Equals(Result.Setting))) NewTask();
+            if (!Committed && (Task == null || (Result != null && !Task.Before.Equals(Result.Setting)))) CreateTask();
+        }
+
+        private void CreateTask()
+        {
+            if (Result == null) return;
+            Predicted = null; Committed = false; Applied = false;
+            Task = SuperpositionPrediction.Create(Result.Setting, seedCounter++);
         }
 
         public void NewTask()
         {
             if (Result == null) return;
-            Predicted = null; Committed = false; Applied = false;
-            Task = SuperpositionPrediction.Create(Result.Setting, seedCounter++);
+            CreateTask();
             Refresh();
         }
 
@@ -156,8 +169,11 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             if (!Committed || Applied || Task == null) return;
             if (!ChangeAll(SuperpositionLesson.ValuesOf(Task.After))) return;
-            Applied = true;
-            Refresh();
+            if (!Applied)
+            {
+                Applied = true;
+                Refresh();
+            }
         }
 
         public void ApplyPreset(string id)
@@ -168,7 +184,24 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         // ---------------- 描画 ----------------
 
-        protected override void OnSnapshot(LessonSnapshot s) => Result = s.ResultAs<SuperpositionResult>();
+        protected override void OnSnapshot(LessonSnapshot s)
+        {
+            Result = s.ResultAs<SuperpositionResult>();
+            SyncPredictionState();
+        }
+
+        private void SyncPredictionState()
+        {
+            if (Result == null) return;
+            if (!Committed)
+            {
+                if (Step == CoulombStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
+                    CreateTask();
+                return;
+            }
+            if (!Applied && Task != null && Result.Setting.Equals(Task.After))
+                Applied = true;
+        }
 
         protected override void RefreshObserve()
         {
@@ -189,8 +222,10 @@ namespace ILW.LessonViews.Physics.Electrostatics
             applyButton.transform.parent.gameObject.SetActive(showApply && Step == CoulombStep.Experiment);
             if (showApply) UiKit.SetButtonText(applyButton, "点 P を " + FieldTexts.Point(Task.After.PX, Task.After.PY) + " に置いて確かめる");
             compareButton.transform.parent.gameObject.SetActive(Applied && Step == CoulombStep.Experiment);
-            UiKit.SetWrapped(experimentText, Applied ? texts.Result(r)
-                : Committed ? "予測は決まった。上のボタンで点 P を置く（電気力線と矢印はそのあと出る）。"
+            var atTaskAfter = Applied && Task != null && r.Setting.Equals(Task.After);
+            var waitingAtBefore = showApply && r.Setting.Equals(Task.Before);
+            UiKit.SetWrapped(experimentText, atTaskAfter ? texts.Result(r)
+                : waitingAtBefore ? "予測は決まった。上のボタンで点 P を置く（電気力線と矢印はそのあと出る）。"
                 : "配置を選ぶか、電荷・点 P を選んで位置と電気量を変える。電気力線と、P の電場の和を見る。");
             UiKit.SetWrapped(compareText, !Applied || Task == null
                 ? "<color=#9AA8BA>まだ比べる結果が無い。「2 予測」で向きを決め、「3 実験」で P を置くと、ここに予測と計算が並ぶ。</color>"
@@ -199,12 +234,12 @@ namespace ILW.LessonViews.Physics.Electrostatics
             UiKit.SetWrapped(resultText, AnswersShown ? texts.Result(r) : "<color=#9AA8BA>（予測を決めて実験するまで出さない）</color>");
             UiKit.SetWrapped(stepsText, AnswersShown ? string.Join("\n", Snapshot.Steps.Select(st => "<b>" + st.Title + "</b>\n" + st.Detail)) : "");
             UiKit.SetWrapped(legendText, "表示の約束：盤の 1 cm を 3D で 2 cm に拡大。奥が +y（↑）。赤＝正、青＝負の電荷。紫の印＝点 P。黒い線＝電気力線。"
-                + texts.Fill("arrow.legend", "per", Mathf.RoundToInt((float)(FieldDisplay.FieldScale.LengthPerDecade / CoulombDisplay.BoardToWorld * 100)) + " cm（盤の目盛りで）")
+                + texts.Fill("arrow.legend", "per", (FieldDisplay.FieldScale.LengthPerDecade / CoulombDisplay.BoardToWorld * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " cm（盤の目盛りで）")
                 + (r.NetField.Length > 0 && FieldDisplay.FieldScale.Clipped(r.NetField.Length) ? texts.T("arrow.clipped") : ""));
             UiKit.SetWrapped(idealText, string.Join("\n", Context.Session.Explanations.Where(e => e.Key == "ideal" || e.Key == "lines").Select(e => e.Body)));
 
-            // 予測の段階では、問題の P の位置に印を出す（答えの矢印・線は出さない）
-            var target = Step == CoulombStep.Predict || (Committed && !Applied) ? Task?.After : null;
+            // 予測の段階では、課題と同じ電荷配置のときだけ問題の P の位置に印を出す（答えの矢印・線は出さない）
+            var target = HidingForPrediction && Task != null && r.Setting.Equals(Task.Before) ? Task.After : null;
             Draw(r, AnswersShown, target);
         }
 

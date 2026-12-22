@@ -22,6 +22,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public const float LabelSize = CoulombStage.LabelSize;
 
         private readonly List<GameObject> parts = new List<GameObject>();
+        private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly Dictionary<string, Transform> named = new Dictionary<string, Transform>();
         private readonly Dictionary<string, (Vector3 start, Vector3 dir, float length)> arrows = new Dictionary<string, (Vector3, Vector3, float)>();
 
@@ -53,10 +54,14 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             foreach (var p in parts) if (p != null) Destroy(p);
             parts.Clear();
+            foreach (var m in meshes) if (m != null) Destroy(m);
+            meshes.Clear();
             named.Clear();
             arrows.Clear();
             LineCount = 0;
         }
+
+        private void OnDestroy() => Clear();
 
         /// <summary>電荷の球（正 = 赤、負 = 青）と、奥に名前。</summary>
         public Transform Charge(string name, Vec3 boardPosition, int nanoCoulomb, string label)
@@ -65,9 +70,10 @@ namespace ILW.LessonViews.Physics.Electrostatics
             var center = ToLocal(boardPosition, radius);
             var b = new MeshBuilder();
             b.Sphere(Vector3.zero, radius, 6, 12);
-            var go = Palette.CreateMeshObject(name, b.Build(name), CoulombStage.ChargeColor(nanoCoulomb), transform, 0.4f);
+            var mesh = b.Build(name);
+            var go = Palette.CreateMeshObject(name, mesh, CoulombStage.ChargeColor(nanoCoulomb), transform, 0.4f);
             go.transform.localPosition = center;
-            Add(go, name);
+            AddMesh(go, name, mesh);
             if (label != null) Label(name + "_Label", label, new Vector3(center.x, 0.01f, center.z + radius + 0.07f));
             return go.transform;
         }
@@ -78,9 +84,10 @@ namespace ILW.LessonViews.Physics.Electrostatics
             var c = ToLocal(boardPosition, 0.004f);
             var b = new MeshBuilder();
             b.Gem(Vector3.zero, 0.022f, 0.012f);
-            var go = Palette.CreateMeshObject(name, b.Build(name), color, transform, 0.8f);
+            var mesh = b.Build(name);
+            var go = Palette.CreateMeshObject(name, mesh, color, transform, 0.8f);
             go.transform.localPosition = c;
-            Add(go, name);
+            AddMesh(go, name, mesh);
             if (label != null) Label(name + "_Label", label, new Vector3(c.x - 0.035f, 0.01f, c.z + 0.04f));
         }
 
@@ -93,10 +100,11 @@ namespace ILW.LessonViews.Physics.Electrostatics
             var b = new MeshBuilder();
             b.Prism(Vector3.zero, thickness, thickness, length - head, 8);
             b.Prism(new Vector3(0f, length - head, 0f), thickness * 2.6f, 0f, head, 8);
-            var go = Palette.CreateMeshObject(name, b.Build(name), color, transform, 0.8f);
+            var mesh = b.Build(name);
+            var go = Palette.CreateMeshObject(name, mesh, color, transform, 0.8f);
             go.transform.localPosition = start;
             go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, dir); // 上向き（+y）の矢印を盤に沿って倒す
-            Add(go, name);
+            AddMesh(go, name, mesh);
             arrows[name] = (start, dir, length);
         }
 
@@ -121,7 +129,8 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 b.Quad(a - side, c - side, c + side, a + side);
                 b.Quad(a + side, c + side, c - side, a - side);
             }
-            Add(Palette.CreateMeshObject(name, b.Build(name), color, transform), name);
+            var mesh = b.Build(name);
+            AddMesh(Palette.CreateMeshObject(name, mesh, color, transform), name, mesh);
             LineCount++;
         }
 
@@ -136,6 +145,12 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             parts.Add(go);
             named[name] = go.transform;
+        }
+
+        private void AddMesh(GameObject go, string name, Mesh mesh)
+        {
+            Add(go, name);
+            meshes.Add(mesh);
         }
     }
 }

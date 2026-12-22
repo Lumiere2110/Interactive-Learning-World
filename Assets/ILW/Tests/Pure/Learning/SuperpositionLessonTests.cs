@@ -117,6 +117,56 @@ namespace ILW.Tests.Pure.Learning
         }
 
         [Test]
+        public void 電荷どうしの距離が2cm未満は理由つきで拒否しちょうど2cmと点Pの1cmは許す()
+        {
+            var none = new BoardCharge(0, 0, 0);
+            var l = NewLesson();
+            var before = R(l).Setting;
+            var v = l.CurrentSnapshot.Version;
+
+            // 1 cm（横）・√2 cm（斜め）は 2 cm 未満なので拒否
+            foreach (var near in new[]
+                     {
+                         new SuperpositionSetting(new BoardCharge(4, 0, 0), new BoardCharge(-4, 1, 0), none, 10, 0),
+                         new SuperpositionSetting(new BoardCharge(4, 0, 0), new BoardCharge(-4, 0, -1), none, 10, 0),
+                         new SuperpositionSetting(new BoardCharge(4, 0, 0), new BoardCharge(-4, 1, 1), none, 10, 0),
+                     })
+            {
+                Assert.IsFalse(near.IsValid, near.ToString());
+                StringAssert.Contains("2 cm", near.Problem);
+                var setRes = l.TrySet(near);
+                Assert.IsFalse(setRes.Accepted, near.ToString());
+                StringAssert.Contains("2 cm", setRes.Reason);
+                var restoreRes = l.Restore(SuperpositionLesson.ValuesOf(near).ToDictionary(kv => kv.Key, kv => ParameterValue.Integer(kv.Value)));
+                Assert.IsFalse(restoreRes.Accepted, "保存状態の復元でも拒否：" + near);
+                StringAssert.Contains("2 cm", restoreRes.Reason);
+            }
+            Assert.AreEqual(v, l.CurrentSnapshot.Version, "拒否は状態を変えない");
+            Assert.AreEqual(before, R(l).Setting);
+
+            // ちょうど 2 cm は許可（保存状態の復元も通る）
+            var exact2 = new SuperpositionSetting(new BoardCharge(4, 0, 0), new BoardCharge(-4, 2, 0), none, 10, 0);
+            Assert.IsTrue(exact2.IsValid);
+            Assert.IsTrue(l.TrySet(exact2).Accepted);
+            Assert.IsTrue(NewLesson().Restore(l.CurrentSnapshot.Parameters).Accepted);
+            Assert.IsTrue(new SuperpositionSetting(new BoardCharge(4, 0, 0), new BoardCharge(-4, 0, 2), none, 10, 0).IsValid);
+
+            // 置いていない電荷（Q = 0）は近くに座標があっても問題ない
+            Assert.IsTrue(new SuperpositionSetting(new BoardCharge(4, 0, 0), new BoardCharge(0, 1, 0), none, 10, 0).IsValid);
+
+            // 点 P は 1 cm 離れていれば許可（同じ点だけ拒否）
+            var nearP = new SuperpositionSetting(new BoardCharge(4, 0, 0), none, none, 1, 0);
+            Assert.IsTrue(nearP.IsValid);
+            Assert.IsTrue(l.TrySet(nearP).Accepted);
+            var sameP = new SuperpositionSetting(new BoardCharge(4, 0, 0), none, none, 0, 0);
+            Assert.IsFalse(sameP.IsValid);
+            StringAssert.Contains("同じ点", sameP.Problem);
+
+            // プリセット・予測・確認問題はすべて有効
+            foreach (var (_, preset) in Presets.All) Assert.IsTrue(preset.IsValid, preset.ToString());
+        }
+
+        [Test]
         public void 保存した状態に戻せる_壊れた状態は拒否()
         {
             var l = NewLesson();

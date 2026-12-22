@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using ILW.Assessment;
 using ILW.Campus;
 using ILW.Camera;
 using ILW.EMBuilding.Layout;
@@ -124,6 +125,7 @@ namespace ILW.Game
         /// <summary>LAB の教材（検証済みのものだけ）：ID → 教材データ。</summary>
         public IReadOnlyDictionary<string, AlgorithmContent> LabAlgorithms => labAlgorithms;
         private readonly Dictionary<string, AlgorithmContent> labAlgorithms = new Dictionary<string, AlgorithmContent>();
+        private readonly Dictionary<string, IReadOnlyList<string>> emExerciseKinds = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         public MenuScreens Menus { get; private set; }
         /// <summary>開いている教材（無ければ null）。</summary>
         public LessonSession Session => session;
@@ -921,11 +923,50 @@ namespace ILW.Game
             return text;
         }
 
+        private IReadOnlyList<string> ExerciseKindIds(LessonId id)
+        {
+            if (emExerciseKinds.TryGetValue(id.Value, out var cached)) return cached;
+            if (Catalog == null || !Catalog.Registry.Contains(id) || Catalog.Lessons.All(l => l.Id != id)) return new string[0];
+            var s = LessonSession.Start(Catalog.Registry, Catalog.Definition(id), new LessonContext());
+            try
+            {
+                var a = s.Feature<IAssessable>();
+                cached = a == null ? (IReadOnlyList<string>)new string[0] : a.ExerciseKinds.Select(k => k.Id).ToList().AsReadOnly();
+            }
+            finally { s.End(); }
+            emExerciseKinds[id.Value] = cached;
+            return cached;
+        }
+
+        /// <summary>研究棟の教材が済んだか：確認問題のすべての種類で 1 回以上正解（設計 §4.4・Q10）。</summary>
+        public bool IsEMLessonDone(LessonId id)
+        {
+            if (!Progress.Has(id)) return false;
+            var all = ExerciseKindIds(id);
+            return all.Count > 0 && Progress.Lesson(id).CorrectKinds(all) == all.Count;
+        }
+
+        /// <summary>研究棟の実験装置のメニューに出す成績の文（ALGORITHM LAB の LabRecordText に合わせる）。</summary>
+        public string EMRecordText(LessonId id)
+        {
+            if (!Progress.Has(id)) return "まだ開いていません";
+            var all = ExerciseKindIds(id);
+            var p = Progress.Lesson(id);
+            var attempts = p.Exercises.Values.Sum(x => x.Attempts);
+            var answered = attempts == 0 ? "確認問題はまだ解いていません" : "確認問題 " + attempts + " 問中 " + p.Exercises.Values.Sum(x => x.Correct) + " 問正解";
+            if (all.Count == 0) return answered;
+            var kinds = p.CorrectKinds(all);
+            return kinds == all.Count
+                ? "★ 済み（確認問題の " + kinds + " 種類すべてで正解）　" + answered
+                : "確認問題：" + kinds + "/" + all.Count + " 種類で正解　" + answered;
+        }
+
         /// <summary>これまでの成績の説明（一覧に出す）。</summary>
         public string RecordText(LessonId id)
         {
             if (!Progress.Has(id)) return "まだ開いていません";
             if (labAlgorithms.ContainsKey(id.Value)) return LabRecordText(id);
+            if (EMBuildingLayout.IsBuildingLesson(id.Value)) return EMRecordText(id);
             var scores = Progress.Lesson(id).Exercises.Values.ToList();
             var attempts = scores.Sum(s => s.Attempts);
             if (attempts == 0) return "練習問題はまだ解いていません";

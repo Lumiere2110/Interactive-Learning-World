@@ -43,6 +43,9 @@ namespace ILW.LessonViews.Physics.Electrostatics
         private Text resultText, stepsText, idealText, legendText;
         private int seedCounter = 1;
 
+        public const int MinExponent = -12;
+        public const int MaxExponent = 0;
+
         public CoulombResult Result { get; private set; }
         public CoulombStage Stage { get; private set; }
         public CoulombStep Step { get; private set; } = CoulombStep.Theory;
@@ -64,6 +67,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public string StepsText => UiKit.Plain(stepsText);
         public string LegendText => UiKit.Plain(legendText);
         public string PromptText => UiKit.Plain(predictPrompt);
+        public string ExperimentText => UiKit.Plain(experimentText);
         public string CompareText => UiKit.Plain(compareText);
         public string TheoryText => UiKit.Plain(theoryText);
 
@@ -192,7 +196,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         public void SelectStep(CoulombStep step)
         {
-            if (step == CoulombStep.Predict && !Committed && (Task == null || !Task.Before.Equals(Result.Setting))) NewTask();
+            if (step == CoulombStep.Predict && !Committed && (Task == null || (Result != null && !Task.Before.Equals(Result.Setting)))) CreateTask();
             Step = step;
             if (ExerciseMode) SetExerciseMode(false);
             ApplyStep();
@@ -207,12 +211,18 @@ namespace ILW.LessonViews.Physics.Electrostatics
             foreach (var kv in stepButtons) UiKit.SetSelected(kv.Value, kv.Key == Step);
         }
 
-        /// <summary>いまの設定から予測の問題を作る（決めた予測は消す）。</summary>
-        public void NewTask()
+        private void CreateTask()
         {
             if (Result == null) return;
             ResetPrediction();
             Task = CoulombPrediction.Create(Result.Setting, seedCounter++);
+        }
+
+        /// <summary>いまの設定から予測の問題を作る（決めた予測は消す）。</summary>
+        public void NewTask()
+        {
+            if (Result == null) return;
+            CreateTask();
             Refresh();
         }
 
@@ -249,8 +259,16 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public void SetMantissa(int m)
         {
             if (Committed) return;
-            if (m > 99) { m = 10; Exponent++; }
-            if (m < 10) { m = 99; Exponent--; }
+            if (m > 99)
+            {
+                if (Exponent < MaxExponent) { m = 10; Exponent++; }
+                else m = 99;
+            }
+            else if (m < 10)
+            {
+                if (Exponent > MinExponent) { m = 99; Exponent--; }
+                else m = 10;
+            }
             Mantissa = m;
             Refresh();
         }
@@ -258,7 +276,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public void SetExponent(int e)
         {
             if (Committed) return;
-            Exponent = Mathf.Clamp(e, -12, 0);
+            Exponent = Mathf.Clamp(e, MinExponent, MaxExponent);
             Refresh();
         }
 
@@ -272,18 +290,24 @@ namespace ILW.LessonViews.Physics.Electrostatics
             SelectStep(CoulombStep.Experiment);
         }
 
-        /// <summary>予測した変更を実験台で行う（値は 1 つずつ変える。どの途中の値も範囲内）。</summary>
+        /// <summary>予測した変更を実験台で行う（まとめて変える）。</summary>
         public void ApplyPrediction()
         {
             if (!Committed || Applied || Task == null) return;
             var a = Task.After;
-            var ok = context.Change(CoulombLesson.Q1, ParameterValue.Integer(a.Q1))
-                     && context.Change(CoulombLesson.Q2, ParameterValue.Integer(a.Q2))
-                     && context.Change(CoulombLesson.R, ParameterValue.Integer(a.R));
-            if (!ok) return;
-            Applied = true;
-            Comparison = Task.Compare(PredictedRatio, PredictedKind, NumericPrediction);
-            Refresh();
+            var res = context.Session.Restore(new Dictionary<string, ParameterValue>
+            {
+                { CoulombLesson.Q1, ParameterValue.Integer(a.Q1) },
+                { CoulombLesson.Q2, ParameterValue.Integer(a.Q2) },
+                { CoulombLesson.R, ParameterValue.Integer(a.R) },
+            });
+            if (!res.Accepted) { context.ShowMessage("変更できなかった：" + res.Reason); return; }
+            if (!Applied)
+            {
+                Applied = true;
+                Comparison = Task.Compare(PredictedRatio, PredictedKind, NumericPrediction);
+                Refresh();
+            }
         }
 
         private void StepValue(string id, int delta)
@@ -323,7 +347,24 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             snapshot = s ?? throw new ArgumentNullException(nameof(s));
             Result = s.ResultAs<CoulombResult>();
+            SyncPredictionState();
             Refresh();
+        }
+
+        private void SyncPredictionState()
+        {
+            if (Result == null) return;
+            if (!Committed)
+            {
+                if (Step == CoulombStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
+                    CreateTask();
+                return;
+            }
+            if (!Applied && Task != null && Result.Setting.Equals(Task.After))
+            {
+                Applied = true;
+                Comparison = Task.Compare(PredictedRatio, PredictedKind, NumericPrediction);
+            }
         }
 
         private void Refresh()
@@ -381,14 +422,15 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         private void RefreshExperiment()
         {
+            var r = Result;
             var showApply = Committed && !Applied && Task != null;
             applyButton.transform.parent.gameObject.SetActive(showApply && Step == CoulombStep.Experiment);
             if (showApply) UiKit.SetButtonText(applyButton, "予測した変更を実験台で行う（" + texts.ChangeText(Task) + "）");
             compareButton.transform.parent.gameObject.SetActive(Applied && Step == CoulombStep.Experiment);
-            var r = Result;
-            UiKit.SetWrapped(experimentText, Applied
+            var atTaskAfter = Applied && Task != null && r.Setting.Equals(Task.After);
+            UiKit.SetWrapped(experimentText, atTaskAfter
                 ? "変えた後：" + texts.Result(r) + "\n変える前の力 " + CoulombTexts.Force(Task.BeforeResult.Magnitude) + " の " + SiFormat.RoundSig(Task.MeasuredRatio, 4).ToString(System.Globalization.CultureInfo.InvariantCulture) + " 倍。"
-                : Committed ? "予測は決まった。上のボタンで予測した変更を行う（自分で値を変えて試してもよい）。"
+                : showApply ? "予測は決まった。上のボタンで予測した変更を行う（自分で値を変えて試してもよい）。"
                 : "値を自由に変えて、力の大きさと向きがどう変わるかを見る。予測してから確かめるときは「2 予測」へ。");
         }
 

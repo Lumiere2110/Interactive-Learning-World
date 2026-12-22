@@ -26,13 +26,15 @@ namespace ILW.Lessons.Physics.Electrostatics
     /// <summary>
     /// 実験 3 の設定：電荷 A・B・C（電気量 0 は置いていない）と、電場を調べる点 P（盤の座標 cm）。
     /// 電荷は −10〜+10 nC、位置は x −25〜25・y −15〜15 cm。P は x −30〜30・y −20〜20 cm。
-    /// 置いた電荷どうしは同じ点に置けず、P も置いた電荷と同じ点にはできない。電荷は 1 つ以上置く。
+    /// 置いた電荷どうしは 2 cm 以上離し、P も置いた電荷と同じ点にはできない。電荷は 1 つ以上置く。
     /// </summary>
     public sealed class SuperpositionSetting : IEquatable<SuperpositionSetting>
     {
         public const int MinCharge = -10, MaxCharge = 10;
         public const int ChargeMinX = -25, ChargeMaxX = 25, ChargeMinY = -15, ChargeMaxY = 15;
         public const int PointMinX = -30, PointMaxX = 30, PointMinY = -20, PointMaxY = 20;
+        /// <summary>置いた電荷どうしの最小距離（cm）。これ未満は拒否する。</summary>
+        public const int MinChargeDistance = 2;
         public static readonly string[] Names = { "A", "B", "C" };
 
         public SuperpositionSetting(BoardCharge a, BoardCharge b, BoardCharge c, int px, int py)
@@ -71,8 +73,16 @@ namespace ILW.Lessons.Physics.Electrostatics
                 if (!Charges.Any(c => c.Placed)) return "電荷を 1 つ以上置く（すべて 0 nC では電場が無い）。";
                 for (var i = 0; i < 3; i++)
                     for (var j = i + 1; j < 3; j++)
-                        if (Charges[i].Placed && Charges[j].Placed && Charges[i].X == Charges[j].X && Charges[i].Y == Charges[j].Y)
+                    {
+                        if (!Charges[i].Placed || !Charges[j].Placed) continue;
+                        var dx = Charges[i].X - Charges[j].X;
+                        var dy = Charges[i].Y - Charges[j].Y;
+                        var distSq = dx * dx + dy * dy;
+                        if (distSq == 0)
                             return "電荷 " + Names[i] + " と " + Names[j] + " が同じ点にある（点電荷は重ねて置けない）。";
+                        if (distSq < MinChargeDistance * MinChargeDistance)
+                            return "電荷 " + Names[i] + " と " + Names[j] + " が近すぎる（電荷どうしは " + MinChargeDistance + " cm 以上離して置く）。";
+                    }
                 for (var i = 0; i < 3; i++)
                     if (Charges[i].Placed && Charges[i].X == PX && Charges[i].Y == PY)
                         return "点 P が電荷 " + Names[i] + " と同じ点にある（点電荷の位置では電場が決まらない）。";
