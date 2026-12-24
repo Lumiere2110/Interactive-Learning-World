@@ -20,7 +20,7 @@
 | 3つ目の教材 | 工学「直流回路（オームの法則とキルヒホッフの法則）」（[設計](LESSON3_DESIGN.md)） | **完了**（dotnet 251・EditMode 251・PlayMode 84 合格、Windows ビルド成功） |
 | 2つ目の教材 | 情報「最短経路（ダイクストラ法）」（[設計](LESSON2_DESIGN.md)） | **完了**（dotnet 228・EditMode 228・PlayMode 71 合格（共通化の後は PlayMode 76）、Windows ビルド成功） |
 
-## 総合学習環境 S1：ゲームパッド・マップ・テレポート（2026-12-25、未公開）
+## 総合学習環境 S1：ゲームパッド・マップ・テレポート（2026-12-25、v1.22.0）
 
 設計：[PLATFORM_DESIGN.md](PLATFORM_DESIGN.md) §9。
 
