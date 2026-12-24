@@ -791,6 +791,31 @@ namespace ILW.Game
                 back2.ReadDeviceInput = false;
                 yield return Frames(20);
                 yield return Shot(dir, "44_back_from_em");
+
+                // ゲームパッドとマップ：3 つの施設の模型 → 別の施設の階へテレポート（本当にシーンを切り替える）
+                back2.OpenTablet();
+                yield return Frames(3);
+                yield return Shot(dir, "45_tablet_home");
+                Press(back2, "TabletApp_map");
+                yield return Frames(3);
+                yield return Shot(dir, "46_map_campus");
+                Press(back2, "Map_AlgorithmLab");
+                yield return Frames(3);
+                yield return Shot(dir, "47_map_lab");
+                Press(back2, "Map_EMBuilding");
+                Press(back2, "MapFloor_3");
+                yield return Frames(3);
+                yield return Shot(dir, "48_map_em_3f");
+                back2.MapApp.Ask(back2.MapApp.Floor.Places.Last());
+                yield return Frames(3);
+                yield return Shot(dir, "49_map_confirm");
+                Press(back2, "Teleport_Yes");
+                GameBootstrap em3 = null;
+                yield return WaitFor(GameBootstrap.Facility.EMBuilding, g => em3 = g);
+                if (em3 == null) { Debug.LogError("[ILW] AutoShot: テレポートで研究棟に切り替わらなかった"); Application.Quit(1); yield break; }
+                em3.ReadDeviceInput = false;
+                yield return Frames(20);
+                yield return Shot(dir, "50_teleported_em_3f");
             }
 
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
@@ -800,7 +825,7 @@ namespace ILW.Game
 
         private static void Press(GameBootstrap game, string name)
         {
-            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name) ?? game.AlgoPanel.FindButton(name);
+            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name) ?? game.AlgoPanel.FindButton(name) ?? game.Tablet.FindButton(name);
             if (b != null) b.onClick.Invoke();
             else Debug.LogWarning("[ILW] AutoShot: ボタン " + name + " が無い");
         }

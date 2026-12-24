@@ -47,8 +47,8 @@ namespace ILW.Game
             SetPrompt(null);
 
             help = UiKit.CreateText("Help", t,
-                "WASD：移動　Shift：走る　マウス：視点　Space：ジャンプ　V：一人称／三人称　E：調べる　Esc：メニュー", 22, UiKit.SubTextColor,
-                TextAnchor.LowerRight, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-1300, 16), new Vector2(-24, 56));
+                "WASD：移動　Shift：走る　マウス：視点　Space：ジャンプ　V：一人称／三人称　E：調べる　G：ゲームパッド　Esc：メニュー", 22, UiKit.SubTextColor,
+                TextAnchor.LowerRight, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-1560, 16), new Vector2(-24, 56));
             var helpShadow = help.gameObject.AddComponent<Shadow>();
             helpShadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
 

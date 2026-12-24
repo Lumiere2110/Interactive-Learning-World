@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Tablet",
+    "rootNamespace": "ILW.Tablet",
+    "references": ["ILW.Learning.Core", "ILW.Campus", "ILW.WorldMap", "ILW.Visualization", "ILW.LearningUI", "UnityEngine.UI"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

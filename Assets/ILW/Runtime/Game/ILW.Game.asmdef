@@ -18,6 +18,8 @@
         "ILW.Save",
         "ILW.Visualization",
         "ILW.LearningUI",
+        "ILW.WorldMap",
+        "ILW.Tablet",
         "Unity.InputSystem",
         "UnityEngine.UI"
     ],

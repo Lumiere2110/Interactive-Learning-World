@@ -24,6 +24,7 @@ namespace ILW.Game
         private readonly InputAction zoom;
         private readonly InputAction jump;
         private readonly InputAction click;
+        private readonly InputAction tablet;
 
         public GameInput()
         {
@@ -44,6 +45,7 @@ namespace ILW.Game
             zoom = map.AddAction("Zoom", InputActionType.Value, "<Mouse>/scroll/y");
             jump = map.AddAction("Jump", InputActionType.Button, "<Keyboard>/space");
             click = map.AddAction("Click", InputActionType.Button, "<Mouse>/leftButton");
+            tablet = map.AddAction("Tablet", InputActionType.Button, "<Keyboard>/g");
             map.Enable();
         }
 
@@ -58,6 +60,8 @@ namespace ILW.Game
         public bool ToggleViewPressed => toggleView.WasPressedThisFrame() | (Touch != null && Touch.TakeToggleView());
         public bool BackPressed => back.WasPressedThisFrame() | (Touch != null && Touch.TakeMenu());
         public bool JumpPressed => jump.WasPressedThisFrame() | (Touch != null && Touch.TakeJump());
+        /// <summary>ゲームパッド（G キー・スマホの「パッド」）。</summary>
+        public bool TabletPressed => tablet.WasPressedThisFrame() | (Touch != null && Touch.TakeTablet());
         /// <summary>マウスの左ボタンを押した（Web 版：画面をクリックしたらマウスを閉じ込める。タッチのときは閉じ込めないので false）。</summary>
         public bool ClickPressed => Touch == null && click.WasPressedThisFrame();
         /// <summary>右ボタンを押している間だけ、観察の視点を回す。</summary>

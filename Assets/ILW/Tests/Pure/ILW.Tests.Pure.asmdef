@@ -16,6 +16,7 @@
         "ILW.Campus",
         "ILW.Lab.Layout",
         "ILW.EMBuilding.Layout",
+        "ILW.WorldMap",
         "ILW.Lab.Content",
         "ILW.Algo.Core",
         "ILW.Algo.Sorting",

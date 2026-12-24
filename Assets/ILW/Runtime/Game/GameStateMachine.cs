@@ -16,6 +16,8 @@ namespace ILW.Game
         Paused,
         /// <summary>出口で「タイトル画面に戻りますか？」を聞いている。</summary>
         ConfirmingExit,
+        /// <summary>ゲームパッド（G キー）を開いている（キャラクターは止まり、カーソルが出る）。</summary>
+        UsingTablet,
     }
 
     /// <summary>
@@ -24,6 +26,7 @@ namespace ILW.Game
     /// Title ─Start→ Exploring ─UseTerminal→ ChoosingLesson ─EnterLesson→ InLesson ─ExitLesson→ Exploring
     ///                  │                       └─CancelChoosing→ Exploring
     ///                  ├─AskExit→ ConfirmingExit ─ConfirmExit→ Title ／ ─DeclineExit→ Exploring
+    ///                  ├─OpenTablet→ UsingTablet ─CloseTablet→ Exploring
     ///                  └ Exploring・InLesson ─Pause→ Paused ─Resume→ 元の状態（InLesson からは CloseLessonFromPause で Exploring）
     /// </code>
     /// </summary>
@@ -68,6 +71,10 @@ namespace ILW.Game
                 throw new InvalidOperationException("教材を開いていないので閉じられない。");
             Set(GameState.Exploring);
         }
+
+        /// <summary>ゲームパッドを開く（歩いているときだけ）。</summary>
+        public void OpenTablet() => Move(GameState.UsingTablet, GameState.Exploring);
+        public void CloseTablet() => Move(GameState.Exploring, GameState.UsingTablet);
 
         public void AskExit() => Move(GameState.ConfirmingExit, GameState.Exploring);
         public void ConfirmExit() => Move(GameState.Title, GameState.ConfirmingExit);

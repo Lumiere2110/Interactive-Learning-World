@@ -41,7 +41,7 @@ namespace ILW.Game
         public const float StickRadius = 110f;
 
         [Flags]
-        private enum Press { None = 0, Interact = 1, Jump = 2, ToggleView = 4, Menu = 8 }
+        private enum Press { None = 0, Interact = 1, Jump = 2, ToggleView = 4, Menu = 8, Tablet = 16 }
 
         private Canvas canvas;
         private RectTransform root, controls, stickBase, stickKnob, portrait;
@@ -104,6 +104,9 @@ namespace ILW.Game
             // 右上：メニュー（Esc の代わり）
             var menu = UiKit.Button(controls, "Touch_Menu", "メニュー", () => pending |= Press.Menu, 24);
             Place(menu, new Vector2(1, 1), new Vector2(-190, -80), new Vector2(-20, -16));
+            // その左：ゲームパッド（G キーの代わり）
+            var pad = UiKit.Button(controls, "Touch_Tablet", "パッド", () => pending |= Press.Tablet, 24);
+            Place(pad, new Vector2(1, 1), new Vector2(-370, -80), new Vector2(-200, -16));
 
             // 縦向きの案内（いちばん手前。後ろを押せないようにふさぐ）
             var p = UiKit.CreatePanel("Portrait", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.04f, 0.06f, 0.09f, 1f));
@@ -215,6 +218,7 @@ namespace ILW.Game
         public bool TakeJump() => Take(Press.Jump);
         public bool TakeToggleView() => Take(Press.ToggleView);
         public bool TakeMenu() => Take(Press.Menu);
+        public bool TakeTablet() => Take(Press.Tablet);
 
         /// <summary>歩いている間だけ操作を出す。隠すときは押しかけの入力を捨てる。</summary>
         public void SetExploringVisible(bool visible)

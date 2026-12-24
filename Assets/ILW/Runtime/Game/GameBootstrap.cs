@@ -29,7 +29,7 @@ namespace ILW.Game
     /// 入力を状態（タイトル／探索中／教材選び／教材中／メニュー／出口の確認）に応じて各システムへ渡す。
     /// 各システムどうしは直接つながらない。
     /// </summary>
-    public sealed class GameBootstrap : MonoBehaviour
+    public sealed partial class GameBootstrap : MonoBehaviour
     {
         private GameInput input;
         private LessonSession session;
@@ -60,6 +60,8 @@ namespace ILW.Game
         FromLab,
         /// <summary>電磁気学研究棟から戻った：その連絡通路のドアの前（タイトル画面は出さない）。</summary>
         FromEMBuilding,
+        /// <summary>マップのテレポート：<see cref="NextDestination"/> の行き先（タイトル画面は出さない）。</summary>
+        Teleport,
     }
 
         public GameStateMachine States { get; private set; }
@@ -179,6 +181,7 @@ namespace ILW.Game
             if (CurrentFacility == Facility.Campus) BuildCampus();
             else if (CurrentFacility == Facility.EMBuilding) BuildEMBuilding();
             else BuildLab();
+            ApplyArrivalDestination();
             States = new GameStateMachine(CurrentFacility == Facility.Campus && ArrivedAs == Arrival.Default ? GameState.Title : GameState.Exploring);
 
             BuildPlayer();
@@ -217,6 +220,7 @@ namespace ILW.Game
             LessonPanel.CloseRequested += CloseLesson;
             Menus = MenuScreens.Create(!BrowserBridge.IsWeb, BrowserBridge.IsWeb);
             WireMenus();
+            BuildTablet();
             if (EventSystem.current == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
@@ -226,12 +230,16 @@ namespace ILW.Game
             input = new GameInput { Touch = Touch };
             ApplySettings(false);
             ApplyState(States.State, States.State);
+            if (arrivalNotice != null) Hud.ShowNotice(arrivalNotice, 4f);
         }
+
+        private CampusPlan PlanCampus() =>
+            CampusLayout.Plan(Catalog.Lessons.Where(l => !EMBuildingLayout.IsBuildingLesson(l.Id.Value)).Select(l => new CampusLesson(l.Id, l.Unit)));
 
         private void BuildCampus()
         {
             // 電磁気学研究棟の教材はキャンパスの棟に出さない（研究棟の実験装置に出す）
-            Plan = CampusLayout.Plan(Catalog.Lessons.Where(l => !EMBuildingLayout.IsBuildingLesson(l.Id.Value)).Select(l => new CampusLesson(l.Id, l.Unit)));
+            Plan = PlanCampus();
             Campus = CampusBuilder.Build(Plan);
             foreach (var t in Campus.Terminals) t.Used += UseTerminal;
             foreach (var d in Campus.Doors) WireDoor(d);
@@ -309,11 +317,14 @@ namespace ILW.Game
 
         public const string LabRoomsFolder = "Lab/Rooms";
 
+        private static IReadOnlyList<LabRoomData> ParseLabRooms() =>
+            LabRoomParser.ParseAll(Resources.LoadAll<TextAsset>(LabRoomsFolder).Select(a => (a.name, a.text)));
+
         private void BuildLab()
         {
             try
             {
-                LabRooms = LabRoomParser.ParseAll(Resources.LoadAll<TextAsset>(LabRoomsFolder).Select(a => (a.name, a.text)));
+                LabRooms = ParseLabRooms();
             }
             catch (LabContentException e)
             {
@@ -669,6 +680,7 @@ namespace ILW.Game
                     if (ReadDeviceInput)
                     {
                         if (input.BackPressed) { Pause(); return; }
+                        if (input.TabletPressed) { OpenTablet(); return; }
                         if (BrowserBridge.IsWeb && Touch == null)
                         {
                             // Web 版：画面をクリックしたときだけマウスを閉じ込める（メニューを Esc で閉じた直後に、その Esc の続きで閉じ込めない）
@@ -716,6 +728,10 @@ namespace ILW.Game
                         if (Menus.SettingsVisible) Menus.HideSettings();
                         else Resume();
                     }
+                    break;
+
+                case GameState.UsingTablet:
+                    UpdateTablet();
                     break;
 
                 case GameState.ConfirmingExit:
@@ -1209,6 +1225,7 @@ namespace ILW.Game
             if (exploring && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
             // メニューの間は時間を止める（教材の自動再生・歩く動きも止まる）
             Time.timeScale = to == GameState.Paused ? 0f : 1f;
+            ApplyTabletState(to);
 
             switch (to)
             {
@@ -1244,7 +1261,7 @@ namespace ILW.Game
         {
             var lessons = Plan.Rooms.Sum(r => r.Lessons.Count);
             return Plan.Wings.Count + "つの棟・" + Plan.Rooms.Count + "つの部屋・" + lessons + "つの教材\n"
-                   + (Touch != null ? "操作：左側で移動　右側をなぞって視点　右下のボタンで調べる・跳ぶ" : "操作：WASD 移動　マウス 視点　E 調べる　Esc メニュー");
+                   + (Touch != null ? "操作：左側で移動　右側をなぞって視点　右下のボタンで調べる・跳ぶ" : "操作：WASD 移動　マウス 視点　E 調べる　G ゲームパッド　Esc メニュー");
         }
 
         private void OnDestroy()

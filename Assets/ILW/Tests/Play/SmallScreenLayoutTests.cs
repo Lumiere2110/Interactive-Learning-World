@@ -270,6 +270,37 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator ゲームパッドとマップが収まり_場所の名前も切れない()
+        {
+            yield return Create(GameBootstrap.Facility.AlgorithmLab);
+            game.OpenTablet();
+            foreach (var size in Sizes)
+            {
+                SetSize(game.Tablet.Canvas, size);
+                game.Tablet.ShowHome();
+                Relayout(game.Tablet.Canvas);
+                AssertFits(game.Tablet.Canvas, "ホーム " + size);
+                game.Tablet.Launch("map");
+                foreach (var f in game.WorldMap.Facilities)
+                foreach (var l in f.Floors)
+                {
+                    game.MapApp.Show(f.Facility, l.Number);
+                    yield return null;
+                    Relayout(game.Tablet.Canvas);
+                    yield return null;
+                    AssertFits(game.Tablet.Canvas, f.Name + l.Label + " " + size);
+                    foreach (var p in l.Places)
+                    {
+                        game.MapApp.Ask(p);
+                        Relayout(game.Tablet.Canvas);
+                        AssertFits(game.Tablet.Canvas, "確認 " + p.Id + " " + size);
+                    }
+                    game.MapApp.Decline();
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator 歩くときの表示が収まる()
         {
             yield return Create(GameBootstrap.Facility.Campus);

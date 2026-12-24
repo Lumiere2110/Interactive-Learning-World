@@ -569,6 +569,11 @@ namespace ILW.Tests.Play
             s.Pause();
             Assert.Throws<System.InvalidOperationException>(() => s.CloseLessonFromPause(), "教材を開いていない");
             s.Resume();
+            s.OpenTablet();
+            Assert.Throws<System.InvalidOperationException>(() => s.Pause(), "ゲームパッドの間はメニューを開かない");
+            Assert.Throws<System.InvalidOperationException>(() => s.EnterLesson());
+            s.CloseTablet();
+            Assert.Throws<System.InvalidOperationException>(() => s.CloseTablet());
             s.AskExit();
             s.DeclineExit();
             s.AskExit();

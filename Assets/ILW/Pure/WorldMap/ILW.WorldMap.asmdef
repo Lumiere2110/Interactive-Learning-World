@@ -1,0 +1,7 @@
+{
+    "name": "ILW.WorldMap",
+    "rootNamespace": "ILW.WorldMap",
+    "references": ["ILW.Learning.Core", "ILW.Campus", "ILW.Lab.Layout", "ILW.EMBuilding.Layout"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

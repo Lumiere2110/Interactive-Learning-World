@@ -21,6 +21,8 @@
         "ILW.Algo.Trees", "ILW.Algo.Graphs", "ILW.Algo.Applied",
         "ILW.Visualization",
         "ILW.LearningUI",
+        "ILW.WorldMap",
+        "ILW.Tablet",
         "ILW.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",

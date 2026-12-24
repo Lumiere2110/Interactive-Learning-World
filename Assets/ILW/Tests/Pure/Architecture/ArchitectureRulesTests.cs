@@ -13,13 +13,13 @@ namespace ILW.Tests.Pure.Architecture
     {
         private static readonly string[] PureSystems =
         {
-            "ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math", "ILW.Save", "ILW.Campus", "ILW.Lab.Layout", "ILW.Lab.Content", "ILW.Algo.Core", "ILW.Algo.Sorting", "ILW.Algo.Basics", "ILW.Algo.Searching", "ILW.Algo.Structures", "ILW.Algo.Trees", "ILW.Algo.Graphs", "ILW.Algo.Applied", "ILW.Lab.Quiz",
+            "ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math", "ILW.Save", "ILW.Campus", "ILW.Lab.Layout", "ILW.Lab.Content", "ILW.Algo.Core", "ILW.Algo.Sorting", "ILW.Algo.Basics", "ILW.Algo.Searching", "ILW.Algo.Structures", "ILW.Algo.Trees", "ILW.Algo.Graphs", "ILW.Algo.Applied", "ILW.Lab.Quiz", "ILW.WorldMap",
         };
 
         private static readonly string[] RuntimeSystems =
         {
             "ILW.Game", "ILW.Player", "ILW.Camera", "ILW.World",
-            "ILW.Visualization", "ILW.LearningUI",
+            "ILW.Visualization", "ILW.LearningUI", "ILW.Tablet",
         };
 
         private static IReadOnlyList<AsmdefCatalog.Asmdef> all;
