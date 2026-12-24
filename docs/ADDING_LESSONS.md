@@ -16,6 +16,10 @@ Interactive Learning World は **教材提供型** です。教材（計算・�
 | 4 | `Assets/ILW/Runtime/LessonViews/<分野>.<単元>/` | 教材画面（操作部品と 3D 表示） | 任意 |
 | 5 | `Assets/ILW/Tests/Pure/…` ほか | テスト | ○ |
 
+**実験の教材**（理論 → 予測 → 実験 → 比較）は共通部品を使える：教材クラスは `ILW.Experiments`（`IntegerLessonBase`・`SingleChoice`・`ValueChoices`）、画面は `ILW.ExperimentUI`（`ExperimentFlowView`）、盤の上の電荷・矢印・曲線は `ILW.PhysicsBoard`（`BoardStage`）、その大きさの約束は `ILW.Models.Physics.Display`。例は `FieldLesson`・`FieldView`。
+
+**電磁気学研究棟の教材**は、`EMBuildingLayout.FloorLessons` で階に割り当てる（割り当てた階の実験室が開き、マップと案内板の「準備中」も消える）。新しい単元なら `LessonUnits` にも ID の始まりを足す。割り当てを忘れると画面左上に警告が出て、テストも失敗する。
+
 ブース・区画・保存・カメラは自動で対応します（コードの変更は不要）。
 
 ## 1. 教材ID を決める
@@ -77,9 +81,21 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
   "formulas": [{ "name": "用語と同じ名前", "expression": "x = v₀t cos θ", "meaning": "この式が言っていること" }],
   "sections": [{ "heading": "見出し", "body": "本文" }],
   "parameters": { "angle": { "label": "表示名", "help": "説明", "choices": { "id": "選択肢の表示名" } } },
-  "texts": { "キー": "文章（{名前} に計算結果が入る）" }
+  "texts": { "キー": "文章（{名前} に計算結果が入る）" },
+  "about": {
+    "updated": "2026-12-25",
+    "as_of": "2026-12-25",
+    "sources": [{ "name": "資料の名前", "url": "https://…", "checked": "2026-12-25" }],
+    "prerequisites": ["先に学ぶ教材のID"],
+    "related": ["関係する教材のID"],
+    "simplifications": ["現実より簡単にした点"]
+  }
 }
 ```
+
+- **`about` は新しい教材では必ず書く**（無いとテストが失敗する。2026-12-25 より前からある 3 教材だけが例外）。`sources` は 1 つ以上で、`checked` は自分で中身を確かめた日。確かめていない資料は書かない
+- `prerequisites`・`related`・`simplifications` は、無いときも空の配列で書く。`url` は本などで無ければ省ける。`as_of`（いつの時点の内容か）は **法令・規格を扱う教材では必ず書く**（これは機械では見分けられないので、人が確かめる）
+- 実験の教材では「1 理論」の終わりに、更新日・簡略化した点・出典が出る
 
 - 数式は Unicode の記号で書く（∀ ∈ ⇒ ⊆ ² など）。画面は同梱の日本語フォント Noto Sans JP で表示するので、**このフォントに無い文字（下付き数字 ₀₁₂ など）は Web 版で表示されない**。`FontCoverageTests` が教材データとコードの文字列を調べて知らせる
 - 解説の順番は「定義 → 数式 → 数式の意味 → いまの状態での理由」（設計書 §4.5）。用語の `term` と数式の `name` をそろえると、画面が定義と数式を並べて出す

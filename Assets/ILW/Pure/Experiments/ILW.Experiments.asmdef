@@ -1,0 +1,10 @@
+{
+    "name": "ILW.Experiments",
+    "rootNamespace": "ILW.Experiments",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

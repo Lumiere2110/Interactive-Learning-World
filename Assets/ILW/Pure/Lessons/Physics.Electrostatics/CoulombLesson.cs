@@ -12,18 +12,14 @@ namespace ILW.Lessons.Physics.Electrostatics
     ///
     /// パラメータ：q1・q2（−10〜+10 nC の整数）、r（1〜50 cm の整数）。計算は SI 単位で Model Engine（ILW.Models.Physics）が行う。
     /// 不正な値は理由付きで拒否し、状態を変えない。文章はすべて教材データの texts から組み立てる。
-    /// 研究棟の教材なので、キャンパスの棟には出さない（<see cref="IsEMBuildingLesson"/>）。
+    /// 研究棟の教材なので、キャンパスの棟には出さない（階の割り当ては EMBuildingLayout.FloorLessons）。
     /// </summary>
     [Lesson(IdText)]
     public sealed class CoulombLesson : ILessonModule, IParameterizable, IExplainable, IRestorable, IAssessable
     {
         public const string IdText = "physics.electrostatics.coulomb";
-        /// <summary>研究棟の教材の ID の始まり（キャンパスの棟には出さない）。</summary>
-        public const string EMBuildingPrefix = "physics.electrostatics.";
         public const string Q1 = "q1", Q2 = "q2", R = "r";
         public static readonly CoulombSetting Initial = new CoulombSetting(3, -2, 5);
-
-        public static bool IsEMBuildingLesson(LessonId id) => id.Value.StartsWith(EMBuildingPrefix, StringComparison.Ordinal);
 
         private static readonly LessonId LessonIdValue = LessonId.Parse(IdText);
         private static readonly IReadOnlyList<ParameterSpec> Specs = Array.AsReadOnly(new[]

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 
 namespace ILW.Learning.Core.Data
 {
@@ -17,11 +19,14 @@ namespace ILW.Learning.Core.Data
     ///   "sections": [{"heading": "...", "body": "..."}],
     ///   "parameters": {"size": {"label": "...", "help": "...", "choices": {"id": "表示名"}}},
     ///   "texts": {"キー": "文章テンプレート（{名前} に値が入る）"}   … 省略可
+    ///   "about": {"updated": "2026-12-25", "sources": [{"name": "...", "url": "https://...", "checked": "2026-12-25"}],
+    ///             "prerequisites": ["教材ID"], "related": ["教材ID"], "simplifications": ["..."], "as_of": "2026-12-25"}
+    ///             … 古い教材だけ省略可。書くなら url と as_of のほかは全部必要（無いときは空の配列と書く）
     /// }
     /// </summary>
     public static class LessonDefinitionParser
     {
-        private static readonly string[] TopKeys = { "id", "unit", "title", "summary", "goals", "terms", "formulas", "sections", "parameters", "texts" };
+        private static readonly string[] TopKeys = { "id", "unit", "title", "summary", "goals", "terms", "formulas", "sections", "parameters", "texts", "about" };
 
         public static LessonDefinition Parse(string json, string sourceName)
         {
@@ -132,8 +137,59 @@ namespace ILW.Learning.Core.Data
                     }
             }
 
+            var about = root["about"] == null ? null : About(root["about"], idText, p);
+
             if (p.Count > 0) throw new LessonDataException(sourceName, p);
-            return new LessonDefinition(id, unit, title, summary, goals, terms, formulas, sections, parameters, texts);
+            return new LessonDefinition(id, unit, title, summary, goals, terms, formulas, sections, parameters, texts, about);
+        }
+
+        private static LessonAbout About(JsonValue v, string selfId, List<string> p)
+        {
+            if (!Object(v, "about", new[] { "updated", "as_of", "sources", "prerequisites", "related", "simplifications" }, p)) return null;
+            var updated = Date(v, "updated", "about", p);
+            var asOf = v["as_of"] == null ? null : Date(v, "as_of", "about", p);
+            var sources = new List<LessonSource>();
+            foreach (var (item, path) in Array(v, "sources", "about", p, requireNonEmpty: true))
+                if (Object(item, path, new[] { "name", "url", "checked" }, p))
+                {
+                    var name = String(item, "name", path, p);
+                    var day = Date(item, "checked", path, p);
+                    var url = item["url"] == null ? null : String(item, "url", path, p);
+                    if (url != null && !url.StartsWith("https://", StringComparison.Ordinal) && !url.StartsWith("http://", StringComparison.Ordinal)) p.Add(path + ".url は http(s):// で始まること。");
+                    if (name != null && day != null) sources.Add(new LessonSource(name, url, day));
+                }
+            var before = Ids(v, "prerequisites", selfId, p);
+            var related = Ids(v, "related", selfId, p);
+            var simple = new List<string>();
+            foreach (var (item, path) in Array(v, "simplifications", "about", p, requireNonEmpty: false))
+            {
+                if (item.Kind != JsonKind.String || item.AsString.Trim().Length == 0) p.Add(path + " は空でない文字列であること。");
+                else simple.Add(item.AsString);
+            }
+            return p.Count > 0 ? null : new LessonAbout(updated, asOf, sources, before, related, simple);
+        }
+
+        private static List<LessonId> Ids(JsonValue v, string key, string selfId, List<string> p)
+        {
+            var list = new List<LessonId>();
+            foreach (var (item, path) in Array(v, key, "about", p, requireNonEmpty: false))
+            {
+                if (item.Kind != JsonKind.String) { p.Add(path + " は教材IDであること。"); continue; }
+                if (!LessonId.TryParse(item.AsString, out var id, out var error)) { p.Add(path + "：" + error); continue; }
+                if (item.AsString == selfId) p.Add(path + " に自分自身がある。");
+                else if (list.Any(x => x == id)) p.Add(path + " \"" + id + "\" が重複している。");
+                else list.Add(id);
+            }
+            return list;
+        }
+
+        private static string Date(JsonValue obj, string key, string path, List<string> p)
+        {
+            var s = String(obj, key, path, p);
+            if (s == null) return null;
+            if (DateTime.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) return s;
+            p.Add("\"" + path + "." + key + "\" は 2026-12-25 の形の、実際にある日付であること。");
+            return null;
         }
 
         private static string String(JsonValue obj, string key, string path, List<string> p)

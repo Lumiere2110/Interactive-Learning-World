@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ILW.Assessment;
+using ILW.Experiments;
 using ILW.Learning.Core;
 using ILW.Models.Physics;
 using ILW.Models.Physics.Display;

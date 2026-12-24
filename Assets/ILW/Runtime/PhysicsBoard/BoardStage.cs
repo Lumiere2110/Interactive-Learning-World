@@ -1,14 +1,14 @@
 using System.Collections.Generic;
-using ILW.Lessons.Physics.Electrostatics;
 using ILW.Models.Physics;
+using ILW.Models.Physics.Display;
 using ILW.Visualization.LowPoly;
 using ILW.Visualization.Text;
 using UnityEngine;
 
-namespace ILW.LessonViews.Physics.Electrostatics
+namespace ILW.PhysicsBoard
 {
     /// <summary>
-    /// 実験 2・3 の盤の上の 3D 表示の部品（計算はしない。渡された値を表示の約束どおりに置くだけ）。
+    /// 盤の上の 3D 表示の部品（計算はしない。渡された値を表示の約束どおりに置くだけ）。
     /// ステージの原点が盤の中心。盤の (x, y) [m] はローカルの (x, 高さ, y) × <see cref="CoulombDisplay.BoardToWorld"/>（+y は奥）。
     /// </summary>
     public sealed class BoardStage : MonoBehaviour
@@ -18,8 +18,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public static readonly Color GridColor = new Color(0.45f, 0.62f, 0.75f);
         public static readonly Color LineColor = new Color(0.20f, 0.24f, 0.32f);
         public static readonly Color PointColor = new Color(0.62f, 0.38f, 0.92f);
-        private static readonly Color LabelColor = new Color(0.10f, 0.12f, 0.16f);
-        public const float LabelSize = CoulombStage.LabelSize;
+        public const float LabelSize = BoardStyle.LabelSize;
 
         private readonly List<GameObject> parts = new List<GameObject>();
         private readonly List<Mesh> meshes = new List<Mesh>();
@@ -71,7 +70,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             var b = new MeshBuilder();
             b.Sphere(Vector3.zero, radius, 6, 12);
             var mesh = b.Build(name);
-            var go = Palette.CreateMeshObject(name, mesh, CoulombStage.ChargeColor(nanoCoulomb), transform, 0.4f);
+            var go = Palette.CreateMeshObject(name, mesh, BoardStyle.ChargeColor(nanoCoulomb), transform, 0.4f);
             go.transform.localPosition = center;
             AddMesh(go, name, mesh);
             if (label != null) Label(name + "_Label", label, new Vector3(center.x, 0.01f, center.z + radius + 0.07f));
@@ -136,8 +135,8 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         public void Label(string name, string text, Vector3 position)
         {
-            var t = Fonts.CreateWorldText(name, text, transform, new Vector3(position.x, 0.004f, position.z), LabelSize, LabelColor);
-            t.transform.localRotation = CoulombStage.FlatOnBoard; // 盤に寝かせる（立てると下半分が盤に隠れる）
+            var t = Fonts.CreateWorldText(name, text, transform, new Vector3(position.x, 0.004f, position.z), LabelSize, BoardStyle.Label);
+            t.transform.localRotation = BoardStyle.FlatOnBoard; // 盤に寝かせる（立てると下半分が盤に隠れる）
             Add(t.gameObject, name);
         }
 

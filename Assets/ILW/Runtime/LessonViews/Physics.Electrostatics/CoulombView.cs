@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using ILW.Assessment;
+using ILW.Experiments;
+using ILW.ExperimentUI;
 using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Lessons.Physics.Electrostatics;
@@ -13,9 +15,6 @@ using UnityEngine.UI;
 
 namespace ILW.LessonViews.Physics.Electrostatics
 {
-    /// <summary>学習の流れの段階（設計 §4.4。確認問題は「練習問題」のタブ）。</summary>
-    public enum CoulombStep { Theory, Predict, Experiment, Compare }
-
     /// <summary>
     /// 実験 1「クーロンの法則」の画面。左：段階（理論・予測・実験・比較）ごとの操作。右：結果・計算の手順・理想化と現実のずれ・表示の約束。
     /// 中央：実験台の上の電荷と力の矢印（<see cref="CoulombStage"/>）。計算も採点もしない（予測の比較も教材の純C# が行う）。
@@ -33,8 +32,8 @@ namespace ILW.LessonViews.Physics.Electrostatics
         private LessonTabs tabs;
         private ExercisePanel exercises;
 
-        private readonly Dictionary<CoulombStep, Button> stepButtons = new Dictionary<CoulombStep, Button>();
-        private readonly Dictionary<CoulombStep, List<GameObject>> stepParts = new Dictionary<CoulombStep, List<GameObject>>();
+        private readonly Dictionary<ExperimentStep, Button> stepButtons = new Dictionary<ExperimentStep, Button>();
+        private readonly Dictionary<ExperimentStep, List<GameObject>> stepParts = new Dictionary<ExperimentStep, List<GameObject>>();
         private readonly Dictionary<string, Button> ratioButtons = new Dictionary<string, Button>();
         private readonly Dictionary<Interaction, Button> kindButtons = new Dictionary<Interaction, Button>();
         private readonly Dictionary<string, Text> valueTexts = new Dictionary<string, Text>();
@@ -48,7 +47,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         public CoulombResult Result { get; private set; }
         public CoulombStage Stage { get; private set; }
-        public CoulombStep Step { get; private set; } = CoulombStep.Theory;
+        public ExperimentStep Step { get; private set; } = ExperimentStep.Theory;
         public PredictionTask Task { get; private set; }
         public string PredictedRatio { get; private set; }
         public Interaction? PredictedKind { get; private set; }
@@ -94,7 +93,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         private static string Label(LessonDefinition def, string id) => def.Parameters.TryGetValue(id, out var t) ? t.Label : id;
 
-        private void Part(CoulombStep step, Transform parent, Action build)
+        private void Part(ExperimentStep step, Transform parent, Action build)
         {
             if (!stepParts.TryGetValue(step, out var list)) stepParts[step] = list = new List<GameObject>();
             var before = parent.childCount;
@@ -107,22 +106,21 @@ namespace ILW.LessonViews.Physics.Electrostatics
             var steps = UiKit.ChoiceRow(left, "Steps", 40, 4);
             foreach (var (step, name, label) in new[]
                      {
-                         (CoulombStep.Theory, "theory", "1 理論"), (CoulombStep.Predict, "predict", "2 予測"),
-                         (CoulombStep.Experiment, "experiment", "3 実験"), (CoulombStep.Compare, "compare", "4 比較"),
+                         (ExperimentStep.Theory, "theory", "1 理論"), (ExperimentStep.Predict, "predict", "2 予測"),
+                         (ExperimentStep.Experiment, "experiment", "3 実験"), (ExperimentStep.Compare, "compare", "4 比較"),
                      })
             {
                 var captured = step;
                 stepButtons[step] = UiKit.Button(steps, "Step_" + name, label, () => SelectStep(captured), 19);
             }
 
-            Part(CoulombStep.Theory, left, () =>
+            Part(ExperimentStep.Theory, left, () =>
             {
                 UiKit.Heading(left, "理論：クーロンの法則");
-                theoryText = UiKit.Label(left, "Theory", "", 17, UiKit.TextColor);
-                theoryText.lineSpacing = 1.1f;
+                theoryText = TheoryBox.Create(left);
             });
 
-            Part(CoulombStep.Predict, left, () =>
+            Part(ExperimentStep.Predict, left, () =>
             {
                 UiKit.Heading(left, "予測：変えたら何倍？");
                 predictPrompt = UiKit.Label(left, "PredictPrompt", "", 18, UiKit.TextColor);
@@ -149,7 +147,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 commitButton = UiKit.Button(actions, "Pred_commit", "予測を決めて実験へ", Commit, 17);
             });
 
-            Part(CoulombStep.Experiment, left, () =>
+            Part(ExperimentStep.Experiment, left, () =>
             {
                 UiKit.Heading(left, "実験：値を変えて確かめる");
                 foreach (var id in new[] { CoulombLesson.Q1, CoulombLesson.Q2, CoulombLesson.R })
@@ -166,15 +164,15 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 }
                 applyButton = UiKit.Button(UiKit.Row(left, "ExpApplyRow", 40), "Exp_apply", "", ApplyPrediction, 17);
                 experimentText = UiKit.Label(left, "ExperimentText", "", 17, UiKit.TextColor);
-                compareButton = UiKit.Button(UiKit.Row(left, "ExpCompareRow", 38), "Exp_compare", "比較へ（予測と計算を並べる）", () => SelectStep(CoulombStep.Compare), 17);
+                compareButton = UiKit.Button(UiKit.Row(left, "ExpCompareRow", 38), "Exp_compare", "比較へ（予測と計算を並べる）", () => SelectStep(ExperimentStep.Compare), 17);
             });
 
-            Part(CoulombStep.Compare, left, () =>
+            Part(ExperimentStep.Compare, left, () =>
             {
                 UiKit.Heading(left, "比較：予測と計算");
                 compareText = UiKit.Label(left, "CompareText", "", 17, UiKit.TextColor);
                 compareText.lineSpacing = 1.1f;
-                UiKit.Button(UiKit.Row(left, "CmpAgainRow", 38), "Cmp_again", "次の予測へ（いまの設定から）", () => { ResetPrediction(); NewTask(); SelectStep(CoulombStep.Predict); }, 17);
+                UiKit.Button(UiKit.Row(left, "CmpAgainRow", 38), "Cmp_again", "次の予測へ（いまの設定から）", () => { ResetPrediction(); NewTask(); SelectStep(ExperimentStep.Predict); }, 17);
             });
         }
 
@@ -194,9 +192,9 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
         // ---------------- 操作 ----------------
 
-        public void SelectStep(CoulombStep step)
+        public void SelectStep(ExperimentStep step)
         {
-            if (step == CoulombStep.Predict && !Committed && (Task == null || (Result != null && !Task.Before.Equals(Result.Setting)))) CreateTask();
+            if (step == ExperimentStep.Predict && !Committed && (Task == null || (Result != null && !Task.Before.Equals(Result.Setting)))) CreateTask();
             Step = step;
             if (ExerciseMode) SetExerciseMode(false);
             ApplyStep();
@@ -287,7 +285,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (Task == null) { context.ShowMessage(texts.T("predict.unavailable")); return; }
             if (PredictedRatio == null || !PredictedKind.HasValue) { context.ShowMessage("倍率と向きの両方を選んでから決める。"); return; }
             Committed = true;
-            SelectStep(CoulombStep.Experiment);
+            SelectStep(ExperimentStep.Experiment);
         }
 
         /// <summary>予測した変更を実験台で行う（まとめて変える）。</summary>
@@ -356,7 +354,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (Result == null) return;
             if (!Committed)
             {
-                if (Step == CoulombStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
+                if (Step == ExperimentStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
                     CreateTask();
                 return;
             }
@@ -403,6 +401,8 @@ namespace ILW.LessonViews.Physics.Electrostatics
                           + SiFormat.Scientific(PhysicalConstants.Coulomb, 5) + " N·m²/C²");
             sb.AppendLine();
             foreach (var s in def.Sections.Take(2)) sb.AppendLine("<b>" + s.Heading + "</b>").AppendLine(s.Body).AppendLine();
+            var about = AboutText.Of(def);
+            if (about.Length > 0) sb.AppendLine(about).AppendLine();
             sb.Append("<color=#9AA8BA>次は「2 予測」：設定を変えたら力がどうなるかを、実験する前に答える。</color>");
             return sb.ToString();
         }
@@ -415,7 +415,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             foreach (var kv in kindButtons) UiKit.SetSelected(kv.Value, PredictedKind == kv.Key);
             UiKit.SetButtonText(numericToggle, NumericOn ? "数値でも予測する：する（押すとしない）" : "数値でも予測する：しない（任意。押すとする）");
             UiKit.SetSelected(numericToggle, NumericOn);
-            numericText.transform.parent.gameObject.SetActive(NumericOn && Step == CoulombStep.Predict);
+            numericText.transform.parent.gameObject.SetActive(NumericOn && Step == ExperimentStep.Predict);
             numericText.text = (Mantissa / 10.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ×10^" + Exponent + " N";
             commitButton.interactable = Task != null && !Committed;
         }
@@ -424,9 +424,9 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             var r = Result;
             var showApply = Committed && !Applied && Task != null;
-            applyButton.transform.parent.gameObject.SetActive(showApply && Step == CoulombStep.Experiment);
+            applyButton.transform.parent.gameObject.SetActive(showApply && Step == ExperimentStep.Experiment);
             if (showApply) UiKit.SetButtonText(applyButton, "予測した変更を実験台で行う（" + texts.ChangeText(Task) + "）");
-            compareButton.transform.parent.gameObject.SetActive(Applied && Step == CoulombStep.Experiment);
+            compareButton.transform.parent.gameObject.SetActive(Applied && Step == ExperimentStep.Experiment);
             var atTaskAfter = Applied && Task != null && r.Setting.Equals(Task.After);
             UiKit.SetWrapped(experimentText, atTaskAfter
                 ? "変えた後：" + texts.Result(r) + "\n変える前の力 " + CoulombTexts.Force(Task.BeforeResult.Magnitude) + " の " + SiFormat.RoundSig(Task.MeasuredRatio, 4).ToString(System.Globalization.CultureInfo.InvariantCulture) + " 倍。"

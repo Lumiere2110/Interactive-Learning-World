@@ -8,6 +8,7 @@
         "ILW.Models.Info",
         "ILW.Models.Eng",
         "ILW.Models.Physics",
+        "ILW.Experiments",
         "ILW.Lessons.Math.Sets",
         "ILW.Lessons.Info.Graph",
         "ILW.Lessons.Eng.Circuit",

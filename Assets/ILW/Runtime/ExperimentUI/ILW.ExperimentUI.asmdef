@@ -1,0 +1,14 @@
+{
+    "name": "ILW.ExperimentUI",
+    "rootNamespace": "ILW.ExperimentUI",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
+        "ILW.Experiments",
+        "ILW.LearningUI",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

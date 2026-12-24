@@ -140,5 +140,26 @@
     "exercise.value.how": "E = k|Q|/r² = {k} × |{Q}| / ({r})² = {e}",
     "exercise.correct": "正解：{answer}",
     "exercise.wrong": "不正解：正しくは {answer}"
+  },
+  "about": {
+    "updated": "2026-12-21",
+    "sources": [
+      {
+        "name": "NIST：CODATA 2022 真空の誘電率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?ep0",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "physics.electrostatics.coulomb"
+    ],
+    "related": [
+      "physics.electrostatics.superposition"
+    ],
+    "simplifications": [
+      "電荷は大きさの無い点とする",
+      "まわりは真空とする",
+      "試験電荷を置いても源の電荷は動かないとする"
+    ]
   }
 }

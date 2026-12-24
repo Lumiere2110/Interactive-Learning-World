@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using ILW.Campus;
-using ILW.EMBuilding.Layout;
 using ILW.Lab.Content;
 using ILW.Lab.Layout;
 using ILW.Tablet;
@@ -47,7 +46,7 @@ namespace ILW.Game
                 }
             }
             var preparing = new HashSet<string>(rooms.Where(r => r.IsPreparing).Select(r => r.Id));
-            return WorldMapData.Build(campus, lab, preparing.Contains, EMPlan ?? EMBuildingLayout.Plan());
+            return WorldMapData.Build(campus, lab, preparing.Contains, EMPlan ?? PlanEMBuilding());
         }
 
         private void BuildTablet()

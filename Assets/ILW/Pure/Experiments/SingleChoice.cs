@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using ILW.Assessment;
 
-namespace ILW.Lessons.Physics.Electrostatics
+namespace ILW.Experiments
 {
     /// <summary>
-    /// 1 つ選ぶ確認問題（実験 2・3）。正解は作るときに計算で決めて渡す（手書きの正解を持たない）。
+    /// 1 つ選ぶ確認問題（科目によらない）。正解は作るときに計算で決めて渡す（手書きの正解を持たない）。
     /// 採点は選んだものと正解を比べるだけ。間違いの選択肢には、その値になる理由（よくある間違い）を付けられる。
     /// </summary>
-    internal sealed class SingleChoice : IExercise
+    public sealed class SingleChoice : IExercise
     {
         private readonly Func<bool, GradeResult> grade;
         private readonly IReadOnlyDictionary<string, string> mistakes;
@@ -50,7 +50,7 @@ namespace ILW.Lessons.Physics.Electrostatics
     }
 
     /// <summary>値を選ぶ問題の選択肢づくり：正解とよくある間違いの値を、表示の文字が重ならないように並べる。</summary>
-    internal static class ValueChoices
+    public static class ValueChoices
     {
         /// <summary>
         /// 候補（id・値・間違いの理由）から、表示の文字が同じものを除いて並べ替える。正解（最初の候補）は必ず残る。

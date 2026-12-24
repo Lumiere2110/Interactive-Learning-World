@@ -14,8 +14,9 @@ namespace ILW.Learning.Core
             LessonId id, string unit, string title, string summary,
             IEnumerable<string> goals, IEnumerable<LessonTerm> terms, IEnumerable<LessonFormula> formulas,
             IEnumerable<LessonSection> sections, IEnumerable<ParameterText> parameters,
-            IDictionary<string, string> texts = null)
+            IDictionary<string, string> texts = null, LessonAbout about = null)
         {
+            About = about;
             Id = id;
             Unit = unit ?? throw new ArgumentNullException(nameof(unit));
             Title = title ?? throw new ArgumentNullException(nameof(title));
@@ -32,6 +33,8 @@ namespace ILW.Learning.Core
 
         public LessonId Id { get; }
         public Subject Subject => Id.Subject;
+        /// <summary>更新日・出典など（古い教材データには無い：null）。</summary>
+        public LessonAbout About { get; }
         /// <summary>単元の表示名（例：Sets）。</summary>
         public string Unit { get; }
         public string Title { get; }

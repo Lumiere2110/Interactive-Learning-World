@@ -36,6 +36,8 @@ namespace ILW.Models.Physics.Electrostatics
         /// <summary>クーロン力の大きさ F = k |q1 q2| / r² [N]。r は 0 より大きいこと。</summary>
         public static double ForceMagnitude(double q1, double q2, double r)
         {
+            if (double.IsNaN(q1) || double.IsInfinity(q1)) throw new ArgumentOutOfRangeException(nameof(q1), q1, "電気量は有限の値にする。");
+            if (double.IsNaN(q2) || double.IsInfinity(q2)) throw new ArgumentOutOfRangeException(nameof(q2), q2, "電気量は有限の値にする。");
             if (!(r > CoincidentDistance) || double.IsInfinity(r)) throw new ArgumentOutOfRangeException(nameof(r), r, "距離は 0 より大きい有限の値にする（点電荷どうしが重なると力は定義されない）。");
             return PhysicalConstants.Coulomb * System.Math.Abs(q1 * q2) / (r * r);
         }
@@ -71,6 +73,7 @@ namespace ILW.Models.Physics.Electrostatics
         public static bool TryField(IReadOnlyList<PointCharge> charges, Vec3 point, out Vec3 field)
         {
             if (charges == null) throw new ArgumentNullException(nameof(charges));
+            if (!point.IsFinite) throw new ArgumentException("点が有限の値でない：" + point, nameof(point));
             var sum = Vec3.Zero;
             for (var i = 0; i < charges.Count; i++)
             {
@@ -92,6 +95,7 @@ namespace ILW.Models.Physics.Electrostatics
         public static bool TryPotential(IReadOnlyList<PointCharge> charges, Vec3 point, out double potential)
         {
             if (charges == null) throw new ArgumentNullException(nameof(charges));
+            if (!point.IsFinite) throw new ArgumentException("点が有限の値でない：" + point, nameof(point));
             var sum = 0.0;
             foreach (var c in charges)
             {

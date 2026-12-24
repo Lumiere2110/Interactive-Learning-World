@@ -4,10 +4,10 @@ using System.Linq;
 using ILW.Assessment;
 using ILW.Learning.Core;
 
-namespace ILW.Lessons.Physics.Electrostatics
+namespace ILW.Experiments
 {
     /// <summary>
-    /// 整数のパラメータだけを持つ研究棟の教材の共通部分（実験 2・3）：状態の移り変わり、範囲の検査、保存からの復元、まとめての変更。
+    /// 整数のパラメータだけを持つ実験の教材の共通部分（科目によらない）：状態の移り変わり、範囲の検査、保存からの復元、まとめての変更。
     /// 値の組み合わせの検査（電荷を重ねない等）と計算は派生クラスが決める。不正な値は理由付きで拒否し、状態を変えない。
     /// </summary>
     public abstract class IntegerLessonBase : ILessonModule, IParameterizable, IExplainable, IRestorable, IAssessable

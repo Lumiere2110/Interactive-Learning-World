@@ -233,4 +233,4 @@ Q1〜Q13 はすべて §6 の推奨どおり。
   - 実験 3 の電荷どうしは 2 cm 以上離す（§4.2）、実験装置のメニューに「★ 済み」と「X/N 種類」（Q10）
   - 何も確かめていなかった「キャンパスの棟に出ない」のテストを直した
 - テスト：純C# 904／EditMode 904／PlayMode 217 すべて合格
-- 残り：2〜4 階を足す前に、階ごとの教材の振り分け（今は 1 階・静電気に固定）と、共通部品の置き場所（今は静電気のアセンブリの中）を見直す。極端な値（NaN など）の検査と構造テストへの登録
+- 2〜4 階を足す前の見直しは S2（2026-12-25）で済ませた：階ごとの教材の割り当て（`EMBuildingLayout.FloorLessons`）、共通部品の移動（`ILW.Experiments`・`ILW.ExperimentUI`・`ILW.PhysicsBoard`）、有限でない値の検査、構造テストへの登録。上の `LessonPrefix`・`LessonOrder` は `LessonUnits`・`FloorLessons` に置き換えた

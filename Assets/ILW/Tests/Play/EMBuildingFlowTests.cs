@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using ILW.Campus;
 using ILW.EMBuilding.Layout;
+using ILW.Experiments;
 using ILW.Game;
 using ILW.Learning.Core;
+using ILW.LearningUI;
 using ILW.LessonViews.Physics.Electrostatics;
 using ILW.Lessons.Physics.Electrostatics;
+using ILW.Models.Physics.Display;
+using ILW.PhysicsBoard;
 using ILW.Save;
 using ILW.Visualization.Text;
 using ILW.World;
@@ -56,6 +60,7 @@ namespace ILW.Tests.Play
             Time.captureDeltaTime = 0f;
             Time.timeScale = 1f;
             GameBootstrap.FacilityOverride = null;
+            GameBootstrap.EMLessonsOverride = null;
             GameBootstrap.NextArrival = GameBootstrap.Arrival.Default;
             GameBootstrap.SceneLoader = name => SceneManager.LoadScene(name);
             foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
@@ -167,6 +172,16 @@ namespace ILW.Tests.Play
             Assert.AreEqual(4, EMBuildingLayout.FloorAt(y));
         }
 
+        /// <summary>かごから扉を通ってホールへ出て、実験室の扉の前まで歩く（着けなければ失敗）。</summary>
+        private IEnumerator WalkFromElevatorToRoomDoor(int floor)
+        {
+            var y = EMBuildingLayout.FloorY(floor);
+            yield return WalkTo(CampusBuilder.V(game.EMPlan.ElevatorDoor + new Vec2(0f, -1.2f), y), 10f, 0.3f);
+            var front = CampusBuilder.V(game.EMPlan.RoomDoor + new Vec2(-1.5f, 0f), y);
+            yield return WalkTo(front, 10f, 0.3f);
+            Assert.Less(FlatDistance(game.Motor.transform.position, front), 0.4f, floor + " 階の実験室の扉の前まで歩ける");
+        }
+
         [UnityTest]
         public IEnumerator 作っていない階の実験室は閉じていて入れない_出口は1階だけ()
         {
@@ -175,7 +190,7 @@ namespace ILW.Tests.Play
             yield return null;
             var p = game.EMPlan;
             var y = EMBuildingLayout.FloorY(2);
-            yield return WalkTo(CampusBuilder.V(p.RoomDoor, y) + Vector3.left * 1.5f, 10f, 0.3f);
+            yield return WalkFromElevatorToRoomDoor(2);
             yield return WalkTo(CampusBuilder.V(p.Bench, y), 3f, 0.3f);
             Assert.Less(game.Motor.transform.position.x, p.RoomDoor.X, "閉じたガラス戸の向こうに入れない");
             // 2 階には出口が無い：1 階の出口の位置に立っても確認は出ない
@@ -275,7 +290,7 @@ namespace ILW.Tests.Play
         {
             yield return OpenCoulomb();
             var view = (CoulombView)game.LessonPanel.View;
-            view.SelectStep(CoulombStep.Predict);
+            view.SelectStep(ExperimentStep.Predict);
             Assert.IsNotNull(view.Task);
             StringAssert.Contains("いま q1 = +3 nC、q2 = -2 nC、r = 5 cm。", view.PromptText);
             Press("Pred_commit");
@@ -284,17 +299,17 @@ namespace ILW.Tests.Play
             view.ChooseKind(view.Task.CorrectKind);
             Press("Pred_commit");
             Assert.IsTrue(view.Committed);
-            Assert.AreEqual(CoulombStep.Experiment, view.Step);
+            Assert.AreEqual(ExperimentStep.Experiment, view.Step);
             var after = view.Task.After;
             Press("Exp_apply");
             Assert.IsTrue(view.Applied);
             Assert.AreEqual(after, view.Result.Setting, "予測した変更が実験台の設定になる");
             Assert.IsTrue(view.Comparison.RatioCorrect && view.Comparison.KindCorrect);
             Press("Exp_compare");
-            Assert.AreEqual(CoulombStep.Compare, view.Step);
+            Assert.AreEqual(ExperimentStep.Compare, view.Step);
             StringAssert.Contains("一致", view.CompareText);
             Press("Cmp_again");
-            Assert.AreEqual(CoulombStep.Predict, view.Step);
+            Assert.AreEqual(ExperimentStep.Predict, view.Step);
             Assert.IsFalse(view.Committed);
             Assert.AreEqual(after, view.Task.Before, "次の予測はいまの設定から");
         }
@@ -304,7 +319,7 @@ namespace ILW.Tests.Play
         {
             yield return OpenCoulomb();
             var view = (CoulombView)game.LessonPanel.View;
-            view.SelectStep(CoulombStep.Experiment);
+            view.SelectStep(ExperimentStep.Experiment);
             for (var i = 0; i < 3; i++) Press("Val_q1_plus5");
             Assert.AreEqual(8, view.Result.Setting.Q1, "+3 → +8 → 範囲外（13）は拒否して 8 のまま");
             StringAssert.Contains("範囲外", game.LessonPanel.NoticeText);
@@ -334,6 +349,70 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator 教材を割り当てた階の実験室が開き_その階の実験だけが選べて_その階の実験台に出る()
+        {
+            GameBootstrap.EMLessonsOverride = new Dictionary<int, IReadOnlyList<string>>
+            {
+                { 1, new[] { CoulombLesson.IdText } }, { 2, new[] { SuperpositionLesson.IdText, FieldLesson.IdText } },
+            };
+            yield return Create(GameBootstrap.Facility.EMBuilding);
+            string[] Picks() => game.Menus.ButtonNames().Where(n => n.StartsWith("Pick_") && n != "Pick_Cancel").ToArray();
+            game.UseTerminal(game.EM.TerminalOf(1));
+            CollectionAssert.AreEqual(new[] { "Pick_" + CoulombLesson.IdText }, Picks());
+            game.CancelChoosing();
+
+            game.GoToFloor(2);
+            StringAssert.DoesNotContain("準備中", game.Hud.NoticeText);
+            Assert.AreEqual(2, game.EM.Terminals.Count);
+            game.WorldMap.TryFind("em.2.room", out var d);
+            Assert.IsFalse(d.Place.Preparing, "マップにも準備中と出さない");
+            // ホールから扉を通って実験室へ歩いて入れる
+            yield return null;
+            yield return WalkFromElevatorToRoomDoor(2);
+            yield return WalkTo(CampusBuilder.V(game.EMPlan.RoomDoor + new Vec2(1.5f, 0f)), 6f);
+            Assert.IsTrue(game.EMPlan.Room.Contains(new Vec2(game.Motor.transform.position.x, game.Motor.transform.position.z)), "2 階の実験室に入れる");
+
+            game.UseTerminal(game.EM.TerminalOf(2));
+            CollectionAssert.AreEqual(new[] { "Pick_" + SuperpositionLesson.IdText, "Pick_" + FieldLesson.IdText }, Picks());
+            Press("Pick_" + FieldLesson.IdText);
+            yield return null;
+            Assert.AreEqual(GameState.InLesson, game.States.State);
+            var view = (FieldView)game.LessonPanel.View;
+            Assert.AreEqual(2, EMBuildingLayout.FloorAt(view.Stage.transform.position.y), "2 階の実験台の上に出る");
+            StringAssert.Contains("更新日：2026-12-21", view.TheoryText);
+            StringAssert.Contains("NIST", view.TheoryText);
+        }
+
+        [UnityTest]
+        public IEnumerator 理論の文は_画面に入りきらなくても最後の出典まで流して読める([Values(CoulombLesson.IdText, FieldLesson.IdText, SuperpositionLesson.IdText)] string id)
+        {
+            yield return OpenEM(id);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            var text = game.LessonPanel.GetComponentsInChildren<UnityEngine.UI.Text>().Single(t => t.name == "Theory");
+            StringAssert.Contains("更新日", UiKit.Plain(text), id);
+            var scroll = text.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+            Assert.IsNotNull(scroll, id + "：流せる欄の中にある");
+            scroll.verticalNormalizedPosition = 0f;
+            Canvas.ForceUpdateCanvases();
+            Vector3[] t4 = new Vector3[4], v4 = new Vector3[4], c4 = new Vector3[4];
+            text.rectTransform.GetWorldCorners(t4);
+            ((RectTransform)scroll.transform).GetWorldCorners(v4);
+            ((RectTransform)scroll.transform.parent).GetWorldCorners(c4);
+            Assert.GreaterOrEqual(t4[0].y, v4[0].y - 0.5f, id + "：最後まで流すと文の下の端が欄に入る");
+            Assert.GreaterOrEqual(v4[0].y, c4[0].y - 0.5f, id + "：欄は列からはみ出さない");
+            Assert.GreaterOrEqual(text.rectTransform.rect.height, text.preferredHeight - 1f, id + "：文は欠けない");
+        }
+
+        [UnityTest]
+        public IEnumerator どの階にも割り当てていない研究棟の教材は_隠さず知らせる()
+        {
+            GameBootstrap.EMLessonsOverride = new Dictionary<int, IReadOnlyList<string>> { { 1, new[] { CoulombLesson.IdText, FieldLesson.IdText } } };
+            yield return Create(GameBootstrap.Facility.EMBuilding);
+            Assert.IsTrue(game.Hud.GetComponentsInChildren<UnityEngine.UI.Text>(true).Single(t => t.name == "Warnings").text.Contains(SuperpositionLesson.IdText));
+        }
+
+        [UnityTest]
         public IEnumerator 実験2_電場とFの矢印が出て_試験電荷を変えてもEは同じ()
         {
             yield return OpenEM(FieldLesson.IdText);
@@ -346,7 +425,7 @@ namespace ILW.Tests.Play
             Assert.Greater(Vector3.Dot(arrows["Field"].dir, Vector3.right), 0.999f, "正の Q の右の点：E は右向き（外向き）");
             Assert.Greater(Vector3.Dot(arrows["Force"].dir, Vector3.right), 0.999f, "F（3.6 μN と小さい）も盤に沿って右向き（立たない）");
             StringAssert.Contains("3.60 kN/C", view.ResultText);
-            view.SelectStep(CoulombStep.Experiment);
+            view.SelectStep(ExperimentStep.Experiment);
             Press("Val_test_plus");
             Assert.AreEqual(2, view.Result.Setting.Test);
             StringAssert.Contains("E = 3.60 kN/C", view.ResultText, "q を 2 倍にしても E は同じ");
@@ -355,7 +434,7 @@ namespace ILW.Tests.Play
             Assert.AreEqual(2, view.Result.Setting.Test, "+7 は範囲外で拒否");
             StringAssert.Contains("範囲外", game.LessonPanel.NoticeText);
 
-            view.SelectStep(CoulombStep.Predict);
+            view.SelectStep(ExperimentStep.Predict);
             Assert.IsNotNull(view.Task);
             view.ChooseRatio(view.Task.CorrectRatio);
             view.ChooseSame(view.Task.CorrectSame);
@@ -383,14 +462,14 @@ namespace ILW.Tests.Play
             Assert.Greater(Vector3.Dot(arrows["Net"].dir, Vector3.right), 0.999f, "双極子の上の点：合成電場は右（+ から − へ）");
             StringAssert.Contains("2.54 kN/C", view.ResultText);
 
-            view.SelectStep(CoulombStep.Predict);
+            view.SelectStep(ExperimentStep.Predict);
             Assert.IsNotNull(view.Task);
             Assert.AreEqual(0, view.Stage.LineCount, "予測の間は電気力線を出さない");
             Assert.AreEqual(0, view.Stage.ArrowCount);
             Assert.IsNotNull(view.Stage.Find("Point"), "問題の P の印は出す");
             Press("Pred_dir_" + CompassDirection.Id(view.Task.CorrectDirection));
             Press("Pred_commit");
-            Assert.AreEqual(CoulombStep.Experiment, view.Step);
+            Assert.AreEqual(ExperimentStep.Experiment, view.Step);
             Assert.AreEqual(0, view.Stage.LineCount, "P を置くまでは出さない");
             Press("Exp_apply");
             Assert.AreEqual(view.Task.After, view.Result.Setting);
@@ -398,7 +477,7 @@ namespace ILW.Tests.Play
             Press("Exp_compare");
             StringAssert.Contains("一致", view.CompareText);
 
-            view.SelectStep(CoulombStep.Experiment);
+            view.SelectStep(ExperimentStep.Experiment);
             Press("Preset_three");
             Assert.AreEqual(3, view.Result.Contributions.Count);
             Press("Edit_p");
@@ -437,10 +516,10 @@ namespace ILW.Tests.Play
             var view = (CoulombView)game.LessonPanel.View;
 
             // 未確定のまま「2 予測」を開いてリセットすると、問題文と 3D が初期設定で揃う
-            view.SelectStep(CoulombStep.Experiment);
+            view.SelectStep(ExperimentStep.Experiment);
             Press("Val_q1_plus5");
             Assert.AreEqual(8, view.Result.Setting.Q1);
-            view.SelectStep(CoulombStep.Predict);
+            view.SelectStep(ExperimentStep.Predict);
             StringAssert.Contains("q1 = +8 nC", view.PromptText);
             Press("ResetButton");
             Assert.AreEqual(CoulombLesson.Initial, view.Result.Setting);
@@ -490,10 +569,10 @@ namespace ILW.Tests.Play
             var view = (FieldView)game.LessonPanel.View;
 
             // 未確定のまま「2 予測」でリセットすると課題を作り直す
-            view.SelectStep(CoulombStep.Experiment);
+            view.SelectStep(ExperimentStep.Experiment);
             Press("Val_source_plus5");
             Assert.AreEqual(9, view.Result.Setting.Source);
-            view.SelectStep(CoulombStep.Predict);
+            view.SelectStep(ExperimentStep.Predict);
             StringAssert.Contains("Q = +9 nC", view.PromptText);
             Press("ResetButton");
             Assert.AreEqual(FieldLesson.Initial, view.Result.Setting);
@@ -531,9 +610,9 @@ namespace ILW.Tests.Play
             var view = (SuperpositionView)game.LessonPanel.View;
 
             // 未確定のまま「2 予測」でリセットすると、初期配置の課題に作り直し答えは隠したまま
-            view.SelectStep(CoulombStep.Experiment);
+            view.SelectStep(ExperimentStep.Experiment);
             Press("Preset_three");
-            view.SelectStep(CoulombStep.Predict);
+            view.SelectStep(ExperimentStep.Predict);
             StringAssert.Contains("C = -4 nC", view.PromptText);
             Assert.IsFalse(view.AnswersShown);
             Assert.AreEqual(0, view.Stage.LineCount);
@@ -569,7 +648,7 @@ namespace ILW.Tests.Play
             StringAssert.Contains("一致", view.CompareText);
 
             // 適用後に別設定に変えても比較の記録は残り、実験欄は自由実験の表示になる
-            view.SelectStep(CoulombStep.Experiment);
+            view.SelectStep(ExperimentStep.Experiment);
             Press("Preset_same");
             StringAssert.Contains("配置を選ぶか", view.ExperimentText);
             Press("Exp_compare");
@@ -623,7 +702,7 @@ namespace ILW.Tests.Play
             var mats1 = SharedMaterials(v1.Stage);
             Assert.IsNotEmpty(m1);
             Assert.IsNotEmpty(mats1);
-            v1.SelectStep(CoulombStep.Experiment);
+            v1.SelectStep(ExperimentStep.Experiment);
             Press("Val_r_plus");
             yield return null;
             Assert.IsTrue(m1.All(m => m == null), "CoulombStage 再描画で古い動的メッシュを破棄する");
@@ -646,7 +725,7 @@ namespace ILW.Tests.Play
             var mats2 = SharedMaterials(v2.Stage);
             Assert.Greater(m2.Count, 20);
             Assert.IsNotEmpty(mats2);
-            v2.SelectStep(CoulombStep.Experiment);
+            v2.SelectStep(ExperimentStep.Experiment);
             Press("Val_test_plus");
             yield return null;
             Assert.IsTrue(m2.All(m => m == null), "実験 2 の再描画で古い動的メッシュを破棄する");
@@ -672,7 +751,7 @@ namespace ILW.Tests.Play
             Assert.IsTrue(mats3.All(m => m != null));
             Assert.IsTrue(font != null);
 
-            v3.SelectStep(CoulombStep.Experiment);
+            v3.SelectStep(ExperimentStep.Experiment);
             Press("Preset_three");
             yield return null;
             var m3After = DynamicMeshes(v3.Stage);
@@ -690,7 +769,7 @@ namespace ILW.Tests.Play
         {
             yield return OpenCoulomb();
             var view = (CoulombView)game.LessonPanel.View;
-            view.SelectStep(CoulombStep.Predict);
+            view.SelectStep(ExperimentStep.Predict);
             Press("PredNum_on");
             Assert.IsTrue(view.NumericOn);
 

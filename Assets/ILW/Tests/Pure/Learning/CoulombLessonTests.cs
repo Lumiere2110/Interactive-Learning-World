@@ -106,7 +106,6 @@ namespace ILW.Tests.Pure.Learning
         [Test]
         public void 研究棟の教材の印は建物の配置と同じ()
         {
-            Assert.AreEqual(CoulombLesson.EMBuildingPrefix, EMBuildingLayout.LessonPrefix);
             Assert.IsTrue(EMBuildingLayout.IsBuildingLesson(CoulombLesson.IdText));
             Assert.IsFalse(EMBuildingLayout.IsBuildingLesson("eng.circuit.dc"));
         }
@@ -114,11 +113,8 @@ namespace ILW.Tests.Pure.Learning
         [Test]
         public void 実験装置のメニューは実験1_2_3の順で_教材のIDと一致する()
         {
-            CollectionAssert.AreEqual(new[] { CoulombLesson.IdText, FieldLesson.IdText, SuperpositionLesson.IdText }, EMBuildingLayout.LessonOrder);
-            Assert.AreEqual(0, EMBuildingLayout.OrderOf(CoulombLesson.IdText));
-            Assert.AreEqual(2, EMBuildingLayout.OrderOf(SuperpositionLesson.IdText));
-            Assert.AreEqual(3, EMBuildingLayout.OrderOf("physics.electrostatics.other"), "一覧に無いものは後ろ");
-            foreach (var id in EMBuildingLayout.LessonOrder) Assert.IsTrue(EMBuildingLayout.IsBuildingLesson(id));
+            CollectionAssert.AreEqual(new[] { CoulombLesson.IdText, FieldLesson.IdText, SuperpositionLesson.IdText }, EMBuildingLayout.Plan().Floor(1).Lessons);
+            foreach (var id in EMBuildingLayout.FloorLessons.Values.SelectMany(l => l)) Assert.IsTrue(EMBuildingLayout.IsBuildingLesson(id), id);
         }
 
         [Test]

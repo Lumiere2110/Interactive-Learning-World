@@ -3,15 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using ILW.Assessment;
+using ILW.Experiments;
 using ILW.Learning.Core;
 using ILW.LearningUI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ILW.LessonViews.Physics.Electrostatics
+namespace ILW.ExperimentUI
 {
     /// <summary>
-    /// 実験 2・3 の画面の共通部分：左の列の「1 理論・2 予測・3 実験・4 比較」の切り替え、観察と練習問題のタブ、理論の文。
+    /// 実験の教材の画面の共通部分（科目によらない）：左の列の「1 理論・2 予測・3 実験・4 比較」の切り替え、観察と練習問題のタブ、理論の文。
     /// 段階ごとの部品は派生クラスが作る。計算も採点もしない（教材の純C# が行う）。
     /// ボタンの名前：Step_theory / Step_predict / Step_experiment / Step_compare。
     /// </summary>
@@ -23,11 +24,11 @@ namespace ILW.LessonViews.Physics.Electrostatics
         protected LessonSnapshot Snapshot { get; private set; }
         private LessonTabs tabs;
         private ExercisePanel exercises;
-        private readonly Dictionary<CoulombStep, Button> stepButtons = new Dictionary<CoulombStep, Button>();
-        private readonly Dictionary<CoulombStep, List<GameObject>> stepParts = new Dictionary<CoulombStep, List<GameObject>>();
+        private readonly Dictionary<ExperimentStep, Button> stepButtons = new Dictionary<ExperimentStep, Button>();
+        private readonly Dictionary<ExperimentStep, List<GameObject>> stepParts = new Dictionary<ExperimentStep, List<GameObject>>();
         private Text theoryText;
 
-        public CoulombStep Step { get; private set; } = CoulombStep.Theory;
+        public ExperimentStep Step { get; private set; } = ExperimentStep.Theory;
         public bool ExerciseMode => tabs != null && tabs.ExerciseSelected;
         public ExercisePanel Exercises => exercises;
         public string TheoryText => UiKit.Plain(theoryText);
@@ -65,7 +66,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         protected abstract string TheoryHeading { get; }
         protected abstract string TheoryNext { get; }
 
-        private void Part(CoulombStep step, Transform parent, Action build)
+        private void Part(ExperimentStep step, Transform parent, Action build)
         {
             if (!stepParts.TryGetValue(step, out var list)) stepParts[step] = list = new List<GameObject>();
             var before = parent.childCount;
@@ -78,27 +79,26 @@ namespace ILW.LessonViews.Physics.Electrostatics
             var steps = UiKit.ChoiceRow(left, "Steps", 40, 4);
             foreach (var (step, name, label) in new[]
                      {
-                         (CoulombStep.Theory, "theory", "1 理論"), (CoulombStep.Predict, "predict", "2 予測"),
-                         (CoulombStep.Experiment, "experiment", "3 実験"), (CoulombStep.Compare, "compare", "4 比較"),
+                         (ExperimentStep.Theory, "theory", "1 理論"), (ExperimentStep.Predict, "predict", "2 予測"),
+                         (ExperimentStep.Experiment, "experiment", "3 実験"), (ExperimentStep.Compare, "compare", "4 比較"),
                      })
             {
                 var captured = step;
                 stepButtons[step] = UiKit.Button(steps, "Step_" + name, label, () => SelectStep(captured), 19);
             }
-            Part(CoulombStep.Theory, left, () =>
+            Part(ExperimentStep.Theory, left, () =>
             {
                 UiKit.Heading(left, TheoryHeading);
-                theoryText = UiKit.Label(left, "Theory", "", 17, UiKit.TextColor);
-                theoryText.lineSpacing = 1.1f;
+                theoryText = TheoryBox.Create(left);
             });
-            Part(CoulombStep.Predict, left, () => BuildPredict(left));
-            Part(CoulombStep.Experiment, left, () => BuildExperiment(left));
-            Part(CoulombStep.Compare, left, () => BuildCompare(left));
+            Part(ExperimentStep.Predict, left, () => BuildPredict(left));
+            Part(ExperimentStep.Experiment, left, () => BuildExperiment(left));
+            Part(ExperimentStep.Compare, left, () => BuildCompare(left));
         }
 
-        public void SelectStep(CoulombStep step)
+        public void SelectStep(ExperimentStep step)
         {
-            if (step == CoulombStep.Predict) EnsureTask();
+            if (step == ExperimentStep.Predict) EnsureTask();
             Step = step;
             if (ExerciseMode) SetExerciseMode(false);
             ApplyStep();
@@ -181,6 +181,8 @@ namespace ILW.LessonViews.Physics.Electrostatics
             foreach (var f in def.Formulas)
                 sb.AppendLine("<b>" + f.Name + "</b>　<color=#9CC8FF>" + f.Expression + "</color>").AppendLine(f.Meaning).AppendLine();
             foreach (var s in def.Sections.Take(2)) sb.AppendLine("<b>" + s.Heading + "</b>").AppendLine(s.Body).AppendLine();
+            var about = AboutText.Of(def);
+            if (about.Length > 0) sb.AppendLine(about).AppendLine();
             sb.Append("<color=#9AA8BA>" + TheoryNext + "</color>");
             return sb.ToString();
         }

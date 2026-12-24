@@ -25,6 +25,20 @@ namespace ILW.Tests.Pure.Physics
             Assert.That((expected - actual).Length, Is.LessThanOrEqualTo(scale * relative + 1e-300), what + "：期待 " + expected + "、実際 " + actual);
         }
 
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        [TestCase(double.NegativeInfinity)]
+        public void 有限でない値は計算せずに断る(double bad)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => ILW.Models.Physics.Electrostatics.Electrostatics.ForceMagnitude(bad, 1e-9, 0.1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ILW.Models.Physics.Electrostatics.Electrostatics.ForceMagnitude(1e-9, bad, 0.1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ILW.Models.Physics.Electrostatics.Electrostatics.ForceMagnitude(1e-9, 1e-9, bad));
+            var p = new ILW.Models.Physics.Vec3(bad, 0, 0);
+            var none = new ILW.Models.Physics.Electrostatics.PointCharge[0];
+            Assert.Throws<ArgumentException>(() => ILW.Models.Physics.Electrostatics.Electrostatics.TryField(none, p, out _));
+            Assert.Throws<ArgumentException>(() => ILW.Models.Physics.Electrostatics.Electrostatics.TryPotential(none, p, out _));
+        }
+
         [Test]
         public void 定数_k_は_ε0_から求めCODATA2022の値に合う()
         {

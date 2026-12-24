@@ -92,7 +92,7 @@ namespace ILW.Tests.Pure.Physics
             // 最小：1 nC・1 nC・50 cm、最大：10 nC・10 nC・1 cm
             var min = ILW.Models.Physics.Electrostatics.Electrostatics.ForceMagnitude(1e-9, 1e-9, 0.5);
             var max = ILW.Models.Physics.Electrostatics.Electrostatics.ForceMagnitude(1e-8, 1e-8, 0.01);
-            var s = ILW.Lessons.Physics.Electrostatics.CoulombDisplay.ForceScale;
+            var s = CoulombDisplay.ForceScale;
             Assert.IsFalse(s.Clipped(min), "最小 " + min);
             Assert.IsFalse(s.Clipped(max), "最大 " + max);
             Assert.Greater(s.Length(min), s.MinLength);

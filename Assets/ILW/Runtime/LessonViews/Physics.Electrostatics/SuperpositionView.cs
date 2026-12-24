@@ -2,10 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using ILW.Assessment;
+using ILW.Experiments;
+using ILW.ExperimentUI;
 using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Lessons.Physics.Electrostatics;
 using ILW.Models.Physics;
+using ILW.Models.Physics.Display;
+using ILW.PhysicsBoard;
 using UnityEngine;
 using UnityEngine.UI;
 using Compass = ILW.Lessons.Physics.Electrostatics.Compass;
@@ -39,7 +43,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public string Editing { get; private set; } = "a";
         private bool HidingForPrediction =>
             Result != null && (
-                (Step == CoulombStep.Predict && !Applied)
+                (Step == ExperimentStep.Predict && !Applied)
                 || (Committed && !Applied && Task != null && Result.Setting.Equals(Task.Before))
             );
         /// <summary>電気力線と P の矢印を出しているか（予測を決める前や、課題の答えがまだ見えていない段階では出さない）。</summary>
@@ -95,7 +99,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             }
             applyButton = UiKit.Button(UiKit.Row(left, "ExpApplyRow", 40), "Exp_apply", "", ApplyPrediction, 16);
             experimentText = UiKit.Label(left, "ExperimentText", "", 16, UiKit.TextColor);
-            compareButton = UiKit.Button(UiKit.Row(left, "ExpCompareRow", 38), "Exp_compare", "比較へ（予測と計算を並べる）", () => SelectStep(CoulombStep.Compare), 17);
+            compareButton = UiKit.Button(UiKit.Row(left, "ExpCompareRow", 38), "Exp_compare", "比較へ（予測と計算を並べる）", () => SelectStep(ExperimentStep.Compare), 17);
         }
 
         protected override void BuildCompare(Transform left)
@@ -103,7 +107,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             UiKit.Heading(left, "比較：予測と計算");
             compareText = UiKit.Label(left, "CompareText", "", 17, UiKit.TextColor);
             compareText.lineSpacing = 1.1f;
-            UiKit.Button(UiKit.Row(left, "CmpAgainRow", 38), "Cmp_again", "次の予測へ（いまの配置から）", () => { NewTask(); SelectStep(CoulombStep.Predict); }, 17);
+            UiKit.Button(UiKit.Row(left, "CmpAgainRow", 38), "Cmp_again", "次の予測へ（いまの配置から）", () => { NewTask(); SelectStep(ExperimentStep.Predict); }, 17);
         }
 
         protected override void BuildRight(Transform right)
@@ -162,7 +166,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (!Predicted.HasValue) { Context.ShowMessage("向きを選んでから決める。"); return; }
             Committed = true;
             Editing = "p";
-            SelectStep(CoulombStep.Experiment);
+            SelectStep(ExperimentStep.Experiment);
         }
 
         public void ApplyPrediction()
@@ -195,7 +199,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (Result == null) return;
             if (!Committed)
             {
-                if (Step == CoulombStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
+                if (Step == ExperimentStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
                     CreateTask();
                 return;
             }
@@ -210,7 +214,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             {
                 var v = Snapshot.Parameters[kv.Key].AsInteger;
                 kv.Value.text = kv.Key[0] == 'q' ? CoulombTexts.NanoCoulomb(v) : v + " cm";
-                valueRows[kv.Key].SetActive(Step == CoulombStep.Experiment && TargetOf(kv.Key) == Editing);
+                valueRows[kv.Key].SetActive(Step == ExperimentStep.Experiment && TargetOf(kv.Key) == Editing);
             }
             foreach (var kv in editButtons) UiKit.SetSelected(kv.Value, kv.Key == Editing);
             UiKit.SetWrapped(predictPrompt, Task == null ? texts.T("predict.unavailable")
@@ -219,9 +223,9 @@ namespace ILW.LessonViews.Physics.Electrostatics
             commitButton.interactable = Task != null && !Committed;
 
             var showApply = Committed && !Applied && Task != null;
-            applyButton.transform.parent.gameObject.SetActive(showApply && Step == CoulombStep.Experiment);
+            applyButton.transform.parent.gameObject.SetActive(showApply && Step == ExperimentStep.Experiment);
             if (showApply) UiKit.SetButtonText(applyButton, "点 P を " + FieldTexts.Point(Task.After.PX, Task.After.PY) + " に置いて確かめる");
-            compareButton.transform.parent.gameObject.SetActive(Applied && Step == CoulombStep.Experiment);
+            compareButton.transform.parent.gameObject.SetActive(Applied && Step == ExperimentStep.Experiment);
             var atTaskAfter = Applied && Task != null && r.Setting.Equals(Task.After);
             var waitingAtBefore = showApply && r.Setting.Equals(Task.Before);
             UiKit.SetWrapped(experimentText, atTaskAfter ? texts.Result(r)
@@ -278,7 +282,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             for (var i = 0; i < r.Lines.Count; i++) Stage.Polyline("Line_" + i, r.Lines[i].Points, BoardStage.LineColor);
             var p = BoardStage.ToLocal(r.Point, 0.02f);
             foreach (var c in r.Contributions)
-                Stage.Arrow("Field_" + c.Name, p, c.Field, (float)FieldDisplay.FieldScale.Length(c.Field.Length), CoulombStage.ChargeColor(c.Charge.Q), 0.005f);
+                Stage.Arrow("Field_" + c.Name, p, c.Field, (float)FieldDisplay.FieldScale.Length(c.Field.Length), BoardStyle.ChargeColor(c.Charge.Q), 0.005f);
             if (r.NetDirection != Compass.Zero)
             {
                 var len = (float)FieldDisplay.FieldScale.Length(r.NetField.Length);

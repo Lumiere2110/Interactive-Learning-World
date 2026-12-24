@@ -22,6 +22,37 @@ namespace ILW.Tests.Pure.Campus
         }
 
         [Test]
+        public void ゲームの研究棟の教材は_どれもちょうど1つの階に置いてある()
+        {
+            var ids = System.IO.Directory.GetFiles(ILW.Tests.Pure.Learning.LessonTestData.LessonsDirectory, "*.json").Select(System.IO.Path.GetFileNameWithoutExtension).ToList();
+            CollectionAssert.IsEmpty(Plan.FindLessonProblems(ids));
+        }
+
+        [Test]
+        public void 階に教材を割り当てると_その階だけが開く()
+        {
+            var p = EMBuildingLayout.Plan(new System.Collections.Generic.Dictionary<int, System.Collections.Generic.IReadOnlyList<string>>
+            {
+                { 1, new[] { "physics.electrostatics.a" } }, { 3, new[] { "physics.electrostatics.c", "physics.electrostatics.b" } }, { 4, new string[0] },
+            });
+            CollectionAssert.AreEqual(new[] { true, false, true, false, false }, p.Floors.Select(f => f.Open).ToArray());
+            Assert.AreEqual(3, p.FloorOf("physics.electrostatics.b").Number);
+            CollectionAssert.AreEqual(new[] { "physics.electrostatics.c", "physics.electrostatics.b" }, p.Floor(3).Lessons, "並べた順のまま");
+            Assert.IsNull(p.FloorOf("physics.electrostatics.x"));
+            var problems = p.FindLessonProblems(new[] { "physics.electrostatics.a", "physics.electrostatics.b", "physics.electrostatics.x", "eng.circuit.dc" });
+            Assert.AreEqual(2, problems.Count, string.Join("\n", problems));
+            StringAssert.Contains("electrostatics.x", problems[0]);
+            StringAssert.Contains("3階に割り当てた教材 physics.electrostatics.c", problems[1]);
+        }
+
+        [Test]
+        public void 割り当ての間違いは例外()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => EMBuildingLayout.Plan(new System.Collections.Generic.Dictionary<int, System.Collections.Generic.IReadOnlyList<string>> { { 6, new[] { "a" } } }));
+            Assert.Throws<ArgumentException>(() => EMBuildingLayout.Plan(new System.Collections.Generic.Dictionary<int, System.Collections.Generic.IReadOnlyList<string>> { { 1, new[] { "a" } }, { 2, new[] { "a" } } }));
+        }
+
+        [Test]
         public void 床の高さは階ごとに同じ間隔_高さから階がわかる()
         {
             for (var n = 1; n <= 5; n++)

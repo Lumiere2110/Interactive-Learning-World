@@ -24,6 +24,8 @@ namespace ILW.World
         public int VisibleFloor { get; private set; }
 
         public RoomTerminal TerminalOf(int floor) => Terminals.Single(t => t.Label == Plan.Floor(floor).RoomName);
+        /// <summary>端末のある階。</summary>
+        public EMFloor FloorOf(RoomTerminal terminal) => Plan.Floors.Single(f => f.RoomName == terminal.Label);
 
         /// <summary>階 n だけを出す（ほかの階の形と当たり判定は消す）。</summary>
         public void ShowFloor(int number)

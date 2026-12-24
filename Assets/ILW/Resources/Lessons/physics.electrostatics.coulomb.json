@@ -151,5 +151,25 @@
     "exercise.reaction.correct": "正解：どちらも {f}（作用・反作用で大きさは同じ、向きは反対）",
     "exercise.reaction.wrong": "不正解：どちらも {f}。電気量が違っても、受ける力の大きさは同じ（作用・反作用）",
     "exercise.choose-one": "1つ選んでから答え合わせをする。"
+  },
+  "about": {
+    "updated": "2026-12-22",
+    "sources": [
+      {
+        "name": "NIST：CODATA 2022 真空の誘電率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?ep0",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [],
+    "related": [
+      "physics.electrostatics.field",
+      "physics.electrostatics.superposition"
+    ],
+    "simplifications": [
+      "電荷は大きさの無い点とする",
+      "まわりは真空とする",
+      "電荷は止まっているとする"
+    ]
   }
 }

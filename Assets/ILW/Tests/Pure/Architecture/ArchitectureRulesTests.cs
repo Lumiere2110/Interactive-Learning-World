@@ -14,12 +14,13 @@ namespace ILW.Tests.Pure.Architecture
         private static readonly string[] PureSystems =
         {
             "ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math", "ILW.Save", "ILW.Campus", "ILW.Lab.Layout", "ILW.Lab.Content", "ILW.Algo.Core", "ILW.Algo.Sorting", "ILW.Algo.Basics", "ILW.Algo.Searching", "ILW.Algo.Structures", "ILW.Algo.Trees", "ILW.Algo.Graphs", "ILW.Algo.Applied", "ILW.Lab.Quiz", "ILW.WorldMap",
+            "ILW.Models.Physics", "ILW.EMBuilding.Layout", "ILW.Experiments",
         };
 
         private static readonly string[] RuntimeSystems =
         {
             "ILW.Game", "ILW.Player", "ILW.Camera", "ILW.World",
-            "ILW.Visualization", "ILW.LearningUI", "ILW.Tablet",
+            "ILW.Visualization", "ILW.LearningUI", "ILW.Tablet", "ILW.ExperimentUI", "ILW.PhysicsBoard",
         };
 
         private static IReadOnlyList<AsmdefCatalog.Asmdef> all;
@@ -126,6 +127,18 @@ namespace ILW.Tests.Pure.Architecture
             var bad = models.SelectMany(m => m.References.Where(r => r.StartsWith("ILW.", System.StringComparison.Ordinal))
                 .Select(r => m.Name + " -> " + r)).ToList();
             CollectionAssert.IsEmpty(bad, "Model Engine は他の ILW アセンブリに依存しない（教材から使われるだけ）");
+        }
+
+        [Test]
+        public void 教材の共通部品は特定の教材を知らない()
+        {
+            foreach (var name in new[] { "ILW.Experiments", "ILW.ExperimentUI", "ILW.PhysicsBoard" })
+            {
+                var a = all.Single(x => x.Name == name);
+                CollectionAssert.IsEmpty(a.References.Where(r => r.StartsWith("ILW.Lessons.", StringComparison.Ordinal) || r.StartsWith("ILW.LessonViews.", StringComparison.Ordinal)), name);
+            }
+            foreach (var name in new[] { "ILW.Experiments", "ILW.ExperimentUI" })
+                CollectionAssert.IsEmpty(all.Single(x => x.Name == name).References.Where(r => r.StartsWith("ILW.Models.", StringComparison.Ordinal)), name + " は科目によらない");
         }
 
         [Test]

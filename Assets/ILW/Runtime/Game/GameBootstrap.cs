@@ -264,9 +264,15 @@ namespace ILW.Game
             }
         }
 
+        /// <summary>研究棟の階の教材の割り当て（null なら本来の割り当て）。テストで 2 階以上の教材を確かめるのに使う。</summary>
+        public static IReadOnlyDictionary<int, IReadOnlyList<string>> EMLessonsOverride { get; set; }
+
+        private static EMBuildingPlan PlanEMBuilding() => EMBuildingLayout.Plan(EMLessonsOverride ?? EMBuildingLayout.FloorLessons);
+
         private void BuildEMBuilding()
         {
-            EMPlan = EMBuildingLayout.Plan();
+            EMPlan = PlanEMBuilding();
+            labProblems.AddRange(EMPlan.FindLessonProblems(Catalog.Lessons.Select(l => l.Id.Value)));
             EM = EMBuildingBuilder.Build(EMPlan);
             foreach (var p in EM.ElevatorPanels) p.Interacted += UseElevator;
             foreach (var t in EM.Terminals) t.Used += UseTerminal;
@@ -913,19 +919,19 @@ namespace ILW.Game
             }
         }
 
-        /// <summary>電磁気学研究棟の実験装置：実験を選ぶ画面を出す（実験は E3・E4 で置く）。</summary>
+        /// <summary>電磁気学研究棟の実験装置：その階の実験を選ぶ画面を出す。</summary>
         private void UseEMTerminal(RoomTerminal terminal)
         {
             choosingAt = terminal;
             States.UseTerminal();
-            var choices = EMLessons().Select(l => new LessonChoice(l.Id, l.Title, l.Summary, RecordText(l.Id))).ToList();
+            var choices = EMLessons(EM.FloorOf(terminal)).Select(l => new LessonChoice(l.Id, l.Title, l.Summary, RecordText(l.Id))).ToList();
             if (choices.Count == 0) Menus.ShowRoom(terminal.Label, choices, "実験を選んでください。", "実験はまだ置いていません（作成中）。");
             else Menus.ShowRoom(terminal.Label, choices, "実験を選んでください。理論 → 予測 → 実験 → 比較 → 確認問題（練習問題のタブ）の順に進めます。");
         }
 
-        /// <summary>研究棟の教材（ID の始まりで決める。1 階の実験室だけが開いている）。</summary>
-        private IEnumerable<LessonDefinition> EMLessons() => Catalog.Lessons.Where(l => EMBuildingLayout.IsBuildingLesson(l.Id.Value))
-            .OrderBy(l => EMBuildingLayout.OrderOf(l.Id.Value)).ThenBy(l => l.Id.Value, StringComparer.Ordinal);
+        /// <summary>階に置いた教材（割り当ての順。教材データの無いものは出さず、起動時に知らせてある）。</summary>
+        private IEnumerable<LessonDefinition> EMLessons(EMFloor floor) =>
+            floor.Lessons.Select(id => Catalog.Lessons.FirstOrDefault(l => l.Id.Value == id)).Where(l => l != null);
 
         /// <summary>研究室で扱う題材と、今の状態。</summary>
         public static string LabTopicsText(LabRoomData data)

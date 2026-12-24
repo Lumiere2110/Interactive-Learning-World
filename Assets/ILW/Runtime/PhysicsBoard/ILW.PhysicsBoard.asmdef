@@ -1,0 +1,11 @@
+{
+    "name": "ILW.PhysicsBoard",
+    "rootNamespace": "ILW.PhysicsBoard",
+    "references": [
+        "ILW.Models.Physics",
+        "ILW.Visualization",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

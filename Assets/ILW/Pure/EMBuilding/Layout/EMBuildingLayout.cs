@@ -8,9 +8,9 @@ namespace ILW.EMBuilding.Layout
     /// <summary>研究棟の 1 つの階（エレベーターホール・エレベーター・実験室）。座標はどの階も同じで、高さは <see cref="EMBuildingLayout.FloorY"/>。</summary>
     public sealed class EMFloor
     {
-        internal EMFloor(int number, string roomName, string topics, int phase, bool open)
+        internal EMFloor(int number, string roomName, string topics, int phase, IReadOnlyList<string> lessons)
         {
-            Number = number; RoomName = roomName; Topics = topics; Phase = phase; Open = open;
+            Number = number; RoomName = roomName; Topics = topics; Phase = phase; Lessons = lessons;
         }
 
         /// <summary>階（1〜5）。</summary>
@@ -21,8 +21,10 @@ namespace ILW.EMBuilding.Layout
         public string Topics { get; }
         /// <summary>作る段階（docs/EM_BUILDING_DESIGN.md §2）。</summary>
         public int Phase { get; }
-        /// <summary>実験室に入れるか（作っていない階は「準備中」の札を出して扉を閉じる）。</summary>
-        public bool Open { get; }
+        /// <summary>この階の実験装置で選べる教材（メニューの順）。</summary>
+        public IReadOnlyList<string> Lessons { get; }
+        /// <summary>実験室に入れるか：教材がある階だけ。無い階は「準備中」の札を出して扉を閉じる。</summary>
+        public bool Open => Lessons.Count > 0;
 
         public string Label => Number + "階";
         public override string ToString() => Label + " " + RoomName;
@@ -35,6 +37,21 @@ namespace ILW.EMBuilding.Layout
 
         public IReadOnlyList<EMFloor> Floors { get; }
         public EMFloor Floor(int number) => Floors.Single(f => f.Number == number);
+
+        /// <summary>教材を置いた階（どの階にも無ければ null）。</summary>
+        public EMFloor FloorOf(string lessonId) => Floors.FirstOrDefault(f => f.Lessons.Contains(lessonId));
+
+        /// <summary>
+        /// 階の割り当てと、ゲームにある教材の食い違い。どの階にも無い研究棟の教材と、教材データの無い割り当てを返す（無ければ空）。
+        /// </summary>
+        public IReadOnlyList<string> FindLessonProblems(IEnumerable<string> existingLessonIds)
+        {
+            var existing = new HashSet<string>(existingLessonIds, StringComparer.Ordinal);
+            return existing.Where(id => EMBuildingLayout.IsBuildingLesson(id) && FloorOf(id) == null).OrderBy(id => id, StringComparer.Ordinal)
+                .Select(id => "研究棟の教材 " + id + " を置く階が決まっていないので、出していない。")
+                .Concat(Floors.SelectMany(f => f.Lessons.Where(id => !existing.Contains(id)).Select(id => f.Label + "に割り当てた教材 " + id + " が無い。")))
+                .ToList();
+        }
 
         public Box2 Hall => EMBuildingLayout.Hall;
         public Box2 Elevator => EMBuildingLayout.Elevator;
@@ -57,7 +74,7 @@ namespace ILW.EMBuilding.Layout
     /// <summary>
     /// 電磁気学研究棟の配置（設計：docs/EM_BUILDING_DESIGN.md §2）。形を作る処理（Unity 側）から分けてあり、テストできる。
     /// 5 階建て。どの階も、南にエレベーターホール（1 階は出口つき）、北の中央にエレベーター、東に実験室。
-    /// 階の移動はエレベーター（設計 Q2）。Phase 1 で入れるのは 1 階の実験室だけで、ほかの階は「準備中」の札を出す（隠さない）。
+    /// 階の移動はエレベーター（設計 Q2）。入れるのは教材を置いた階（<see cref="FloorLessons"/>）の実験室だけで、ほかの階は「準備中」の札を出す（隠さない）。
     /// </summary>
     public static class EMBuildingLayout
     {
@@ -98,35 +115,37 @@ namespace ILW.EMBuilding.Layout
         }
 
         /// <summary>
-        /// 研究棟の教材の ID の始まり（キャンパスの棟には出さず、研究棟の実験装置に出す）。
-        /// 教材のコード（ILW.Lessons.Physics.Electrostatics の CoulombLesson.EMBuildingPrefix）と同じであることをテストで確かめる。
+        /// 研究棟の教材の ID の始まり（単元ごと）。この始まりの教材は、キャンパスの棟には出さず、研究棟の実験装置に出す。
+        /// 新しい単元（磁場など）の教材を足すときは、ここと <see cref="FloorLessons"/> に足す。
         /// </summary>
-        public const string LessonPrefix = "physics.electrostatics.";
+        public static readonly IReadOnlyList<string> LessonUnits = new[] { "physics.electrostatics." };
 
-        public static bool IsBuildingLesson(string lessonId) => lessonId != null && lessonId.StartsWith(LessonPrefix, StringComparison.Ordinal);
+        public static bool IsBuildingLesson(string lessonId) =>
+            lessonId != null && LessonUnits.Any(u => lessonId.StartsWith(u, StringComparison.Ordinal));
 
-        /// <summary>1 階の実験装置で選ぶ順（実験 1・2・3）。ここに無い研究棟の教材は後ろに ID 順で並べる。</summary>
-        public static readonly string[] LessonOrder =
+        /// <summary>階ごとの教材（実験装置のメニューの順）。階に教材を足すと、その階の実験室が開く。</summary>
+        public static readonly IReadOnlyDictionary<int, IReadOnlyList<string>> FloorLessons = new Dictionary<int, IReadOnlyList<string>>
         {
-            LessonPrefix + "coulomb", LessonPrefix + "field", LessonPrefix + "superposition",
+            { 1, new[] { "physics.electrostatics.coulomb", "physics.electrostatics.field", "physics.electrostatics.superposition" } },
         };
 
-        /// <summary>実験装置のメニューでの順番（小さいほど先）。</summary>
-        public static int OrderOf(string lessonId)
-        {
-            var i = Array.IndexOf(LessonOrder, lessonId);
-            return i >= 0 ? i : LessonOrder.Length;
-        }
+        public static EMBuildingPlan Plan() => Plan(FloorLessons);
 
-        public static EMBuildingPlan Plan()
+        /// <summary>教材の割り当てを指定して作る（割り当てに無い階は準備中）。</summary>
+        public static EMBuildingPlan Plan(IReadOnlyDictionary<int, IReadOnlyList<string>> lessons)
         {
+            if (lessons == null) throw new ArgumentNullException(nameof(lessons));
+            foreach (var n in lessons.Keys) FloorY(n); // 階の範囲の確認
+            var twice = lessons.Values.SelectMany(l => l).GroupBy(id => id).FirstOrDefault(g => g.Count() > 1);
+            if (twice != null) throw new ArgumentException("教材 " + twice.Key + " が 2 か所に割り当てられている。", nameof(lessons));
+            IReadOnlyList<string> Of(int n) => lessons.TryGetValue(n, out var l) ? l.ToList().AsReadOnly() : (IReadOnlyList<string>)new string[0];
             return new EMBuildingPlan(new[]
             {
-                new EMFloor(1, "静電気・電場実験室", "クーロン力・電場・重ね合わせ・電気力線", 1, true),
-                new EMFloor(2, "電位・コンデンサ・電気回路実験室", "電位・平行板コンデンサ・誘電体・回路の電圧と電流", 2, false),
-                new EMFloor(3, "磁場実験室", "磁石と電流・右ねじの法則・ビオ＝サバールの法則・アンペールの法則", 2, false),
-                new EMFloor(4, "電磁誘導実験室", "コイルと磁石・巻数・磁束の変化・誘導起電力", 2, false),
-                new EMFloor(5, "総合実験室", "いくつかの要素を組み合わせた実験", 3, false),
+                new EMFloor(1, "静電気・電場実験室", "クーロン力・電場・重ね合わせ・電気力線", 1, Of(1)),
+                new EMFloor(2, "電位・コンデンサ・電気回路実験室", "電位・平行板コンデンサ・誘電体・回路の電圧と電流", 2, Of(2)),
+                new EMFloor(3, "磁場実験室", "磁石と電流・右ねじの法則・ビオ＝サバールの法則・アンペールの法則", 2, Of(3)),
+                new EMFloor(4, "電磁誘導実験室", "コイルと磁石・巻数・磁束の変化・誘導起電力", 2, Of(4)),
+                new EMFloor(5, "総合実験室", "いくつかの要素を組み合わせた実験", 3, Of(5)),
             });
         }
     }

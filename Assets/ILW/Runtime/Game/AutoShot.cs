@@ -727,6 +727,9 @@ namespace ILW.Game
                 Press(em, "Pick_physics.electrostatics.coulomb");
                 yield return Seconds(1.2f);
                 yield return Shot(dir, "42a_em_coulomb_theory");
+                foreach (var s in em.LessonPanel.GetComponentsInChildren<UnityEngine.UI.ScrollRect>()) s.verticalNormalizedPosition = 0f;
+                yield return Frames(3);
+                yield return Shot(dir, "42a2_em_coulomb_theory_end");
                 Press(em, "Step_predict");
                 yield return Frames(3);
                 Press(em, "Pred_ratio_1_4");

@@ -2,11 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using ILW.Assessment;
+using ILW.Experiments;
+using ILW.ExperimentUI;
 using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Lessons.Physics.Electrostatics;
 using ILW.Models.Physics;
 using ILW.Models.Physics.Display;
+using ILW.PhysicsBoard;
 using UnityEngine;
 using UnityEngine.UI;
 using ES = ILW.Models.Physics.Electrostatics.Electrostatics;
@@ -77,7 +80,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             valueTexts[FieldLesson.Y] = ValueRow(left, FieldLesson.Y, v => v + " cm");
             applyButton = UiKit.Button(UiKit.Row(left, "ExpApplyRow", 40), "Exp_apply", "", ApplyPrediction, 16);
             experimentText = UiKit.Label(left, "ExperimentText", "", 17, UiKit.TextColor);
-            compareButton = UiKit.Button(UiKit.Row(left, "ExpCompareRow", 38), "Exp_compare", "比較へ（予測と計算を並べる）", () => SelectStep(CoulombStep.Compare), 17);
+            compareButton = UiKit.Button(UiKit.Row(left, "ExpCompareRow", 38), "Exp_compare", "比較へ（予測と計算を並べる）", () => SelectStep(ExperimentStep.Compare), 17);
         }
 
         protected override void BuildCompare(Transform left)
@@ -85,7 +88,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             UiKit.Heading(left, "比較：予測と計算");
             compareText = UiKit.Label(left, "CompareText", "", 17, UiKit.TextColor);
             compareText.lineSpacing = 1.1f;
-            UiKit.Button(UiKit.Row(left, "CmpAgainRow", 38), "Cmp_again", "次の予測へ（いまの設定から）", () => { NewTask(); SelectStep(CoulombStep.Predict); }, 17);
+            UiKit.Button(UiKit.Row(left, "CmpAgainRow", 38), "Cmp_again", "次の予測へ（いまの設定から）", () => { NewTask(); SelectStep(ExperimentStep.Predict); }, 17);
         }
 
         protected override void BuildRight(Transform right)
@@ -150,7 +153,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (Task == null) { Context.ShowMessage(texts.T("predict.unavailable")); return; }
             if (PredictedRatio == null || !PredictedSame.HasValue) { Context.ShowMessage("倍率と向きの両方を選んでから決める。"); return; }
             Committed = true;
-            SelectStep(CoulombStep.Experiment);
+            SelectStep(ExperimentStep.Experiment);
         }
 
         public void ApplyPrediction()
@@ -178,7 +181,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (Result == null) return;
             if (!Committed)
             {
-                if (Step == CoulombStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
+                if (Step == ExperimentStep.Predict && (Task == null || !Task.Before.Equals(Result.Setting)))
                     CreateTask();
                 return;
             }
@@ -204,9 +207,9 @@ namespace ILW.LessonViews.Physics.Electrostatics
             commitButton.interactable = Task != null && !Committed;
 
             var showApply = Committed && !Applied && Task != null;
-            applyButton.transform.parent.gameObject.SetActive(showApply && Step == CoulombStep.Experiment);
+            applyButton.transform.parent.gameObject.SetActive(showApply && Step == ExperimentStep.Experiment);
             if (showApply) UiKit.SetButtonText(applyButton, "予測した変更を実験台で行う（" + texts.ChangeText(Task) + "）");
-            compareButton.transform.parent.gameObject.SetActive(Applied && Step == CoulombStep.Experiment);
+            compareButton.transform.parent.gameObject.SetActive(Applied && Step == ExperimentStep.Experiment);
             var atTaskAfter = Applied && Task != null && r.Setting.Equals(Task.After);
             UiKit.SetWrapped(experimentText, atTaskAfter
                 ? "変えた後：" + texts.ResultField(r) + "\n変える前の E " + FieldTexts.Field(Task.BeforeResult.Field.Length) + " の "
@@ -278,7 +281,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             {
                 var len = (float)CoulombDisplay.ForceScale.Length(r.Force.Length);
                 var start = p + new Vector3(0f, 0.025f, 0f); // E の矢印の少し上（重なっても両方見える）
-                Stage.Arrow("Force", start, r.Force, len, CoulombStage.ArrowColor, 0.006f);
+                Stage.Arrow("Force", start, r.Force, len, BoardStyle.Force, 0.006f);
                 Stage.Label("ForceLabel", "F " + CoulombTexts.Force(r.Force.Length), p + new Vector3(0f, 0f, -0.14f));
             }
         }

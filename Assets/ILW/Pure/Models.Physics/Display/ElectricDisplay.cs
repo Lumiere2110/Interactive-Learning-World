@@ -1,6 +1,4 @@
-using ILW.Models.Physics.Display;
-
-namespace ILW.Lessons.Physics.Electrostatics
+namespace ILW.Models.Physics.Display
 {
     /// <summary>
     /// 実験台の 3D 表示の約束（表示側はこれに従って描くだけ）。盤の 1 cm は 3D で 2 cm（設計 §4.2）。
@@ -18,7 +16,7 @@ namespace ILW.Lessons.Physics.Electrostatics
     }
 }
 
-namespace ILW.Lessons.Physics.Electrostatics
+namespace ILW.Models.Physics.Display
 {
     /// <summary>
     /// 実験 2・3 の表示の約束。盤の 1 cm は 3D で 2 cm（<see cref="CoulombDisplay.BoardToWorld"/>）、盤の +y は奥（3D の +z）。
@@ -27,8 +25,8 @@ namespace ILW.Lessons.Physics.Electrostatics
     /// </summary>
     public static class FieldDisplay
     {
-        public static readonly ILW.Models.Physics.Display.LogArrowScale FieldScale = new ILW.Models.Physics.Display.LogArrowScale(1e6, 5, 0.04, 0.30);
-        public static readonly ILW.Models.Physics.Display.LogArrowScale GridScale = new ILW.Models.Physics.Display.LogArrowScale(1e6, 5, 0.02, 0.08);
+        public static readonly LogArrowScale FieldScale = new LogArrowScale(1e6, 5, 0.04, 0.30);
+        public static readonly LogArrowScale GridScale = new LogArrowScale(1e6, 5, 0.02, 0.08);
         /// <summary>盤全体の目安の矢印を置く間隔（cm）。</summary>
         public const int GridStep = 10;
     }
