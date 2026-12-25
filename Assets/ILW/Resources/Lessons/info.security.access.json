@@ -1,0 +1,370 @@
+{
+  "id": "info.security.access",
+  "unit": "情報セキュリティ",
+  "title": "認証とアクセス制御",
+  "summary": "だれなのかを確かめる「認証」と、何をしてよいかを決める「認可」。パスワードの強さ、安全な保存、最小限の権限、多要素認証を、数えながら確かめる。",
+  "goals": [
+    "認証と認可の違いを説明できる",
+    "パスワードの長さ・文字の種類・試す速さから、平均の時間を見積もれる",
+    "ソルトと、わざと遅いハッシュの両方が必要な理由を説明できる",
+    "余分な権限を数え、多要素認証になっているかを判断できる"
+  ],
+  "terms": [
+    {
+      "term": "認証",
+      "definition": "相手がだれなのかを確かめること。"
+    },
+    {
+      "term": "認可",
+      "definition": "確かめた相手に、何をしてよいかを決めること。"
+    },
+    {
+      "term": "ソルト",
+      "definition": "利用者ごとに違う、でたらめな値。パスワードに混ぜてからハッシュを計算する。"
+    },
+    {
+      "term": "遅いハッシュ",
+      "definition": "1 回の計算にわざと時間やメモリを使わせ、たくさん試しにくくする保存の方法。"
+    },
+    {
+      "term": "最小権限",
+      "definition": "仕事に必要な権限だけを与えること。"
+    },
+    {
+      "term": "役割によるアクセス制御",
+      "definition": "人ごとではなく、役割に権限を付け、人に役割を割り当てる方法。"
+    },
+    {
+      "term": "認証の要素",
+      "definition": "知っているもの（知識）、持っているもの（所持）、体の特徴（生体）の 3 種類。"
+    },
+    {
+      "term": "多要素認証",
+      "definition": "違う種類の要素を 2 つ以上使う認証。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "組合せの数",
+      "expression": "N = C^L",
+      "meaning": "C は文字の種類、L は長さ。1 文字ずつ無作為に選んだときだけ成り立つ。",
+      "layout": "N = C^L"
+    },
+    {
+      "name": "平均の時間",
+      "expression": "T = N/(2 R)",
+      "meaning": "R は 1 秒に試せる回数。平均すると、半分くらい試したところで当たる。",
+      "layout": "T = \\frac{N}{2 R}"
+    },
+    {
+      "name": "1 文字のばす効果",
+      "expression": "C^(L + 1)/C^L = C",
+      "meaning": "1 文字ごとに C 倍になる。",
+      "layout": "\\frac{C^{L + 1}}{C^L} = C"
+    },
+    {
+      "name": "余分な権限",
+      "expression": "持っている権限 - 必要な権限",
+      "meaning": "持っているが仕事に要らないものを数える。0 で、不足も無いのが最小権限。",
+      "layout": "持っている権限 - 必要な権限"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "ソルトと遅いハッシュは、別々の役目",
+      "body": "ソルトが無いと、同じパスワードの人の保存値が同じになり、1 回の計算で全員に当てはめられる。ソルトがあると、1 人ずつ計算し直さなければならない。しかし 1 人だけをねらうなら、ソルトは時間を延ばさない。遅いハッシュは、1 回ずつの計算を重くする。だから両方を使う。"
+    },
+    {
+      "heading": "使い回しは、長さでは防げない",
+      "body": "どれほど長いパスワードでも、1 か所からもれれば、ほかの場所では 1 回で通ってしまう。場所ごとに違うものを使い、覚えきれないぶんはパスワード管理の道具に任せる。多要素認証を重ねると、もれただけでは入れない。"
+    },
+    {
+      "heading": "入れた人が、何でもできてはいけない",
+      "body": "入口で認証をしても、操作のたびに認可を確かめなければ、ほかの人の記録を書き換えられてしまう。確かめるのは画面ではなくサーバの側で、はじめは全部禁止にして、必要なものだけを許す。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "パスワード、保存、権限、多要素。"
+    },
+    "chars": {
+      "label": "文字の種類",
+      "help": "何種類の文字から選ぶか。"
+    },
+    "length": {
+      "label": "長さ",
+      "help": "4〜16 文字。"
+    },
+    "speed": {
+      "label": "試す速さ",
+      "help": "1 秒に 10^3〜10^12 回。保存の方法や機械で大きく変わる。"
+    },
+    "same": {
+      "label": "4 人のパスワード",
+      "help": "同じものを使う人がいるか。"
+    },
+    "salt": {
+      "label": "ソルト",
+      "help": "利用者ごとに違う値を混ぜるか。"
+    },
+    "role": {
+      "label": "役割",
+      "help": "持っている権限のまとまり。"
+    },
+    "duty": {
+      "label": "仕事",
+      "help": "必要な権限（黄色の枠）。"
+    },
+    "grant": {
+      "label": "自分で決める権限",
+      "help": "押すと、与えたり外したりする。"
+    },
+    "factors": {
+      "label": "使う要素",
+      "help": "押すと、使う・使わないが変わる。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "group.grant": "自分で決める権限",
+    "option.mode.0": "パスワードの強さ",
+    "option.mode.1": "安全な保存",
+    "option.mode.2": "役割と権限",
+    "option.mode.3": "多要素認証",
+    "option.chars.0": "数字 10",
+    "option.chars.1": "英小文字 26",
+    "option.chars.2": "小文字と数字 36",
+    "option.chars.3": "大小と数字 62",
+    "option.chars.4": "記号も 94",
+    "option.same.0": "全員違う",
+    "option.same.1": "2 人が同じ",
+    "option.same.2": "4 人とも同じ",
+    "option.salt.0": "なし",
+    "option.salt.1": "あり",
+    "option.role.0": "生徒",
+    "option.role.1": "先生",
+    "option.role.2": "管理者",
+    "option.role.3": "自分で決める",
+    "option.duty.0": "課題を出す",
+    "option.duty.1": "成績を付ける",
+    "option.duty.2": "設定を直す",
+    "preset.mixed": "大小と数字 8 文字",
+    "preset.long": "小文字 12 文字",
+    "preset.fast": "とても速い機械",
+    "preset.nosalt": "ソルトなし",
+    "preset.salted": "ソルトあり",
+    "preset.role": "先生の権限",
+    "preset.least": "最小権限",
+    "preset.factor": "同じ種類が 2 つ",
+    "resource.0": "教材",
+    "resource.1": "提出物",
+    "resource.2": "成績",
+    "resource.3": "設定",
+    "permission.0": "を読む",
+    "permission.1": "を書く",
+    "kind.0": "知っているもの",
+    "kind.1": "持っているもの",
+    "kind.2": "体の特徴",
+    "factor.0": "パスワード",
+    "factor.1": "暗証番号",
+    "factor.2": "認証アプリ",
+    "factor.3": "IC カード",
+    "factor.4": "指紋",
+    "factor.5": "顔",
+    "result.time": "{n} 通り\n平均で {t}",
+    "result.salted": "保存した値は {n} 種類\nだれとだれが同じか分からない",
+    "result.unsalted": "保存した値は {n} 種類\n同じパスワードは同じ値になる",
+    "result.lacking": "足りない権限が {y} 個、余分な権限が {x} 個\nこのままでは仕事ができない",
+    "result.extra": "余分な権限が {x} 個\n仕事はできるが、減らせる",
+    "result.least": "余分も不足も無い\n最小権限になっている",
+    "result.multi": "{n} 種類の要素：多要素認証になっている",
+    "result.single": "{n} 種類の要素：多要素認証ではない",
+    "step.count.title": "1. 組合せの数",
+    "step.count.text": "{c} の {l} 乗 = {n} 通り",
+    "step.average.title": "2. 平均の時間",
+    "step.average.text": "{n} ÷ 2 ÷ {r} = {t}",
+    "step.onemore.title": "3. 1 文字長くすると",
+    "step.onemore.text": "{c} 倍の {t}",
+    "step.salted.title": "1. 保存のしかた",
+    "step.salted.text": "ソルトとパスワードをつないで、ハッシュを計算する\nソルトは、ハッシュ値の横に並べて保存する",
+    "step.unsalted.title": "1. 保存のしかた",
+    "step.unsalted.text": "パスワードだけで、ハッシュを計算する",
+    "step.stored.title": "2. 保存した値",
+    "step.stored.text": "4 人で {n} 種類",
+    "step.separate.title": "3. もれたとき",
+    "step.separate.text": "同じパスワードでも値が違うので、1 人ずつ計算し直すしかない",
+    "step.together.title": "3. もれたとき",
+    "step.together.text": "1 回の計算を、4 人全員と比べられる",
+    "step.have.title": "1. 持っている権限",
+    "step.have.text": "{n} 個（○）",
+    "step.need.title": "2. 必要な権限",
+    "step.need.text": "{n} 個（黄色の枠）",
+    "step.extra.title": "3. 比べる",
+    "step.extra.text": "余分 {x} 個、不足 {y} 個",
+    "step.kinds.title": "1. 種類に分ける",
+    "step.kinds.text": "知っているもの：{a}\n持っているもの：{b}\n体の特徴：{c}",
+    "step.multi.title": "2. 判定",
+    "step.multi.text": "{n} 種類あるので、1 つがもれても入れない",
+    "step.single.title": "2. 判定",
+    "step.single.text": "{n} 種類しかない。同じ種類を重ねても、同じ方法でまとめてもれるおそれがある",
+    "plot.now.mark": "今の設定",
+    "plot.length.title": "長さと平均の時間",
+    "plot.length.x": "長さ（文字）",
+    "plot.length.y": "log（平均の時間 秒）",
+    "plot.length.now": "今の文字の種類",
+    "plot.length.digits": "数字だけ（10）",
+    "plot.length.all": "記号も（94）",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.one": "1",
+    "choice.two": "2",
+    "choice.three": "3",
+    "choice.authn": "認証",
+    "choice.authz": "認可",
+    "choice.salt": "ソルト",
+    "choice.slow": "遅いハッシュ",
+    "choice.kinds1": "1 種類",
+    "choice.kinds2": "2 種類",
+    "choice.kinds3": "3 種類",
+    "board.chars": "{c} 種類の文字から、無作為に {l} 文字",
+    "board.average": "平均の時間",
+    "board.random": "人が考えた言葉や日付は、組合せの数よりずっと早く当たる",
+    "board.reuse": "使い回していると、もれた所から 1 回で通ってしまう",
+    "board.time.second": "1 秒",
+    "board.time.day": "1 日",
+    "board.time.year": "1 年",
+    "board.time.tenk": "1 万年",
+    "board.time.hundredm": "1 億年",
+    "board.table": "保存されている表（もれたと考えて見る）",
+    "board.user": "利用者",
+    "board.salt": "ソルト",
+    "board.stored": "保存した値",
+    "board.person": "利用者",
+    "board.samepass.0": "4 人のパスワードは全員違う",
+    "board.samepass.1": "利用者 1 と 3 のパスワードは同じ",
+    "board.samepass.2": "4 人のパスワードは全部同じ",
+    "board.leaks": "同じ色の人は、同じパスワードだと分かってしまう",
+    "board.hides": "保存した値からは、同じかどうか分からない",
+    "board.read": "読む",
+    "board.write": "書く",
+    "board.legend": "黄色の枠：必要　橙：余分　赤：足りない",
+    "board.kindcount": "要素の種類",
+    "change.grant": "{p}：{a} → {b}",
+    "change.factors": "{p}：{a} → {b}",
+    "fact.time": "平均 {t}",
+    "fact.stored": "保存した値 {n} 種類",
+    "fact.extra": "余分な権限 {x} 個",
+    "fact.kinds": "要素 {n} 種類",
+    "predict.longer": "パスワードを 1 文字長くする。平均の時間はどうなる？",
+    "predict.slower": "遅いハッシュにして、試せる回数を 1000 分の 1 にする。平均の時間はどうなる？",
+    "predict.trade": "文字を英小文字だけにする代わりに、4 文字長くする。平均の時間はどうなる？",
+    "predict.salt": "ソルトの有無を切り替える。保存した値の種類はどうなる？",
+    "predict.admin": "役割を管理者に変える。余分な権限はどうなる？",
+    "predict.duty": "仕事を変える。余分な権限はどうなる？",
+    "predict.add": "認証アプリ（持っているもの）の使う・使わないを切り替える。要素は何種類になる？",
+    "predict.samekind": "暗証番号（知っているもの）の使う・使わないを切り替える。要素は何種類になる？",
+    "why.longer": "1 文字ごとに、組合せの数が文字の種類の数だけ倍になる。",
+    "why.slower": "同じ数を試すのに、1000 倍の時間がかかる。",
+    "why.trade": "長さは指数なので、種類が減るぶんより大きく効く。",
+    "why.salt": "同じパスワードでも、ソルトが違えば保存した値が変わる。",
+    "why.admin": "何でもできる役割を配ると、仕事に要らない権限まで付いてくる。",
+    "why.duty": "同じ役割でも、余分かどうかは仕事によって変わる。",
+    "why.add": "違う種類の要素を足したときだけ、種類の数が増える。",
+    "why.samekind": "同じ種類の要素は、いくつ重ねても 1 種類。",
+    "case.0": "入口で、名前とパスワードから、登録された本人かどうかを確かめた。",
+    "case.1": "持っている機器に出る番号を入れてもらい、本人だと確かめた。",
+    "case.2": "入った後で、この人は成績を見てよいかを調べた。",
+    "case.3": "生徒の役割では、設定のページを開けないようにした。",
+    "case.4": "同じパスワードの人がいても、保存した値が別々になるように、利用者ごとに違う値を混ぜた。",
+    "case.5": "1 回の計算の結果を、もれた表の全員に当てはめられないようにした。",
+    "case.6": "保存した値がもれても、1 秒に試せる回数が少なくなるように、計算をわざと重くした。",
+    "case.7": "1 回の確認に少し時間がかかる保存の方法を選び、全部を試すのに長い年月がかかるようにした。",
+    "legend": "権限の表：○ は持っている権限、黄色の枠は仕事に必要な権限。橙は余分、赤は不足。",
+    "ideal": "パスワードは無作為に選んだものとして計算する。1 秒に試せる回数は仮の値。保存した値は、見え方の違いを示すために SHA-256 の先頭を使っている。本物の保存には、パスワード専用の遅い方式を使い、強さの設定は作るときに最新の資料で確かめる。指紋や顔は、それだけを単独で使わず、持っている機器と組み合わせるのが基本。",
+    "exercise.legend": "図は使わず、式と文で考える。",
+    "exercise.average.title": "平均の時間",
+    "exercise.average.description": "組合せの数を求めてから割る。",
+    "exercise.average.prompt": "{c} 種類の文字から無作為に選んだ {l} 文字のパスワードを、1 秒に {r} 回ずつ試す。見つかるまでの平均の時間は？",
+    "exercise.average.hint1": "組合せの数は、種類の数の「長さ」乗。",
+    "exercise.average.hint2": "平均すると、半分くらい試したところで当たる。",
+    "exercise.average.hint3": "組合せの数を 2 で割り、1 秒の回数で割る。",
+    "exercise.average.mistake.worst": "全部を試す時間になっている。平均はその半分。",
+    "exercise.average.mistake.times": "1 秒の回数は、掛けるのではなく割る。",
+    "exercise.average.mistake.product": "種類と長さを掛けている。1 文字ごとに倍になるので、べき乗で数える。",
+    "exercise.longer.title": "長くした効果",
+    "exercise.longer.description": "比を取って考える。",
+    "exercise.longer.prompt": "{c} 種類の文字を使うパスワードを、{l} 文字から {m} 文字にのばす。組合せの数は何倍？",
+    "exercise.longer.hint1": "1 文字のばすと、組合せは文字の種類の数だけ倍になる。",
+    "exercise.longer.hint2": "2 文字なら、それを 2 回くり返す。",
+    "exercise.longer.hint3": "のばした文字数だけ、種類の数を掛け合わせる。",
+    "exercise.longer.mistake.linear": "掛け算ではなく、のばした文字数のべき乗にする。",
+    "exercise.longer.mistake.sum": "足すのではなく、掛け合わせる。",
+    "exercise.longer.mistake.one": "1 文字ぶんの倍率になっている。",
+    "exercise.excess.title": "余分な権限を数える",
+    "exercise.excess.description": "必要なものと 1 つずつ照らし合わせる。",
+    "exercise.excess.prompt": "役割の権限は「{role}」。仕事に必要なのは「{duty}」。余分な権限はいくつ？",
+    "exercise.excess.hint1": "役割の権限を、1 つずつ見る。",
+    "exercise.excess.hint2": "仕事に必要な中に無いものが、余分。",
+    "exercise.excess.hint3": "足りない権限は、余分には数えない。",
+    "exercise.excess.mistake.all": "必要な権限まで数えている。",
+    "exercise.excess.mistake.need": "必要な権限の数になっている。",
+    "exercise.excess.mistake.both": "足りない権限まで数えている。",
+    "exercise.factors.title": "要素の種類",
+    "exercise.factors.description": "3 つの種類に分ける。",
+    "exercise.factors.prompt": "{list}を全部使う認証では、要素は何種類？",
+    "exercise.factors.hint1": "知っているもの、持っているもの、体の特徴に分ける。",
+    "exercise.factors.hint2": "パスワードと暗証番号は、どちらも知っているもの。",
+    "exercise.factors.hint3": "同じ種類は、いくつあっても 1 種類と数える。",
+    "exercise.factors.mistake.count": "使うものの数ではなく、種類の数を数える。",
+    "exercise.factors.mistake.few": "違う種類が、もっとある。",
+    "exercise.factors.mistake.many": "同じ種類のものを、別々に数えている。",
+    "exercise.concept.title": "どのしくみの話か",
+    "exercise.concept.description": "認証、認可、ソルト、遅いハッシュを見分ける。",
+    "exercise.concept.prompt": "{case} これは何の説明？",
+    "exercise.concept.hint1": "だれかを確かめる話か、何をしてよいかの話か、保存の話か。",
+    "exercise.concept.hint2": "保存の話なら、利用者ごとに変えるのか、計算を重くするのか。",
+    "exercise.concept.hint3": "認証は本人の確認、認可は許す範囲の判断。ソルトは混ぜる値、遅いハッシュは計算の重さ。",
+    "exercise.concept.mistake.wrong": "何を確かめている話か、保存した値をどう守る話かを、もう一度見る。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "NIST SP 800-63B-4：認証と認証器の管理",
+        "url": "https://pages.nist.gov/800-63-4/sp800-63b.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OWASP：Password Storage Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OWASP：Authorization Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST SP 800-162：属性によるアクセス制御（役割による方法との比較）",
+        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-162.pdf",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "info.security.risk",
+      "math.counting.basics"
+    ],
+    "related": [
+      "info.security.symmetric",
+      "info.security.web"
+    ],
+    "simplifications": [
+      "パスワードは無作為に選んだものとする",
+      "1 秒に試せる回数は仮の値",
+      "保存した値の見本は、しくみを見せるためのもの"
+    ]
+  }
+}

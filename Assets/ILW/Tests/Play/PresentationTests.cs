@@ -169,6 +169,10 @@ namespace ILW.Tests.Play
             StringAssert.Contains("V = RI", CampusBuilder.BlackboardFormula(Subject.Engineering, "回路"));
             StringAssert.Contains("Z<sup>2</sup> = R<sup>2</sup>", CampusBuilder.BlackboardFormula(Subject.Engineering, "交流"));
             StringAssert.Contains("ショックレー", CampusBuilder.BlackboardFormula(Subject.Engineering, "半導体"));
+            StringAssert.Contains("経路", CampusBuilder.BlackboardFormula(Subject.Information, "ネットワーク"));
+            StringAssert.Contains("機密性", CampusBuilder.BlackboardFormula(Subject.Information, "情報セキュリティ"));
+            StringAssert.Contains("鍵", CampusBuilder.BlackboardFormula(Subject.Information, "暗号"));
+            StringAssert.Contains("多層防御", CampusBuilder.BlackboardFormula(Subject.Information, "安全な設計"));
             StringAssert.Contains("ド・モルガン", CampusBuilder.BlackboardFormula(Subject.Engineering, "論理回路"));
         }
     }

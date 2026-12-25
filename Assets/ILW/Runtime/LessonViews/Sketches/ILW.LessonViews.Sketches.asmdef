@@ -10,6 +10,7 @@
         "ILW.ExperimentUI",
         "ILW.DiagramBoard",
         "ILW.Lessons.Eng.Electric",
+        "ILW.Lessons.Info.Security",
         "ILW.Visualization",
         "ILW.LearningUI",
         "UnityEngine.UI",

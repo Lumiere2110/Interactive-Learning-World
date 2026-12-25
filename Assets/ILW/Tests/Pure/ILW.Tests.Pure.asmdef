@@ -15,7 +15,7 @@
         "ILW.Lessons.Math.Discrete",
         "ILW.Lessons.Info.Graph",
         "ILW.Lessons.Eng.Circuit",
-        "ILW.Lessons.Eng.Electric",
+        "ILW.Lessons.Eng.Electric", "ILW.Lessons.Info.Security",
         "ILW.Sketches",
         "ILW.Lessons.Physics.Electrostatics",
         "ILW.Lessons.Physics.Magnetism",

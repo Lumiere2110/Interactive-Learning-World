@@ -1,0 +1,375 @@
+{
+  "id": "info.security.web",
+  "unit": "安全な設計",
+  "title": "Web アプリケーションの防御原理",
+  "summary": "入力された文字を、命令や構造として読ませない。命令とデータを分ける、出す所に合わせて書きかえる、要求が本人の意思かを確かめる、という 3 つの守りを、架空の小さなサイトで確かめる。",
+  "goals": [
+    "文字列をつなげた問い合わせと、置き場所を使った問い合わせの違いを説明できる",
+    "出す所に合わせたエスケープを行い、順番を間違えると何が起きるか説明できる",
+    "トークン、SameSite、権限の確認が、それぞれ何を防ぐかを区別できる",
+    "入力の検査だけでは守れない理由を説明できる"
+  ],
+  "terms": [
+    {
+      "term": "プレースホルダ",
+      "definition": "命令の形を先に決めておき、値を後から入れるための置き場所。"
+    },
+    {
+      "term": "エスケープ",
+      "definition": "特別な意味を持つ記号を、ただの文字として表示される書き方に変えること。"
+    },
+    {
+      "term": "文脈",
+      "definition": "文字を出す場所の種類。本文、属性、住所（URL）などで、特別な記号が違う。"
+    },
+    {
+      "term": "Cookie",
+      "definition": "サイトがブラウザに覚えさせる小さな値。ログイン中の目印に使う。"
+    },
+    {
+      "term": "CSRF",
+      "definition": "本人が気づかないうちに、別のサイトから操作の要求を送らせること。"
+    },
+    {
+      "term": "トークン",
+      "definition": "そのサイトのページだけが知っている、でたらめな合言葉。"
+    },
+    {
+      "term": "SameSite",
+      "definition": "別のサイトから始まった要求に、Cookie を付けるかどうかの設定。"
+    },
+    {
+      "term": "多層防御",
+      "definition": "1 つが破られても次で止まるように、守りを重ねること。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "分ける",
+      "expression": "命令の形を決める → 値を入れる",
+      "meaning": "値にどんな文字があっても、命令の形は変わらない。",
+      "layout": "命令の形を決める → 値を入れる"
+    },
+    {
+      "name": "書きかえる順番",
+      "expression": "アンド記号を最初に → 残りの 4 つ",
+      "meaning": "後から増えた & を、もう一度書きかえないため。",
+      "layout": "アンド記号を最初に → 残りの 4 つ"
+    },
+    {
+      "name": "書きかえた後の長さ",
+      "expression": "L + 4 a + 3 b + 3 c + 5 d + 4 e",
+      "meaning": "a、b、c、d、e は、順に & < > \" ' の数。",
+      "layout": "L + 4 a + 3 b + 3 c + 5 d + 4 e"
+    },
+    {
+      "name": "受けつける条件",
+      "expression": "Cookie が届く、かつ 合言葉が合う、かつ 権限がある",
+      "meaning": "3 つとも確かめて、はじめて記録を変える。",
+      "layout": "Cookie が届く、かつ 合言葉が合う、かつ 権限がある"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "「変な文字を断る」だけでは足りない",
+      "body": "オ'ハラ のように、記号の入った正しい名前もある。断れば正しい人が困り、断りそこねれば守れない。入力の検査は助けにはなるが、守りの中心は、命令とデータを分けることと、出す所でのエスケープに置く。"
+    },
+    {
+      "heading": "エスケープは、出すときに、出す所に合わせて",
+      "body": "本文と属性では、特別な記号が違う。住所（URL）やプログラムの中に出すときは、また別の決まりがある。表示の道具（テンプレート）が自動で行うものを使い、その自動の働きを切らないようにする。"
+    },
+    {
+      "heading": "画面で隠しても、守ったことにはならない",
+      "body": "ボタンを消しても、要求は直接送れる。だれの操作か、その人に許されているかは、操作のたびにサーバの側で確かめる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "問い合わせ、表示、要求。"
+    },
+    "input": {
+      "label": "入力した名前",
+      "help": "ふつうの名前、記号の入った名前、区切りの語を含む文字。"
+    },
+    "way": {
+      "label": "組み立て方",
+      "help": "文字列をつなげるか、置き場所に入れるか。"
+    },
+    "text": {
+      "label": "書きこんだ文",
+      "help": "ページに表示する文。"
+    },
+    "place": {
+      "label": "出す所",
+      "help": "本文か、引用符で囲んだ属性か。"
+    },
+    "escape": {
+      "label": "エスケープ",
+      "help": "記号を書きかえてから出すか。"
+    },
+    "from": {
+      "label": "どこから来た要求か",
+      "help": "自分のサイトのページか、別のサイトか。"
+    },
+    "cookie": {
+      "label": "SameSite",
+      "help": "Cookie の設定。"
+    },
+    "token": {
+      "label": "トークンの確認",
+      "help": "サーバが合言葉を確かめるか。"
+    },
+    "role": {
+      "label": "権限",
+      "help": "この人に許された操作か。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "命令とデータを分ける",
+    "option.mode.1": "出す所で書きかえる",
+    "option.mode.2": "要求を確かめる",
+    "option.input.0": "ふつうの名前",
+    "option.input.1": "引用符がある名前",
+    "option.input.2": "区切りの語がある",
+    "option.way.0": "つなげる",
+    "option.way.1": "置き場所に入れる",
+    "option.text.0": "不等号と &",
+    "option.text.1": "引用符",
+    "option.text.2": "タグの形",
+    "option.place.0": "本文",
+    "option.place.1": "属性",
+    "option.escape.0": "しない",
+    "option.escape.1": "する",
+    "option.from.0": "自分のサイト",
+    "option.from.1": "別のサイト",
+    "option.cookie.0": "Strict",
+    "option.cookie.1": "Lax",
+    "option.cookie.2": "None",
+    "option.token.0": "確かめない",
+    "option.token.1": "確かめる",
+    "option.role.0": "ある",
+    "option.role.1": "ない",
+    "preset.plain": "ふつうの名前",
+    "preset.quote": "オ'ハラさん",
+    "preset.extra": "条件が増える",
+    "preset.holder": "置き場所を使う",
+    "preset.raw": "そのまま出す",
+    "preset.escaped": "書きかえて出す",
+    "preset.own": "自分のサイト",
+    "preset.other": "別のサイト",
+    "step.shape.title": "1. 形を先に決める",
+    "step.shape.text": "「名前 = □」の形を決めてから、□ に入力を入れる",
+    "step.join.title": "1. 1 本の文につなげる",
+    "step.join.text": "{x}",
+    "step.broken.title": "2. 読み直す",
+    "step.broken.text": "引用符の数が合わず、文として読めない",
+    "step.conditions.title": "2. 読み直す",
+    "step.conditions.text": "条件は {n} つ。探す名前は {x}",
+    "step.found.title": "3. 見つかった人",
+    "step.found.text": "{x}",
+    "step.kept.title": "守れている理由",
+    "step.kept.text": "入力は、はじめから終わりまで 1 つの名前として扱われる。命令の形は変わらない",
+    "step.mixed.title": "何が起きたか",
+    "step.mixed.text": "入力の引用符が、名前の終わりとして読まれた。データのはずの文字が、命令の一部になってしまった",
+    "step.lucky.title": "注意",
+    "step.lucky.text": "今回は引用符が無いので、たまたま正しく読めた。作り方が安全なわけではない",
+    "step.place0.title": "1. 出す所",
+    "step.place0.text": "本文。< と英字が続くと、タグの始まりとして読まれる",
+    "step.place1.title": "1. 出す所",
+    "step.place1.text": "引用符で囲んだ属性。\" が来ると、そこで値が終わる",
+    "step.escape.title": "2. 書きかえる",
+    "step.escape.text": "{x}\n{a} 文字 → {b} 文字",
+    "step.raw.title": "2. そのまま出す",
+    "step.raw.text": "{x}",
+    "step.breaks.title": "3. ブラウザの読み方",
+    "step.breaks.text": "文字ではなく、ページの構造として読まれてしまう",
+    "step.safe.title": "3. ブラウザの読み方",
+    "step.safe.text": "どの記号も文字として表示される",
+    "step.notyet.title": "3. ブラウザの読み方",
+    "step.notyet.text": "この文と場所では、たまたま形が変わらない。別の文なら変わりうる",
+    "step.cookie.title": "1. ログインの目印",
+    "step.cookie.text": "SameSite = {s}：Cookie が一緒に届く",
+    "step.nocookie.title": "1. ログインの目印",
+    "step.nocookie.text": "SameSite = {s}：別のサイトからの変更の要求には、Cookie が付かない",
+    "step.unchecked.title": "2. 合言葉",
+    "step.unchecked.text": "確かめていない",
+    "step.token.title": "2. 合言葉",
+    "step.token.text": "自分のサイトのページが持つ正しい値なので、合う",
+    "step.badtoken.title": "2. 合言葉",
+    "step.badtoken.text": "別のサイトは正しい値を知らないので、合わない",
+    "step.permitted.title": "3. 権限",
+    "step.permitted.text": "この人に許された操作",
+    "step.forbidden.title": "3. 権限",
+    "step.forbidden.text": "この人には許されていない操作",
+    "step.harm.title": "4. 結果",
+    "step.harm.text": "本人が望んでいない変更を、受けつけてしまう",
+    "step.accept.title": "4. 結果",
+    "step.accept.text": "すべて通ったので、記録を変える",
+    "step.refuse.title": "4. 結果",
+    "step.refuse.text": "1 つでも通らなければ、記録を変えない",
+    "result.broken": "文として読めない\n正しい名前なのに、探せない",
+    "result.extra": "条件が {n} つに増えた\n{m} 人が見つかる。名前を 1 つだけ探すつもりだった",
+    "result.one": "条件は 1 つのまま\n{m} 人が見つかる",
+    "result.breaks": "入力がページの構造になってしまう\n書いた人の思うままに、ページの形が変わる",
+    "result.asis": "入力した文字のまま表示される\n記号も文字として見える",
+    "result.harm": "別のサイトからの変更を受けつけてしまう\n本人は気づかない",
+    "result.accept": "本人の操作として受けつける\n記録が変わる",
+    "result.refuse": "受けつけない\n記録は変わらない",
+    "choice.one": "条件は 1 つのまま",
+    "choice.more": "条件が増える",
+    "choice.error": "文として読めない",
+    "choice.asis": "文字のまま表示される",
+    "choice.structure": "構造が変わる",
+    "choice.accepted": "受けつける",
+    "choice.refused": "受けつけない",
+    "choice.holder": "置き場所（プレースホルダ）",
+    "choice.encode": "出す所でのエスケープ",
+    "choice.token": "トークンの確認",
+    "choice.server": "サーバでの権限の確認",
+    "choice.nocookie": "Cookie が届かず、止まる",
+    "choice.badtoken": "合言葉が合わず、止まる",
+    "choice.norole": "権限が無く、止まる",
+    "board.input": "入力",
+    "board.unreadable": "文として読めない",
+    "board.leftover": "引用符の外に、意味の決まらない文字が残る",
+    "board.search": "探す",
+    "board.roster": "名簿",
+    "board.rows": "名簿の中で見つかった人（緑）",
+    "board.typed": "書きこんだ文",
+    "board.page": "ページに出したもの",
+    "board.marks": "上：特別な記号（橙はこの文にあるもの）　下：出した形",
+    "board.cut": "\" の所で値が終わり、残りが別の意味になる",
+    "board.tag": "タグとして読まれ、文字の形が変わる",
+    "board.shown": "書きこんだとおりの文字が見える",
+    "board.luck": "この文では変わらないが、安全な作り方ではない",
+    "board.context": "特別な記号は、出す所によって違う",
+    "board.other": "別のサイト",
+    "board.own": "自分のサイト",
+    "board.request": "記録を変える要求",
+    "board.server": "サーバ",
+    "board.gate.cookie": "ログインの目印（Cookie）が届く",
+    "board.gate.token": "合言葉（トークン）が合う",
+    "board.gate.role": "その人に権限がある",
+    "board.skip": "− は、確かめずに通した所",
+    "fact.conditions": "条件 {n} つ",
+    "way.0": "文字列をつなげる",
+    "way.1": "置き場所（プレースホルダ）に入れる",
+    "site.0": "自分のサイトのページ",
+    "site.1": "別のサイト",
+    "check.0": "確かめない",
+    "check.1": "確かめる",
+    "permit.0": "ある",
+    "permit.1": "ない",
+    "request": "送り元：{site}\nCookie：SameSite = {cookie}\n合言葉：{check}\nこの人の権限：{permit}",
+    "case.0": "探したい言葉に引用符があると、問い合わせの文の形が変わってしまう。",
+    "case.1": "入力した番号を文につなげて、名簿への問い合わせを組み立てている。",
+    "case.2": "掲示板に書きこまれた < が、タグの始まりとして読まれてしまう。",
+    "case.3": "利用者の名前を、ページの本文にそのまま出している。",
+    "case.4": "ログイン中の人が別のサイトを開くと、知らないうちに設定の変更が送られてしまう。",
+    "case.5": "届いた変更の要求が、自分のサイトの画面から出たものかを区別できない。",
+    "case.6": "管理用のボタンを画面で隠しているだけで、だれの要求でも実行してしまう。",
+    "case.7": "住所の中の番号を変えると、ほかの人の成績が見えてしまう。",
+    "predict.type": "入力する名前を変える。問い合わせの条件はどうなる？",
+    "predict.way": "組み立て方を切り替える。問い合わせの条件はどうなる？",
+    "predict.escape": "エスケープのする・しないを切り替える。書きこんだ文は？",
+    "predict.place": "エスケープせずに、出す所を切り替える。書きこんだ文は？",
+    "predict.check": "別のサイトから要求が来る。トークンの確認を切り替えると、サーバは？",
+    "predict.lax": "別のサイトから要求が来て、トークンは確かめない。SameSite を切り替えると、サーバは？",
+    "predict.role": "自分のサイトからの要求で、権限を切り替える。サーバは？",
+    "why.type": "つなげる作り方では、引用符がデータの終わりとして読まれる。置き場所なら、何を入れても 1 つの値のまま。",
+    "why.way": "置き場所に入れると、命令の形が先に決まっているので変わらない。",
+    "why.escape": "書きかえた記号は、文字として表示され、構造にはならない。",
+    "why.place": "本文では < 、引用符で囲んだ属性では \" が、形を変える記号になる。",
+    "why.check": "別のサイトは正しい合言葉を知らない。ただし、Cookie が届かなければ、それだけでも止まる。",
+    "why.lax": "Strict と Lax では、別のサイトから送った変更の要求に Cookie が付かない。",
+    "why.role": "本人の要求でも、許されていない操作は受けつけない。",
+    "legend": "青い部分は命令、橙の文字は入力。赤は、入力が命令や構造になってしまった所。",
+    "ideal": "問い合わせの言葉も、サイトも、名簿も架空のもの。実際のデータベースやブラウザの決まりはもっと細かい。属性は引用符で囲み、記録を変える操作は POST で送るものとする。合言葉はもれていないものとする。",
+    "exercise.legend": "図は使わず、文を読んで考える。",
+    "exercise.tree.title": "条件の数を見分ける",
+    "exercise.tree.description": "引用符の所で、名前が終わるかどうかを考える。",
+    "exercise.tree.prompt": "問い合わせ「名簿 から 名前 = '入力' を探す」を、「{way}」で組み立てる。入力が次のとき、条件はどうなる？\n入力：{x}",
+    "exercise.tree.hint1": "まず、どちらの組み立て方かを見る。",
+    "exercise.tree.hint2": "つなげる場合は、入力の中の引用符で名前が終わる。その後ろが文として読めるかを見る。",
+    "exercise.tree.hint3": "置き場所なら、入力にどんな文字があっても 1 つの値になる。",
+    "exercise.tree.mistake.wrong": "組み立て方と、入力の中の引用符の数を、もう一度見る。",
+    "exercise.output.title": "正しい書きかえ",
+    "exercise.output.description": "& を最初に書きかえる。",
+    "exercise.output.prompt": "次の文をページの本文に出すとき、5 つの記号（& < > \" '）を正しくエスケープしたものは？\n{x}",
+    "exercise.output.hint1": "まず & を &amp; に書きかえる。",
+    "exercise.output.hint2": "次に、残りの記号を書きかえる。後から増えた & には触らない。",
+    "exercise.output.hint3": "5 つの記号が 1 回ずつ書きかわっているかを確かめる。",
+    "exercise.output.mistake.again": "書きかえで増えた & を、もう一度書きかえてしまっている。",
+    "exercise.output.mistake.half": "& が書きかわっていない。",
+    "exercise.output.mistake.none": "何も書きかわっていない。",
+    "exercise.length.title": "長さはどれだけ増えるか",
+    "exercise.length.description": "記号ごとの増え方を数える。",
+    "exercise.length.prompt": "{a} 文字の文に、& が {n} 個、< が {m} 個ある（ほかの記号は無い）。エスケープした後は何文字？（& は 5 文字、< は 4 文字の書き方になる）",
+    "exercise.length.hint1": "& は 1 文字が 5 文字になるので、4 文字増える。",
+    "exercise.length.hint2": "< は 1 文字が 4 文字になるので、3 文字増える。",
+    "exercise.length.hint3": "もとの文字数に、増えたぶんを足す。",
+    "exercise.length.mistake.marks": "記号の数を足しただけになっている。",
+    "exercise.length.mistake.only": "増えたぶんだけになっている。もとの文字数も足す。",
+    "exercise.length.mistake.less": "書きかわる前の 1 文字を、引き忘れている。",
+    "exercise.request.title": "どこで止まるか",
+    "exercise.request.description": "上から順に確かめる。",
+    "exercise.request.prompt": "記録を変える要求が、POST で届いた。サーバは、ログインの目印、合言葉、権限の順に確かめる。はじめに止まるのはどこ？\n{case}",
+    "exercise.request.hint1": "別のサイトからの変更の要求に Cookie が付くのは、SameSite が None のときだけ。",
+    "exercise.request.hint2": "別のサイトは、正しい合言葉を知らない。確かめない設定なら、そこは通る。",
+    "exercise.request.hint3": "上から順に見て、はじめに通らない所を答える。全部通れば、受けつける。",
+    "exercise.request.mistake.early": "その前で止まるか、そこは通る。順に確かめる。",
+    "exercise.request.mistake.missed": "通らない所が、どこかにある。",
+    "exercise.measure.title": "中心になる対策",
+    "exercise.measure.description": "何が起きているかを見分ける。",
+    "exercise.measure.prompt": "次の問題を防ぐ、中心になる対策は？\n{case}",
+    "exercise.measure.hint1": "命令の文、ページの表示、要求の送り元、操作の許可のどれの話かを考える。",
+    "exercise.measure.hint2": "問い合わせの文なら命令とデータを分ける。ページに出す文字なら、出す所で書きかえる。",
+    "exercise.measure.hint3": "本人が望んだ要求かは合言葉、許された操作かはサーバでの確認で守る。",
+    "exercise.measure.mistake.wrong": "困っている場所を、もう一度見る。問い合わせ、表示、送り元、許可のどれか。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OWASP：SQL Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OWASP：Cross Site Scripting Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OWASP：Cross-Site Request Forgery Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OWASP：Authorization Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "IPA：安全なウェブサイトの作り方",
+        "url": "https://www.ipa.go.jp/security/vuln/websecurity/about.html",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "info.security.access",
+      "info.security.firewall"
+    ],
+    "related": [
+      "info.security.memory"
+    ],
+    "simplifications": [
+      "架空の問い合わせの言葉と、5 つの記号だけを扱う",
+      "本文と、引用符で囲んだ属性だけを扱う",
+      "要求は POST で送る変更だけを考える"
+    ]
+  }
+}

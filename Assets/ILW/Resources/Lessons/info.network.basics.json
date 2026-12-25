@@ -1,0 +1,355 @@
+{
+  "id": "info.network.basics",
+  "unit": "ネットワーク",
+  "title": "ネットワークの基礎",
+  "summary": "データは小さなパケットに分けられ、番地を頼りに運ばれ、届いたかどうかを確かめながら組み立て直される。IPv4 の番地、包み方、道の選び方、TCP の確認応答を、数を変えて確かめる。",
+  "goals": [
+    "IPv4 アドレスとプレフィックス長から、同じネットワークかどうかと、置ける機器の数を求められる",
+    "データを送るときのフレームの数と、実際に送る長さを計算できる",
+    "経路表から、最長一致の規則で転送先を選べる",
+    "TCP の接続の始め方と、確認応答番号・再送のしくみを説明できる"
+  ],
+  "terms": [
+    {
+      "term": "IPv4 アドレス",
+      "definition": "機器を見分ける 32 ビットの番号。8 ビットずつ 10 進数にして、192.0.2.1 のように書く。"
+    },
+    {
+      "term": "プレフィックス長",
+      "definition": "先頭から何ビットがネットワークの番号かを表す数。/24 のように書く。残りは機器の番号。"
+    },
+    {
+      "term": "ルータ",
+      "definition": "別のネットワークへパケットを渡す機器。"
+    },
+    {
+      "term": "カプセル化",
+      "definition": "データに、下の層のヘッダを順に付けて包むこと。受け取った側は逆の順に外す。"
+    },
+    {
+      "term": "MTU と MSS",
+      "definition": "MTU は 1 つのフレームに入る IP パケットの最大の長さ。MSS はそのうち TCP のデータに使える長さ。"
+    },
+    {
+      "term": "経路表",
+      "definition": "宛先の範囲ごとに、次に渡す相手を書いた表。"
+    },
+    {
+      "term": "最長一致",
+      "definition": "宛先に合う行がいくつもあるとき、プレフィックス長が一番長い行を選ぶ規則。"
+    },
+    {
+      "term": "3 ウェイ・ハンドシェイク",
+      "definition": "SYN、SYN-ACK、ACK の 3 回のやり取りで、TCP の接続を始める手順。"
+    },
+    {
+      "term": "確認応答番号（ACK）",
+      "definition": "受け取る側が「次に欲しいのはこの番号から」と知らせる数。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "置ける機器の数",
+      "expression": "N = 2^(32 - p) - 2",
+      "meaning": "p はプレフィックス長（/30 まで）。機器の番号がすべて 0 の番地と、すべて 1 の番地の 2 つは使わない。",
+      "layout": "N = 2^{32 - p} - 2"
+    },
+    {
+      "name": "TCP のデータの最大の長さ",
+      "expression": "1500 - 20 - 20 = 1460",
+      "meaning": "イーサネットの MTU 1500 から、IP と TCP のヘッダ（オプションなし）を引く。",
+      "layout": "1500 - 20 - 20 = 1460"
+    },
+    {
+      "name": "フレームの数",
+      "expression": "n = 切り上げ(D/1460)",
+      "meaning": "D は送るデータの長さ（バイト）。割り切れなければ切り上げる。",
+      "layout": "n = \\ceil{\\frac{D}{1460}}"
+    },
+    {
+      "name": "伝わる割合",
+      "expression": "η = D/(D + 58 n)",
+      "meaning": "58 = 20 + 20 + 18。18 は、イーサネットのヘッダ 14 と末尾の検査用 4。",
+      "layout": "η = \\frac{D}{D + 58 n}"
+    },
+    {
+      "name": "確認応答番号",
+      "expression": "ACK = SEQ + L",
+      "meaning": "L は届いたデータの長さ。SYN は長さ 0 でも番号を 1 つ使う。",
+      "layout": "ACK = SEQ + L"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "番地は 2 つの部分でできている",
+      "body": "同じネットワークの機器には直接届けられ、違うネットワークの機器へはルータに頼む。どちらなのかは、先頭の p ビットが同じかどうかだけで決まる。p を 1 増やすと、1 つのネットワークが半分ずつに分かれる。ファイアウォールなどの守りも、この境目を単位にして考える。"
+    },
+    {
+      "heading": "なぜ何重にも包むのか",
+      "body": "イーサネットは隣の機器まで、IP は遠くのネットワークまで、TCP は抜けや順番の入れ替わりを直す所までを受け持つ。役目を分けておくと、有線を無線に変えても、上の層を作り直さずに済む。"
+    },
+    {
+      "heading": "届いたことをどう確かめるか",
+      "body": "IP は、届くことを約束しない。TCP は 1 バイトごとに番号を付け、続けて届いた所までの次の番号を返す。途中が抜けると同じ番号の ACK が続くので、送る側は抜けに気づいて送り直せる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "番地、フレーム、経路、TCP。"
+    },
+    "prefix": {
+      "label": "プレフィックス長",
+      "help": "8〜30。長いほど、ネットワークは小さい。"
+    },
+    "me3": {
+      "label": "自分の 3 番目の数",
+      "help": "192.168.○.□ の ○。"
+    },
+    "me4": {
+      "label": "自分の 4 番目の数",
+      "help": "192.168.○.□ の □。"
+    },
+    "to3": {
+      "label": "相手の 3 番目の数",
+      "help": "192.168.○.□ の ○。"
+    },
+    "to4": {
+      "label": "相手の 4 番目の数",
+      "help": "192.168.○.□ の □。"
+    },
+    "data": {
+      "label": "送るデータ",
+      "help": "1〜4000 バイト。"
+    },
+    "range": {
+      "label": "宛先の範囲",
+      "help": "説明用に予約された番地を使う。"
+    },
+    "dst": {
+      "label": "宛先の最後の数",
+      "help": "0〜255。"
+    },
+    "rows": {
+      "label": "経路表の行",
+      "help": "押すと、その行を消したり戻したりする。"
+    },
+    "length": {
+      "label": "1 回に送る長さ",
+      "help": "3 つに分けて送る 1 つぶん。"
+    },
+    "lost": {
+      "label": "失われるデータ",
+      "help": "何番目のデータが途中で消えるか。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "番地とネットワーク",
+    "option.mode.1": "フレームに分ける",
+    "option.mode.2": "経路を選ぶ",
+    "option.mode.3": "TCP のやり取り",
+    "option.range.0": "198.51.100.□",
+    "option.range.1": "203.0.113.□",
+    "option.lost.0": "なし",
+    "option.lost.1": "1 番目",
+    "option.lost.2": "2 番目",
+    "option.lost.3": "3 番目",
+    "preset.same": "同じネットワーク",
+    "preset.split": "/27 に分ける",
+    "preset.frames": "3000 バイト",
+    "preset.tiny": "10 バイトだけ",
+    "preset.route": "経路を選ぶ",
+    "preset.outside": "表に無い宛先",
+    "preset.tcp": "順調なやり取り",
+    "preset.lost": "2 番目が消える",
+    "result.same": "同じネットワーク：直接届けられる\n置ける機器は {n} 台",
+    "result.different": "違うネットワーク：ルータに渡す\n置ける機器は {n} 台",
+    "result.frames": "{n} フレーム、全部で {t} バイト\n伝わる割合 {x}",
+    "result.route": "{x} の行が選ばれ、出口 {to} へ",
+    "result.noroute": "合う行が無い：届けられない",
+    "result.tcp": "やり取り {n} 回\n最後の確認応答番号 {a}",
+    "step.mask.title": "1. マスク",
+    "step.mask.text": "/{p} は、先頭の {p} ビットが 1\n{m}",
+    "step.network.title": "2. ネットワークの番号",
+    "step.network.text": "それぞれの番地とマスクの、ビットごとの AND\n自分 {a}\n相手 {b}",
+    "step.same.title": "3. 比べる",
+    "step.same.text": "同じなので、直接届けられる",
+    "step.different.title": "3. 比べる",
+    "step.different.text": "違うので、ルータに渡す",
+    "step.hosts.title": "4. 置ける機器の数",
+    "step.hosts.text": "2^{h} − 2 = {n}\n最後の番地 {last} は、全員に届ける番地",
+    "step.mss.title": "1. 1 回に入る長さ",
+    "step.mss.text": "1500 − 20（IP）− 20（TCP）= 1460 バイト",
+    "step.cut.title": "2. 分ける",
+    "step.cut.text": "{d} ÷ 1460 を切り上げて {n} 個\n{x}",
+    "step.total.title": "3. 全部の長さ",
+    "step.total.text": "{d} + 58 × {n} = {x} バイト",
+    "step.rate.title": "4. 伝わる割合",
+    "step.rate.text": "{d} ÷ {t} = {x}",
+    "step.noroute.title": "転送先",
+    "step.noroute.text": "どの行にも合わない。ルータはパケットを捨てて、送り主に知らせる",
+    "step.longest.title": "転送先",
+    "step.longest.text": "合った行のうち、一番長い {x} を選ぶ\n出口は {to}",
+    "step.open.title": "1. 接続を始める",
+    "step.open.text": "SYN は番号を 1 つ使う\n次に欲しい番号は {x} と {y}",
+    "step.ack.title": "2. 確認応答番号",
+    "step.ack.text": "最初のデータ {l} バイトが届くと\n{x} + {l} = {n}",
+    "step.resend.title": "3. 送り直し",
+    "step.resend.text": "{k} 番目が届かないので、ACK は {n} のまま\nそこから送り直す",
+    "step.done.title": "最後",
+    "step.done.text": "3 つとも届いた。次に欲しい番号は {n}",
+    "route.match": "先頭の {p} ビットだけを残すと {n}\n○ 合う",
+    "route.miss": "先頭の {p} ビットだけを残すと {n}\n× 合わない",
+    "plot.now.mark": "今の設定",
+    "plot.rate.title": "データの長さと伝わる割合",
+    "plot.rate.x": "データ（バイト）",
+    "plot.rate.y": "伝わる割合（%）",
+    "plot.rate.line": "計算した値",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.samenet": "同じネットワーク",
+    "choice.othernet": "違うネットワーク",
+    "choice.A": "出口 A",
+    "choice.B": "出口 B",
+    "choice.C": "出口 C",
+    "choice.D": "出口 D",
+    "choice.stop": "届けられない",
+    "choice.direct": "同じネットワークなので、直接届ける",
+    "choice.router": "違うネットワークなので、ルータに渡す",
+    "choice.mixed": "違うネットワークだが、直接届けられる",
+    "board.me": "自分",
+    "board.to": "相手",
+    "board.netpart": "ネットワークの番号",
+    "board.hostpart": "残りは機器の番号",
+    "board.direct": "同じネットワーク：直接届ける",
+    "board.router": "違うネットワーク：ルータに渡す",
+    "board.oneframe": "1 つ目のフレーム（数はバイト）",
+    "board.data": "データ",
+    "board.mtu": "黄色の枠：IP パケット（最大 1500）",
+    "board.all": "分けた結果（データ + ヘッダなど）",
+    "board.colors": "青：データ　橙：ヘッダなど",
+    "board.destination": "宛先",
+    "board.range": "宛先の範囲",
+    "board.match": "合うか",
+    "board.next": "出口",
+    "board.drop": "合う行が無い：届けられない",
+    "board.sendto": "出口 {x} へ",
+    "board.client": "送る側",
+    "board.server": "受ける側",
+    "board.again": "再送",
+    "board.empty": "（経路表に行が無い）",
+    "change.row": "{n} 行目：{a} → {b}",
+    "fact.hosts": "置ける機器 {x} 台",
+    "fact.rate": "伝わる割合 {x}",
+    "fact.to": "出口 {x}",
+    "fact.count": "やり取り {x} 回",
+    "predict.hosts": "プレフィックス長を 1 長くする。置ける機器の数はどうなる？",
+    "predict.shorter": "プレフィックス長を変える。2 台は同じネットワークになる？",
+    "predict.rate": "送るデータの長さを変える。伝わる割合はどうなる？",
+    "predict.remove": "今選ばれている行を消す。同じ宛先はどこへ行く？",
+    "predict.move": "宛先の最後の数を変える。どの出口へ行く？",
+    "predict.loss": "失われるデータの設定を変える。やり取りの回数はどうなる？",
+    "predict.final": "失われるデータを別の番号に変える。最後の確認応答番号はどうなる？",
+    "why.hosts": "機器の番号に使えるビットが 1 つ減り、番地の数が半分になる。",
+    "why.shorter": "比べるビットの数が変わる。先頭からその数だけ見て、全部同じかを確かめる。",
+    "why.rate": "ヘッダの長さは、データが短くても同じ。短いほど、ヘッダの割合が大きくなる。",
+    "why.remove": "残った行の中で、宛先に合う一番長い行が選ばれる。",
+    "why.move": "宛先に合う行が変わる。合う行のうち、一番長いものを選ぶ。",
+    "why.loss": "失われると、送り直しとその確認が加わる。",
+    "why.final": "送り直して全部届けば、続けて届いた所までの番号は同じになる。",
+    "legend": "番地：青はネットワークの番号、赤は 2 台で違うビット。経路：黄色の枠が選ばれた行。TCP：赤は失われたデータ、黄は再送。",
+    "ideal": "IP と TCP のオプションは無し。イーサネットの短いフレームへの詰め物、フレームの間のすき間は数えない。TCP は、3 つのデータを 1 つずつ確認し、1 回だけ失われる場合に限った簡単なモデルで、実際には流量の調整や待ち時間の計算が加わる。番地は、組織の中だけで使うものと説明用に予約されたものだけを使う。",
+    "exercise.legend": "図は使わず、計算で求める。",
+    "exercise.subnet.title": "同じネットワークか",
+    "exercise.subnet.description": "先頭の p ビットを比べる。",
+    "exercise.subnet.prompt": "{a}/{p} と {b}/{p} の機器がある。1 つ目から 2 つ目へ、どう届ける？",
+    "exercise.subnet.hint1": "最初の 3 つの数は同じ。4 番目の数を 2 進数で比べる。",
+    "exercise.subnet.hint2": "p ビットのうち 24 ビットは、最初の 3 つの数で使う。残りの p − 24 ビットを見る。",
+    "exercise.subnet.hint3": "1 つのネットワークの番地は 2^(32 − p) 個。4 番目の数をその個数で割った商を比べる。",
+    "exercise.subnet.mistake.looks": "最初の 3 つの数が同じでも、4 番目の数の途中に境目がある。",
+    "exercise.subnet.mistake.wrong": "4 番目の数を、番地の個数で割った商を確かめる。",
+    "exercise.subnet.mistake.mixed": "違うネットワークの機器には、直接は届かない。",
+    "exercise.hosts.title": "置ける機器の数",
+    "exercise.hosts.description": "2 のべき乗を使う。",
+    "exercise.hosts.prompt": "/{p} のネットワークに置ける機器は、最大で何台？",
+    "exercise.hosts.hint1": "機器の番号に使えるのは、32 − p ビット。",
+    "exercise.hosts.hint2": "番地の数は 2^(32 − p)。",
+    "exercise.hosts.hint3": "ネットワークそのものを表す番地と、全員に届ける番地は使えない。",
+    "exercise.hosts.mistake.ends": "両端の 2 つの番地を除いていない。",
+    "exercise.hosts.mistake.swap": "プレフィックス長は、ネットワークの番号のビット数。機器の番号は残りのビット。",
+    "exercise.hosts.mistake.one": "除く番地は 1 つではなく 2 つ。",
+    "exercise.total.title": "実際に送る長さ",
+    "exercise.total.description": "分ける数を先に求める。",
+    "exercise.total.prompt": "{d} バイトのデータを TCP で送る。1 フレームに入るデータは 1460 バイトまで、1 フレームごとに 58 バイトのヘッダなどが付く。全部で何バイト送る？",
+    "exercise.total.hint1": "データを 1460 で割り、切り上げてフレームの数を求める。",
+    "exercise.total.hint2": "どのフレームにも、58 バイトが付く。",
+    "exercise.total.hint3": "データの長さに、58 × フレームの数を足す。",
+    "exercise.total.mistake.once": "ヘッダなどは、フレームごとに付く。",
+    "exercise.total.mistake.noeth": "イーサネットのぶん（18 バイト）を忘れている。",
+    "exercise.total.mistake.mtu": "IP と TCP のヘッダ（40 バイト）を忘れている。",
+    "exercise.route.title": "経路を選ぶ",
+    "exercise.route.description": "最長一致の規則を使う。",
+    "exercise.route.prompt": "経路表は、0.0.0.0/0 → A、{b} → B、{c} → C、{d} → D。宛先 {dst} のパケットはどこへ行く？",
+    "exercise.route.hint1": "宛先に合う行を、すべて探す。/0 はどんな宛先にも合う。",
+    "exercise.route.hint2": "/25 は 128 ごと、/26 は 64 ごとに、最後の数を区切る。",
+    "exercise.route.hint3": "合う行のうち、プレフィックス長が一番長いものを選ぶ。",
+    "exercise.route.mistake.first": "その行にも合うが、もっと長く合う行がある。",
+    "exercise.route.mistake.unmatched": "その行の範囲に、宛先は入っていない。",
+    "exercise.route.mistake.none": "0.0.0.0/0 の行は、どんな宛先にも合う。",
+    "exercise.ack.title": "抜けがあるときの確認応答番号",
+    "exercise.ack.description": "続けて届いた所までを考える。",
+    "exercise.ack.prompt": "SYN の番号は {x}。続けて {l} バイトずつ 3 つのデータを送ったところ、1 番目と 3 番目は届き、2 番目だけが失われた。3 番目を受け取った側が返す確認応答番号は？",
+    "exercise.ack.hint1": "SYN が番号を 1 つ使うので、データは SYN の番号 + 1 から始まる。",
+    "exercise.ack.hint2": "確認応答番号は「次に欲しい番号」。",
+    "exercise.ack.hint3": "2 番目が抜けているので、続けて届いたのは 1 番目まで。",
+    "exercise.ack.mistake.skip": "3 番目まで全部届いたときの番号になっている。",
+    "exercise.ack.mistake.last": "2 番目が届いたことになっている。",
+    "exercise.ack.mistake.plain": "SYN が使う 1 つぶんを足していない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "RFC 791：Internet Protocol",
+        "url": "https://www.rfc-editor.org/rfc/rfc791",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 9293：Transmission Control Protocol",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 4632：CIDR（番地の割り当てと経路の集約）",
+        "url": "https://www.rfc-editor.org/rfc/rfc4632",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 1812：IPv4 ルータの要件（最長一致）",
+        "url": "https://www.rfc-editor.org/rfc/rfc1812",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 5737：説明用に予約された IPv4 の番地",
+        "url": "https://www.rfc-editor.org/rfc/rfc5737",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.number.modular",
+      "math.logic.propositional"
+    ],
+    "related": [
+      "info.security.risk",
+      "info.security.firewall"
+    ],
+    "simplifications": [
+      "IP・TCP のオプションと、短いフレームの詰め物は扱わない",
+      "TCP は 3 つのデータと 1 回の消失だけを扱う",
+      "IPv6、名前から番地を調べるしくみ（DNS）は扱わない"
+    ]
+  }
+}

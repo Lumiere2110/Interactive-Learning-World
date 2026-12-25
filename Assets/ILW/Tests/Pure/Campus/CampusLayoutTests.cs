@@ -47,7 +47,8 @@ namespace ILW.Tests.Pure.Campus
         [Test]
         public void 棟の部屋は学ぶ順に並び_前からある部屋の場所は動かない()
         {
-            var plan = CampusLayout.Plan(Current.Concat(new[] { L("math.counting.basics", "数え上げ"), L("math.logic.propositional", "論理と写像"), L("math.logic.quantifiers-functions", "論理と写像"), L("math.number.modular", "整数"), L("math.graph.basics", "グラフ理論"), L("math.information.codes", "情報と符号"), L("math.language.automata", "オートマトン"), L("math.probability.bayes", "確率"), L("eng.ac.impedance", "交流"), L("eng.ac.response", "交流"), L("eng.circuit.theorems", "回路"), L("eng.circuit.transient", "回路"), L("eng.digital.logic", "論理回路"), L("eng.semiconductor.diode", "半導体") }));
+            var plan = CampusLayout.Plan(Current.Concat(new[] { L("math.counting.basics", "数え上げ"), L("math.logic.propositional", "論理と写像"), L("math.logic.quantifiers-functions", "論理と写像"), L("math.number.modular", "整数"), L("math.graph.basics", "グラフ理論"), L("math.information.codes", "情報と符号"), L("math.language.automata", "オートマトン"), L("math.probability.bayes", "確率"), L("eng.ac.impedance", "交流"), L("eng.ac.response", "交流"), L("eng.circuit.theorems", "回路"), L("eng.circuit.transient", "回路"), L("eng.digital.logic", "論理回路"), L("eng.semiconductor.diode", "半導体"), L("info.security.firewall", "安全な設計"), L("info.security.symmetric", "暗号"), L("info.network.basics", "ネットワーク"), L("info.security.risk", "情報セキュリティ") }));
+            CollectionAssert.AreEqual(new[] { "グラフ室", "ネットワーク室", "情報セキュリティ室", "暗号室", "安全な設計室" }, plan.Wings.Single(w => w.Subject == Subject.Information).Rooms.Select(r => r.Name));
             CollectionAssert.AreEqual(new[] { "集合と関係室", "論理と写像室", "整数室", "数え上げ室", "確率室", "グラフ理論室", "情報と符号室", "オートマトン室" }, plan.Wings[0].Rooms.Select(r => r.Name));
             CollectionAssert.AreEqual(new[] { "回路室", "交流室", "半導体室", "論理回路室" }, plan.Wings.Single(w => w.Subject == Subject.Engineering).Rooms.Select(r => r.Name));
             var before = CampusLayout.Plan(Current);

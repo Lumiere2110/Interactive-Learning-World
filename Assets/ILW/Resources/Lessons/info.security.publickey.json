@@ -1,0 +1,400 @@
+{
+  "id": "info.security.publickey",
+  "unit": "暗号",
+  "title": "公開鍵暗号とデジタル署名",
+  "summary": "公開してよい鍵と、秘密にする鍵の 2 つを使う方法。鍵の共有、暗号化、署名、証明書の確認を、手で計算できる小さな数で最後まで追う。",
+  "goals": [
+    "ディフィー・ヘルマン鍵交換で、2 人が同じ鍵を作れる理由を説明できる",
+    "小さい RSA の秘密鍵を求め、暗号化と復号を計算できる",
+    "暗号化と署名で、だれのどの鍵を使うかを区別できる",
+    "証明書の確認で見る 4 つの点（信頼の起点・署名・期限・名前）を挙げられる"
+  ],
+  "terms": [
+    {
+      "term": "公開鍵・秘密鍵",
+      "definition": "組になった 2 つの鍵。公開鍵はだれに見せてもよく、秘密鍵は持ち主だけが持つ。"
+    },
+    {
+      "term": "ディフィー・ヘルマン鍵交換",
+      "definition": "公開の数だけをやり取りして、2 人だけが同じ値を作る方法。"
+    },
+    {
+      "term": "RSA",
+      "definition": "大きな数の素因数分解が難しいことを使う、公開鍵暗号の 1 つ。"
+    },
+    {
+      "term": "デジタル署名",
+      "definition": "秘密鍵で作り、公開鍵でだれでも確かめられる値。持ち主が作ったことと、書き換えが無いことを示す。"
+    },
+    {
+      "term": "証明書",
+      "definition": "「この公開鍵はこの名前のもの」と、認証局が署名したもの。"
+    },
+    {
+      "term": "認証局（CA）",
+      "definition": "証明書を発行する組織。一番上をルート、間に入るものを中間と呼ぶ。"
+    },
+    {
+      "term": "パディング",
+      "definition": "暗号化や署名の前に、乱数などの決まった形を加えること。RSA を安全に使うには欠かせない。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "鍵交換",
+      "expression": "K = B^a mod p = A^b mod p = g^(a b) mod p",
+      "meaning": "A = g^a、B = g^b（どちらも mod p）は公開、a と b は秘密。",
+      "layout": "K = B^a mod p = A^b mod p = g^{a b} mod p"
+    },
+    {
+      "name": "RSA の鍵",
+      "expression": "n = p q , φ (n) = (p - 1)(q - 1)",
+      "meaning": "p と q は異なる素数。公開鍵は (n, e)。",
+      "layout": "n = p q , φ \\paren{n} = \\paren{p - 1}\\paren{q - 1}"
+    },
+    {
+      "name": "RSA の秘密鍵",
+      "expression": "e d ≡ 1 (mod φ (n))",
+      "meaning": "e と φ(n) の最大公約数が 1 のときだけ、d がある。互除法で求める。",
+      "layout": "e d ≡ 1 \\paren{mod φ \\paren{n}}"
+    },
+    {
+      "name": "暗号化と復号",
+      "expression": "c = m^e mod n , m = c^d mod n",
+      "meaning": "m は 0 以上 n 未満の数。受け取る人の鍵を使う。",
+      "layout": "c = m^e mod n , m = c^d mod n"
+    },
+    {
+      "name": "署名と検証",
+      "expression": "s = h^d mod n , h = s^e mod n",
+      "meaning": "h は文のハッシュ値。署名する人の鍵を使う。",
+      "layout": "s = h^d mod n , h = s^e mod n"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "使う鍵が逆になる理由",
+      "body": "暗号化の目的は、受け取る人だけに読ませること。だから、だれでも使える受け取る人の公開鍵で閉じ、本人の秘密鍵で開ける。署名の目的は、送った人が作ったとだれでも確かめられること。だから、送った人の秘密鍵で作り、公開鍵で確かめる。"
+    },
+    {
+      "heading": "鍵交換だけでは相手が分からない",
+      "body": "鍵交換は、聞かれるだけなら安全である。しかし、届いた数が本当に相手のものかは分からない。途中の人が自分の数にすりかえると、2 人はそれぞれ途中の人と鍵を作ってしまう。だから、署名と証明書で相手を確かめる。"
+    },
+    {
+      "heading": "この計算のままでは使えない理由",
+      "body": "p と q が小さいと、n をすぐ素因数分解でき、秘密鍵が分かる。大きくしても、同じ文がいつも同じ暗号文になる、暗号文どうしの積が平文の積に当たる、という弱点が残る。実際には、乱数を使うパディングを加えた標準の方式を、保守されているライブラリで使う。長い本文は共通鍵暗号で暗号化する。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "鍵交換、RSA、署名、証明書。"
+    },
+    "group": {
+      "label": "公開の数 p と g",
+      "help": "2 人が先に決めて、公開しておく数。"
+    },
+    "a": {
+      "label": "左の人の秘密の数",
+      "help": "1〜100。"
+    },
+    "b": {
+      "label": "右の人の秘密の数",
+      "help": "1〜100。"
+    },
+    "middle": {
+      "label": "途中の人",
+      "help": "届く数をすりかえる人がいるか。"
+    },
+    "p": {
+      "label": "素数 p",
+      "help": "3〜47。"
+    },
+    "q": {
+      "label": "素数 q",
+      "help": "3〜47。p と違う数にする。"
+    },
+    "e": {
+      "label": "公開の指数 e",
+      "help": "φ(n) との最大公約数が 1 でなければならない。"
+    },
+    "m": {
+      "label": "平文の数 m",
+      "help": "n より小さくする。"
+    },
+    "text": {
+      "label": "署名する文",
+      "help": "文のハッシュ値に署名する。"
+    },
+    "tamper": {
+      "label": "途中で起きること",
+      "help": "届くまでの間の書き換え。"
+    },
+    "year": {
+      "label": "今の年",
+      "help": "証明書の期限と比べる。"
+    },
+    "name": {
+      "label": "つなぐ相手",
+      "help": "証明書の名前と比べる。"
+    },
+    "sign": {
+      "label": "サーバ証明書の署名",
+      "help": "中間の認証局の公開鍵で確かめる。"
+    },
+    "root": {
+      "label": "ルート認証局",
+      "help": "信頼する一覧に入っているか。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "鍵交換",
+    "option.mode.1": "小さい RSA",
+    "option.mode.2": "署名と検証",
+    "option.mode.3": "証明書の確認",
+    "option.middle.0": "いない",
+    "option.middle.1": "すりかえる",
+    "option.text.0": "集合は 9 時",
+    "option.text.1": "宿題は 3 章",
+    "option.text.2": "会場は 2 階",
+    "option.tamper.0": "何も起きない",
+    "option.tamper.1": "文が書き換わる",
+    "option.tamper.2": "署名が変わる",
+    "option.name.0": "lab.game.example",
+    "option.name.1": "shop.game.example",
+    "option.sign.0": "正しい",
+    "option.sign.1": "合わない",
+    "option.root.0": "入っている",
+    "option.root.1": "入っていない",
+    "message.0": "集合は 9 時",
+    "message.1": "宿題は 3 章",
+    "message.2": "会場は 2 階",
+    "message.3": "集合は 8 時",
+    "preset.exchange": "鍵交換",
+    "preset.swapped": "すりかえ",
+    "preset.rsa": "小さい RSA",
+    "preset.nokey": "鍵が作れない",
+    "preset.sign": "正しい署名",
+    "preset.forged": "文の書き換え",
+    "preset.chain": "正しい証明書",
+    "preset.expired": "期限切れ",
+    "result.shared": "2 人とも同じ鍵 K = {k} になる",
+    "result.swapped": "左の鍵 {a}、右の鍵 {b}\n途中の人は両方を知っている",
+    "result.nokey": "この p、q、e では鍵を作れない",
+    "result.toobig": "平文 m が n 以上なので、元に戻せない",
+    "result.rsa": "公開鍵 (n, e) = ({n}, {e})、秘密鍵 d = {d}\n暗号文 c = {c}",
+    "result.verified": "署名 {s}：確認できた",
+    "result.rejected": "署名 {s}：確認できない",
+    "result.accepted": "証明書を受け入れる",
+    "result.refused": "証明書を受け入れない",
+    "step.public.title": "1. 公開の数を作る",
+    "step.public.text": "A = {g}^{a} mod {p} = {x}\nB = {g}^{b} mod {p} = {y}",
+    "step.shared.title": "2. 相手の数から鍵を作る",
+    "step.shared.text": "左：{y}^{a} mod {p} = {k}\n右：{x}^{b} mod {p} = {k}",
+    "step.why.title": "同じになる理由",
+    "step.why.text": "どちらも {g}^({a} × {b}) を p で割った余り",
+    "step.swapped.title": "2. すりかえ",
+    "step.swapped.text": "途中の人が、どちらにも自分の数 {m} を渡す",
+    "step.twokeys.title": "3. 別々の鍵",
+    "step.twokeys.text": "左は途中の人と鍵 {k}、右は途中の人と鍵 {l} を作る\n2 人は気づかない",
+    "step.sameprime.title": "p と q が同じ",
+    "step.sameprime.text": "違う素数を選ぶ。同じだと n の平方根から p が分かり、φ(n) の式も成り立たない",
+    "step.modulus.title": "1. n と φ(n)",
+    "step.modulus.text": "n = {p} × {q} = {n}\nφ(n) = {f}",
+    "step.noinverse.title": "2. 秘密鍵",
+    "step.noinverse.text": "e = {e} と φ(n) = {f} の最大公約数が {g}\nd を作れないので、e を選び直す",
+    "step.private.title": "2. 秘密鍵",
+    "step.private.text": "{e} × d を {f} で割った余りが 1 になる d\nd = {d}",
+    "step.toobig.title": "3. 暗号化",
+    "step.toobig.text": "m = {m} が n = {n} 以上なので、復号しても元の数にならない",
+    "step.encrypt.title": "3. 暗号化",
+    "step.encrypt.text": "{m}^{e} mod {n} = {c}",
+    "step.decrypt.title": "4. 復号",
+    "step.decrypt.text": "{c}^{d} mod {n} = {m}",
+    "step.sign.title": "3. 署名",
+    "step.sign.text": "ハッシュ値 {h}\n{h}^{d} mod {n} = {s}",
+    "step.verify.title": "4. 検証",
+    "step.verify.text": "署名を開く：{s}^{e} mod {n} = {x}\n届いた文のハッシュ値は {h}",
+    "step.match.title": "判定",
+    "step.match.text": "同じなので、秘密鍵の持ち主が作った文のまま",
+    "step.chance.title": "判定",
+    "step.chance.text": "書き換わったのに、同じ値になった。n = {n} が小さすぎて、偶然一致した",
+    "step.mismatch.title": "判定",
+    "step.mismatch.text": "違うので、文か署名が書き換わっている",
+    "step.trusted.title": "信頼の起点",
+    "step.trusted.text": "ルート認証局は、信頼する一覧に入っている",
+    "step.untrusted.title": "信頼の起点",
+    "step.untrusted.text": "ルート認証局が一覧に無い。だれが発行したか分からない",
+    "step.signed.title": "署名",
+    "step.signed.text": "1 つ上の公開鍵で、署名を確かめられた",
+    "step.unsigned.title": "署名",
+    "step.unsigned.text": "サーバ証明書の署名が合わない。書き換わっているおそれがある",
+    "step.intime.title": "期限",
+    "step.intime.text": "{y} 年は、3 枚とも期限の中",
+    "step.outoftime.title": "期限",
+    "step.outoftime.text": "{y} 年は、期限の外の証明書がある",
+    "step.samename.title": "名前",
+    "step.samename.text": "つなぐ相手と、証明書の名前が同じ",
+    "step.othername.title": "名前",
+    "step.othername.text": "つなぐ相手と、証明書の名前が違う",
+    "choice.samekey": "2 人の鍵は同じ",
+    "choice.otherkey": "2 人の鍵は違う",
+    "choice.changed": "変わる",
+    "choice.same": "変わらない",
+    "choice.okay": "受け入れる",
+    "choice.refuse": "受け入れない",
+    "choice.verified": "確認できる",
+    "choice.rejected": "確認できない",
+    "choice.receiverpublic": "受け取る人の公開鍵",
+    "choice.receiverprivate": "受け取る人の秘密鍵",
+    "choice.senderpublic": "送る人の公開鍵",
+    "choice.senderprivate": "送る人の秘密鍵",
+    "choice.accept": "問題は無い",
+    "choice.name": "名前が違う",
+    "choice.time": "期限の外",
+    "choice.signature": "署名が合わない",
+    "choice.root": "信頼する一覧に無い",
+    "fact.key": "鍵 {a} と {b}",
+    "fact.n": "n = {x}",
+    "board.secret": "秘密の数",
+    "board.key": "できた鍵",
+    "board.everyone": "だれでも知っている数",
+    "board.left": "左の人",
+    "board.right": "右の人",
+    "board.eaves": "途中で聞く人が知るのは、p、g、A、B だけ",
+    "board.middle": "途中の人",
+    "board.notsame": "2 人の鍵は別々。途中の人がどちらも知っている",
+    "board.samekey": "2 人だけが同じ鍵を持つ",
+    "board.publickey": "公開鍵（だれでも使える）",
+    "board.privatekey": "秘密鍵（本人だけ）",
+    "board.plain": "平文 m",
+    "board.cipher": "暗号文 c",
+    "board.back": "元に戻した数",
+    "board.toy": "学習用の小さな数。実際にこのまま使ってはいけない",
+    "board.signer": "署名する人",
+    "board.hash": "文のハッシュ値",
+    "board.signature": "署名",
+    "board.byprivate": "秘密鍵で",
+    "board.verifier": "確かめる人",
+    "board.hashagain": "届いた文のハッシュ値",
+    "board.opened": "署名を公開鍵で開く",
+    "board.verified": "同じ：署名を確認できた",
+    "board.rejected": "違う：文か署名が書き換わっている",
+    "board.root": "ルート認証局",
+    "board.inter": "中間の認証局",
+    "board.known": "信頼する一覧にある",
+    "board.unknown": "一覧に無い",
+    "board.badsign": "署名が合わない",
+    "board.goodsign": "署名は正しい",
+    "board.connect": "つなぐ相手",
+    "board.check.root": "信頼の起点につながる",
+    "board.check.sign": "どの署名も正しい",
+    "board.check.time": "3 枚とも期限の中",
+    "board.check.name": "つなぐ相手と名前が同じ",
+    "predict.secret": "左の人が秘密の数を変えて、鍵を作り直す（すりかえは無い）。2 人の鍵は？",
+    "predict.middle": "途中の人が、届く数を自分の数にすりかえる。2 人の鍵は？",
+    "predict.exponent": "公開の指数 e だけを変える。n はどうなる？",
+    "predict.repeat": "平文の数 m だけを変える。秘密鍵 d はどうなる？",
+    "predict.rewrite": "届く文の書き換えの有無を切り替える。署名は確認できる？",
+    "predict.later": "今の年を変える。証明書は受け入れられる？",
+    "predict.rename": "つなぐ相手を変える。証明書は受け入れられる？",
+    "why.secret": "どちらも g の (a × b) 乗から同じ値を作るので、秘密の数を変えてもいつも一致する。",
+    "why.middle": "それぞれが、途中の人の数から鍵を作る。相手を確かめないと、すりかえに気づけない。",
+    "why.exponent": "n は p と q だけで決まる。",
+    "why.repeat": "鍵は p、q、e だけで決まり、送る文にはよらない。",
+    "why.rewrite": "署名は、もとの文のハッシュ値と結びついている。文が変わるとハッシュ値も変わる。",
+    "why.later": "3 枚の証明書がすべて期限の中にあることが必要。ほかの 3 つの点も同時に見る。",
+    "why.rename": "正しく発行された証明書でも、つなぐ相手の名前と違えば使えない。ほかの 3 つの点も同時に見る。",
+    "case.0": "送る人が、受け取る人だけに読める文を作る。",
+    "case.1": "受け取る人が、自分あての暗号文を元に戻す。",
+    "case.2": "送る人が、自分が書いたことを示す署名を作る。",
+    "case.3": "受け取る人が、届いた文の署名を確かめる。",
+    "cert.all": "{year} 年につなぐ。相手の名前は{name}、署名は{sign}、ルート認証局は{root}。",
+    "cert.same": "証明書と同じ",
+    "cert.other": "証明書と違う",
+    "cert.good": "正しい",
+    "cert.bad": "合わない",
+    "cert.known": "信頼する一覧にある",
+    "cert.unknown": "信頼する一覧に無い",
+    "legend": "緑は確かめられたもの、赤は問題のある所。黄は秘密の数や秘密鍵。",
+    "ideal": "学習用の小さな数で、実際の安全性は無い。RSA はパディングの無い教科書どおりの形で、ハッシュ値の代わりに SHA-256 の先頭を n で割った余りを使う。証明書は架空のもので、期限は年だけ、失効の確認は扱わない。",
+    "exercise.legend": "図は使わず、手で計算して求める。",
+    "exercise.public.title": "公開の数を作る",
+    "exercise.public.description": "べき乗の余りを計算する。",
+    "exercise.public.prompt": "p = {p}、g = {g} の鍵交換で、秘密の数が a = {a} のとき、相手に送る公開の数は？",
+    "exercise.public.hint1": "公開の数は、g の a 乗を p で割った余り。",
+    "exercise.public.hint2": "2 乗をくり返し、そのつど p で割った余りにすると計算しやすい。",
+    "exercise.public.hint3": "指数を 1、2、4、8 の和に分けて掛け合わせる。",
+    "exercise.public.mistake.product": "掛け算ではなく、べき乗を計算する。",
+    "exercise.public.mistake.swap": "底と指数が逆になっている。",
+    "exercise.public.mistake.less": "掛ける回数が 1 回足りない。",
+    "exercise.shared.title": "共有する鍵",
+    "exercise.shared.description": "相手の公開の数を使う。",
+    "exercise.shared.prompt": "p = {p} の鍵交換で、相手から B = {b} が届いた。自分の秘密の数は a = {a}。共有する鍵は？",
+    "exercise.shared.hint1": "使うのは、相手の公開の数と、自分の秘密の数。",
+    "exercise.shared.hint2": "B の a 乗を p で割った余りを求める。",
+    "exercise.shared.hint3": "2 乗をくり返し、そのつど余りにする。",
+    "exercise.shared.mistake.times": "掛け算ではなく、べき乗を計算する。",
+    "exercise.shared.mistake.plus": "足し算ではなく、べき乗を計算する。",
+    "exercise.shared.mistake.less": "掛ける回数が 1 回足りない。",
+    "exercise.private.title": "RSA の秘密鍵",
+    "exercise.private.description": "φ(n) を法とする逆元を求める。",
+    "exercise.private.prompt": "p = {p}、q = {q}、e = {e} の小さい RSA で、秘密鍵 d（1 以上 φ(n) 未満）は？",
+    "exercise.private.hint1": "φ(n) = (p − 1)(q − 1) を求める。",
+    "exercise.private.hint2": "e × d を φ(n) で割った余りが 1 になる d を探す。",
+    "exercise.private.hint3": "拡張互除法か、φ(n) の倍数 + 1 が e で割り切れるものを探す。",
+    "exercise.private.mistake.modn": "n ではなく、φ(n) を法として考える。",
+    "exercise.private.mistake.negative": "余りが 1 ではなく −1 になる数になっている。",
+    "exercise.private.mistake.noone": "e に掛けて余りが 1 になるかを確かめる。",
+    "exercise.which.title": "どの鍵を使うか",
+    "exercise.which.description": "目的から考える。",
+    "exercise.which.prompt": "{case} 使う鍵は？",
+    "exercise.which.hint1": "読ませる相手を限りたいのか、だれが作ったかを示したいのか。",
+    "exercise.which.hint2": "本人にしかできないことには、本人の秘密鍵を使う。",
+    "exercise.which.hint3": "だれでもできるようにすることには、公開鍵を使う。",
+    "exercise.which.mistake.side": "公開鍵と秘密鍵が逆になっている。",
+    "exercise.which.mistake.role": "だれの鍵を使うかが違う。",
+    "exercise.certificate.title": "証明書の確認",
+    "exercise.certificate.description": "4 つの点を順に見る。",
+    "exercise.certificate.prompt": "サーバ証明書の期限は 2026〜2027 年。{case} この証明書の確認の結果は？",
+    "exercise.certificate.hint1": "名前、期限、署名、信頼の起点の 4 つを、1 つずつ確かめる。",
+    "exercise.certificate.hint2": "期限は、今の年がその中に入っているかを見る。",
+    "exercise.certificate.hint3": "1 つでも満たさなければ、受け入れない。",
+    "exercise.certificate.mistake.okay": "その点は満たしている。ほかの点を確かめる。",
+    "exercise.certificate.mistake.missed": "満たしていない点が 1 つある。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "RFC 2631：Diffie-Hellman Key Agreement Method",
+        "url": "https://www.rfc-editor.org/rfc/rfc2631",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 8017：PKCS #1：RSA 暗号",
+        "url": "https://www.rfc-editor.org/rfc/rfc8017",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 5280：X.509 公開鍵証明書の確認",
+        "url": "https://www.rfc-editor.org/rfc/rfc5280",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.number.modular",
+      "info.security.symmetric"
+    ],
+    "related": [
+      "info.security.firewall"
+    ],
+    "simplifications": [
+      "p、q、g は手で計算できる小さな数",
+      "パディングの無い RSA",
+      "証明書の期限は年だけ。失効の確認は扱わない"
+    ]
+  }
+}

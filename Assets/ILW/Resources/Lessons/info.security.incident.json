@@ -1,0 +1,394 @@
+{
+  "id": "info.security.incident",
+  "unit": "情報セキュリティ",
+  "title": "インシデント対応とログ分析",
+  "summary": "困ったことは、いつか起きる。記録を読んで気づき、広がりを止め、控えから元に戻し、次に生かす。架空の学校の記録と計画で、順番と理由を確かめる。",
+  "goals": [
+    "ログをしぼりこみ、いつもと違う動きを見つけられる",
+    "見つけて止めるまでの時間が、影響の広がりを決めることを説明できる",
+    "RPO と RTO を使って、控えの計画を判断できる",
+    "つながったままの控えだけでは足りない理由を説明できる"
+  ],
+  "terms": [
+    {
+      "term": "インシデント",
+      "definition": "情報の安全が損なわれた、またはそのおそれがある出来事。"
+    },
+    {
+      "term": "ログ",
+      "definition": "いつ、だれが、どこから、何をしたかの記録。"
+    },
+    {
+      "term": "封じ込め",
+      "definition": "影響がこれ以上広がらないように止めること。"
+    },
+    {
+      "term": "根絶",
+      "definition": "原因になったものや、悪用された弱点を取り除くこと。"
+    },
+    {
+      "term": "復旧",
+      "definition": "安全を確かめながら、元の働きに戻すこと。"
+    },
+    {
+      "term": "RPO（目標復旧時点）",
+      "definition": "どの時点のデータまで戻せればよいかの目標。失ってよいデータの長さで表す。"
+    },
+    {
+      "term": "RTO（目標復旧時間）",
+      "definition": "止まっていてよい時間の上限。"
+    },
+    {
+      "term": "3-2-1",
+      "definition": "データは 3 つ、媒体は 2 種類、1 つは離れた場所に、という目安。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "影響の広がり",
+      "expression": "N = 1 + r t",
+      "meaning": "r は 1 時間に広がる台数、t は起きてから止めるまでの時間。全部の台数は超えない。教材だけの簡単なモデル。",
+      "layout": "N = 1 + r t"
+    },
+    {
+      "name": "失うデータ（最悪）",
+      "expression": "控えの間隔 ≤ RPO",
+      "meaning": "次の控えを取る直前に起きると、間隔のぶんを全部失う。",
+      "layout": "控えの間隔 ≤ RPO"
+    },
+    {
+      "name": "止まる時間",
+      "expression": "復旧にかかる時間 ≤ RTO",
+      "meaning": "両方を満たして、はじめて計画どおり。",
+      "layout": "復旧にかかる時間 ≤ RTO"
+    },
+    {
+      "name": "時計のずれ",
+      "expression": "本当の時刻 = 記録の時刻 - 進み",
+      "meaning": "進んでいる時計の記録は、進んだぶんを引く。",
+      "layout": "本当の時刻 = 記録の時刻 - 進み"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "証拠を消さない",
+      "body": "あわてて機器を初期化すると、何が起きたのか分からなくなり、同じことがまた起きる。まずつながりを切って広がりを止め、記録を別の場所に写してから、原因を取り除く。だれが、いつ、何をしたかも書き残す。"
+    },
+    {
+      "heading": "1 つのログだけで決めない",
+      "body": "失敗の後の成功は、本人の打ち間違いかもしれない。いつもと違う端末か、その後に何をしたか、本人に心当たりがあるかを合わせて考える。機器の時計がずれていると順番を見誤るので、ふだんから時計を合わせておく。"
+    },
+    {
+      "heading": "つながったままの控えは、一緒に失うことがある",
+      "body": "いつも書きこめる所にある控えは、まとめて書きかえられるおそれがある。1 つは普段切り離しておく。控えは、戻せることを試して初めて役に立つ。"
+    },
+    {
+      "heading": "段階の分け方",
+      "body": "ここでは、準備、検知と分析、封じ込め、根絶、復旧、教訓の 6 つに分ける。NIST の最新の手引き（SP 800-61 Rev. 3）は、統治・識別・防御・検知・対応・復旧の 6 つの働きに合わせ、改善をいつも続けるものとして整理し直している。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "ログ、封じ込め、復旧の目標、控えの置き方。"
+    },
+    "user": {
+      "label": "利用者",
+      "help": "しぼりこむ利用者。"
+    },
+    "device": {
+      "label": "端末",
+      "help": "学内の端末（PC-）か、それ以外か。"
+    },
+    "result": {
+      "label": "結果",
+      "help": "成功か失敗か。"
+    },
+    "detect": {
+      "label": "気づくまで",
+      "help": "起きてから見つけるまで。0〜12 時間。"
+    },
+    "contain": {
+      "label": "止めるまで",
+      "help": "見つけてから止めるまで。0〜12 時間。"
+    },
+    "speed": {
+      "label": "広がる速さ",
+      "help": "1 時間に広がる台数。"
+    },
+    "interval": {
+      "label": "控えの間隔",
+      "help": "1〜48 時間。"
+    },
+    "restore": {
+      "label": "戻すのにかかる時間",
+      "help": "1〜24 時間。"
+    },
+    "rpo": {
+      "label": "RPO",
+      "help": "失ってよいデータの長さ。"
+    },
+    "rto": {
+      "label": "RTO",
+      "help": "止まっていてよい時間。"
+    },
+    "copies": {
+      "label": "データの数",
+      "help": "本番も入れて 1〜4 つ。"
+    },
+    "media": {
+      "label": "媒体の種類",
+      "help": "数より多くはできない。"
+    },
+    "away": {
+      "label": "離れた場所",
+      "help": "1 つを、離れた場所に置くか。"
+    },
+    "offline": {
+      "label": "切り離し",
+      "help": "1 つを、普段は切り離しておくか。"
+    },
+    "event": {
+      "label": "起きたこと",
+      "help": "3 つの出来事。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.filter": "しぼりこみ",
+    "group.input": "条件",
+    "option.mode.0": "ログを読む",
+    "option.mode.1": "広がりを止める",
+    "option.mode.2": "戻す目標",
+    "option.mode.3": "控えの置き方",
+    "option.user.0": "全員",
+    "option.user.1": "sato",
+    "option.user.2": "tanaka",
+    "option.user.3": "suzuki",
+    "option.user.4": "kato",
+    "option.device.0": "全部",
+    "option.device.1": "学内",
+    "option.device.2": "学外",
+    "option.result.0": "全部",
+    "option.result.1": "失敗",
+    "option.result.2": "成功",
+    "option.away.0": "なし",
+    "option.away.1": "あり",
+    "option.offline.0": "なし",
+    "option.offline.1": "あり",
+    "option.event.0": "本番の装置がこわれた",
+    "option.event.1": "建物の火事",
+    "option.event.2": "つながった所が全部書きかえられた",
+    "preset.all": "全部のログ",
+    "preset.failures": "失敗だけ",
+    "preset.stranger": "見なれない端末",
+    "preset.early": "早く止める",
+    "preset.late": "止めるのが遅い",
+    "preset.sparse": "1 日 1 回の控え",
+    "preset.copies": "3-2-1 と切り離し",
+    "preset.connected": "つながったまま",
+    "step.left.title": "1. しぼりこみ",
+    "step.left.text": "{m} 行のうち {n} 行が残る",
+    "step.suspicious.title": "まず調べる端末",
+    "step.suspicious.text": "{x}：失敗が 3 回続いた後に成功した",
+    "step.nothing.title": "まず調べる端末",
+    "step.nothing.text": "残った行だけでは、失敗が 3 回続いた後の成功は見つからない",
+    "step.hours.title": "1. 止めるまでの時間",
+    "step.hours.text": "{d} + {c} = {t} 時間",
+    "step.spread.title": "2. 影響を受けた台数",
+    "step.spread.text": "1 + {r} × {t} を、60 台を上限にして {x} 台（{p}）",
+    "step.evidence.title": "忘れずに",
+    "step.evidence.text": "つながりを切っても、電源や記録はすぐに消さない。証拠を写してから取り除く",
+    "step.pointok.title": "1. 失うデータ",
+    "step.pointok.text": "最悪で {b} 時間ぶん。目標 {r} 時間に収まる",
+    "step.pointbad.title": "1. 失うデータ",
+    "step.pointbad.text": "最悪で {b} 時間ぶん。目標 {r} 時間を超える",
+    "step.timeok.title": "2. 止まる時間",
+    "step.timeok.text": "{b} 時間。目標 {r} 時間に収まる",
+    "step.timebad.title": "2. 止まる時間",
+    "step.timebad.text": "{b} 時間。目標 {r} 時間を超える",
+    "step.rule.title": "1. 3-2-1 の目安",
+    "step.rule.text": "3 つ以上 {a}　2 種類以上 {b}　離れた場所 {c}",
+    "step.event0.title": "2. 起きたこと",
+    "step.event0.text": "本番の装置だけがこわれる",
+    "step.event1.title": "2. 起きたこと",
+    "step.event1.text": "同じ建物にあるものは、すべて失われる",
+    "step.event2.title": "2. 起きたこと",
+    "step.event2.text": "いつもつながっているものは、控えもまとめて書きかえられる",
+    "step.survive.title": "3. 残ったデータ",
+    "step.survive.text": "{n} つ。ここから戻せる",
+    "step.lost.title": "3. 残ったデータ",
+    "step.lost.text": "{n}。戻すことができない",
+    "device.count": "成功 {a} 行、失敗 {b} 行",
+    "result.log": "{n} 行、端末 {d} 台\n条件を変えて、いつもと違う動きを探す",
+    "result.spread": "{x} 台に影響（{p}）\n早く気づき、早く止めるほど小さい",
+    "result.both": "2 つの目標を満たす\n戻す練習もしておく",
+    "result.slow": "戻すのが間に合わない\nRTO を超える",
+    "result.old": "失うデータが多すぎる\nRPO を超える",
+    "result.neither": "どちらの目標も満たさない\n計画を見直す",
+    "result.survive": "{n} つ残り、戻せる\n戻せることを、ふだんから試しておく",
+    "result.lost": "残ったデータは {n}\n戻すことができない",
+    "plot.now.mark": "今の設定",
+    "plot.spread.title": "止めるまでの時間と影響",
+    "plot.spread.x": "止めるまで（時間）",
+    "plot.spread.y": "影響を受けた台数",
+    "plot.spread.line": "影響を受けた台数",
+    "choice.up": "増える",
+    "choice.same": "変わらない",
+    "choice.down": "減る",
+    "choice.meet": "満たす",
+    "choice.miss": "満たさない",
+    "choice.remain": "残る",
+    "choice.none": "残らない",
+    "choice.contain": "封じ込め",
+    "choice.eradicate": "根絶",
+    "choice.recover": "復旧",
+    "choice.lesson": "教訓",
+    "board.time": "時刻",
+    "board.user": "利用者",
+    "board.device": "端末",
+    "board.what": "できごと",
+    "board.result": "結果",
+    "board.norow": "条件に合う行は無い",
+    "board.found": "まず調べる：{x}（3 回失敗した後に成功）",
+    "board.notfound": "この行だけでは、決め手が無い",
+    "board.detect": "気づくまで",
+    "board.contain": "止めるまで",
+    "board.trouble": "障害",
+    "board.lost": "失う",
+    "board.stopped": "止まる",
+    "board.dots": "● 控えを取った時",
+    "board.rpo": "失うデータ ≤ RPO",
+    "board.rto": "止まる時間 ≤ RTO",
+    "board.here": "同じ建物",
+    "board.there": "離れた場所",
+    "board.main": "本番",
+    "board.copy": "控え",
+    "board.offline": "切り離し",
+    "board.three": "3 つ以上",
+    "board.two": "2 種類以上",
+    "board.one": "離れた所に 1 つ",
+    "board.also": "戻せることを、ふだんから試しておく",
+    "phase.0": "準備",
+    "phase.1": "検知と分析",
+    "phase.2": "封じ込め",
+    "phase.3": "根絶",
+    "phase.4": "復旧",
+    "phase.5": "教訓",
+    "medium.0": "ディスク",
+    "medium.1": "テープ",
+    "medium.2": "クラウド",
+    "fact.rows": "{n} 行",
+    "fact.machines": "{n} 台",
+    "fact.copies": "{n} つ残る",
+    "line": "{t}　{d}　ログイン　{r}",
+    "word.ok": "成功",
+    "word.ng": "失敗",
+    "case.0": "おかしな動きをする端末を、ほかの機器とのつながりから切り離す。",
+    "case.1": "悪用されているアカウントを、いったん使えないようにする。",
+    "case.2": "証拠を写した後で、端末に残った不正なプログラムを取り除く。",
+    "case.3": "入り口になった弱点を、更新してふさぐ。",
+    "case.4": "安全を確かめた控えから、データを戻す。",
+    "case.5": "働きを順に再開し、おかしな動きが無いか見守る。",
+    "case.6": "何が起きたかを振り返り、手順を直す。",
+    "case.7": "うまくいった点と困った点をまとめ、次の準備に生かす。",
+    "predict.fail": "結果のしぼりこみを「失敗」だけにする（もう「失敗」なら、しぼりこみをやめる）。残る行の数は？",
+    "predict.sooner": "止めるまでの時間を変える（1 時間より長ければ 1 時間に、そうでなければ 6 時間に）。影響を受ける台数は？",
+    "predict.notice": "気づくのが 2 時間遅くなる。影響を受ける台数は？",
+    "predict.often": "控えの間隔を変える（6 時間より長ければ 6 時間に、そうでなければ 24 時間に）。RPO は？",
+    "predict.restore": "戻すのにかかる時間を変える（8 時間より長ければ 4 時間に、そうでなければ 10 時間に）。RTO は？",
+    "predict.connect": "つながった所が全部書きかえられる。1 つを切り離しておくかどうかを切り替えると、データは？",
+    "predict.fire": "建物が火事になる。1 つを離れた場所に置くかどうかを切り替えると、データは？",
+    "why.fail": "条件を足すと、残る行は減るか同じになる。条件を外すと、増えるか同じになる。",
+    "why.sooner": "止めるまでの時間が、影響の広がりを決める。",
+    "why.notice": "気づくのが遅れると、そのぶん広がる。全部に広がっていれば、もう増えない。",
+    "why.often": "一番悪いときには、間隔のぶんのデータを失う。",
+    "why.restore": "戻すのにかかる時間が、止まる時間になる。",
+    "why.connect": "切り離してある控えだけが、書きかえられずに残る。",
+    "why.fire": "離れた場所の控えだけが残る。",
+    "legend": "ログ：○ は成功、× は失敗。黄色の端末は学外。止める図：橙は気づくまで、青は止めるまで、赤い四角は影響を受けた端末。",
+    "ideal": "学校も、人も、ログも架空のもの。広がる速さは一定とした簡単なモデルで、実際には急に広がることも、区分けで止まることもある。止まる時間は、すぐに気づいたものとして復旧の時間だけを数える。報告の相手や期限は、組織の決まりや最新の法令で確かめる。",
+    "exercise.legend": "図は使わず、記録と文で考える。",
+    "exercise.log.title": "まず調べる端末",
+    "exercise.log.description": "端末ごとに、上から順に読む。",
+    "exercise.log.prompt": "次のログで、ログインの失敗が 3 回続いた後に成功した端末は？\n{log}",
+    "exercise.log.hint1": "端末ごとに、結果を上から並べ直す。",
+    "exercise.log.hint2": "失敗が 3 回以上続いている端末を探す。",
+    "exercise.log.hint3": "その端末の次の結果が、成功になっているかを見る。",
+    "exercise.log.mistake.few": "失敗は 2 回だけ。",
+    "exercise.log.mistake.success": "失敗していない。",
+    "exercise.log.mistake.nosuccess": "失敗は続いているが、成功していない。",
+    "exercise.clock.title": "時計のずれを直す",
+    "exercise.clock.description": "同じ時計にそろえてから比べる。",
+    "exercise.clock.prompt": "機器 A の時計は {k} 分進んでいる。A の記録では {a} に、時計の正しい機器 B の記録では {b} に、それぞれ出来事があった。B の出来事は、A の出来事の何分後？",
+    "exercise.clock.hint1": "進んでいる時計は、本当より遅い時刻を書いている。",
+    "exercise.clock.hint2": "A の記録から、進んだぶんを引く。",
+    "exercise.clock.hint3": "直した A の時刻から、B の時刻までを数える。",
+    "exercise.clock.mistake.plus": "進みを足している。進んでいる時計は、引いて直す。",
+    "exercise.clock.mistake.ignore": "時計のずれを直していない。",
+    "exercise.clock.mistake.twice": "進みを 2 回直している。",
+    "exercise.spread.title": "影響を受ける台数",
+    "exercise.spread.description": "気づくまでと、止めるまでを合わせる。",
+    "exercise.spread.prompt": "はじめに 1 台が影響を受け、1 時間に {r} 台ずつ広がる。{d} 時間後に気づき、さらに {c} 時間かけて止めた。影響を受けたのは何台？（全部で {all} 台）",
+    "exercise.spread.hint1": "広がり続けた時間は、気づくまでと、止めるまでの合計。",
+    "exercise.spread.hint2": "1 時間の台数に、合計の時間を掛ける。",
+    "exercise.spread.hint3": "はじめの 1 台を足す。",
+    "exercise.spread.mistake.contain": "気づくまでの間も、広がっている。",
+    "exercise.spread.mistake.noone": "はじめの 1 台を忘れている。",
+    "exercise.spread.mistake.late": "気づいた後も、止めるまでは広がる。",
+    "exercise.loss.title": "失うデータ",
+    "exercise.loss.description": "直前の控えから数える。",
+    "exercise.loss.prompt": "0 時から {b} 時間ごとに控えを取っている。{t} 時に障害が起き、戻すのに {s} 時間かかった。失ったデータは何時間ぶん？",
+    "exercise.loss.hint1": "控えを取った時刻を、0 時から順に書き出す。",
+    "exercise.loss.hint2": "障害の直前の控えの時刻を探す。",
+    "exercise.loss.hint3": "その時刻から障害までの時間が、失ったぶん。",
+    "exercise.loss.mistake.next": "次の控えまでの時間になっている。",
+    "exercise.loss.mistake.all": "これは一番悪いときの値。直前の控えから数える。",
+    "exercise.loss.mistake.restore": "戻す時間は、止まっていた時間のほう。失ったデータとは別。",
+    "exercise.phase.title": "どの段階の仕事か",
+    "exercise.phase.description": "何のための作業かを考える。",
+    "exercise.phase.prompt": "{case} これは、どの段階の仕事？",
+    "exercise.phase.hint1": "広がりを止める、原因を取り除く、元に戻す、次に生かす、のどれかを考える。",
+    "exercise.phase.hint2": "切り離しや停止は封じ込め。取り除いたり、弱点をふさいだりするのは根絶。",
+    "exercise.phase.hint3": "控えから戻して再開するのは復旧。振り返って次に生かすのは教訓。",
+    "exercise.phase.mistake.wrong": "その作業の目的を、もう一度考える。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "NIST SP 800-61 Rev. 3：インシデント対応",
+        "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST SP 800-34 Rev. 1：緊急時対応計画（RPO・RTO）",
+        "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-34r1.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST SP 800-92：ログ管理",
+        "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "CISA：Back Up Business Data",
+        "url": "https://www.cisa.gov/audiences/small-and-medium-businesses/secure-your-business/back-up-business-data",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "info.security.risk",
+      "info.security.access"
+    ],
+    "related": [
+      "info.security.memory",
+      "info.network.basics"
+    ],
+    "simplifications": [
+      "12 行の架空のログだけを扱う",
+      "影響は一定の速さで広がるものとする",
+      "すぐに気づいたものとして、止まる時間を数える"
+    ]
+  }
+}

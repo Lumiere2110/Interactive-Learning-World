@@ -8,6 +8,7 @@ using ILW.Game;
 using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Lessons.Eng.Electric;
+using ILW.Lessons.Info.Security;
 using ILW.Lessons.Math.Discrete;
 using NUnit.Framework;
 using UnityEngine;
@@ -25,7 +26,8 @@ namespace ILW.Tests.Play
         private HashSet<GameObject> before;
         private static readonly string[] Ids = { PropositionLesson.IdText, FunctionLesson.IdText, ModularLesson.IdText, CountingLesson.IdText, ProbabilityLesson.IdText, GraphLesson.IdText, CodeLesson.IdText, AutomatonLesson.IdText,
             NetworkLesson.IdText, TransientLesson.IdText, ImpedanceLesson.IdText, ResponseLesson.IdText,
-            DiodeLesson.IdText, TransistorLesson.IdText, OpAmpLesson.IdText, LogicLesson.IdText };
+            DiodeLesson.IdText, TransistorLesson.IdText, OpAmpLesson.IdText, LogicLesson.IdText,
+            InternetLesson.IdText, RiskLesson.IdText, AccessLesson.IdText, IncidentLesson.IdText, SymmetricLesson.IdText, PublicKeyLesson.IdText, FirewallLesson.IdText, WebLesson.IdText, MemoryLesson.IdText };
 
         [UnitySetUp]
         public IEnumerator SetUp()

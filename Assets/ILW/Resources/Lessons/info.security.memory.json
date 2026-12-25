@@ -1,0 +1,350 @@
+{
+  "id": "info.security.memory",
+  "unit": "安全な設計",
+  "title": "ソフトウェアとメモリの安全設計",
+  "summary": "書く前に広さを確かめる。大きさの計算があふれないようにする。使っている部品を新しく保つ。ソフトウェアを安全にする 3 つの習慣を、数字と図で確かめる。",
+  "goals": [
+    "書きこむ前の確認が、となりのデータを守ることを説明できる",
+    "決まった幅の整数があふれたときの値を求められる",
+    "「個数 × 大きさ」を、割り算で安全に確かめられる",
+    "部品に問題が見つかったとき、影響を受ける部品をたどれる"
+  ],
+  "terms": [
+    {
+      "term": "境界の確認",
+      "definition": "入りきるかどうかを、書いたり読んだりする前に確かめること。"
+    },
+    {
+      "term": "バッファ",
+      "definition": "データを入れるために用意した、決まった広さの場所。"
+    },
+    {
+      "term": "オーバーフロー",
+      "definition": "計算の結果が、その型で表せる範囲を超えること。"
+    },
+    {
+      "term": "2 の補数",
+      "definition": "負の数も表せる、よく使われる整数の表し方。"
+    },
+    {
+      "term": "型安全・メモリ安全な言葉",
+      "definition": "範囲の外への書きこみなどを、言葉のしくみで防ぐプログラミング言語。"
+    },
+    {
+      "term": "依存",
+      "definition": "ある部品が、別の部品の働きを使っていること。"
+    },
+    {
+      "term": "推移的な影響",
+      "definition": "使っている部品の、そのまた使っている部品から届く影響。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "入りきる条件",
+      "expression": "k ≤ N - s",
+      "meaning": "N は広さ、s は書き始める番号（0 から）、k は書く数。先に s ≤ N を確かめる。",
+      "layout": "k ≤ N - s"
+    },
+    {
+      "name": "符号なし w ビット",
+      "expression": "0 ≤ x ≤ 2^w - 1",
+      "meaning": "8 ビットなら 0〜255。",
+      "layout": "0 ≤ x ≤ 2^w - 1"
+    },
+    {
+      "name": "符号あり w ビット",
+      "expression": "-2^(w - 1) ≤ x ≤ 2^(w - 1) - 1",
+      "meaning": "8 ビットなら −128〜127。",
+      "layout": "-2^{w - 1} ≤ x ≤ 2^{w - 1} - 1"
+    },
+    {
+      "name": "割り算で確かめる",
+      "expression": "n ≤ 切り捨て(C/e)",
+      "meaning": "C は入れ物の大きさ、e は 1 個の大きさ、n は個数。掛け算をしないので、あふれない。",
+      "layout": "n ≤ \\floor{\\frac{C}{e}}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "書いてから確かめても遅い",
+      "body": "はみ出して書いた時点で、となりのデータはもう変わっている。確認は必ず、書く前に行う。入りきらないときは、途中まで書くのではなく、何もせずに誤りとして知らせるのが分かりやすい。"
+    },
+    {
+      "heading": "確認の計算も、まちがえることがある",
+      "body": "「個数 × 大きさ」があふれて小さな値になると、入りきるように見えてしまう。確かめるための計算こそ、あふれない形にする。割り算で上限を出す方法は、その代表。"
+    },
+    {
+      "heading": "自分で書いていない部分も、自分の責任",
+      "body": "今のソフトウェアは、たくさんの部品でできている。使っている部品の一覧を持ち、知らせを受けて、試してから更新する。直接使っていなくても、部品の部品から影響が届く。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "広さの確認、整数、大きさの計算、部品。"
+    },
+    "write": {
+      "label": "書く数",
+      "help": "先頭から何マス書くか。広さは 8 マス。"
+    },
+    "check": {
+      "label": "書く前の確認",
+      "help": "入りきるかを先に確かめるか。"
+    },
+    "type": {
+      "label": "整数の型",
+      "help": "ビットの幅と、符号の有無。"
+    },
+    "op": {
+      "label": "計算",
+      "help": "足し算か、かけ算か。"
+    },
+    "a": {
+      "label": "1 つ目の数",
+      "help": "−128〜255。"
+    },
+    "b": {
+      "label": "2 つ目の数",
+      "help": "−128〜255。"
+    },
+    "wa": {
+      "label": "1 つ目の数",
+      "help": "−32768〜65535。"
+    },
+    "wb": {
+      "label": "2 つ目の数",
+      "help": "−32768〜65535。"
+    },
+    "count": {
+      "label": "個数",
+      "help": "1〜40000 個。"
+    },
+    "each": {
+      "label": "1 個の大きさ",
+      "help": "1〜8 バイト。"
+    },
+    "way": {
+      "label": "確かめ方",
+      "help": "掛けてから比べるか、割り算で上限を出すか。"
+    },
+    "broken": {
+      "label": "問題が見つかった部品",
+      "help": "5 つの部品のどれか。"
+    },
+    "fixed": {
+      "label": "更新",
+      "help": "直した版にしたか。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "広さを確かめる",
+    "option.mode.1": "整数のあふれ",
+    "option.mode.2": "大きさの計算",
+    "option.mode.3": "部品と更新",
+    "option.check.0": "しない",
+    "option.check.1": "する",
+    "option.type.0": "8 ビット 符号なし",
+    "option.type.1": "8 ビット 符号あり",
+    "option.type.2": "16 ビット 符号なし",
+    "option.type.3": "16 ビット 符号あり",
+    "option.op.0": "足し算",
+    "option.op.1": "かけ算",
+    "option.each.0": "1 バイト",
+    "option.each.1": "2 バイト",
+    "option.each.2": "4 バイト",
+    "option.each.3": "8 バイト",
+    "option.way.0": "掛けて比べる",
+    "option.way.1": "割って比べる",
+    "option.broken.0": "アプリ",
+    "option.broken.1": "画面",
+    "option.broken.2": "ログイン",
+    "option.broken.3": "読み取り",
+    "option.broken.4": "道具",
+    "option.fixed.0": "まだ",
+    "option.fixed.1": "更新した",
+    "preset.over": "10 マス書く",
+    "preset.checked": "先に確かめる",
+    "preset.wrap": "200 + 100",
+    "preset.signed": "100 + 50",
+    "preset.wide": "16 ビット",
+    "preset.fooled": "すり抜ける確認",
+    "preset.divide": "割って確かめる",
+    "preset.part": "部品の問題",
+    "step.need.title": "1. 比べる",
+    "step.need.text": "書くのは {k} マス、広さは {n} マス",
+    "step.stopped.title": "2. 結果",
+    "step.stopped.text": "入りきらないので、1 マスも書かずに止まる",
+    "step.spill.title": "2. 結果",
+    "step.spill.text": "{x} マスはみ出して、となりのデータを書きかえる",
+    "step.fits.title": "2. 結果",
+    "step.fits.text": "全部、広さの中に入る",
+    "step.before.title": "3. 確認",
+    "step.before.text": "書く前に確かめているので、何マスでも となりは守られる",
+    "step.nocheck.title": "3. 確認",
+    "step.nocheck.text": "確かめていないので、入りきるかどうかは運しだい",
+    "step.range.title": "1. 表せる範囲",
+    "step.range.text": "{lo} 〜 {hi}",
+    "step.outside.title": "2. 入れる前に",
+    "step.outside.text": "2 つの数のどちらかが、はじめからこの型に入らない",
+    "step.exact.title": "2. 本当の答え",
+    "step.exact.text": "{a} {o} {b} = {x}",
+    "step.inside.title": "3. 残る値",
+    "step.inside.text": "範囲の中なので、そのまま",
+    "step.wrapped.title": "3. 残る値",
+    "step.wrapped.text": "{x} は範囲の外。{s} の倍数を足し引きして、範囲の中の {y} になる",
+    "step.early.title": "先に確かめる",
+    "step.early.text": "計算する前に、上限から片方を引いた（割った）値と比べれば、あふれる前に気づける",
+    "step.real.title": "1. 本当に要る大きさ",
+    "step.real.text": "{c} × {e} = {x} バイト",
+    "step.divide.title": "2. 割り算で確かめる",
+    "step.divide.text": "1024 ÷ {e} = {l} 個まで。掛け算をしないので、あふれない",
+    "step.computed.title": "2. 16 ビットで計算する",
+    "step.computed.text": "{x} は 65536 で割った余りになり、{y} バイトに見える",
+    "step.fooled.title": "3. 確認",
+    "step.fooled.text": "1024 以下に見えるので通ってしまう。本当は入りきらない",
+    "step.passes.title": "3. 確認",
+    "step.passes.text": "入りきるので通す",
+    "step.denied.title": "3. 確認",
+    "step.denied.text": "入りきらないので断る",
+    "step.fixed.title": "1. 直した部品",
+    "step.fixed.text": "「{x}」を新しい版にした",
+    "step.broken.title": "1. 問題の部品",
+    "step.broken.text": "「{x}」",
+    "step.affected.title": "2. 使っている側へたどる",
+    "step.affected.text": "{n} 個：{x}",
+    "result.stopped": "書かずに止まった\nとなりのデータは守られた",
+    "result.spill": "{x} マスはみ出した\nとなりのデータが変わってしまう",
+    "result.fits": "{x} マス書けた\nとなりのデータは変わらない",
+    "result.outside": "この型には入らない数がある\n型か、数を変える",
+    "result.exact": "正しい答え {x}\n範囲の中に入っている",
+    "result.wrapped": "{x} のはずが {y} になる\n範囲を超えて、折り返した",
+    "result.fooled": "確認をすり抜けた\n本当は {x} バイト必要",
+    "result.passes": "入りきる\n{x} バイト",
+    "result.denied": "断った\n{x} バイトは入りきらない",
+    "result.fixed": "影響を受ける部品は {n} 個\n更新して、動きも確かめる",
+    "result.affected": "影響を受ける部品は {n} 個\n問題のある部品も数えている",
+    "choice.up": "増える",
+    "choice.same": "変わらない",
+    "choice.down": "減る",
+    "choice.keep": "変わらない（守られる）",
+    "choice.damage": "書きかわる",
+    "choice.right": "正しい値",
+    "choice.wrongvalue": "まちがった値",
+    "choice.pass": "通す",
+    "choice.stop": "断る",
+    "board.data": "書きこむデータ（{k} マス）",
+    "board.buffer": "用意した 8 マス",
+    "board.neighbour": "となりのデータ",
+    "board.check": "書く前に「入りきるか」を確かめる",
+    "board.nocheck": "確かめずに書く",
+    "board.edge": "最大 → 最小",
+    "board.exact": "本当の答え",
+    "board.kept": "残る値",
+    "board.capacity": "入れ物の大きさ",
+    "board.real": "本当に要る大きさ",
+    "board.computed": "16 ビットで計算した大きさ",
+    "board.limit": "入る個数",
+    "board.scale": "棒の長さは、対数の目もり",
+    "board.arrow": "矢印：上の部品が、下の部品を使っている",
+    "fact.over": "はみ出し {n} マス",
+    "fact.affected": "影響 {n} 個",
+    "uses": "{a} は {b} を使う",
+    "predict.more": "書く数を、8 マスか 9 マスに変える。となりのデータは？",
+    "predict.check": "10 マス書くとき、書く前の確認を切り替える。となりのデータは？",
+    "predict.smaller": "2 つ目の数を小さくする。残る値は？",
+    "predict.times": "足し算とかけ算を切り替える。残る値は？",
+    "predict.divide": "確かめ方を切り替える。この個数は？",
+    "predict.count": "個数を変える（多ければ 200 個、少なければ 16400 個に）。この確かめ方では？",
+    "predict.deeper": "問題のある部品を、「道具」か「ログイン」に変える。影響を受ける部品の数は？",
+    "why.more": "8 マスまでは入る。9 マス目は、確認が無ければとなりに書きこまれる。",
+    "why.check": "確認があれば、入りきらないときに 1 マスも書かない。",
+    "why.smaller": "本当の答えが範囲の中なら、値は正しく残る。",
+    "why.times": "かけ算は足し算より大きくなりやすく、範囲を超えやすい。",
+    "why.divide": "割り算の確認は、個数の上限と直接比べるので、あふれに だまされない。",
+    "why.count": "掛けた値があふれると、大きすぎる個数でも小さく見えることがある。",
+    "why.deeper": "たくさんの部品に使われているものほど、影響が広い。",
+    "legend": "青は正しく書けた所、赤ははみ出した所やまちがった値、緑は守られていること。",
+    "ideal": "メモリは番号の付いたマスとして表し、実際の番地や動き方は扱わない。整数は折り返すモデルで計算する。言葉によっては、符号ありのあふれの結果が決められていない（何が起きてもおかしくない）。部品は 5 つだけの架空のもの。",
+    "exercise.legend": "図は使わず、式と文で考える。",
+    "exercise.over.title": "はみ出すマスの数",
+    "exercise.over.description": "書き始める場所に気をつける。",
+    "exercise.over.prompt": "{n} マスの場所（番号 0 から）の、番号 {s} から {k} マス書こうとしている。確かめずに書くと、何マスはみ出す？",
+    "exercise.over.hint1": "書き始める番号から後ろに、何マス残っているかを考える。",
+    "exercise.over.hint2": "残りは「広さ − 書き始める番号」。",
+    "exercise.over.hint3": "書く数から、残りの数を引く。",
+    "exercise.over.mistake.start": "書き始める場所を、先頭と考えている。",
+    "exercise.over.mistake.last": "番号は 0 から始まる。1 つずれている。",
+    "exercise.over.mistake.all": "はみ出さずに入る分もある。",
+    "exercise.unsigned.title": "符号なしのあふれ",
+    "exercise.unsigned.description": "256 を引く。",
+    "exercise.unsigned.prompt": "8 ビット符号なしの整数で {a} + {b} を計算すると、残る値は？（折り返すモデル）",
+    "exercise.unsigned.hint1": "表せるのは 0 〜 255 で、全部で 256 通り。",
+    "exercise.unsigned.hint2": "255 の次は 0 に戻る。",
+    "exercise.unsigned.hint3": "本当の答えから 256 を引く。",
+    "exercise.unsigned.mistake.exact": "255 を超えているので、このままでは入らない。",
+    "exercise.unsigned.mistake.edge": "255 ではなく 256 を引く。0 も 1 つに数える。",
+    "exercise.unsigned.mistake.cut": "最大で止まるのではなく、0 に戻って続く。",
+    "exercise.signed.title": "符号ありのあふれ",
+    "exercise.signed.description": "正の数どうしを足しても、負になることがある。",
+    "exercise.signed.prompt": "8 ビット符号ありの整数で {a} + {b} を計算すると、残る値は？（折り返すモデル）",
+    "exercise.signed.hint1": "表せるのは −128 〜 127。",
+    "exercise.signed.hint2": "127 の次は −128 に戻る。",
+    "exercise.signed.hint3": "本当の答えから、256 を引く。",
+    "exercise.signed.mistake.exact": "127 を超えているので、このままでは入らない。",
+    "exercise.signed.mistake.unsigned": "128 ではなく、256（全部の通り数）を引く。",
+    "exercise.signed.mistake.edge": "255 ではなく、256 を引く。",
+    "exercise.limit.title": "安全な個数の上限",
+    "exercise.limit.description": "割り算で考える。",
+    "exercise.limit.prompt": "{c} バイトの入れ物に、1 個 {e} バイトのデータを入れる。最大で何個まで許してよい？",
+    "exercise.limit.hint1": "掛け算ではなく、割り算で上限を出す。",
+    "exercise.limit.hint2": "入れ物の大きさを、1 個の大きさで割る。",
+    "exercise.limit.hint3": "あまりが出たら切り捨てる。",
+    "exercise.limit.mistake.times": "掛けている。上限は割り算で出す。",
+    "exercise.limit.mistake.up": "切り上げると、最後の 1 個がはみ出す。",
+    "exercise.limit.mistake.byte": "バイトの数を、そのまま個数にしている。",
+    "exercise.impact.title": "影響をたどる",
+    "exercise.impact.description": "使っている側へ、何段でもたどる。",
+    "exercise.impact.prompt": "{list}\n部品 {x} に問題が見つかった。{x} のほかに、影響を受けうる部品は何個？",
+    "exercise.impact.hint1": "問題の部品を直接使っている部品を探す。",
+    "exercise.impact.hint2": "次に、その部品を使っている部品を探す。",
+    "exercise.impact.hint3": "新しい部品が見つからなくなるまでくり返し、問題の部品を除いて数える。",
+    "exercise.impact.mistake.direct": "直接使っている部品だけを数えている。その先もたどる。",
+    "exercise.impact.mistake.reverse": "問題の部品が使っている側へたどっている。向きが逆。",
+    "exercise.impact.mistake.self": "問題の部品も数えている。問題は、そのほかの数。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "MITRE CWE-787：範囲の外への書きこみ",
+        "url": "https://cwe.mitre.org/data/definitions/787.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "MITRE CWE-190：整数のオーバーフロー",
+        "url": "https://cwe.mitre.org/data/definitions/190.html",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "MITRE CWE-1395：弱点のある他者の部品への依存",
+        "url": "https://cwe.mitre.org/data/definitions/1395.html",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "info.security.web"
+    ],
+    "related": [
+      "info.security.incident",
+      "math.graph.basics"
+    ],
+    "simplifications": [
+      "メモリは番号の付いたマスとして扱う",
+      "整数はいつも折り返すものとする",
+      "部品は 5 つの架空のもの"
+    ]
+  }
+}

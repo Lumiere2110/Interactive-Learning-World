@@ -1,0 +1,349 @@
+{
+  "id": "info.security.firewall",
+  "unit": "安全な設計",
+  "title": "ネットワーク防御と通信の保護",
+  "summary": "必要な通信だけを通し、もし破られても広がらないように区域を分け、通信の中身を守る。規則の順番、返りの通信、DMZ、TLS のはたらきを図で確かめる。",
+  "goals": [
+    "ファイアウォールの規則を上から順に読み、通るかどうかを判断できる",
+    "返りの通信を覚えておくしくみの利点を説明できる",
+    "DMZ に分けると、破られたときの影響がどう小さくなるかを説明できる",
+    "TLS が守るものと、途中から見えるものを区別できる"
+  ],
+  "terms": [
+    {
+      "term": "ファイアウォール",
+      "definition": "決めた規則に従って、通信を通したり止めたりするしくみ。"
+    },
+    {
+      "term": "最初に合った規則",
+      "definition": "上から順に見て、最初に条件が合った行だけを使う決まり。多くの製品で使われる。"
+    },
+    {
+      "term": "既定の拒否",
+      "definition": "どの規則にも合わない通信は通さないという、最後の決まり。"
+    },
+    {
+      "term": "状態を見るファイアウォール",
+      "definition": "始まった通信を覚えておき、その返事だけを通すもの。"
+    },
+    {
+      "term": "DMZ",
+      "definition": "外からの通信を受けるサーバを置く、内部とは分けた区域。"
+    },
+    {
+      "term": "TLS",
+      "definition": "相手を確かめ、中身を隠し、書き換えに気づけるようにする通信のしくみ。"
+    },
+    {
+      "term": "ポート",
+      "definition": "1 台の機器の中で、サービスを見分ける番号。443 は HTTPS、22 は遠くからの管理でよく使う。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "規則の判定",
+      "expression": "上から順に、最初に合った行の動作",
+      "meaning": "どの行にも合わなければ拒否。条件は、どこから・どこへ・ポートのすべてが合うこと。",
+      "layout": "上から順に、最初に合った行の動作"
+    },
+    {
+      "name": "届く口の数（分けないとき）",
+      "expression": "m k",
+      "meaning": "m は内部の機器の数、k は 1 台ごとの接続口の数。",
+      "layout": "m k"
+    },
+    {
+      "name": "TLS 1.3 の準備",
+      "expression": "2 × RTT",
+      "meaning": "TCP の接続に 1 往復、TLS 1.3 のやり取りに 1 往復。RTT は 1 往復の時間。",
+      "layout": "2 × RTT"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "なぜ「必要なものだけ許す」のか",
+      "body": "危ないものを 1 つずつ止める方法では、見落としたものがそのまま通る。はじめから全部止めておき、必要なものだけを許せば、書き忘れは「使えない」という形で気づける。守りが安全な側に倒れる。"
+    },
+    {
+      "heading": "破られたときのことも考える",
+      "body": "外に見せるサーバは、いつか破られるかもしれない。内部と同じ区域に置くと、そこから全部の機器に手が届く。DMZ に分けて、内部へは必要な口だけを開けておけば、被害を小さくできる。"
+    },
+    {
+      "heading": "TLS は、確かめて初めて意味がある",
+      "body": "暗号化していても、相手が途中の人なら中身は読まれる。証明書の警告が出たら進まない。また、宛先の番地や大きさ、時刻は TLS でも隠れない。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "規則、返り、区分け、TLS。"
+    },
+    "r1": {
+      "label": "1 行目",
+      "help": "上から順に見る。"
+    },
+    "r2": {
+      "label": "2 行目",
+      "help": "上から順に見る。"
+    },
+    "r3": {
+      "label": "3 行目",
+      "help": "上から順に見る。"
+    },
+    "r4": {
+      "label": "4 行目",
+      "help": "上から順に見る。"
+    },
+    "r5": {
+      "label": "5 行目",
+      "help": "上から順に見る。"
+    },
+    "state": {
+      "label": "通信を覚える",
+      "help": "始まった通信を覚えておくか。"
+    },
+    "asked": {
+      "label": "内部から始めたか",
+      "help": "内部の機器が、先に通信を始めたか。"
+    },
+    "place": {
+      "label": "Web サーバの場所",
+      "help": "DMZ か、内部と同じ区域か。"
+    },
+    "open": {
+      "label": "DMZ から内部へ許す口",
+      "help": "0〜9 個。少ないほどよい。"
+    },
+    "tls": {
+      "label": "通信の保護",
+      "help": "TLS を使うか、証明書を確かめるか。"
+    },
+    "middle": {
+      "label": "途中の人",
+      "help": "相手になりすます人が間にいるか。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.rules": "規則の表",
+    "group.input": "条件",
+    "option.mode.0": "規則の順番",
+    "option.mode.1": "返りの通信",
+    "option.mode.2": "区域を分ける",
+    "option.mode.3": "TLS",
+    "option.state.0": "覚えない",
+    "option.state.1": "覚える",
+    "option.asked.0": "始めていない",
+    "option.asked.1": "始めた",
+    "option.place.0": "DMZ",
+    "option.place.1": "内部と同じ",
+    "option.tls.0": "保護なし",
+    "option.tls.1": "TLS（確かめる）",
+    "option.tls.2": "TLS（確かめない）",
+    "option.middle.0": "いない",
+    "option.middle.1": "いる",
+    "preset.good": "必要なものだけ",
+    "preset.order": "順番が逆",
+    "preset.wide": "全部許可",
+    "preset.stateless": "覚えない",
+    "preset.stateful": "覚える",
+    "preset.dmz": "DMZ に置く",
+    "preset.flat": "分けない",
+    "preset.tls": "TLS",
+    "preset.unchecked": "確かめない",
+    "word.allow": "許可",
+    "word.deny": "拒否",
+    "word.visible": "見える",
+    "word.hidden": "見えない",
+    "word.notsent": "送らない",
+    "row.none": "どの行にも合わないので拒否",
+    "row.hit": "{n} 行目に合うので{x}",
+    "row.right": "○ ねらいどおり",
+    "row.toowide": "× 要らない通信まで通している",
+    "row.blocked": "× 必要な通信を止めている",
+    "result.rules": "4 つの通信のうち {n} つが、ねらいどおり\n通った通信は {x} つ",
+    "result.reply": "返事は中に入れる\n関係のない通信は止まる",
+    "result.noreply": "返事も止まってしまう\n通信が成り立たない",
+    "result.unasked": "中から始めていないので、外からの通信は止まる",
+    "result.reach": "Web サーバから、内部の {n} 個の口に届く",
+    "result.stopped": "証明書を確かめられないので、つながない\n中身は送らずに済む",
+    "result.seen": "途中の人に中身が見える",
+    "result.safe": "途中からは中身が見えない\n宛先や大きさは見える",
+    "step.hidden.title": "使われない行",
+    "step.hidden.text": "{n} 行目は、上の行に隠れて一度も使われない",
+    "step.out.title": "1. 出ていく通信",
+    "step.out.text": "内部 52000 → 外 443 は、規則で許されている",
+    "step.noout.title": "1. 出ていく通信",
+    "step.noout.text": "まだ何も始めていない",
+    "step.forget.title": "2. 覚えておく",
+    "step.forget.text": "覚えないので、返事も新しい通信と同じに扱う",
+    "step.remember.title": "2. 覚えておく",
+    "step.remember.text": "内部 52000 と外 443 の組を覚える",
+    "step.nothing.title": "2. 覚えておく",
+    "step.nothing.text": "覚えている組は無い",
+    "step.reply.title": "3. 外 443 → 内部 52000",
+    "step.reply.text": "覚えた組の返事なので通す",
+    "step.noreply.title": "3. 外 443 → 内部 52000",
+    "step.noreply.text": "許す規則も、覚えた組も無いので止める",
+    "step.other.title": "4. 外 443 → 内部 52001",
+    "step.other.text": "だれも始めていない通信なので止める",
+    "step.zone.title": "1. 置き場所",
+    "step.zone.text": "DMZ から内部へは {n} 個の口だけを許す",
+    "step.nozone.title": "1. 置き場所",
+    "step.nozone.text": "内部と同じ区域なので、間にファイアウォールが無い",
+    "step.reach.title": "2. 破られたとき",
+    "step.reach.text": "届くのは、内部の {m} 個の口のうち {n} 個",
+    "step.tls0.title": "1. 通信の保護",
+    "step.tls0.text": "何もしないので、途中の機器はすべて読める",
+    "step.tls1.title": "1. 通信の保護",
+    "step.tls1.text": "相手の証明書を確かめてから、鍵を作って暗号化する",
+    "step.tls2.title": "1. 通信の保護",
+    "step.tls2.text": "暗号化はするが、相手がだれかを確かめない",
+    "step.middle0.title": "2. 途中の人",
+    "step.middle0.text": "中身をそのまま読める",
+    "step.middle1.title": "2. 途中の人",
+    "step.middle1.text": "正しい証明書を出せない。ブラウザは警告を出して、つながない",
+    "step.middle2.title": "2. 途中の人",
+    "step.middle2.text": "途中の人と鍵を作ってしまう。暗号化しても中身を読まれる",
+    "step.meta.title": "隠れないもの",
+    "step.meta.text": "宛先の番地、ポート、大きさと時刻は、届けるために見える\nサーバの名前も、最初のやり取りで見えることが多い",
+    "choice.up": "増える",
+    "choice.same": "変わらない",
+    "choice.down": "減る",
+    "choice.pass": "中に入れる",
+    "choice.stop": "止まる",
+    "choice.seen": "中身が見える",
+    "choice.unseen": "中身は見えない",
+    "board.rules": "規則（上から順に見て、最初に合った行を使う）",
+    "board.last": "最後：残りは全部 拒否",
+    "board.hidden": "← 使われない",
+    "board.wanted": "ねらい",
+    "board.result": "結果（行）",
+    "board.inside": "内部",
+    "board.outside": "外",
+    "board.wall": "ファイアウォール",
+    "board.nosend": "（何も送っていない）",
+    "board.memory": "覚えている通信",
+    "board.nomemory": "覚えない",
+    "board.empty": "なし",
+    "board.breach": "Web サーバが乗っ取られたとき、内部で手が届く口（赤）",
+    "board.least": "内部へは、必要な口だけを開ける",
+    "board.browser": "ブラウザ",
+    "board.intruder": "なりすます人",
+    "board.relay": "途中の機器",
+    "board.seen": "途中から見えるもの",
+    "board.name": "サーバの名前は、設定によっては隠せる",
+    "item.0": "宛先の番地",
+    "item.1": "宛先のポート",
+    "item.2": "大きさと時刻",
+    "item.3": "サーバの名前",
+    "item.4": "ページの場所",
+    "item.5": "本文・パスワード",
+    "show.0": "宛先の番地",
+    "show.1": "宛先のポート番号",
+    "show.2": "やり取りしたデータの大きさと時刻",
+    "hide.0": "入力したパスワード",
+    "hide.1": "ページの本文",
+    "hide.2": "検索した言葉",
+    "hide.3": "サーバの中のページの場所（パス）",
+    "hide.4": "送ったファイルの中身",
+    "fact.allowed": "通った通信 {n} つ",
+    "fact.reach": "届く口 {n} 個",
+    "answer.row": "{n} 行目で{x}",
+    "answer.none": "どの行にも合わず、拒否",
+    "packet": "外のポート {a} → 内部のポート {b}",
+    "predict.swap": "1 行目と 3 行目を入れ替える。4 つの通信のうち、通るものの数はどうなる？",
+    "predict.bottom": "一番下の行に「全部許可」を置いたり、外したりする。通るものの数はどうなる？",
+    "predict.remember": "中から通信を始めておき、覚えるかどうかを切り替える。外からの返事は？",
+    "predict.unasked": "中からは何も始めない。外から届いた通信は？",
+    "predict.move": "Web サーバの置き場所を変える。破られたとき、内部で届く口の数はどうなる？",
+    "predict.cert": "なりすます人がいるとき、証明書を確かめるかどうかを切り替える。中身は？",
+    "predict.plain": "なりすます人がいないとき、TLS の有無を切り替える。途中の機器から中身は？",
+    "why.swap": "最初に合った行だけが使われるので、順番を変えると結果が変わることがある。",
+    "why.bottom": "「全部許可」は、上の行に合わなかったものをすべて通す。既定の拒否が働かなくなる。",
+    "why.remember": "返事を通すには、始まった通信を覚えておく必要がある。",
+    "why.unasked": "覚えている組が無いので、外から始まる通信はすべて止まる。",
+    "why.move": "同じ区域に置くと、間にファイアウォールが無く、全部の口に届いてしまう。",
+    "why.cert": "相手を確かめなければ、なりすます人と鍵を作ってしまう。",
+    "why.plain": "TLS があれば中身は暗号になり、無ければそのまま読める。",
+    "legend": "規則：緑は許可、赤は拒否。区分け：赤い口が、破られたときに届くもの。",
+    "ideal": "架空の小さなネットワーク。機器の番地や、通信の方向ごとの細かな設定、アプリの中身を見る防御は省いている。規則の見方は製品によって違うことがある。",
+    "exercise.legend": "図は使わず、表と文で考える。",
+    "exercise.first.title": "規則の表を読む",
+    "exercise.first.description": "上から順に照らし合わせる。",
+    "exercise.first.prompt": "規則（上から順に見て、最初に合った行を使う。合わなければ拒否）\n{rules}\n通信「{p}」はどうなる？",
+    "exercise.first.hint1": "1 行目から順に見る。",
+    "exercise.first.hint2": "どこから・どこへ・ポートの 3 つが、すべて合う行を探す。",
+    "exercise.first.hint3": "合う行を見つけたら、そこで終わり。下の行は見ない。",
+    "exercise.first.mistake.last": "もっと上に、先に合う行がある。",
+    "exercise.first.mistake.other": "その行は、条件のどれかが合っていない。",
+    "exercise.first.mistake.default": "合う行がある。どこからどこへも、ポートも確かめる。",
+    "exercise.back.title": "返事の通信",
+    "exercise.back.description": "向きを逆にして考える。",
+    "exercise.back.prompt": "状態を見るファイアウォールが、「内部のポート {a} → 外のポート {b}」を覚えた。返事として通す通信は？",
+    "exercise.back.hint1": "返事は、送り元と宛先が入れ替わる。",
+    "exercise.back.hint2": "外のどのポートから、内部のどのポートへ戻るかを考える。",
+    "exercise.back.hint3": "覚えた 2 つの番号が、どちらも同じでなければならない。",
+    "exercise.back.mistake.port": "内部のポートの番号が、覚えたものと違う。",
+    "exercise.back.mistake.service": "外のポートの番号が、覚えたものと違う。",
+    "exercise.back.mistake.fresh": "番号の向きが逆になっていない。",
+    "exercise.reach.title": "区分けの効果",
+    "exercise.reach.description": "前と後を比べる。",
+    "exercise.reach.prompt": "内部に機器が {m} 台あり、それぞれ {k} 個の接続口がある。Web サーバを内部から DMZ に移し、DMZ から内部へは {a} 個の口だけを許す。破られたときに届く口は、何個減る？",
+    "exercise.reach.hint1": "移す前は、内部のすべての口に届く。",
+    "exercise.reach.hint2": "移した後は、許した口にだけ届く。",
+    "exercise.reach.hint3": "前の数から、後の数を引く。",
+    "exercise.reach.mistake.all": "許した口には、移した後も届く。",
+    "exercise.reach.mistake.left": "移した後に残る数になっている。",
+    "exercise.reach.mistake.plus": "足すのではなく引く。",
+    "exercise.visible.title": "TLS でも見えるもの",
+    "exercise.visible.description": "届けるために必要なものを考える。",
+    "exercise.visible.prompt": "TLS で正しく守られた通信で、途中の機器からも見えるのは？",
+    "exercise.visible.hint1": "TLS は、アプリがやり取りする中身を暗号化する。",
+    "exercise.visible.hint2": "途中の機器は、パケットを届けるための情報を読む。",
+    "exercise.visible.hint3": "中身は見えないが、どこへ・どのくらい・いつ送ったかは見える。",
+    "exercise.visible.mistake.hidden": "これは、暗号化される中身に入っている。",
+    "exercise.handshake.title": "つながるまでの時間",
+    "exercise.handshake.description": "往復の回数を数える。",
+    "exercise.handshake.prompt": "1 往復に {d} ミリ秒かかる相手と、TCP の接続を作り、続けて TLS 1.3 のやり取りをする。中身を送り始められるまで、およそ何ミリ秒？（初めてつなぐ場合）",
+    "exercise.handshake.hint1": "TCP の接続には 1 往復かかる。",
+    "exercise.handshake.hint2": "TLS 1.3 のやり取りにも 1 往復かかる。",
+    "exercise.handshake.hint3": "往復の回数を足して、1 往復の時間を掛ける。",
+    "exercise.handshake.mistake.one": "TCP か TLS の、片方しか数えていない。",
+    "exercise.handshake.mistake.three": "TLS 1.3 のやり取りは 1 往復で済む。",
+    "exercise.handshake.mistake.half": "片道ではなく、往復で数える。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "NIST SP 800-41 Rev. 1：ファイアウォールの手引き",
+        "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 8446：TLS 1.3",
+        "url": "https://www.rfc-editor.org/rfc/rfc8446",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 9293：TCP",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "info.network.basics",
+      "info.security.publickey"
+    ],
+    "related": [
+      "info.security.web",
+      "info.security.incident"
+    ],
+    "simplifications": [
+      "架空の 3 つの区域と、少ない規則だけを扱う",
+      "規則の細かい働きは製品によって違う",
+      "TLS の再開や、名前を隠す拡張は扱わない"
+    ]
+  }
+}

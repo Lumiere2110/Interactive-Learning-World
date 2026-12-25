@@ -1,0 +1,356 @@
+{
+  "id": "info.security.symmetric",
+  "unit": "暗号",
+  "title": "共通鍵暗号とハッシュ関数",
+  "summary": "同じ鍵で閉じて開ける共通鍵暗号と、データの短い要約を作るハッシュ関数。模様が残る暗号の使い方、書き換えに気づく方法、偶然の一致が起こる件数を、小さなモデルで確かめる。",
+  "goals": [
+    "ECB と CBC の違いと、毎回新しい IV を使う理由を説明できる",
+    "ハッシュ関数と暗号化の違いを説明できる",
+    "ハッシュだけでは悪意のある書き換えを防げず、鍵を使う MAC が必要な理由を説明できる",
+    "ハッシュ値が偶然一致する件数を、出力のビット数から見積もれる"
+  ],
+  "terms": [
+    {
+      "term": "共通鍵暗号",
+      "definition": "暗号化と復号に同じ鍵を使う方式。鍵を安全に渡す方法が別に必要になる。"
+    },
+    {
+      "term": "ブロック暗号",
+      "definition": "決まった長さのかたまり（ブロック）ごとに、鍵で決まる 1 対 1 の置きかえをする部品。"
+    },
+    {
+      "term": "暗号モード",
+      "definition": "長いデータに、ブロック暗号をくり返し使う手順。ECB、CBC などがある。"
+    },
+    {
+      "term": "初期ベクトル（IV）",
+      "definition": "最初のブロックに混ぜる値。秘密でなくてよいが、CBC では毎回新しく、予測できないものにする。"
+    },
+    {
+      "term": "ハッシュ関数",
+      "definition": "どんな長さのデータからも、決まった長さの値を作る関数。値から元のデータを求めるのはとても難しい。"
+    },
+    {
+      "term": "MAC",
+      "definition": "鍵とデータから作る確認用の値。鍵を知る人だけが、作ることも確かめることもできる。"
+    },
+    {
+      "term": "認証つき暗号",
+      "definition": "中身を隠すことと、書き換えに気づくことを一緒に行う方式。"
+    },
+    {
+      "term": "衝突",
+      "definition": "違うデータのハッシュ値が、たまたま同じになること。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "ECB",
+      "expression": "C_i = E_K (P_i)",
+      "meaning": "ブロックを 1 つずつ別々に暗号化する。同じ平文のブロックは、同じ暗号文になる。",
+      "layout": "C_i = E_K \\paren{P_i}"
+    },
+    {
+      "name": "CBC",
+      "expression": "C_i = E_K (P_i ⊕ C_(i - 1))",
+      "meaning": "⊕ はビットごとの排他的論理和。最初は C_0 = IV。",
+      "layout": "C_i = E_K \\paren{P_i ⊕ C_{i - 1}}"
+    },
+    {
+      "name": "HMAC",
+      "expression": "HMAC = H (K_2 ‖ H (K_1 ‖ M))",
+      "meaning": "K_1 と K_2 は、鍵にそれぞれ決まった値を混ぜたもの。‖ はつなげること。",
+      "layout": "HMAC = H \\paren{K_2 ‖ H \\paren{K_1 ‖ M}}"
+    },
+    {
+      "name": "衝突の確率",
+      "expression": "P ≈ 1 - e^(- (k (k - 1))/(2 × 2^n))",
+      "meaning": "n ビットのハッシュ値を k 件集めたとき。値がかたよりなく出ると考える。",
+      "layout": "P ≈ 1 - e^{- \\frac{k \\paren{k - 1}}{2 × 2^n}}"
+    },
+    {
+      "name": "50% になる件数",
+      "expression": "k ≈ 1.18 × 2^n/2",
+      "meaning": "出力の種類 2^n ではなく、その平方根で決まる。",
+      "layout": "k ≈ 1.18 × 2^{\\frac{n}{2}}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "暗号化とハッシュは目的が違う",
+      "body": "暗号化は、鍵を持つ人が元に戻せる。ハッシュには鍵が無く、元に戻す操作も無い。だから、後で読みたいデータをハッシュにしてはいけないし、秘密にしたいデータをハッシュだけで守ることもできない。"
+    },
+    {
+      "heading": "隠すことと、書き換えに気づくことは別",
+      "body": "暗号文は、中身が読めなくても書き換えることはできる。復号はそのまま進み、違う内容が出てくる。書き換えに気づくには MAC か、はじめから両方を行う認証つき暗号を使う。"
+    },
+    {
+      "heading": "自分で作った暗号を使わない",
+      "body": "ここで使う 8 ビットの暗号は、鍵が 256 通りしかなく、すぐ全部試せる。複雑そうに見える仕組みでも、専門家の長い検証を経ていないものには弱点が残りやすい。実際には、標準の方式と、保守されているライブラリを使う。どの方式や鍵の長さがよいかは変わるので、作るときに最新の資料で確かめる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "暗号モード、ハッシュ、改ざん、偶然の一致。"
+    },
+    "pattern": {
+      "label": "模様",
+      "help": "2 種類（丸は 3 種類）のブロックを 4 × 4 に並べたもの。"
+    },
+    "key": {
+      "label": "鍵",
+      "help": "00〜FF（16 進数）。"
+    },
+    "iv": {
+      "label": "初期ベクトル IV",
+      "help": "00〜FF（16 進数）。CBC だけが使う。"
+    },
+    "word": {
+      "label": "文字列",
+      "help": "ハッシュ値を求める文字。"
+    },
+    "edit": {
+      "label": "変え方",
+      "help": "文字列をどう変えるか。"
+    },
+    "check": {
+      "label": "確認の方法",
+      "help": "ハッシュだけか、鍵を使う HMAC か。"
+    },
+    "tamper": {
+      "label": "途中で起きること",
+      "help": "届くまでの間の書き換え。"
+    },
+    "bits": {
+      "label": "ハッシュの長さ",
+      "help": "8〜32 ビット。実際に使う SHA-256 は 256 ビット。"
+    },
+    "count": {
+      "label": "集めた件数",
+      "help": "2〜20 万件。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "暗号モード",
+    "option.mode.1": "ハッシュ関数",
+    "option.mode.2": "改ざんに気づく",
+    "option.mode.3": "偶然の一致",
+    "option.pattern.0": "全部同じ",
+    "option.pattern.1": "横じま",
+    "option.pattern.2": "市松",
+    "option.pattern.3": "丸",
+    "option.word.0": "apple",
+    "option.word.1": "lesson",
+    "option.word.2": "2026",
+    "option.word.3": "hash",
+    "option.edit.0": "変えない",
+    "option.edit.1": "最後の 1 文字",
+    "option.edit.2": "点を足す",
+    "option.edit.3": "2 回くり返す",
+    "option.check.0": "ハッシュだけ",
+    "option.check.1": "鍵を使う HMAC",
+    "option.tamper.0": "何も起きない",
+    "option.tamper.1": "文だけ書き換え",
+    "option.tamper.2": "ハッシュも作り直す",
+    "option.tamper.3": "鍵がもれている",
+    "preset.shape": "模様が残る",
+    "preset.flat": "全部同じ",
+    "preset.hash": "1 文字の違い",
+    "preset.plain": "文だけ書き換え",
+    "preset.again": "ハッシュも作り直す",
+    "preset.mac": "鍵を使う HMAC",
+    "preset.leak": "鍵がもれた",
+    "preset.birthday": "偶然の一致",
+    "result.modes": "平文は {p} 種類のブロック\n暗号文の種類：ECB は {e}、CBC は {c}",
+    "result.hash": "256 ビットのうち {d} ビットが違う",
+    "result.fine": "届いた文は、送られたときのまま",
+    "result.found": "書き換えに気づく",
+    "result.missed": "書き換えに気づけない",
+    "result.birthday": "どれか 2 つが同じになる確率 {p}",
+    "step.ecb.title": "1. ECB",
+    "step.ecb.text": "左上のブロック {p} → {c}\n平文が {n} 種類なので、暗号文も {m} 種類",
+    "step.cbc.title": "2. CBC の最初",
+    "step.cbc.text": "{p} ⊕ IV {iv} = {x}\nこれを暗号化して {c}",
+    "step.chain.title": "3. CBC の次",
+    "step.chain.text": "{p} ⊕ 前の暗号文 {b} = {x} → {c}\n暗号文は全部で {m} 種類",
+    "step.first.title": "1. 元の文字列",
+    "step.first.text": "SHA-256（{t}）\n{h}",
+    "step.second.title": "2. 変えた文字列",
+    "step.second.text": "SHA-256（{t}）\n{h}",
+    "step.differ.title": "3. 比べる",
+    "step.differ.text": "違うビットは {d} 個、割合は {x}",
+    "step.taghash.title": "1. 送る側",
+    "step.taghash.text": "{m} のハッシュ値 {t} を付ける",
+    "step.tagmac.title": "1. 送る側",
+    "step.tagmac.text": "{m} と鍵から作った {t} を付ける",
+    "step.way0.title": "2. 途中",
+    "step.way0.text": "何も起きない\n{m} と {t} が届く",
+    "step.way1.title": "2. 途中",
+    "step.way1.text": "文が書き換えられる\n{m} と {t} が届く",
+    "step.way2.title": "2. 途中",
+    "step.way2.text": "文を書き換え、ハッシュ値を計算し直す\n{m} と {t} が届く",
+    "step.way3.title": "2. 途中",
+    "step.way3.text": "もれた鍵も使って作り直す\n{m} と {t} が届く",
+    "step.found.title": "3. 受け取る側",
+    "step.found.text": "{m} から計算し直すと {a}\n届いた {b} と違うので、受け取らない",
+    "step.missed.title": "3. 受け取る側",
+    "step.missed.text": "{m} から計算し直すと {a}\n届いた {b} と同じなので、受け取る",
+    "step.space.title": "1. 値の種類",
+    "step.space.text": "2^{n} = {x} 通り",
+    "step.pairs.title": "2. 組の数",
+    "step.pairs.text": "{k} 件から選ぶ 2 件の組は {x} 通り",
+    "step.chance.title": "3. どれかが一致する確率",
+    "step.chance.text": "{p}",
+    "step.half.title": "50% になる目安",
+    "step.half.text": "約 {x} 件",
+    "plot.now.mark": "今の設定",
+    "plot.birthday.title": "件数と、どれかが一致する確率",
+    "plot.birthday.x": "集めた件数",
+    "plot.birthday.y": "確率（%）",
+    "plot.birthday.line": "計算した値",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.notice": "気づく",
+    "choice.nonotice": "気づけない",
+    "choice.cannot": "鍵が無いと、文は書き換えられない",
+    "choice.hash": "ハッシュ値を比べる",
+    "choice.mac": "MAC を付ける",
+    "choice.aead": "認証つき暗号を使う",
+    "choice.tiny": "1 割くらいまで",
+    "choice.half": "およそ半分",
+    "choice.all": "ほとんど全部",
+    "board.plain": "平文",
+    "board.samecolor": "2 回以上出る値に、同じ色を付けている（16 進数）",
+    "board.counts": "集めた件数",
+    "board.collision": "どれか 2 つのハッシュ値が同じになる確率",
+    "board.bits": "橙：2 つのハッシュ値で違うビット（全部で 256 個）",
+    "board.changed": "違うビットは {d} 個",
+    "board.hash": "ハッシュ",
+    "board.sender": "送る側",
+    "board.way": "途中",
+    "board.receiver": "受け取る側",
+    "board.key": "鍵を知っている",
+    "board.again": "受け取る側が計算し直した値と、届いた値を比べる",
+    "board.found": "違う：書き換えに気づく",
+    "board.missed": "同じ：書き換えに気づけない",
+    "board.fine": "同じ：そのまま受け取れる",
+    "fact.kinds": "ECB の暗号文は {x} 種類",
+    "fact.bits": "違うビット {x} 個",
+    "fact.chance": "確率 {x}",
+    "predict.flat": "模様を変える。ECB の暗号文に出る値の種類は？",
+    "predict.newiv": "IV だけを変える。ECB の暗号文に出る値の種類は？",
+    "predict.edit": "文字列の変え方を変える。ハッシュ値の 256 ビットのうち、違うビットはどのくらい？",
+    "predict.rehash": "ハッシュだけで確かめるとき、書き換え方を変える。受け取る側は気づく？",
+    "predict.usemac": "鍵を使う HMAC にして、書き換え方も変える。受け取る側は気づく？",
+    "predict.bit": "ハッシュを 1 ビット長くする。偶然一致する確率はどうなる？",
+    "predict.more": "集める件数を増やす。偶然一致する確率はどうなる？",
+    "why.flat": "ECB では、平文のブロックの種類と、暗号文の種類がいつも同じになる。",
+    "why.newiv": "ECB は IV を使わない。変わるのは CBC の暗号文だけ。",
+    "why.edit": "入力が少し変わるだけで、どのビットも半々くらいの確率で変わる。",
+    "why.rehash": "ハッシュはだれでも計算できる。文に合わせて作り直されると、区別できない。",
+    "why.usemac": "HMAC は鍵が無いと作れない。ただし、鍵がもれていると見分けられない。",
+    "why.bit": "値の種類が 2 倍になり、一致しにくくなる。",
+    "why.more": "件数が増えると、比べる組の数はその 2 乗くらいで増える。",
+    "case.0": "自分で写したファイルが、途中で壊れていないかを、控えておいた短い値で確かめたい。悪意のある人はいない。",
+    "case.1": "同じ内容のファイルが 2 つあるかを、中身を全部比べずに見つけたい。",
+    "case.2": "古い記録を書き写したとき、写しまちがいが無いかを短い値で確かめたい。",
+    "case.3": "鍵を共有する相手に連絡を送る。中身は見られてもよいが、書き換えには必ず気づきたい。",
+    "case.4": "公開してよいお知らせを、鍵を共有する機器に送る。途中で変えられたら受け取らないようにしたい。",
+    "case.5": "温度の記録は秘密ではないが、鍵を共有する機器から届いた正しい値かどうかを確かめたい。",
+    "case.6": "成績の記録を送る。中身を隠し、書き換えにも気づきたい。",
+    "case.7": "相談の内容を保存する。読まれないようにし、書き換えにも気づきたい。",
+    "case.8": "会議の資料を送る。中身を見られず、途中で変えられてもいないことを確かめたい。",
+    "tampering.0": "文とハッシュ値を一緒に送った。途中の人は、文だけを書き換えた。",
+    "tampering.1": "文とハッシュ値を一緒に送った。途中の人は、文を書き換え、それに合うハッシュ値に付けかえた。",
+    "tampering.2": "文と、鍵を使う MAC を送った。途中の人は鍵を知らず、文を書き換えて、ただのハッシュ値を付けた。",
+    "tampering.3": "文と、鍵を使う MAC を送った。途中の人は鍵を盗んでいて、文を書き換えて MAC を作り直した。",
+    "tampering.4": "文だけを送り、正しいハッシュ値は別の安全な方法で先に渡してあった。途中の人は、文を書き換えた。",
+    "legend": "暗号モード：2 回以上出る値に同じ色。ハッシュ：橙が違うビット。改ざん：赤い枠が書き換えられたもの。",
+    "ideal": "暗号モードの図は、学習用に作った 8 ビットの小さい暗号を使う。総当たりですぐ破れるもので、実際には使えない。SHA-256 と HMAC は標準どおりに計算し、値の先頭だけを見せる。偶然の一致は、ハッシュ値がかたよりなく出ると考えて計算する。",
+    "exercise.legend": "図は使わず、手で計算して求める。",
+    "exercise.cbc.title": "CBC で暗号に入る値",
+    "exercise.cbc.description": "排他的論理和を計算する。",
+    "exercise.cbc.prompt": "CBC で、平文のブロックが {p}、1 つ前の暗号文が {c} のとき、ブロック暗号に入る値は？",
+    "exercise.cbc.hint1": "CBC では、1 つ前の暗号文と混ぜてから暗号化する。",
+    "exercise.cbc.hint2": "混ぜ方は、ビットごとの排他的論理和。",
+    "exercise.cbc.hint3": "同じビットどうしは 0、違うビットどうしは 1 になる。",
+    "exercise.cbc.mistake.and": "両方が 1 のときだけ 1 にしている。それは論理積。",
+    "exercise.cbc.mistake.or": "どちらかが 1 なら 1 にしている。それは論理和。",
+    "exercise.cbc.mistake.none": "平文をそのまま入れるのは ECB。",
+    "exercise.hamming.title": "違うビットの数",
+    "exercise.hamming.description": "16 進数を 2 進数に直して比べる。",
+    "exercise.hamming.prompt": "4 桁の 16 進数 {a} と {b}（16 ビット）で、違うビットはいくつ？",
+    "exercise.hamming.hint1": "16 進数の 1 桁は、2 進数の 4 桁になる。",
+    "exercise.hamming.hint2": "桁ごとに 2 進数に直し、同じ位置どうしを比べる。",
+    "exercise.hamming.hint3": "桁ごとの違うビットの数を足す。",
+    "exercise.hamming.mistake.digits": "16 進数の桁の違いを数えている。ビットに直して数える。",
+    "exercise.hamming.mistake.equal": "同じビットの数を数えている。",
+    "exercise.hamming.mistake.ones": "1 の個数の差ではなく、位置ごとに比べる。",
+    "exercise.purpose.title": "目的に合う方法",
+    "exercise.purpose.description": "何を守りたいかで選ぶ。",
+    "exercise.purpose.prompt": "{case} 一番合う方法は？",
+    "exercise.purpose.hint1": "悪意のある人がいる？ 中身を隠したい？",
+    "exercise.purpose.hint2": "ハッシュは鍵が無いので、だれでも作り直せる。",
+    "exercise.purpose.hint3": "MAC は書き換えに気づけるが、中身は隠さない。",
+    "exercise.purpose.mistake.wrong": "中身を隠す必要があるか、悪意のある書き換えを考えるかを、文から読み取る。",
+    "exercise.tamper.title": "書き換えに気づけるか",
+    "exercise.tamper.description": "だれが確認用の値を作れるかを考える。",
+    "exercise.tamper.prompt": "{case} 受け取る側は、書き換えに気づける？",
+    "exercise.tamper.hint1": "受け取る側は、届いた文から計算し直した値と、確認用の値を比べる。",
+    "exercise.tamper.hint2": "途中の人が、書き換えた文に合う値を作れるかどうかで決まる。",
+    "exercise.tamper.hint3": "ハッシュはだれでも、MAC は鍵を持つ人だけが作れる。",
+    "exercise.tamper.mistake.wrong": "途中の人が、書き換えた文に合う値を用意できるかを考える。",
+    "exercise.tamper.mistake.cannot": "どの場合も、文そのものは書き換えられる。問題は、気づけるかどうか。",
+    "exercise.birthday.title": "偶然の一致が起こる件数",
+    "exercise.birthday.description": "出力の種類の平方根で考える。",
+    "exercise.birthday.prompt": "{n} ビットのハッシュ値を集める。どれか 2 つが同じになる確率が 50% くらいになるのは、およそ何件？（目安は 1.2 × 2^(n/2)）",
+    "exercise.birthday.hint1": "ハッシュ値の種類は 2^n 通り。",
+    "exercise.birthday.hint2": "必要な件数は、種類の数の平方根くらい。",
+    "exercise.birthday.hint3": "2 の指数を半分にして、1.2 を掛ける。",
+    "exercise.birthday.mistake.half": "種類の数の半分くらいになっている。平方根で考える。",
+    "exercise.birthday.mistake.all": "種類の数くらいになっている。ずっと少ない件数で起こる。",
+    "exercise.birthday.mistake.quarter": "指数を半分ではなく、4 分の 1 にしている。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "NIST SP 800-38A：ブロック暗号のモード",
+        "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST FIPS 180-4：SHA-256",
+        "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 2104：HMAC",
+        "url": "https://www.rfc-editor.org/rfc/rfc2104",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "RFC 8446：TLS 1.3（認証つき暗号の使い方）",
+        "url": "https://www.rfc-editor.org/rfc/rfc8446",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.logic.propositional",
+      "math.probability.bayes"
+    ],
+    "related": [
+      "info.security.publickey",
+      "info.security.access"
+    ],
+    "simplifications": [
+      "暗号モードの図は 8 ビットの学習用の暗号",
+      "長さをそろえる詰め物と、鍵の作り方・保管は扱わない",
+      "ハッシュ値はかたよりなく出ると考える"
+    ]
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "id": "info.security.risk",
+  "unit": "情報セキュリティ",
+  "title": "情報セキュリティの3要素とリスク管理",
+  "summary": "守りたいものを見つけ、何がどのくらい危ないかを見積もり、限られた予算で対策を選ぶ。架空の学校の 4 つの資産を例に、リスクの表と年間の予想損失で考え方を身につける。",
+  "goals": [
+    "事故の例から、機密性・完全性・可用性のどれが損なわれたかを判断できる",
+    "資産・脅威・脆弱性を区別できる",
+    "リスクの値と年間予想損失（ALE）を計算し、対策の効果と費用を比べられる",
+    "低減・回避・移転・受容の 4 つの対応を区別できる"
+  ],
+  "terms": [
+    {
+      "term": "機密性",
+      "definition": "許された人だけが情報を見られること。"
+    },
+    {
+      "term": "完全性",
+      "definition": "情報が、勝手に書き換えられたり壊れたりせず、正しいままであること。"
+    },
+    {
+      "term": "可用性",
+      "definition": "許された人が、必要なときに使えること。"
+    },
+    {
+      "term": "資産",
+      "definition": "守る価値のある情報・機器・サービス。"
+    },
+    {
+      "term": "脅威",
+      "definition": "資産に損害を与えるおそれのある出来事や要因。紛失、誤操作、故障、なりすましなど。"
+    },
+    {
+      "term": "脆弱性",
+      "definition": "脅威による損害を許してしまう弱点。暗号化していない、控えが無いなど。"
+    },
+    {
+      "term": "残留リスク",
+      "definition": "対策をした後にも残るリスク。受け入れられる大きさかどうかを確かめる。"
+    },
+    {
+      "term": "低減・回避・移転・受容",
+      "definition": "リスクへの 4 つの対応。下げる、原因となる活動をやめる、保険などで負担を移す、分かった上で受け入れる。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "リスクの値",
+      "expression": "R = L × I",
+      "meaning": "L は発生確率、I は影響度（どちらも 1〜5 の段階）。金額ではなく、順番を付けるための目安。",
+      "layout": "R = L × I"
+    },
+    {
+      "name": "1 回の予想損失",
+      "expression": "SLE = AV × EF",
+      "meaning": "AV は資産の価値、EF は 1 回で失う割合。",
+      "layout": "SLE = AV × EF"
+    },
+    {
+      "name": "年間の予想損失",
+      "expression": "ALE = SLE × ARO",
+      "meaning": "ARO は 1 年あたりの発生回数。4 年に 1 回なら 0.25。",
+      "layout": "ALE = SLE × ARO"
+    },
+    {
+      "name": "対策の年間の効果",
+      "expression": "B = ALE_前 - ALE_後 - C",
+      "meaning": "C は対策の年間の費用。正なら、金額の上では見合う。",
+      "layout": "B = ALE_{前} - ALE_{後} - C"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "3 つの要素はたがいに引っぱり合う",
+      "body": "暗号化は機密性を守るが、鍵を失うと自分も読めなくなり、可用性が損なわれる。控えを作ると可用性と完全性を取り戻しやすくなるが、控えの管理が甘いと、もれる場所が増える。どれか 1 つだけを見て決めない。"
+    },
+    {
+      "heading": "段階の点数と金額",
+      "body": "段階の点数は、金額が分からなくてもすぐ使えるが、4 と 2 の差が何を意味するかはあいまいである。金額の見積もりは費用と直接比べられるが、まれな出来事の確率は不確かで、信用や法律の問題は金額にしにくい。両方を見て決める。"
+    },
+    {
+      "heading": "一番良い選び方は、目標で変わる",
+      "body": "同じ予算でも、合計を一番小さくする選び方と、高いリスクを無くす選び方は違うことがある。何を優先するかを先に決めておくと、判断の理由を説明できる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "リスクの表、対策の選び方、金額の見積もり。"
+    },
+    "l1": {
+      "label": "1 成績データ",
+      "help": "発生確率。1（まれ）〜5（ひんぱん）。"
+    },
+    "l2": {
+      "label": "2 Web サイト",
+      "help": "発生確率。"
+    },
+    "l3": {
+      "label": "3 学習ノート PC",
+      "help": "発生確率。"
+    },
+    "l4": {
+      "label": "4 メール",
+      "help": "発生確率。"
+    },
+    "i1": {
+      "label": "1 成績データ",
+      "help": "影響度。1（小さい）〜5（とても大きい）。"
+    },
+    "i2": {
+      "label": "2 Web サイト",
+      "help": "影響度。"
+    },
+    "i3": {
+      "label": "3 学習ノート PC",
+      "help": "影響度。"
+    },
+    "i4": {
+      "label": "4 メール",
+      "help": "影響度。"
+    },
+    "pick": {
+      "label": "行う対策",
+      "help": "1 最小限の権限、2 控えを取る、3 暗号化、4 迷惑メール対策と練習。"
+    },
+    "budget": {
+      "label": "予算",
+      "help": "0〜100 万円。"
+    },
+    "value": {
+      "label": "資産の価値 AV",
+      "help": "10〜1000 万円。"
+    },
+    "ef": {
+      "label": "1 回で失う割合 EF",
+      "help": "5〜100%。"
+    },
+    "years": {
+      "label": "起こる間隔",
+      "help": "何年に 1 回か。"
+    },
+    "cost": {
+      "label": "対策の年間の費用",
+      "help": "0〜50 万円。"
+    },
+    "ef2": {
+      "label": "対策後の割合",
+      "help": "0〜100%。"
+    },
+    "years2": {
+      "label": "対策後の間隔",
+      "help": "何年に 1 回か。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.likelihood": "発生確率（1〜5）",
+    "group.impact": "影響度（1〜5）",
+    "group.before": "対策の前",
+    "group.after": "対策の後",
+    "option.mode.0": "リスクの表",
+    "option.mode.1": "対策と予算",
+    "option.mode.2": "年間の予想損失",
+    "preset.matrix": "はじめの状態",
+    "preset.calm": "落ち着いた状態",
+    "preset.sum": "合計を小さく",
+    "preset.high": "高いリスクを無くす",
+    "preset.over": "全部やる",
+    "preset.loss": "見合う対策",
+    "preset.dear": "見合わない対策",
+    "asset.0": "成績データ",
+    "asset.1": "Web サイト",
+    "asset.2": "学習ノート PC",
+    "asset.3": "メール",
+    "score.0": "{l} × {i} = {r}（低い）",
+    "score.1": "{l} × {i} = {r}（中くらい）",
+    "score.2": "{l} × {i} = {r}（高い）",
+    "score.was": "対策の前は {r}",
+    "result.matrix": "合計 {x}、高いリスクは {h} 個",
+    "result.pick": "費用 {c} 万円、残る合計 {x}\n高いリスクは {h} 個",
+    "result.over": "費用 {c} 万円：予算をこえている\n残る合計 {x}、高いリスクは {h} 個",
+    "result.loss": "年間の予想損失 {a} → {b}\n対策の効果 {x}（年）",
+    "step.sum.title": "合計",
+    "step.sum.text": "{x}",
+    "step.within.title": "費用",
+    "step.within.text": "{c} 万円。予算 {b} 万円の中におさまる",
+    "step.over.title": "費用",
+    "step.over.text": "{c} 万円。予算 {b} 万円をこえるので、このままでは行えない",
+    "step.left.title": "残るリスク",
+    "step.left.text": "合計 {a} → {x}\n高いリスク（15 以上）は {h} 個",
+    "step.ale1.title": "1. 対策の前",
+    "step.ale1.text": "{v} × {e} = {s}\n{y} 年に 1 回なので、1 年あたり {x}",
+    "step.ale2.title": "2. 対策の後",
+    "step.ale2.text": "{v} × {e} = {s}\n{y} 年に 1 回なので、1 年あたり {x}",
+    "step.worth.title": "3. 効果",
+    "step.worth.text": "減る損失 {d} − 費用 {c} = {x}\n金額の上では見合う",
+    "step.notworth.title": "3. 効果",
+    "step.notworth.text": "減る損失 {d} − 費用 {c} = {x}\n金額だけでは見合わない",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.confidentiality": "機密性",
+    "choice.integrity": "完全性",
+    "choice.availability": "可用性",
+    "choice.asset": "資産",
+    "choice.threat": "脅威",
+    "choice.vulnerability": "脆弱性",
+    "choice.reduce": "低減",
+    "choice.avoid": "回避",
+    "choice.transfer": "移転",
+    "choice.accept": "受容",
+    "board.likelihood": "発生確率",
+    "board.impact": "影響度",
+    "board.total": "合計",
+    "board.before": "対策の前",
+    "board.after": "対策の後",
+    "board.lossnote": "赤：年間の予想損失　橙：対策の年間の費用",
+    "board.benefit": "年間の効果",
+    "change.pick": "対策 {n}：{a} → {b}",
+    "predict.likelihood": "学習ノート PC の発生確率を下げる。そのリスクの値はどうなる？",
+    "predict.impact": "成績データの影響度を変える。4 つの合計はどうなる？",
+    "predict.measure": "対策 2（Web サイトの控えを取る）を切り替える。残る合計はどうなる？",
+    "predict.half": "起こる間隔を 2 倍に延ばす。対策の前の年間の予想損失はどうなる？",
+    "predict.twice": "資産の価値が 2 倍になる。対策の前の年間の予想損失はどうなる？",
+    "predict.cost": "対策の年間の費用を変える。年間の効果はどうなる？",
+    "why.likelihood": "リスクの値は発生確率と影響度の積。片方だけ下げても小さくなる。",
+    "why.impact": "合計は 4 つの積の和。1 つの影響度が変わったぶんだけ、合計も変わる。",
+    "why.measure": "控えがあると、止まっても早く戻せるので、影響度が下がる。発生確率は変わらない。",
+    "why.half": "1 年あたりの回数が半分になるので、年間の損失も半分になる。",
+    "why.twice": "1 回の損失は価値に比例するので、年間の損失も 2 倍になる。",
+    "why.cost": "効果は、減る損失から費用を引いた残り。費用が増えると効果は減る。",
+    "case.cia.0": "成績の一覧を、関係のない人にもメールで送ってしまった。",
+    "case.cia.1": "学習ノート PC を電車に置き忘れ、名簿を他人に見られた。",
+    "case.cia.2": "共有フォルダの設定をまちがえ、だれでも相談の記録を読めるようになっていた。",
+    "case.cia.3": "操作をまちがえて、成績の数字が別の値に書き換わった。",
+    "case.cia.4": "許可のない人が、Web サイトのお知らせの内容を変えていた。",
+    "case.cia.5": "保存の途中で不具合が起き、名簿の一部が別の人のデータと入れ替わった。",
+    "case.cia.6": "停電で、授業中に学習サイトが使えなくなった。",
+    "case.cia.7": "申しこみの日にアクセスが集まり、受付ページが開かなくなった。",
+    "case.cia.8": "機械の故障で、正しい利用者も成績システムに入れなくなった。",
+    "case.role.0": "暗号化していない学習ノート PC が盗まれ、中の「成績データ」が危険にさらされた。",
+    "case.role.1": "控えの無い「学校の Web サイト」が、機械の故障で止まった。",
+    "case.role.2": "だれでも開ける場所に置いた「相談の記録」が、のぞき見された。",
+    "case.role.3": "控えの無い Web サイトが、「機械の故障」で止まった。",
+    "case.role.4": "暗号化していない学習ノート PC の「置き忘れ」で、名簿が危険にさらされた。",
+    "case.role.5": "確認の手順が無かったため、「宛先のまちがい」で成績が外部に送られた。",
+    "case.role.6": "「暗号化していない」学習ノート PC が盗まれ、成績データが危険にさらされた。",
+    "case.role.7": "「控えを取っていない」Web サイトが、機械の故障で止まった。",
+    "case.role.8": "「だれでも開ける設定」の共有フォルダが、関係のない人に見られた。",
+    "case.response.0": "学習ノート PC を暗号化し、なくしても中を読まれにくくする。",
+    "case.response.1": "成績データを見られる人を、担当者だけにしぼる。",
+    "case.response.2": "危険の大きい古い受付ページを、使うのをやめて廃止する。",
+    "case.response.3": "個人情報を集める企画そのものを取りやめる。",
+    "case.response.4": "事故の損害を補う保険に入る。",
+    "case.response.5": "復旧の費用を業者が持つ契約を結び、金銭の負担を引き受けてもらう。",
+    "case.response.6": "影響がごく小さいことを確かめ、記録を残した上で、対策をせずに様子を見る。",
+    "case.response.7": "対策の費用が損失よりずっと大きいので、責任者の承認を得て、そのままにする。",
+    "legend": "表：横が影響度、縦が発生確率。丸の番号が 4 つの資産。数字は積で、赤は 15 以上、黄は 5〜12、緑は 4 以下。",
+    "ideal": "架空の学校の例で、点数・金額・対策の効き方は、考え方を学ぶための仮の値。「高い・中くらい」の境目は組織が決める。対策は 1 つの資産だけに効き、おたがいに影響しないとする。",
+    "exercise.legend": "図は使わず、文と式で考える。",
+    "exercise.cia.title": "損なわれた要素",
+    "exercise.cia.description": "起きたことを、3 つの問いで見分ける。",
+    "exercise.cia.prompt": "架空の学校で起きたこと：{case} 最も直接に損なわれたのは？",
+    "exercise.cia.hint1": "見てはいけない人に見られた？",
+    "exercise.cia.hint2": "中身が、正しい値から変わった？",
+    "exercise.cia.hint3": "使いたいときに使えなくなった？",
+    "exercise.cia.mistake.wrong": "見られた、変わった、使えない、のどれが起きたかを分けて考える。",
+    "exercise.role.title": "「」は何に当たるか",
+    "exercise.role.description": "守るもの、起こる出来事、弱点を分ける。",
+    "exercise.role.prompt": "{case} 「」の部分は、どれに当たる？",
+    "exercise.role.hint1": "守りたい情報・機器・サービス？",
+    "exercise.role.hint2": "損害を起こす出来事？",
+    "exercise.role.hint3": "その出来事による損害を許してしまう状態？",
+    "exercise.role.mistake.wrong": "守るもの・起こる出来事・弱点のどれを指しているかを、もう一度見る。",
+    "exercise.ale.title": "年間の予想損失",
+    "exercise.ale.description": "1 回の損失と、1 年あたりの回数を掛ける。",
+    "exercise.ale.prompt": "価値 {v} の資産が、1 回の事故で {e} 失われる。事故は {y} 年に 1 回と見積もる。年間の予想損失は？",
+    "exercise.ale.hint1": "まず 1 回の損失を求める。",
+    "exercise.ale.hint2": "1 回の損失は、価値 × 失う割合。",
+    "exercise.ale.hint3": "n 年に 1 回なら、1 年あたりの回数は 1 ÷ n。",
+    "exercise.ale.mistake.invert": "n 年に 1 回なら、掛けるのではなく割る。",
+    "exercise.ale.mistake.single": "1 回の損失になっている。1 年あたりに直す。",
+    "exercise.ale.mistake.whole": "資産がすべて失われるとは限らない。失う割合を掛ける。",
+    "exercise.benefit.title": "対策は見合うか",
+    "exercise.benefit.description": "減る損失と費用を比べる。",
+    "exercise.benefit.prompt": "年間の予想損失が、対策で {a} から {b} に下がる。対策の費用は年に {c}。年間の効果は？",
+    "exercise.benefit.hint1": "まず、減る損失を求める。",
+    "exercise.benefit.hint2": "減る損失は、対策の前 − 対策の後。",
+    "exercise.benefit.hint3": "そこから、年間の費用を引く。",
+    "exercise.benefit.mistake.nocost": "対策の費用を引いていない。",
+    "exercise.benefit.mistake.left": "対策の後にも残る損失を引いていない。",
+    "exercise.benefit.mistake.plus": "費用は負担なので、足すのではなく引く。",
+    "exercise.response.title": "リスクへの対応",
+    "exercise.response.description": "4 つの対応を見分ける。",
+    "exercise.response.prompt": "{case} これは、どの対応に当たる？",
+    "exercise.response.hint1": "起こりにくくする、または被害を小さくする？ 原因となる活動をやめる？",
+    "exercise.response.hint2": "負担を他の組織に持ってもらう？",
+    "exercise.response.hint3": "分かった上で受け入れる？",
+    "exercise.response.mistake.wrong": "活動を続けるか、負担をだれが持つか、対策をするかしないかで見分ける。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "NIST FIPS 199：機密性・完全性・可用性と影響の段階",
+        "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.199.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST SP 800-30 Rev. 1：リスクアセスメントの手引き",
+        "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-30r1.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST Cybersecurity Framework 2.0",
+        "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST IR 8286A：1 回の予想損失（SLE）と年間の予想損失（ALE）",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2021/NIST.IR.8286A.pdf",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.probability.bayes"
+    ],
+    "related": [
+      "info.security.access",
+      "info.security.incident"
+    ],
+    "simplifications": [
+      "点数・金額・対策の効果は架空の値",
+      "対策どうしの影響や、不確かさの幅は扱わない"
+    ]
+  }
+}

@@ -3,6 +3,7 @@ using ILW.DiagramBoard;
 using ILW.ExperimentUI;
 using ILW.LearningUI;
 using ILW.Lessons.Eng.Electric;
+using ILW.Lessons.Info.Security;
 using ILW.Sketches;
 using TMPro;
 using UnityEngine;
@@ -14,6 +15,15 @@ namespace ILW.LessonViews.Sketches
     [LessonView(TransistorLesson.IdText)]
     [LessonView(OpAmpLesson.IdText)]
     [LessonView(LogicLesson.IdText)]
+    [LessonView(InternetLesson.IdText)]
+    [LessonView(RiskLesson.IdText)]
+    [LessonView(AccessLesson.IdText)]
+    [LessonView(IncidentLesson.IdText)]
+    [LessonView(SymmetricLesson.IdText)]
+    [LessonView(PublicKeyLesson.IdText)]
+    [LessonView(FirewallLesson.IdText)]
+    [LessonView(WebLesson.IdText)]
+    [LessonView(MemoryLesson.IdText)]
     public sealed class SketchView : DiagramLabView
     {
         protected override void Draw(object result, bool answers)
