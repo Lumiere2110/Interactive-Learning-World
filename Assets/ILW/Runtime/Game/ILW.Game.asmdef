@@ -16,6 +16,7 @@
         "ILW.Algo.Core",
         "ILW.CLang",
         "ILW.Save",
+        "ILW.Study",
         "ILW.Visualization",
         "ILW.LearningUI",
         "ILW.WorldMap",

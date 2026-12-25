@@ -9,6 +9,7 @@
         "ILW.Lab.Quiz",
         "ILW.LearningUI",
         "ILW.Save",
+        "ILW.Study",
         "ILW.Visualization",
         "Unity.TextMeshPro",
         "UnityEngine.UI"

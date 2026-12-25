@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 using ILW.Learning.Core;
+using ILW.Study;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,6 +29,9 @@ namespace ILW.LearningUI
         private LessonSession session;
         private string message;
         private RectTransform bottomBar;
+        private LessonViewContext context;
+        /// <summary>「AI に質問する文を作る」画面。</summary>
+        public QuestionDialog Question { get; private set; }
         /// <summary>スマホの並べ方（PC では null）。</summary>
         public SmallLessonLayout Small { get; private set; }
         /// <summary>スマホの上の帯の高さ・お知らせの帯の高さ。</summary>
@@ -60,7 +64,14 @@ namespace ILW.LearningUI
         private void Build()
         {
             var t = canvas.transform;
-            if (UiKit.SmallScreen) { BuildSmall(); return; }
+            if (UiKit.SmallScreen) BuildSmall();
+            else BuildWide();
+            Question = new QuestionDialog(t);
+        }
+
+        private void BuildWide()
+        {
+            var t = canvas.transform;
             // 上の帯
             var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -92), Vector2.zero, UiKit.PanelColor).transform;
             UiKit.CreatePanel("Accent", top, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 4), UiKit.AccentColor);
@@ -71,17 +82,18 @@ namespace ILW.LearningUI
             title.resizeTextMinSize = 20;
             title.resizeTextMaxSize = 38;
             summary = UiKit.CreateText("Summary", top, "", 20, UiKit.SubTextColor, TextAnchor.MiddleLeft,
-                new Vector2(0.4f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-330, -8));
+                new Vector2(0.4f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-450, -8));
             summary.resizeTextForBestFit = true;
             summary.resizeTextMinSize = 16;
             summary.lineSpacing = 0.9f;
             summary.resizeTextMaxSize = 20;
-            var buttons = UiKit.CreateRect("Buttons", top, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-310, 20), new Vector2(-24, -20));
+            var buttons = UiKit.CreateRect("Buttons", top, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-434, 20), new Vector2(-24, -20));
             var row = buttons.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.spacing = 10;
             row.childControlWidth = true;
             row.childControlHeight = true;
             row.childForceExpandWidth = true;
+            UiKit.Button(buttons, "AskButton", "AI への質問", OpenQuestion);
             UiKit.Button(buttons, "ResetButton", "最初に戻す", () => session?.Reset());
             UiKit.Button(buttons, "CloseButton", "閉じる [Esc]", () => CloseRequested?.Invoke());
 
@@ -115,16 +127,17 @@ namespace ILW.LearningUI
             var top = UiKit.CreatePanel("TopBar", t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -(SmallTop - 8)), Vector2.zero, UiKit.PanelColor).transform;
             UiKit.CreatePanel("Accent", top, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 4), UiKit.AccentColor);
             title = UiKit.CreateText("Title", top, "", 26, UiKit.TextColor, TextAnchor.MiddleLeft,
-                Vector2.zero, Vector2.one, new Vector2(16, 4), new Vector2(-262, -4));
+                Vector2.zero, Vector2.one, new Vector2(16, 4), new Vector2(-386, -4));
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 20;
             title.resizeTextMaxSize = 26;
-            var buttons = UiKit.CreateRect("Buttons", top, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-254, 8), new Vector2(-8, -8));
+            var buttons = UiKit.CreateRect("Buttons", top, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-378, 8), new Vector2(-8, -8));
             var row = buttons.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.spacing = 8;
             row.childControlWidth = true;
             row.childControlHeight = true;
             row.childForceExpandWidth = true;
+            UiKit.Button(buttons, "AskButton", "AI 質問", OpenQuestion, 20);
             UiKit.Button(buttons, "ResetButton", "最初に戻す", () => session?.Reset(), 20);
             UiKit.Button(buttons, "CloseButton", "閉じる", () => CloseRequested?.Invoke(), 20);
 
@@ -169,7 +182,8 @@ namespace ILW.LearningUI
                 right.gameObject.SetActive(hasView);
             }
             fallback.gameObject.SetActive(!hasView);
-            if (hasView) View.Build(new LessonViewContext(session, left, right, stage, ShowMessage, progress));
+            context = new LessonViewContext(session, left, right, stage, ShowMessage, progress);
+            if (hasView) View.Build(context);
             if (Small != null)
             {
                 Small.Refresh();
@@ -183,6 +197,8 @@ namespace ILW.LearningUI
 
         public void Close()
         {
+            Question.Close();
+            context = null;
             if (session != null && !session.IsEnded) session.SnapshotChanged -= Render;
             View?.Dispose();
             View = null;
@@ -190,6 +206,26 @@ namespace ILW.LearningUI
             Clear(right);
             session = null;
             canvas.enabled = false;
+        }
+
+        /// <summary>Esc：小さな画面が出ていればそれだけ閉じて true。</summary>
+        public bool Back()
+        {
+            if (!Question.IsOpen) return false;
+            Question.Close();
+            return true;
+        }
+
+        /// <summary>今の教材・設定・練習問題から、AI に質問する文を作る画面を出す。</summary>
+        public void OpenQuestion()
+        {
+            if (session == null) return;
+            var exercise = context?.Exercises?.State;
+            var topics = new System.Collections.Generic.List<QuestionTopic> { QuestionTopic.Why, QuestionTopic.Formula, QuestionTopic.Example };
+            if (exercise != null) topics.Insert(0, QuestionTopic.Exercise);
+            var current = session;
+            Question.Open(topics.Select(x => (x.ToString(), QuestionText.TopicLabel(x))).ToList(), topics[0].ToString(), id => QuestionText.ForLesson(current.Definition, current.Snapshot,
+                current.Feature<ISettingsText>()?.SettingsText(), (QuestionTopic)Enum.Parse(typeof(QuestionTopic), id), exercise));
         }
 
         /// <summary>画面下にお知らせを出す（次に状態が変わるまで残る）。</summary>

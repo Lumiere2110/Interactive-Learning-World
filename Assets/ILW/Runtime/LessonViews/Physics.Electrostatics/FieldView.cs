@@ -163,7 +163,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (!Applied)
             {
                 Applied = true;
-                Comparison = Task.Compare(PredictedRatio, PredictedSame);
+                Comparison = Task.Compare(PredictedRatio, PredictedSame); Context.Progress.RecordPrediction(Comparison.RatioCorrect && Comparison.DirectionCorrect);
                 Refresh();
             }
         }
@@ -188,7 +188,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (!Applied && Task != null && Result.Setting.Equals(Task.After))
             {
                 Applied = true;
-                Comparison = Task.Compare(PredictedRatio, PredictedSame);
+                Comparison = Task.Compare(PredictedRatio, PredictedSame); Context.Progress.RecordPrediction(Comparison.RatioCorrect && Comparison.DirectionCorrect);
             }
         }
 

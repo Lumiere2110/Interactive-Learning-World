@@ -175,7 +175,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             if (!ChangeAll(SuperpositionLesson.ValuesOf(Task.After))) return;
             if (!Applied)
             {
-                Applied = true;
+                MarkApplied();
                 Refresh();
             }
         }
@@ -204,7 +204,13 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 return;
             }
             if (!Applied && Task != null && Result.Setting.Equals(Task.After))
-                Applied = true;
+                MarkApplied();
+        }
+
+        private void MarkApplied()
+        {
+            Applied = true;
+            Context.Progress.RecordPrediction(Task.IsCorrect(Predicted));
         }
 
         protected override void RefreshObserve()

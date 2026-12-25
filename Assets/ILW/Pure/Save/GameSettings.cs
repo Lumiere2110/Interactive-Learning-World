@@ -151,21 +151,7 @@ namespace ILW.Save
             catch (UnauthorizedAccessException e) { problems = new[] { "設定を読めなかったので、既定の設定にした：" + e.Message }; return new GameSettings(); }
         }
 
-        public void Save(GameSettings settings)
-        {
-            var json = SettingsSerializer.ToJson(settings);
-            var dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path));
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var temp = Path + ".tmp";
-            File.WriteAllText(temp, json);
-            if (!File.Exists(Path)) { File.Move(temp, Path); return; }
-            try { File.Replace(temp, Path, null); }
-            catch (PlatformNotSupportedException)
-            {
-                File.Delete(Path);
-                File.Move(temp, Path);
-            }
-        }
+        public void Save(GameSettings settings) => SafeFile.Write(Path, SettingsSerializer.ToJson(settings));
     }
 
     /// <summary>メモリに置くだけ（テスト・自動撮影用）。</summary>

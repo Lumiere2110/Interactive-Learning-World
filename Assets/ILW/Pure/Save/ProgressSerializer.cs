@@ -83,7 +83,8 @@ namespace ILW.Save
             }
         }
 
-        private static string Quote(string s)
+        /// <summary>JSON の文字列にする。</summary>
+        public static string Quote(string s)
         {
             var sb = new StringBuilder("\"");
             foreach (var c in s)

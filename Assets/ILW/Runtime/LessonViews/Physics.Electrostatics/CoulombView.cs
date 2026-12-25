@@ -304,6 +304,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             {
                 Applied = true;
                 Comparison = Task.Compare(PredictedRatio, PredictedKind, NumericPrediction);
+                context.Progress.RecordPrediction(Comparison.RatioCorrect && Comparison.KindCorrect);
                 Refresh();
             }
         }
@@ -362,6 +363,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             {
                 Applied = true;
                 Comparison = Task.Compare(PredictedRatio, PredictedKind, NumericPrediction);
+                context.Progress.RecordPrediction(Comparison.RatioCorrect && Comparison.KindCorrect);
             }
         }
 

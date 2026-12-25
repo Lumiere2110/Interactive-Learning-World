@@ -53,25 +53,7 @@ namespace ILW.Save
             }
         }
 
-        public void Save(ProgressRecord record)
-        {
-            var json = ProgressSerializer.ToJson(record);
-            var dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path));
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var temp = Path + ".tmp";
-            File.WriteAllText(temp, json);
-            if (!File.Exists(Path)) { File.Move(temp, Path); return; }
-            try
-            {
-                File.Replace(temp, Path, null);
-            }
-            catch (PlatformNotSupportedException)
-            {
-                // Web 版（ブラウザの中のファイル）では置き換えが使えないことがある：消してから移す
-                File.Delete(Path);
-                File.Move(temp, Path);
-            }
-        }
+        public void Save(ProgressRecord record) => SafeFile.Write(Path, ProgressSerializer.ToJson(record));
     }
 
     /// <summary>メモリに置くだけ（テストや自動撮影用。ファイルを汚さない）。</summary>

@@ -6,6 +6,7 @@ using ILW.Algo.Core;
 using ILW.Lab.Content;
 using ILW.Lab.Quiz;
 using ILW.LearningUI;
+using ILW.Study;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -123,6 +124,8 @@ namespace ILW.Lab.Runtime
         public string QuizKind { get; private set; } = QuizKinds.Predict;
         public QuizQuestion Question { get; private set; }
         public QuizGrade LastGrade { get; private set; }
+        /// <summary>選んだ答えの文字。</summary>
+        public string ChosenText { get; private set; }
         public string QuizResultText => quizResult != null ? quizResult.text : "";
         private readonly Dictionary<string, int> quizNumbers = new Dictionary<string, int>();
 
@@ -155,7 +158,7 @@ namespace ILW.Lab.Runtime
             if (small)
             {
                 // スマホ：上の帯は題名と「閉じる」だけ。概要は欄の「概要」に出す
-                title = UiKit.CreateText("Title", top, "", 26, UiKit.TextColor, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(16, 4), new Vector2(-124, -4));
+                title = UiKit.CreateText("Title", top, "", 26, UiKit.TextColor, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(16, 4), new Vector2(-232, -4));
                 title.resizeTextForBestFit = true;
                 title.resizeTextMinSize = 20;
                 title.resizeTextMaxSize = 26;
@@ -164,12 +167,16 @@ namespace ILW.Lab.Runtime
             else
             {
                 title = UiKit.CreateText("Title", top, "", 38, UiKit.TextColor, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(0.3f, 1), new Vector2(28, 8), new Vector2(-12, -8));
-                summary = UiKit.CreateText("Summary", top, "", 20, UiKit.SubTextColor, TextAnchor.MiddleLeft, new Vector2(0.3f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-200, -8));
+                summary = UiKit.CreateText("Summary", top, "", 20, UiKit.SubTextColor, TextAnchor.MiddleLeft, new Vector2(0.3f, 0), new Vector2(1, 1), new Vector2(0, 8), new Vector2(-356, -8));
                 close = UiKit.Button(top, "CloseButton", "閉じる [Esc]", () => CloseRequested?.Invoke());
             }
             var crt = (RectTransform)close.transform;
             crt.anchorMin = new Vector2(1, 0); crt.anchorMax = new Vector2(1, 1);
             crt.offsetMin = small ? new Vector2(-116, 8) : new Vector2(-180, 20); crt.offsetMax = small ? new Vector2(-8, -8) : new Vector2(-24, -20);
+
+            var ask = (RectTransform)UiKit.Button(top, "AskButton", small ? "AI 質問" : "AI への質問", OpenQuestion, small ? 20 : 22).transform;
+            ask.anchorMin = new Vector2(1, 0); ask.anchorMax = new Vector2(1, 1);
+            ask.offsetMin = small ? new Vector2(-224, 8) : new Vector2(-346, 20); ask.offsetMax = small ? new Vector2(-124, -8) : new Vector2(-190, -20);
 
             // 5 段階のタブ
             var tabs = small
@@ -212,6 +219,31 @@ namespace ILW.Lab.Runtime
             UiKit.Button(controls, "Play_Slower", small ? "遅" : "遅く", () => SetSpeed(Player.Speed / 2f), 20);
             speedText = UiKit.CreateText("Speed", controls, "", 20, UiKit.TextColor, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.Button(controls, "Play_Faster", small ? "速" : "速く", () => SetSpeed(Player.Speed * 2f), 20);
+            AskDialog = new QuestionDialog(t);
+        }
+
+        /// <summary>「AI に質問する文を作る」画面。</summary>
+        public QuestionDialog AskDialog { get; private set; }
+
+        /// <summary>Esc：小さな画面が出ていればそれだけ閉じて true。</summary>
+        public bool Back()
+        {
+            if (!AskDialog.IsOpen) return false;
+            AskDialog.Close();
+            return true;
+        }
+
+        /// <summary>今の問題・コードから、AI に質問する文を作る画面を出す。</summary>
+        public void OpenQuestion()
+        {
+            if (content == null) return;
+            Player?.Pause();
+            var topics = new List<(string, string)> { ("code", "コードの考え方") };
+            if (Question != null) topics.Add(("quiz", "理解度テストの問題"));
+            AskDialog.Open(topics, CurrentTab == Tab.Quiz ? "quiz" : "code", id => id == "code"
+                ? QuestionText.ForCode("アルゴリズム", content.Title, string.Join("\n", loadCode(content.Variant(Variant).CodeFile).Lines))
+                : QuestionText.ForProblem("アルゴリズム", content.Title, Question.Prompt, Question.Choices.Select(c => c.Text), Question.Code == null ? null : string.Join("\n", Question.Code), answered ? ChosenText : null,
+                    answered ? LastGrade.Summary + string.Concat(LastGrade.Details.Select(d => "\n- " + d)) : null));
         }
 
         /// <summary>再生ボタンの文字（スマホは幅が狭いので短く）。</summary>
@@ -325,6 +357,7 @@ namespace ILW.Lab.Runtime
 
         public void Close()
         {
+            AskDialog.Close();
             if (Player != null) Player.Moved -= OnMoved;
             Player = null;
             if (Device != null) Destroy(Device.gameObject);
@@ -1398,6 +1431,7 @@ namespace ILW.Lab.Runtime
         public void Answer(string choiceId)
         {
             LastGrade = Question.Grade(choiceId);
+            ChosenText = Question.Choices.First(c => c.Id == choiceId).Text;
             if (!answered) progress?.Record(QuizKind, LastGrade.Correct);
             answered = true;
             quizResult.text = (LastGrade.Correct ? "<color=#6FE08F>" : "<color=#FF8A7A>") + LastGrade.Summary + "</color>\n" + string.Join("\n", LastGrade.Details);

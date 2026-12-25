@@ -211,8 +211,14 @@ namespace ILW.ExperimentUI
         public void ApplyPrediction()
         {
             if (!Committed || Applied || Task == null || !ChangeAll(Task.After) || Applied) return;
-            Applied = true;
+            MarkApplied();
             Refresh();
+        }
+
+        private void MarkApplied()
+        {
+            Applied = true;
+            Context.Progress.RecordPrediction(Task.IsCorrect(Predicted));
         }
 
         // ---------------- 描画 ----------------
@@ -223,7 +229,7 @@ namespace ILW.ExperimentUI
             {
                 if (Step == ExperimentStep.Predict) EnsureTask();
             }
-            else if (!Applied && Task != null && Same(Lab.CurrentValues, Task.After)) Applied = true;
+            else if (!Applied && Task != null && Same(Lab.CurrentValues, Task.After)) MarkApplied();
         }
 
         protected override void RefreshObserve()

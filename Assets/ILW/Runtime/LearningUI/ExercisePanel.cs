@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using ILW.Assessment;
+using ILW.Study;
 using ILW.Visualization.Audio;
 using UnityEngine;
 using UnityEngine.UI;
@@ -70,6 +71,7 @@ namespace ILW.LearningUI
             this.hooks = hooks ?? throw new ArgumentNullException(nameof(hooks));
             if (hooks.MatrixLabels == null || hooks.PaintCell == null || hooks.Draw == null)
                 throw new ArgumentException("MatrixLabels・PaintCell・Draw は必須。", nameof(hooks));
+            context.Exercises = this;
         }
 
         public IExercise Current { get; private set; }
@@ -275,6 +277,9 @@ namespace ILW.LearningUI
             }
         }
 
+        /// <summary>今の問題のようす（AI への質問文に使う）。まだ問題を出していなければ null。</summary>
+        public ExerciseState State => Current == null ? null : new ExerciseState(Current, CurrentAnswer(), LastGrade, Hints.Take(HintsShown).ToList());
+
         /// <summary>次のヒントを 1 つ見せる（答えの前に、少しずつ）。</summary>
         public void ShowHint()
         {
@@ -292,7 +297,7 @@ namespace ILW.LearningUI
             Sfx.Play(LastGrade.Correct ? Sfx.Kind.Correct : Sfx.Kind.Wrong);
             if (!recorded)
             {
-                context.Progress.Record(Current.KindId, LastGrade.Correct);
+                context.Progress.Record(Current.KindId, LastGrade.Correct, LastGrade.Mistake, HintsShown);
                 recorded = true;
             }
             Refresh();

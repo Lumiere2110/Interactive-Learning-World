@@ -14,7 +14,7 @@ namespace ILW.Tests.Pure.Architecture
         private static readonly string[] PureSystems =
         {
             "ILW.Learning.Core", "ILW.Assessment", "ILW.Models.Math", "ILW.Save", "ILW.Campus", "ILW.Lab.Layout", "ILW.Lab.Content", "ILW.Algo.Core", "ILW.Algo.Sorting", "ILW.Algo.Basics", "ILW.Algo.Searching", "ILW.Algo.Structures", "ILW.Algo.Trees", "ILW.Algo.Graphs", "ILW.Algo.Applied", "ILW.Lab.Quiz", "ILW.WorldMap",
-            "ILW.Models.Physics", "ILW.EMBuilding.Layout", "ILW.Experiments", "ILW.Plots",
+            "ILW.Models.Physics", "ILW.EMBuilding.Layout", "ILW.Experiments", "ILW.Plots", "ILW.Study",
         };
 
         private static readonly string[] RuntimeSystems =

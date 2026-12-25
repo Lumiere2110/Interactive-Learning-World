@@ -14,6 +14,7 @@ using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Player;
 using ILW.Save;
+using ILW.Study;
 using ILW.World;
 using ILW.Visualization.Audio;
 using ILW.Visualization.LowPoly;
@@ -196,6 +197,7 @@ namespace ILW.Game
             Settings = SettingsStore.Load(out var settingsProblems);
             saveProblems.AddRange(settingsProblems);
             foreach (var p in settingsProblems) Debug.LogWarning("[ILW] 設定：" + p);
+            LoadStudy();
 
             // スマホ（タッチの画面）は小さい画面として、メニューと画面の表示の文字を大きくする（M2）
             UiKit.SmallScreen = TouchControls.Detect();
@@ -221,6 +223,7 @@ namespace ILW.Game
             Menus = MenuScreens.Create(!BrowserBridge.IsWeb, BrowserBridge.IsWeb);
             WireMenus();
             BuildTablet();
+            BuildStudyApp();
             if (EventSystem.current == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
@@ -593,12 +596,15 @@ namespace ILW.Game
 
             public ExerciseScore Score(string kindId) => game.Progress.Lesson(id).Score(kindId);
 
-            public void Record(string kindId, bool correct)
+            public void Record(string kindId, bool correct, string mistake = null, int hints = 0)
             {
                 game.Progress.Lesson(id).Record(kindId, correct);
+                game.RecordStudy(new StudyKey(id.Value, StudyKind.Exercise, kindId), correct, mistake, hints);
                 game.RememberLessonState();
                 game.SaveProgress();
             }
+
+            public void RecordPrediction(bool hit) => game.RecordStudy(new StudyKey(id.Value, StudyKind.Prediction, ""), hit, null, 0);
         }
 
         // ---------------------------------------------------------------- 設定
@@ -722,6 +728,7 @@ namespace ILW.Game
                         if (input.BackPressed && !CodeLab.ConsumesBack) { Pause(); return; }
                         break;
                     }
+                    if (input.BackPressed && (LessonPanel.Back() || AlgoPanel.Back())) return; // 質問文の画面だけを閉じる
                     if (input.BackPressed) { Pause(); return; }
                     // 右ボタンを押しながら動かすと 3D 表示の周りを回る。ホイールで近づく・離れる
                     if (input.OrbitHeld) CameraRig.Orbit(input.LookDegrees);
@@ -809,6 +816,7 @@ namespace ILW.Game
             RememberLessonState();
             SaveProgress();
             SaveSettings();
+            SaveStudyIfCounted();
             if (QuitHandler != null) QuitHandler();
             else Application.Quit();
         }
@@ -1072,6 +1080,7 @@ namespace ILW.Game
             CameraRig.BeginObserve(center, yaw, EM != null ? 1.45f : ObserveDistance, Vector3.zero, maxDistance, minDistance: EM != null ? 1.2f : (float?)null);
 
             LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
+            session.SnapshotChanged += _ => CountExperiment(id);
             if (LessonPanel.View is IObservePreference pref) CameraRig.SetObservePitch(pref.ObservePitch);
             Sfx.Play(Sfx.Kind.Open);
             if (restoreMessage != null) LessonPanel.ShowMessage(restoreMessage);
@@ -1151,6 +1160,7 @@ namespace ILW.Game
             if (States.State != GameState.InLesson && !fromPause) return;
             RememberLessonState();
             SaveProgress();
+            SaveStudyIfCounted();
             if (session != null)
             {
                 LessonPanel.Close();

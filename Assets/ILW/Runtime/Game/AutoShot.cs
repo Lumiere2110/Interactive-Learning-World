@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using ILW.Study;
 using ILW.Camera;
 using ILW.Campus;
 using ILW.EMBuilding.Layout;
@@ -33,7 +34,8 @@ namespace ILW.Game
             var go = new GameObject("AutoShot");
             DontDestroyOnLoad(go);
             var shot = go.AddComponent<AutoShot>();
-            shot.StartCoroutine(ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-part") == "em" ? shot.RunUpperFloors(dir) : shot.Run(game, dir));
+            var part = ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-part");
+            shot.StartCoroutine(part == "em" || part == "study" ? shot.RunPart(dir, part) : shot.Run(game, dir));
         }
 
         public static string ArgumentValue(string[] args, string name)
@@ -803,6 +805,7 @@ namespace ILW.Game
                 back2.OpenTablet();
                 yield return Frames(3);
                 yield return Shot(dir, "45_tablet_home");
+                yield return StudyShots(back2, dir);
                 Press(back2, "TabletApp_map");
                 yield return Frames(3);
                 yield return Shot(dir, "46_map_campus");
@@ -885,7 +888,59 @@ namespace ILW.Game
         }
 
         /// <summary>研究棟の 2 階から上だけを撮って終わる（起動引数 -ilw-autoshot-part em。直した所だけを早く確かめる用）。</summary>
-        private IEnumerator RunUpperFloors(string dir)
+        /// <summary>
+        /// 学習の記録と、AI への質問文。撮影の間の記録はメモリの中だけ（遊ぶ人の記録は変えない）なので、見本の記録を入れて撮る。
+        /// </summary>
+        private static IEnumerator StudyShots(GameBootstrap game, string dir)
+        {
+            var clock = GameBootstrap.Clock;
+            var now = new DateTimeOffset(2026, 12, 25, 10, 0, 0, TimeSpan.FromHours(9));
+            GameBootstrap.Clock = () => now;
+            if (game.CurrentFacility == GameBootstrap.Facility.EMBuilding)
+            {
+                game.GoToFloor(2);
+                yield return Frames(5);
+                game.UseTerminal(game.EM.TerminalOf(2));
+                Press(game, "Pick_physics.electrostatics.gauss");
+                yield return Seconds(1.2f);
+                Press(game, "AskButton");
+                yield return Frames(5);
+                yield return Shot(dir, "45h_question_lesson");
+                game.LessonPanel.Back();
+                game.CloseLesson();
+                yield return Frames(5);
+                game.OpenTablet();
+                yield return Frames(3);
+            }
+            void Add(string lesson, StudyKind kind, string item, double days, bool ok, int hints = 0, string mistake = null) =>
+                game.StudyLog.Add(new StudyEvent(now.AddDays(days), new StudyKey(lesson, kind, item), ok, mistake, hints));
+            const string gauss = "physics.electrostatics.gauss", potential = "physics.electrostatics.potential", bubble = "info.sort.bubble";
+            for (var i = 0; i < 3; i++) Add(gauss, StudyKind.Exercise, "ball", -2 + i * 0.01, false, i, "選んだ値は (r/R)²（面積の比）をかけた値。電気量は体積の比 (r/R)³。");
+            Add(gauss, StudyKind.Exercise, "flux", -6, true);
+            Add(gauss, StudyKind.Exercise, "flux", -2, true);
+            for (var i = 0; i < 4; i++) Add(gauss, StudyKind.Prediction, "", -2 + i * 0.01, i == 0);
+            Add(potential, StudyKind.Exercise, "work", 0, true, 1);
+            Add(potential, StudyKind.Exercise, "value", 0, true);
+            Add(potential, StudyKind.Exercise, "value", 0, true);
+            Add(bubble, StudyKind.Exercise, "predict", -1, true);
+            for (var i = 0; i < 24; i++) game.StudyLog.AddExperiment(gauss, now.Date.AddDays(-2));
+            foreach (var (name, buttons) in new[]
+                     {
+                         ("45b_study_summary", new[] { "TabletApp_study" }), ("45c_study_lesson", new[] { "Study_lesson_" + gauss }), ("45d_study_weak", new[] { "Study_tab_Weak" }),
+                         ("45e_study_review", new[] { "Study_tab_Review" }), ("45f_study_data", new[] { "Study_tab_Data" }), ("45g_study_question", new[] { "Study_tab_Weak", "Study_ask" }),
+                     })
+            {
+                foreach (var b in buttons) { Press(game, b); yield return null; }
+                yield return Frames(4);
+                yield return Shot(dir, name);
+            }
+            game.StudyApp.Back();
+            game.Tablet.ShowHome();
+            yield return Frames(2);
+            GameBootstrap.Clock = clock;
+        }
+
+        private IEnumerator RunPart(string dir, string part)
         {
             Directory.CreateDirectory(dir);
             GameBootstrap.SceneLoader(GameBootstrap.EMScene);
@@ -894,7 +949,7 @@ namespace ILW.Game
             if (em == null) { Debug.LogError("[ILW] AutoShot: 研究棟に切り替わらなかった"); Application.Quit(1); yield break; }
             em.ReadDeviceInput = false;
             yield return Frames(20);
-            yield return UpperFloors(em, dir);
+            yield return part == "study" ? StudyShots(em, dir) : UpperFloors(em, dir);
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
             Application.Quit(0);
         }

@@ -89,7 +89,7 @@ namespace ILW.Experiments
     /// 式を実験で確かめる教材の土台（科目によらない）。教材は、値・計算・変化の候補・確認問題を書くだけにする。
     /// 文章はすべて教材データの texts に置き、足りない・余計な文章は読み込みで見つける。
     /// </summary>
-    public abstract class LabLesson : IntegerLessonBase, ILabLesson
+    public abstract class LabLesson : IntegerLessonBase, ILabLesson, ISettingsText
     {
         /// <summary>「何倍になるか」の選択肢。</summary>
         private static readonly (string id, double ratio, string label)[] Ratios =
@@ -144,6 +144,12 @@ namespace ILW.Experiments
 
         protected override IEnumerable<string> CheckTexts(LessonDefinition d) => TextRequirement.Check(d.Texts, Requirements());
         protected override void OnLoaded(LessonDefinition d) { }
+        public IReadOnlyList<KeyValuePair<string, string>> SettingsText()
+        {
+            var v = CurrentValues;
+            return Fields.Where(f => Uses(f.Id, v)).Select(f => new KeyValuePair<string, string>(Definition.Parameters[f.Id].Label, Shown(f.Id, v[f.Id]))).ToList();
+        }
+
         public string Text(string key) => Definition.Text(key);
         protected string Fill(string key, params string[] nameValues) => TextTemplate.Fill(Definition.Text(key), nameValues);
         protected string Label(string fieldId) => Definition.Parameters[fieldId].Label;

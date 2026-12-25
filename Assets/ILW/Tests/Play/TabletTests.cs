@@ -110,7 +110,7 @@ namespace ILW.Tests.Play
             Assert.IsTrue(game.Tablet.IsOpen);
             Assert.AreEqual(GameState.UsingTablet, game.States.State);
             Assert.IsFalse(game.Motor.InputEnabled, "開いている間は歩かない");
-            CollectionAssert.AreEqual(new[] { "map" }, game.Tablet.Apps.Select(a => a.Id), "作っていないアプリは並べない");
+            CollectionAssert.AreEqual(new[] { "map", "study" }, game.Tablet.Apps.Select(a => a.Id), "作っていないアプリは並べない");
             Press("Tablet_Close");
             Assert.IsFalse(game.Tablet.IsOpen);
             Assert.AreEqual(GameState.Exploring, game.States.State);

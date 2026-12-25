@@ -29,6 +29,7 @@
         "ILW.Models.Math",
         "ILW.Lessons.Math.Sets",
         "ILW.Save",
+        "ILW.Study",
         "ILW.Assessment",
         "ILW.LessonViews.Math.Sets",
         "ILW.Models.Info",

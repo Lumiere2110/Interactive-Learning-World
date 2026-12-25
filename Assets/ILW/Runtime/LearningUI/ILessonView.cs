@@ -48,6 +48,8 @@ namespace ILW.LearningUI
         public Action<string> ShowMessage { get; }
         /// <summary>練習問題の成績（記録すると保存される）。</summary>
         public IExerciseProgress Progress { get; }
+        /// <summary>練習問題の画面（作られたら入る。無い教材では null）。質問文を作るときに、今の問題を見る。</summary>
+        public ExercisePanel Exercises { get; internal set; }
 
         /// <summary>
         /// パラメータを変更する。拒否されたら理由を画面に出す（黙って無視しない）。受理されたかを返す。
@@ -74,8 +76,10 @@ namespace ILW.LearningUI
     public interface IExerciseProgress
     {
         ExerciseScore Score(string kindId);
-        /// <summary>1問の結果を記録する（1問につき1回。答え直しは記録しない）。</summary>
-        void Record(string kindId, bool correct);
+        /// <summary>1問の結果を記録する（1問につき1回。答え直しは記録しない）。mistake はよくある間違いの説明、hints は答えるまでに見たヒントの数。</summary>
+        void Record(string kindId, bool correct, string mistake = null, int hints = 0);
+        /// <summary>予測を実験で確かめた（1 つの予測につき 1 回）。</summary>
+        void RecordPrediction(bool hit);
     }
 
     /// <summary>保存しない成績（教材画面を単独で使うとき用）。</summary>
@@ -83,7 +87,8 @@ namespace ILW.LearningUI
     {
         private readonly LessonProgress progress = new LessonProgress();
         public ExerciseScore Score(string kindId) => progress.Score(kindId);
-        public void Record(string kindId, bool correct) => progress.Record(kindId, correct);
+        public void Record(string kindId, bool correct, string mistake = null, int hints = 0) => progress.Record(kindId, correct);
+        public void RecordPrediction(bool hit) { }
     }
 
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]

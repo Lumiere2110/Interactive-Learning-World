@@ -192,7 +192,8 @@ namespace ILW.Lessons.Physics.Electrostatics
                 var ok = chosen == correct;
                 var g = grade(ok);
                 if (ok || mistakeOf == null) return g;
-                return new GradeResult(false, g.Summary, mistakeOf(chosen).Concat(g.Details));
+                var why = mistakeOf(chosen).ToList();
+                return new GradeResult(false, g.Summary, why.Concat(g.Details), why.FirstOrDefault());
             }
         }
     }

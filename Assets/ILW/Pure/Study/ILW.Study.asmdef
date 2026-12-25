@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Study",
+    "rootNamespace": "ILW.Study",
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Save"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

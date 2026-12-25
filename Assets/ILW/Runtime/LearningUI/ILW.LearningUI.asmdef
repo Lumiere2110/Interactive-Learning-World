@@ -5,6 +5,7 @@
         "ILW.Learning.Core",
         "ILW.Assessment",
         "ILW.Save",
+        "ILW.Study",
         "ILW.Visualization",
         "UnityEngine.UI"
     ],
