@@ -68,6 +68,9 @@ namespace ILW.EditorTools
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.template = "APPLICATION:Default";
+            // ファイル名を中身から作る。名前が毎回同じだと、公開し直した直後にブラウザが古いプログラムと新しいデータを混ぜて読み、起動しない
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
+            if (Directory.Exists(WebGLBuildPath)) Directory.Delete(WebGLBuildPath, true); // 前のビルドの別名のファイルを残さない
             var options = new BuildPlayerOptions
             {
                 scenes = AllScenes,
@@ -76,7 +79,11 @@ namespace ILW.EditorTools
                 options = BuildOptions.None,
             };
             var report = BuildPipeline.BuildPlayer(options);
-            if (report.summary.result == BuildResult.Succeeded) PatchIndexHtml(WebGLBuildPath + "/index.html");
+            if (report.summary.result == BuildResult.Succeeded)
+            {
+                PatchIndexHtml(WebGLBuildPath + "/index.html");
+                CheckHashedNames(WebGLBuildPath);
+            }
             Debug.Log("[ILW] Build WebGL: " + report.summary.result + " / " + report.summary.totalSize + " bytes / " + report.summary.totalErrors + " errors");
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
@@ -143,6 +150,18 @@ namespace ILW.EditorTools
                 "          return false;\n" +
                 "        },\n");
             System.IO.File.WriteAllText(indexHtml, html);
+        }
+
+        /// <summary>Web 版のファイル名がすべて中身から作った名前（32 文字）で、index.html がそのとおりに読むことを確かめる。</summary>
+        public static void CheckHashedNames(string folder)
+        {
+            var html = File.ReadAllText(folder + "/index.html");
+            foreach (var kind in new[] { "loader.js", "framework.js", "data", "wasm" })
+            {
+                var found = System.Text.RegularExpressions.Regex.Match(html, "\"/([0-9a-f]{32}\\." + System.Text.RegularExpressions.Regex.Escape(kind) + "[^\"]*)\"");
+                if (!found.Success || !File.Exists(folder + "/Build/" + found.Groups[1].Value))
+                    throw new InvalidOperationException(folder + " の " + kind + " の名前が、中身から作った名前になっていない。公開すると更新の直後に起動しないことがある。");
+            }
         }
 
         [MenuItem("ILW/Build WebGL")]
