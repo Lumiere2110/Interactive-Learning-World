@@ -465,7 +465,7 @@ namespace ILW.World
             {
                 var where = w.Outward == Direction.North ? (w.Entrance.X < 0 ? "左奥" : "右奥") : Arrow(w.Outward);
                 var color = ColorUtility.ToHtmlStringRGB(SubjectColor(w.Subject));
-                lines.Add("<color=#" + color + ">" + w.Name + "（" + where + "）</color>　" + string.Join("・", w.Rooms.Select(r => r.Name)));
+                lines.Add("<color=#" + color + ">" + w.Name + "（" + where + "）</color>\n" + string.Join("・", w.Rooms.Select(r => "<nobr>" + r.Name + "</nobr>")));
             }
             lines.Add("出口（後ろ）：タイトル画面へ");
             var text = Fonts.CreateWorldText("Text", string.Join("\n", lines), t, new Vector3(0f, 1.75f, -0.02f), 0.05f, Color.white);
@@ -473,6 +473,8 @@ namespace ILW.World
             text.enableAutoSizing = true;
             text.fontSizeMax = text.fontSize;
             text.fontSizeMin = 0.3f;
+            // 部屋が増えても文字が小さくならないよう折り返す（部屋の名前の途中では切らない）
+            text.textWrappingMode = TMPro.TextWrappingModes.Normal;
             text.alignment = TMPro.TextAlignmentOptions.Left;
         }
 

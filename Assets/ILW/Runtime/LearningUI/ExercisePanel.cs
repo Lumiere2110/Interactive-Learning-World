@@ -152,7 +152,9 @@ namespace ILW.LearningUI
                 Wrap(kindButtons[k.Id], UiKit.SmallScreen ? 16 : 15);
             }
             Fit(grid, (kinds.Count + columns - 1) / columns, grid.cellSize.y);
-            row.gameObject.SetActive(false);
+            // 空の行は消す（隠すだけだと、欄を出し直したときに空きとして残る）
+            row.SetParent(null, false);
+            UnityEngine.Object.Destroy(row.gameObject);
         }
 
         /// <summary>

@@ -273,6 +273,17 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator ロビーの案内板は部屋が増えても読める大きさで_板に収まる()
+        {
+            yield return null;
+            var text = GameObject.Find("GuideBoard").GetComponentInChildren<TMPro.TextMeshPro>();
+            text.ForceMeshUpdate();
+            foreach (var room in game.Plan.Rooms) StringAssert.Contains(room.Name, text.text);
+            Assert.GreaterOrEqual(text.fontSize, 1.2f, "文字の大きさ");
+            Assert.IsFalse(text.isTextOverflowing, "板からはみ出さない");
+        }
+
+        [UnityTest]
         public IEnumerator 部屋ごとに机と黒板と本棚があり_床の家具は通り抜けられない()
         {
             yield return null;
