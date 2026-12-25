@@ -144,6 +144,26 @@ namespace ILW.DiagramBoard
             Add(name, b, color);
         }
 
+        /// <summary>折れ線（曲線は細かい点で渡す）。head なら最後の点に矢じりを付ける。</summary>
+        public void Path(string name, IReadOnlyList<Vector2> points, Color color, float width = 0.03f, bool head = true)
+        {
+            var b = new MeshBuilder();
+            var last = points.Count - 1;
+            for (var i = 0; i < last; i++) Segment(b, points[i], points[i + 1], width, 1, width * 0.25f);
+            if (head && last > 0)
+            {
+                // 矢じりの向きは、先の少し手前から先までで決める（最後の 1 区間だけだと、短い区間で向きがぶれる）
+                var tip = points[last];
+                var k = last;
+                while (k > 0 && (points[k] - tip).magnitude < width * 5f) k--;
+                var d = (tip - points[k]).normalized;
+                var n = new Vector2(-d.y, d.x) * (width * 2.4f);
+                var back = tip - d * (width * 5f);
+                b.Triangle(At(back + n, 2), At(tip, 2), At(back - n, 2));
+            }
+            if (b.VertexCount > 0) Add(name, b, color);
+        }
+
         /// <summary>塗った丸。</summary>
         public void Disc(string name, Vector2 center, float radius, Color color, int layer = 2)
         {

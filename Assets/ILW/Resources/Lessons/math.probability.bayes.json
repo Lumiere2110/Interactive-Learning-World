@@ -1,0 +1,338 @@
+{
+  "id": "math.probability.bayes",
+  "unit": "確率",
+  "title": "離散確率とベイズの定理",
+  "summary": "「陽性と出たとき、本当に当てはまる確率」を、面積の図と 10 万人あたりの人数で確かめる。独立と排反の違い、二項分布の形も扱う。",
+  "goals": [
+    "P(A | B) と P(B | A) を区別して、表や面積の図から求められる",
+    "ベイズの定理で、事前確率・感度・特異度から、陽性のあとの確率を計算できる",
+    "2 つの事象が独立か、排反かを式で判定できる",
+    "二項分布の確率・期待値・分散を求められる"
+  ],
+  "terms": [
+    {
+      "term": "事象",
+      "definition": "起こりうる結果の集まり。A ∩ B は「A も B も起こる」、A ∪ B は「少なくとも一方が起こる」。"
+    },
+    {
+      "term": "条件付き確率 P(A | B)",
+      "definition": "B が起きたと分かったときの、A の確率。全体を B の中だけにしぼって数え直す。"
+    },
+    {
+      "term": "独立",
+      "definition": "一方が起きたと分かっても、もう一方の確率が変わらないこと。"
+    },
+    {
+      "term": "排反",
+      "definition": "2 つが同時には起こらないこと。独立とは別の性質。"
+    },
+    {
+      "term": "事前確率・事後確率",
+      "definition": "結果を見る前の確率と、結果を見て更新したあとの確率。"
+    },
+    {
+      "term": "感度",
+      "definition": "当てはまるものを、正しく陽性と出す割合。"
+    },
+    {
+      "term": "特異度",
+      "definition": "当てはまらないものを、正しく陰性と出す割合。1 − 特異度 が、まちがって陽性と出す割合（偽陽性率）。"
+    },
+    {
+      "term": "二項分布",
+      "definition": "成功の確率が p の独立な試行を n 回したときの、成功の回数の分布。"
+    },
+    {
+      "term": "期待値・分散",
+      "definition": "期待値は、確率を重みにした平均。分散は、期待値からの差の 2 乗の期待値。分散の正の平方根が標準偏差。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "条件付き確率",
+      "expression": "P(A | B) = (P(A ∩ B))/(P(B))",
+      "meaning": "B の中で A が占める割合。P(B) = 0 のときは決まらない。",
+      "layout": "P(A | B) = \\frac{P(A ∩ B)}{P(B)}"
+    },
+    {
+      "name": "ベイズの定理",
+      "expression": "P(A | B) = (P(B | A) P(A))/(P(B))",
+      "meaning": "「A なら B」の確率から、「B と分かったときの A」の確率を求める。",
+      "layout": "P(A | B) = \\frac{P(B | A) P(A)}{P(B)}"
+    },
+    {
+      "name": "全確率の公式",
+      "expression": "P(B) = P(B | A) P(A) + P(B | ¬A) P(¬A)",
+      "meaning": "B が起こる道すじを、A のときと A でないとき（¬A）に分けて足す。",
+      "layout": "P(B) = P(B | A) P(A) + P(B | ¬A) P(¬A)"
+    },
+    {
+      "name": "独立の条件",
+      "expression": "P(A ∩ B) = P(A) P(B)",
+      "meaning": "この式が成り立つことが、独立であること。",
+      "layout": "P(A ∩ B) = P(A) P(B)"
+    },
+    {
+      "name": "二項分布",
+      "expression": "P(X = k) = C(n, k) p^k (1 − p)^(n − k)",
+      "meaning": "k 回成功する順番は C(n, k) 通りあり、どの順番も同じ確率になる。",
+      "layout": "P(X = k) = \\binom{n}{k} p^k (1 − p)^{n − k}"
+    },
+    {
+      "name": "期待値と分散",
+      "expression": "E = Σ x P(X = x)",
+      "meaning": "分散は V = E[(X − E)^2] = E[X^2] − E^2。",
+      "layout": "E = \\sum x P(X = x)"
+    },
+    {
+      "name": "二項分布の期待値と分散",
+      "expression": "E = n p, V = n p (1 − p)",
+      "meaning": "標準偏差は、V の正の平方根。",
+      "layout": "E = n p, V = n p (1 − p)"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "「珍しいこと」の検査が外れやすい理由",
+      "body": "当てはまる人が 100 人に 1 人なら、残りの 99 人から出る少しの偽陽性の方が、本当の陽性より多くなることがある。検査の性能だけでなく、もとの割合（事前確率）が必要になる。"
+    },
+    {
+      "heading": "検査をくり返すとき",
+      "body": "陽性のあとの確率を次の事前確率にして、同じ計算をくり返す。これは、当てはまるかどうかを決めれば各回の結果が独立、と考えられるときだけ正しい。同じ原因で毎回まちがえる検査では、くり返しても確かにならない。"
+    },
+    {
+      "heading": "独立と排反",
+      "body": "どちらの確率も 0 でなければ、排反な 2 つは独立ではない。一方が起きたと分かれば、もう一方は起きないと分かるからである。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "調べるもの",
+      "help": "検査の結果、2 つの事象、くり返しの成功回数。"
+    },
+    "prior": {
+      "label": "事前確率",
+      "help": "0.0〜100.0%。検査の前に、当てはまる確率。"
+    },
+    "sens": {
+      "label": "感度",
+      "help": "0〜100%。当てはまるときに陽性と出る確率。"
+    },
+    "spec": {
+      "label": "特異度",
+      "help": "0〜100%。当てはまらないときに陰性と出る確率。"
+    },
+    "times": {
+      "label": "陽性が続いた回数",
+      "help": "1〜5 回。"
+    },
+    "both": {
+      "label": "A も B も",
+      "help": "0〜20 個。"
+    },
+    "onlya": {
+      "label": "A だけ",
+      "help": "0〜20 個。"
+    },
+    "onlyb": {
+      "label": "B だけ",
+      "help": "0〜20 個。"
+    },
+    "neither": {
+      "label": "どちらでもない",
+      "help": "0〜20 個。"
+    },
+    "n": {
+      "label": "試行の回数 n",
+      "help": "1〜20 回。"
+    },
+    "p": {
+      "label": "成功の確率 p",
+      "help": "0〜100%。"
+    },
+    "k": {
+      "label": "成功の回数 k",
+      "help": "0〜n 回。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "検査とベイズ",
+    "option.mode.1": "2 つの事象",
+    "option.mode.2": "二項分布",
+    "preset.rare": "珍しい（1%）",
+    "preset.common": "多い（30%）",
+    "preset.repeat": "2 回続けて陽性",
+    "preset.dependent": "独立でない",
+    "preset.independent": "独立",
+    "preset.binomial": "二項分布",
+    "problem.empty": "4 つの個数がすべて 0 なので、確率を決められない。",
+    "problem.k": "成功の回数 k は、試行の回数 n 以下にする。",
+    "word.undefined": "決まらない（条件が起こらない）",
+    "word.mean": "期待値",
+    "word.variance": "分散",
+    "result.test": "事前確率 {prior} → 陽性が {n} 回続いたあと {after}\n1 回目が陰性だったときは {negative}",
+    "result.events": "P(A) = {a}\nP(A | B) = {ab}\n{kind}",
+    "result.binomial": "ちょうど {k} 回成功する確率 {x}\n期待値 {mean} 回、標準偏差 {sd} 回",
+    "step.split.title": "1. 10 万人を分ける",
+    "step.split.text": "{people} 人のうち、当てはまる人 {sick} 人\n当てはまらない人 {well} 人",
+    "step.positive.title": "2. 陽性の人を数える",
+    "step.positive.text": "当てはまって陽性 {hit} 人（見のがし {miss} 人）\n当てはまらないのに陽性 {alarm} 人\n陽性は合わせて {all} 人",
+    "step.after.title": "3. 陽性の中での割合",
+    "step.after.text": "{hit} ÷ {all} = {p}",
+    "step.after.none": "陽性の人が 1 人もいないので、割合を決められない。",
+    "step.chain.title": "4. 陽性が続くたびに更新する",
+    "step.chain.row": "{n} 回のあと：{p}",
+    "step.margin.title": "1. 全体の中での割合",
+    "step.margin.text": "P(A) = {a}\nP(B) = {b}\nP(A ∩ B) = {ab}",
+    "step.conditional.title": "2. 条件の中での割合",
+    "step.conditional.text": "P(A | B) = {ab}\nP(B | A) = {ba}",
+    "step.product.title": "3. 独立か",
+    "step.product.same": "P(A) × P(B) = {product} は、P(A ∩ B) = {ab} と等しい → 独立",
+    "step.product.differ": "P(A) × P(B) = {product} は、P(A ∩ B) = {ab} と違う → 独立ではない",
+    "step.exclusive.title": "4. 排反か",
+    "step.exclusive.yes": "P(A ∩ B) = 0 なので、排反（同時には起こらない）。",
+    "step.exclusive.no": "P(A ∩ B) は 0 ではないので、排反ではない。",
+    "step.ways.title": "1. 成功する回の選び方",
+    "step.ways.text": "C({n}, {k}) = {ways} 通り",
+    "step.each.title": "2. 1 通りの確率を掛ける",
+    "step.each.text": "{ways} × ({p})^{k} × ({q})^{rest} = {x}",
+    "step.least.title": "3. k 回以上の確率",
+    "step.least.text": "k = {k} から先をすべて足して {x}",
+    "step.mean.title": "4. 期待値と分散",
+    "step.mean.text": "E = {n} × {p} = {mean}\nV = {n} × {p} × {q} = {var}、標準偏差は {sd}",
+    "plot.title": "事前確率と、陽性 1 回のあとの確率",
+    "plot.x": "事前確率（%）",
+    "plot.y": "あとの確率（%）",
+    "plot.after": "陽性 1 回のあと",
+    "plot.same": "変わらない線",
+    "plot.now": "今の設定",
+    "choice.low": "10% 未満",
+    "choice.mid": "10% 以上 50% 未満",
+    "choice.high": "50% 以上 90% 未満",
+    "choice.top": "90% 以上",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.indep": "独立",
+    "choice.dep": "独立ではない",
+    "choice.excl": "排反（独立ではない）",
+    "choice.neither": "独立でも排反でもない",
+    "fact.after": "陽性のあとの確率 {p}",
+    "fact.given": "P(A | B) = {p}",
+    "fact.kind.0": "独立ではない",
+    "fact.kind.1": "独立",
+    "fact.variance": "分散 {x}",
+    "fact.chance": "確率 {p}",
+    "board.sick": "当てはまる",
+    "board.well": "当てはまらない",
+    "board.positive": "陽性",
+    "board.negative": "陰性",
+    "board.inside": "陽性の人の内わけ",
+    "board.people": "{n} 人",
+    "board.nth": "{n} 回目",
+    "board.mean": "期待値 {x}",
+    "board.a": "A",
+    "board.nota": "A でない",
+    "board.b": "B",
+    "board.notb": "B でない",
+    "board.width": "横の幅 {p}",
+    "predict.prior": "陽性が続いたあとの確率は、どのくらいになる？",
+    "predict.rarer": "陽性が続いたあとの確率は、どのくらいになる？",
+    "predict.spec": "陽性が続いたあとの確率は、どのくらいになる？",
+    "predict.again": "もう 1 回陽性が出たあとの確率は、どのくらいになる？",
+    "predict.onlyb": "P(A | B) はどうなる？",
+    "predict.neither": "P(A | B) はどうなる？",
+    "predict.balance": "A と B は独立になる？",
+    "predict.trials": "二項分布の分散は何倍になる？",
+    "predict.flip": "二項分布の分散はどうなる？",
+    "predict.all": "ちょうど k 回成功する確率はどうなる？",
+    "why.prior": "同じ検査でも、もとの割合が大きいほど、陽性の中で本当に当てはまる人の割合が増える。",
+    "why.rarer": "当てはまる人が少ないと、当てはまらない大勢から出る偽陽性の方が多くなる。",
+    "why.spec": "偽陽性を減らすと、陽性の中の「当てはまらない人」が減る。珍しいものを調べるときは、特異度の差が大きく効く。",
+    "why.again": "1 回目のあとの確率が、2 回目の事前確率になる。陽性が続くたびに、当てはまる方の重みが「感度 ÷ 偽陽性率」倍になる。",
+    "why.onlyb": "B の個数が増えても、A と B の両方に入る個数は同じなので、B の中で A が占める割合は減る。もともと 0 なら変わらない。",
+    "why.neither": "条件 B の中だけを数えるので、B に入らないものが増えても P(A | B) は変わらない。P(A) や P(B) は変わる。",
+    "why.balance": "独立になるのは、P(A ∩ B) = P(A) P(B) のとき。個数でいうと「両方 × どちらでもない = A だけ × B だけ」のときで、面積図の横の境目がまっすぐつながる。",
+    "why.trials": "分散は np(1 − p) なので、回数に比例する。標準偏差は √2 倍にしかならない。",
+    "why.flip": "成功と失敗の名前を入れ替えただけなので、散らばりは同じ。np(1 − p) の式も変わらない。",
+    "why.all": "全部成功する並び方は 1 通りしかない。確率は p の n 乗になる。",
+    "legend": "面積図は、横の幅が P(A)、縦の高さがその中での割合。四角の面積が確率になる。幅がとても小さいときは、右の人数で比べる。棒グラフの黄色は、いま選んでいる k。",
+    "ideal": "感度と特異度は、誰に対しても同じとしている。実際の検査では、年齢や症状などで変わることがあり、くり返した結果も独立とは限らない。ここの数は計算の例で、実際の病気や検査の値ではない。",
+    "exercise.legend": "この問題には図は無い。",
+    "exercise.bayes.title": "陽性のとき、本当に当てはまる確率",
+    "exercise.bayes.description": "ベイズの定理で、条件を逆にする。",
+    "exercise.bayes.prompt": "当てはまる割合が {prior} の集まりから 1 人を選んで検査する。感度は {sens}、特異度は {spec}。\n陽性と出たとき、その人が本当に当てはまる確率は？",
+    "exercise.bayes.hint1": "人数で考えると分かりやすい。例えば全体を 10 万人とする。",
+    "exercise.bayes.hint2": "当てはまる人の陽性と、当てはまらない人の陽性（1 − 特異度）を、別々に数える。",
+    "exercise.bayes.hint3": "「当てはまって陽性」を「陽性の全員」で割る。",
+    "exercise.bayes.mistake.reverse": "選んだ値は感度。「当てはまるときに陽性」の確率で、条件が逆になっている。",
+    "exercise.bayes.mistake.prior": "選んだ値は、検査をする前の割合。陽性と分かった分の更新をしていない。",
+    "exercise.bayes.mistake.joint": "選んだ値は「当てはまって、しかも陽性」の確率。陽性の全員の割合で割っていない。",
+    "exercise.bayes.mistake.spec": "選んだ値は特異度。当てはまらない人が陰性になる確率なので、別のもの。",
+    "exercise.conditional.title": "表から条件付き確率を求める",
+    "exercise.conditional.description": "何を全体とみるかを見分ける。",
+    "exercise.conditional.prompt": "A も B も {both} 個、A だけ {onlya} 個、B だけ {onlyb} 個、どちらでもない {neither} 個から、1 個を選ぶ。\nP(A | B) は？",
+    "exercise.conditional.hint1": "縦の棒の右に書かれた方が、分かっている条件。",
+    "exercise.conditional.hint2": "条件に合うものだけを、新しい全体と考える。",
+    "exercise.conditional.hint3": "その中で A にも入るものの割合を求める。",
+    "exercise.conditional.mistake.reverse": "条件が逆。選んだ値は P(B | A)。",
+    "exercise.conditional.mistake.joint": "選んだ値は P(A ∩ B)。全体の個数で割っている。",
+    "exercise.conditional.mistake.margin": "選んだ値は P(A)。B が起きたことを使っていない。",
+    "exercise.independent.title": "独立か、排反か",
+    "exercise.independent.description": "2 つの性質を式で見分ける。",
+    "exercise.independent.prompt": "P(A) = {a}、P(B) = {b}、P(A ∩ B) = {ab} のとき、A と B は？",
+    "exercise.independent.hint1": "排反は「同時に起こらない」、独立は「一方を知っても、もう一方の確率が変わらない」。",
+    "exercise.independent.hint2": "同時に起こる確率が 0 かどうかを見る。",
+    "exercise.independent.hint3": "0 でなければ、P(A) と P(B) を掛けた値と比べる。",
+    "exercise.independent.mistake.indep": "P(A) × P(B) が P(A ∩ B) と等しいので、独立。",
+    "exercise.independent.mistake.excl": "P(A ∩ B) = 0 なので、同時には起こらない。排反であって、独立ではない。",
+    "exercise.independent.mistake.neither": "P(A ∩ B) は 0 ではなく、P(A) × P(B) とも違う。",
+    "exercise.binomial.title": "ちょうど k 回成功する確率",
+    "exercise.binomial.description": "二項分布の式を使う。",
+    "exercise.binomial.prompt": "成功の確率が {p} の独立な試行を {n} 回する。ちょうど {k} 回成功する確率は？",
+    "exercise.binomial.hint1": "決まった順番で成功と失敗が並ぶ確率を、まず求める。",
+    "exercise.binomial.hint2": "失敗の確率も、失敗の回数だけ掛ける。",
+    "exercise.binomial.hint3": "成功する回の選び方が何通りあるかを掛ける。",
+    "exercise.binomial.mistake.order": "順番が 1 通りだけのときの確率。成功する回の選び方の数を掛けていない。",
+    "exercise.binomial.mistake.least": "「少なくとも」の確率になっている。ちょうどの回数だけを求める。",
+    "exercise.binomial.mistake.partial": "失敗する回の確率を掛けていない。",
+    "exercise.spread.title": "期待値と分散",
+    "exercise.spread.description": "確率を重みにして平均する。",
+    "exercise.spread.prompt": "{table} の得点がある。得点の{ask}は？",
+    "exercise.spread.hint1": "期待値は、値と確率を掛けて全部足す。",
+    "exercise.spread.hint2": "分散は、期待値からの差を 2 乗して、確率を掛けて足す。",
+    "exercise.spread.hint3": "「2 乗の期待値 − 期待値の 2 乗」でも、同じ分散になる。",
+    "exercise.spread.mistake.plain": "確率の違いを使わずに、3 つを同じ重みで平均している。",
+    "exercise.spread.mistake.square": "選んだ値は、得点の 2 乗の期待値。",
+    "exercise.spread.mistake.mean": "選んだ値は期待値。散らばりではない。",
+    "exercise.spread.mistake.variance": "選んだ値は分散。平均の値ではない。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "Lehman・Leighton・Meyer「Mathematics for Computer Science」（MIT 6.042、2018 年版）：18 章 条件付き確率・ベイズの規則・独立",
+        "url": "https://courses.csail.mit.edu/6.042/spring18/mcs.pdf",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "Lehman・Leighton・Meyer「Mathematics for Computer Science」（MIT 6.042、2018 年版）：19.3 節 二項分布、20.3 節 分散",
+        "url": "https://courses.csail.mit.edu/6.042/spring18/mcs.pdf",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "math.counting.basics"
+    ],
+    "related": [
+      "math.logic.propositional",
+      "math.information.codes"
+    ],
+    "simplifications": [
+      "有限個の結果だけを扱う（連続の分布は扱わない）",
+      "検査をくり返すときは、当てはまるかどうかを決めれば各回の結果が独立とする",
+      "検査の数は計算の例で、実際の値ではない"
+    ]
+  }
+}

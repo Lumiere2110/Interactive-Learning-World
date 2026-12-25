@@ -23,7 +23,7 @@ namespace ILW.Tests.Play
     {
         private GameBootstrap game;
         private HashSet<GameObject> before;
-        private static readonly string[] Ids = { PropositionLesson.IdText, FunctionLesson.IdText, ModularLesson.IdText, CountingLesson.IdText };
+        private static readonly string[] Ids = { PropositionLesson.IdText, FunctionLesson.IdText, ModularLesson.IdText, CountingLesson.IdText, ProbabilityLesson.IdText, GraphLesson.IdText, CodeLesson.IdText, AutomatonLesson.IdText };
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -223,6 +223,67 @@ namespace ILW.Tests.Play
             Press("Preset_multiset");
             var ways = ((CountingResult)game.Session.Snapshot.Result).List.Count;
             Assert.AreEqual(ways, c.Board.Names.Count(n => n.StartsWith("Leaf_")), "樹形図の葉の数 = 通り数");
+        }
+
+        [UnityTest]
+        public IEnumerator 確率とグラフの図は_計算の結果と同じ()
+        {
+            var p = Open(ProbabilityLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_rare");
+            StringAssert.Contains("990", p.Board.TextOf("Hit"));
+            StringAssert.Contains("4,950", p.Board.TextOf("Alarm"));
+            StringAssert.Contains("16.67%", p.Board.TextOf("Inside_1_text"));
+            Press("Step_predict");
+            StringAssert.DoesNotContain("990", p.Board.TextOf("Hit"), "予測の間は人数を隠す");
+            Press("Step_experiment");
+            Press("Preset_binomial");
+            Assert.AreEqual(6, p.Board.Names.Count(n => n.StartsWith("Bar_") && n != "Bar_text"), "0〜5 回の棒");
+            game.CloseLesson();
+            yield return null;
+            var g = Open(GraphLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_envelope");
+            Assert.AreEqual(8, g.Board.Names.Count(n => n.StartsWith("Order_") && !n.EndsWith("_text")), "通る順番が辺の数だけある");
+            Press("Preset_cube");
+            Assert.AreEqual(8, g.Board.Names.Count(n => n.StartsWith("Edge_") && g.Board.ColorOf(n) == DiagramStage.Mark), "ハミルトン閉路の辺");
+            Press("Preset_k5");
+            Assert.AreEqual(DiagramStage.Bad, g.Board.ColorOf("Title"));
+            Press("Group_edges");
+            Press("Bit_e0_0");
+            Assert.AreEqual(9, g.Board.Names.Count(n => n.StartsWith("Edge_")));
+            Assert.AreEqual(DiagramStage.Good, g.Board.ColorOf("Title"), "辺を 1 本消すと平面グラフ");
+        }
+
+        [UnityTest]
+        public IEnumerator 符号とオートマトンの図は_計算の結果と同じ()
+        {
+            var c = Open(CodeLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_halves");
+            Assert.AreEqual("0", c.Board.TextOf("Row_0_4_text"), "A の符号は 1 桁");
+            Press("Preset_hamming");
+            Press("Bit_flip_4");
+            Assert.AreEqual(DiagramStage.Bad, c.Board.ColorOf("Received_5"));
+            Assert.AreEqual(DiagramStage.Good, c.Board.ColorOf("Fixed_5"));
+            Press("Step_predict");
+            Assert.IsFalse(c.Board.Names.Any(n => n.StartsWith("Fixed_")), "予測の間は直した語を出さない");
+            game.CloseLesson();
+            yield return null;
+            var a = Open(AutomatonLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_nfa");
+            var r = (AutomatonResult)game.Session.Snapshot.Result;
+            Assert.AreEqual(r.Accepted ? DiagramStage.Good : DiagramStage.Bad, a.Board.ColorOf("Verdict"));
+            for (var q = 0; q < 3; q++) Assert.AreEqual((r.Trace[r.Read] >> q & 1) != 0, a.Board.ColorOf("State_" + q) == DiagramStage.Mark, "q" + q);
+            Press("Preset_subset");
+            Assert.AreEqual(4, a.Board.Names.Count(n => n.StartsWith("Set_") && n.EndsWith("_0")));
+            Press("Preset_ambiguous");
+            Assert.AreEqual(5, a.Board.Names.Count(n => n.StartsWith("Leaf_")), "葉を並べると a+a*a");
         }
 
         [UnityTest]

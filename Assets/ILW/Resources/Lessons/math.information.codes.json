@@ -1,0 +1,322 @@
+{
+  "id": "math.information.codes",
+  "unit": "情報と符号",
+  "title": "情報量と符号理論",
+  "summary": "珍しいことほど情報量が大きい、という考えから、短く書くハフマン符号と、誤りを見つけて直す符号までを、1 ビットずつ動かして確かめる。",
+  "goals": [
+    "確率から自己情報量とエントロピーを計算できる",
+    "ハフマン符号を作り、平均の長さをエントロピーや固定長と比べられる",
+    "ハミング距離から、見つけられる誤りと直せる誤りの数を答えられる",
+    "パリティとハミング (7, 4) 符号で、できることと限界を説明できる"
+  ],
+  "terms": [
+    {
+      "term": "自己情報量",
+      "definition": "確率 p の出来事が起きたと知ったときに得る情報の量。珍しいほど大きい。単位はビット。"
+    },
+    {
+      "term": "エントロピー",
+      "definition": "自己情報量の期待値。結果の予想しにくさを表し、1 記号あたりに必要なビット数の下限になる。"
+    },
+    {
+      "term": "語頭符号",
+      "definition": "どの符号も、別の符号の先頭になっていない符号。区切りなしで並べても、1 通りに読める。"
+    },
+    {
+      "term": "ハフマン符号",
+      "definition": "軽い（少ない）2 つをくり返しまとめて作る語頭符号。1 記号ずつ符号にする方法の中で、平均の長さがいちばん短い。"
+    },
+    {
+      "term": "ハミング距離",
+      "definition": "同じ長さの 2 つの列で、違っている桁の数。"
+    },
+    {
+      "term": "パリティビット",
+      "definition": "1 の個数が偶数（または奇数）になるように足す 1 ビット。"
+    },
+    {
+      "term": "符号語",
+      "definition": "送ってよいと決めた列。それ以外の列が届いたら、誤りがあったと分かる。"
+    },
+    {
+      "term": "シンドローム",
+      "definition": "合わなかった検査から作る番号。ハミング (7, 4) 符号では、誤りが 1 個ならその位置を表す。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "自己情報量",
+      "expression": "I = − log_2 p",
+      "meaning": "確率が半分になるごとに 1 ビット増える。独立な 2 つが両方起きたときは足し算になる。",
+      "layout": "I = − log_{2} p"
+    },
+    {
+      "name": "エントロピー",
+      "expression": "H = − Σ p_i log_2 p_i",
+      "meaning": "確率 0 の項は 0 とする。n 種類がすべて同じ確率のとき最大で、2 を底とする log n になる。",
+      "layout": "H = − \\sum p_{i} log_{2} p_{i}"
+    },
+    {
+      "name": "ハフマン符号の平均の長さ",
+      "expression": "H ≤ L < H + 1",
+      "meaning": "L は 1 記号あたりの平均の長さ。確率がすべて 1/2 の累乗なら、L = H になる。",
+      "layout": "H ≤ L < H + 1"
+    },
+    {
+      "name": "クラフトの不等式",
+      "expression": "Σ 2^(− l_i) ≤ 1",
+      "meaning": "長さが l の語頭符号を作れる条件。",
+      "layout": "\\sum 2^{− l_{i}} ≤ 1"
+    },
+    {
+      "name": "見つけられる誤り",
+      "expression": "d − 1",
+      "meaning": "d は、符号語どうしのハミング距離の最小値。この個数までなら、別の符号語に化けない。",
+      "layout": "d − 1"
+    },
+    {
+      "name": "直せる誤り",
+      "expression": "切り捨て((d − 1)/2)",
+      "meaning": "この個数までなら、もとの符号語がいちばん近いまま。下だけ折れたかっこは、小数点以下の切り捨て。",
+      "layout": "\\floor{\\frac{d − 1}{2}}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "短くすることと、誤りに強くすることは逆向き",
+      "body": "ハフマン符号は、むだを減らして短くする。誤り訂正符号は、わざとむだ（検査ビット）を足して、誤りに気付けるようにする。実際の通信や記録では、短くしてから検査ビットを足すことが多い。"
+    },
+    {
+      "heading": "ハミング (7, 4) 符号のしくみ",
+      "body": "位置 1〜7 のうち、1・2・4 が検査ビット、3・5・6・7 がデータ。検査 1 は、番号を 2 進数で書いたとき 1 の位が 1 の場所（1・3・5・7）を見る。検査 2 は 2・3・6・7、検査 4 は 4・5・6・7 を見る。合わなかった検査の番号を足すと、誤りの位置になる。"
+    },
+    {
+      "heading": "暗号とは別のもの",
+      "body": "符号は、短く、正しく伝えるための決まりで、作り方はだれでも知っている。中身を隠すための暗号ではない。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "調べるもの",
+      "help": "情報量とハフマン符号、パリティ、ハミング符号。"
+    },
+    "w0": {
+      "label": "A の回数",
+      "help": "0〜20 回。0 回の記号は使わない。"
+    },
+    "w1": {
+      "label": "B の回数",
+      "help": "0〜20 回。0 回の記号は使わない。"
+    },
+    "w2": {
+      "label": "C の回数",
+      "help": "0〜20 回。0 回の記号は使わない。"
+    },
+    "w3": {
+      "label": "D の回数",
+      "help": "0〜20 回。0 回の記号は使わない。"
+    },
+    "w4": {
+      "label": "E の回数",
+      "help": "0〜20 回。0 回の記号は使わない。"
+    },
+    "w5": {
+      "label": "F の回数",
+      "help": "0〜20 回。0 回の記号は使わない。"
+    },
+    "data": {
+      "label": "データ",
+      "help": "送る 4 ビット。左から順に並ぶ。"
+    },
+    "flip": {
+      "label": "反転",
+      "help": "伝わる途中で反転する位置。左から 1 番目。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "情報量とハフマン",
+    "option.mode.1": "パリティ",
+    "option.mode.2": "ハミング (7, 4)",
+    "preset.halves": "4・2・1・1",
+    "preset.equal": "全部同じ",
+    "preset.skewed": "かたよった 6 種類",
+    "preset.parity": "パリティ",
+    "preset.hamming": "ハミング符号",
+    "preset.double": "誤りが 2 個",
+    "problem.empty": "どれか 1 つは 1 回以上にする。",
+    "word.even": "偶数 → 合う",
+    "word.odd": "奇数 → 合わない",
+    "result.huffman": "エントロピー H = {h} ビット\nハフマン符号の平均 L = {l} ビット\n同じ長さにするなら {fixed} ビット",
+    "result.send": "送った語 {sent}\n届いた語 {received}\n{verdict}",
+    "step.self.title": "1. 自己情報量",
+    "step.self.row": "{s}：p = {p} → {bits} ビット",
+    "step.entropy.title": "2. エントロピー",
+    "step.entropy.text": "確率を重みにして平均すると H = {h} ビット",
+    "step.merge.title": "3. 軽い 2 つをまとめる",
+    "step.merge.one": "記号が 1 種類だけなので、まとめる相手が無い。符号は 0 とする。",
+    "step.merge.row": "{n}：{a}（{wa}）と {b}（{wb}）→ {w}",
+    "step.average.title": "4. 平均の長さ",
+    "step.average.text": "({sum}) ÷ {total} = {l} ビット",
+    "step.compare.title": "5. ほかの方法と比べる",
+    "step.compare.text": "{kinds} 種類を同じ長さで表すと {fixed} ビット。\nクラフトの和は {kraft}（1 以下なので、語頭符号として正しい）",
+    "step.encode.title": "1. 送る語を作る",
+    "step.encode.parity": "データ {data} には 1 が {ones} 個。偶数になるように 1 ビット足す → {word}",
+    "step.encode.hamming": "データ {data}（1 が {ones} 個）を位置 3・5・6・7 に置き、検査ビットを 1・2・4 に入れて {word}",
+    "step.receive.title": "2. 届いた語",
+    "step.receive.none": "反転なしで {word}",
+    "step.receive.text": "{list} 番目が反転して {word}",
+    "step.count.title": "3. 1 の個数を調べる",
+    "step.count.text": "1 が {ones} 個：{ok}",
+    "step.checks.title": "3. 3 つの検査",
+    "step.checks.row": "検査 {p}（位置 {places}）：1 が {ones} 個、{ok}",
+    "step.correct.title": "4. 直す",
+    "step.correct.none": "合わない検査は無いので、何も直さない。",
+    "step.correct.text": "合わなかった検査の番号の和は {s} → {s} 番目を反転して {word}、データは {data}",
+    "step.verdict.title": "まとめ",
+    "verdict.clean": "誤りは無く、そのまま受け取れた。",
+    "verdict.found": "誤りがあったことは分かるが、どの桁かは分からないので直せない。もう一度送ってもらう。",
+    "verdict.missed": "誤りがあったのに、検査はすべて合ってしまった。届いた語が、別の正しい符号語になっている。",
+    "verdict.fixed": "誤りの位置が分かり、正しく直せた。",
+    "verdict.wrong": "誤りが 2 個以上あったので、違う位置を反転して、別の符号語にしてしまった。受け取った側は、それに気付けない。",
+    "choice.clean": "誤りなし",
+    "choice.found": "誤りがあると分かる（直せない）",
+    "choice.missed": "誤りを見のがす",
+    "choice.fixed": "正しく直せる",
+    "choice.wrong": "違う語に直してしまう",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "fact.entropy": "エントロピー {x} ビット",
+    "fact.average": "平均の長さ {x} ビット",
+    "plot.title": "A の割合とエントロピー（ほかの記号の比は同じ）",
+    "plot.x": "A の割合（%）",
+    "plot.y": "H（ビット）",
+    "plot.now": "今の設定",
+    "board.symbol": "記号",
+    "board.count": "回数",
+    "board.p": "確率",
+    "board.self": "情報量",
+    "board.code": "符号",
+    "board.tree": "ハフマン木（左が 0、右が 1）",
+    "board.sent": "送った語",
+    "board.received": "届いた語",
+    "board.fixed": "直した語",
+    "board.check": "検査 {p}",
+    "board.data": "データ",
+    "board.parity": "検査",
+    "board.ones": "1 が {n} 個",
+    "predict.even": "エントロピーはどうなる？",
+    "predict.scale": "エントロピーはどうなる？",
+    "predict.heavy": "ハフマン符号の平均の長さはどうなる？",
+    "predict.newer": "エントロピーはどうなる？",
+    "predict.onebit": "受け取った側はどうなる？",
+    "predict.twobits": "受け取った側はどうなる？",
+    "predict.damage": "受け取った側はどうなる？",
+    "predict.checkbit": "受け取った側はどうなる？",
+    "predict.undo": "受け取った側はどうなる？",
+    "why.even": "種類の数が同じなら、全部が同じ確率のときがいちばん予想しにくく、エントロピーは最大になる。",
+    "why.scale": "エントロピーは確率だけで決まる。全部の回数を同じ倍率で増やしても、確率は変わらない。",
+    "why.heavy": "よく出る記号に短い符号を付けられるので、かたよるほど平均の長さは短くなる。もともと全部が同じ長さでも、かたよると木の形が変わる。",
+    "why.newer": "起こりうる種類が増えると、ふつうは予想しにくくなる。ただし、新しい記号がまれなら、増え方は小さい。",
+    "why.onebit": "1 個反転すると、1 の個数の偶数・奇数が入れ替わる。すでに 1 個反転していたら、もとに戻って見のがす。",
+    "why.twobits": "2 個反転すると、1 の個数の偶数・奇数はもとのままなので、検査を通ってしまう。",
+    "why.damage": "1 個の誤りなら必ず直せる。2 個あると、合わなかった検査の番号の和が、関係のない位置を指す。3 個では、すべての検査が合ってしまうこともある。",
+    "why.checkbit": "検査ビットが反転したときも、合わない検査はその 1 つだけになり、番号の和がその位置を指す。データは無事で、語も正しく直る。",
+    "why.undo": "誤りが 1 個に減れば、合わなかった検査の番号の和が、その位置をちょうど指す。",
+    "legend": "表の「情報量」は −log2 p。木は、左の枝が 0、右の枝が 1。赤いマスが反転した桁、緑のマスが直した桁。検査の行では、見ている位置だけに色が付く。",
+    "ideal": "記号は前後と関係なく、独立に出るとしている。実際の文章では、並び方のかたよりも使うと、もっと短くできる。誤りの個数と位置は自分で選んでいて、実際の通信で起こる割合とは関係ない。",
+    "exercise.legend": "この問題には図は無い。",
+    "exercise.self.title": "独立な 2 つの情報量",
+    "exercise.self.description": "確率をビットに直して合わせる。",
+    "exercise.self.prompt": "確率 {a} の出来事と、確率 {b} の出来事は独立。両方が起きたと知ったときの情報量は？",
+    "exercise.self.hint1": "確率が 1/2 なら 1 ビット、1/4 なら 2 ビット。",
+    "exercise.self.hint2": "それぞれの情報量を、2 の何乗かで考える。",
+    "exercise.self.hint3": "両方が起こる確率は掛け算なので、情報量は足し算になる。",
+    "exercise.self.mistake.product": "情報量どうしを掛けている。独立なら足す。",
+    "exercise.self.mistake.one": "片方の情報量だけになっている。",
+    "exercise.self.mistake.count": "選んだ値は「何通りに 1 つか」の数。その数が 2 の何乗かを答える。",
+    "exercise.entropy.title": "エントロピーを求める",
+    "exercise.entropy.description": "情報量を、確率を重みにして平均する。",
+    "exercise.entropy.prompt": "記号の確率が {list} のとき、エントロピーは？",
+    "exercise.entropy.hint1": "記号ごとに −log2 p を求める。",
+    "exercise.entropy.hint2": "それぞれに、その記号の確率を掛ける。",
+    "exercise.entropy.hint3": "全部足す。確率を掛け忘れると、ただの平均になる。",
+    "exercise.entropy.mistake.fixed": "全部が同じ確率だとしたときの値。かたよりがあると、これより小さくなる。",
+    "exercise.entropy.mistake.plain": "確率を掛けずに、情報量をそのまま平均している。",
+    "exercise.entropy.mistake.longest": "いちばん珍しい記号の情報量。全体の平均ではない。",
+    "exercise.huffman.title": "ハフマン符号の全体の長さ",
+    "exercise.huffman.description": "軽い 2 つをまとめる手順をたどる。",
+    "exercise.huffman.prompt": "{list} 現れる文章を、ハフマン符号で表すと、全体で何ビット？",
+    "exercise.huffman.hint1": "回数がいちばん少ない 2 つをまとめて、合計の回数を持つ 1 つのかたまりにする。",
+    "exercise.huffman.hint2": "1 つになるまでくり返す。同じ回数のときは、どちらを選んでも全体の長さは同じ。",
+    "exercise.huffman.hint3": "全体の長さは、まとめるたびにできる合計を、全部足したものになる。",
+    "exercise.huffman.mistake.fixed": "すべての記号を同じ長さで表したときの値。",
+    "exercise.huffman.mistake.unary": "多い順に 1 桁、2 桁、3 桁、…と決めた値。いつも最短になるとは限らない。",
+    "exercise.huffman.mistake.total": "選んだ値は文字の数。1 文字 1 ビットでは表せない。",
+    "exercise.distance.title": "最小のハミング距離",
+    "exercise.distance.description": "いちばん近い 2 つを探す。",
+    "exercise.distance.prompt": "符号語が {words} の 4 つのとき、最小のハミング距離は？",
+    "exercise.distance.hint1": "2 つの語を縦に並べて、違う桁を数える。",
+    "exercise.distance.hint2": "4 つの語の組は 6 通りある。",
+    "exercise.distance.hint3": "その中でいちばん小さい値を選ぶ。",
+    "exercise.distance.mistake.most": "いちばん遠い 2 つの距離になっている。",
+    "exercise.distance.mistake.first": "はじめの 2 つだけを比べている。",
+    "exercise.distance.mistake.ones": "1 の個数を数えている。符号語どうしで違う桁を数える。",
+    "exercise.ability.title": "何個まで直せるか",
+    "exercise.ability.description": "最小の距離から、訂正の能力を求める。",
+    "exercise.ability.prompt": "最小のハミング距離が {d} の符号で、必ず正しく直せる誤りは、最大で何個？",
+    "exercise.ability.hint1": "届いた語にいちばん近い符号語へ直す。",
+    "exercise.ability.hint2": "もとの語より、別の符号語の方が近く（または同じ近さに）なると失敗する。",
+    "exercise.ability.hint3": "誤りの数の 2 倍が、最小の距離より小さければよい。",
+    "exercise.ability.mistake.find": "選んだ値は「見つけられる」誤りの数。直すには、もっと余裕が要る。",
+    "exercise.ability.mistake.exact": "この個数の誤りがあると、別の符号語そのものに化けることがある。",
+    "exercise.ability.mistake.half": "この個数では、別の符号語の方が近いか、同じ近さになることがある。",
+    "exercise.hamming.title": "ハミング符号を直して読む",
+    "exercise.hamming.description": "3 つの検査から誤りの位置を求める。",
+    "exercise.hamming.prompt": "ハミング (7, 4) 符号の語 {word} が届いた。誤りは 1 個だけある。もとのデータ（位置 3・5・6・7）は？",
+    "exercise.hamming.hint1": "検査 1 は位置 1・3・5・7、検査 2 は 2・3・6・7、検査 4 は 4・5・6・7 の「1 の個数」を見る。",
+    "exercise.hamming.hint2": "1 の個数が奇数になった検査の番号を足す。",
+    "exercise.hamming.hint3": "その位置を反転してから、データの位置だけを左から読む。",
+    "exercise.hamming.mistake.raw": "誤りを直さずに読んでいる。",
+    "exercise.hamming.mistake.mirror": "位置を右から数えている。左はしが 1 番目。",
+    "exercise.hamming.mistake.front": "先頭の 4 桁を読んでいる。1・2・4 番目は検査ビット。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "David MacKay「Information Theory, Inference, and Learning Algorithms」（著者が公開している版）：1 章 誤り訂正と (7, 4) ハミング符号",
+        "url": "https://www.inference.org.uk/itprnn/book.pdf",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "David MacKay「Information Theory, Inference, and Learning Algorithms」（著者が公開している版）：2 章 情報量とエントロピー",
+        "url": "https://www.inference.org.uk/itprnn/book.pdf",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "David MacKay「Information Theory, Inference, and Learning Algorithms」（著者が公開している版）：5 章 ハフマン符号・クラフトの不等式",
+        "url": "https://www.inference.org.uk/itprnn/book.pdf",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "David MacKay「Information Theory, Inference, and Learning Algorithms」（著者が公開している版）：13 章 符号の距離と訂正能力",
+        "url": "https://www.inference.org.uk/itprnn/book.pdf",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "math.counting.basics",
+      "math.probability.bayes"
+    ],
+    "related": [
+      "math.number.modular"
+    ],
+    "simplifications": [
+      "記号は独立に、決まった確率で出るとする",
+      "ハフマン符号は 1 記号ずつ作る（まとめて符号にする方法は扱わない）",
+      "使える記号が 1 種類だけのときは、長さ 1 の符号とする"
+    ]
+  }
+}

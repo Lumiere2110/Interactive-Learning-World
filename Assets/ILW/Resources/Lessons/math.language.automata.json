@@ -1,0 +1,349 @@
+{
+  "id": "math.language.automata",
+  "unit": "オートマトン",
+  "title": "オートマトンと形式言語",
+  "summary": "状態と矢印だけの機械に、文字列を 1 文字ずつ読ませる。行き先がいくつもある機械（NFA）を 1 つに決まる機械（DFA）へ直し、正規表現と文脈自由文法までつなげる。",
+  "goals": [
+    "状態遷移図をたどって、文字列を受理するかどうかを判定できる",
+    "NFA が受理する条件を説明し、部分集合構成法で DFA に直せる",
+    "正規表現が表す言語を、例の文字列で確かめられる",
+    "文脈自由文法の導出木をかき、あいまいな文法を見分けられる"
+  ],
+  "terms": [
+    {
+      "term": "アルファベット・文字列",
+      "definition": "使う記号の集まりと、記号を並べた列。長さ 0 の文字列を ε（空の文字列）と書く。"
+    },
+    {
+      "term": "言語",
+      "definition": "文字列の集まり。機械が受理する文字列を全部集めたものが、その機械の言語。"
+    },
+    {
+      "term": "DFA（決定性有限オートマトン）",
+      "definition": "どの状態でも、どの記号を読んでも、行き先がちょうど 1 つに決まる機械。"
+    },
+    {
+      "term": "NFA（非決定性有限オートマトン）",
+      "definition": "行き先が 0 個でも 2 個以上でもよく、記号を読まずに進む ε の矢印があってもよい機械。"
+    },
+    {
+      "term": "受理",
+      "definition": "文字列を全部読み終えたとき、受理状態にいること。NFA では、たどれる道のどれか 1 つでも受理状態で終わればよい。"
+    },
+    {
+      "term": "正規表現",
+      "definition": "記号と、並べる・どちらか（|）・0 回以上のくり返し（*）で、言語を表す式。"
+    },
+    {
+      "term": "文脈自由文法",
+      "definition": "1 つの変数を、記号や変数の列に置きかえる規則の集まり。英大文字が変数。"
+    },
+    {
+      "term": "導出木・あいまい",
+      "definition": "置きかえ方を木にしたもの。同じ文字列に導出木が 2 本以上ある文法を、あいまいという。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "部分集合構成法",
+      "expression": "δ(S, a) = E(∪_(q ∈ S) δ(q, a))",
+      "meaning": "いま居られる状態の集まり S を、DFA の 1 つの状態とみなす。E( ) は、ε の矢印だけで行ける状態を足すこと。",
+      "layout": "δ(S, a) = E(∪_{q ∈ S} δ(q, a))"
+    },
+    {
+      "name": "状態の数の上限",
+      "expression": "2^n",
+      "meaning": "n 状態の NFA から作る DFA の状態は、多くてもこの数。実際に行ける集まりだけを作れば、ずっと少ないことも多い。",
+      "layout": "2^n"
+    },
+    {
+      "name": "くり返し",
+      "expression": "L* = L^0 ∪ L^1 ∪ L^2 ∪ ⋯",
+      "meaning": "L^k は、L の文字列を k 個並べたものの全部。L^0 は ε だけなので、L* は必ず ε を含む。",
+      "layout": "L* = L^0 ∪ L^1 ∪ L^2 ∪ ⋯"
+    },
+    {
+      "name": "導出",
+      "expression": "E ⇒ E + E ⇒ a + E ⇒ a + a",
+      "meaning": "矢印 1 つが、規則を 1 回使うこと。いちばん左の変数から置きかえるものを、最左導出という。",
+      "layout": "E ⇒ E + E ⇒ a + E ⇒ a + a"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "NFA・DFA・正規表現は、表せる言語が同じ",
+      "body": "NFA は DFA に直せて、正規表現は NFA に直せる。DFA から正規表現を作ることもできる。だから、どれで表しても、扱える言語の範囲（正規言語）は同じになる。"
+    },
+    {
+      "heading": "有限の状態では数えられない",
+      "body": "a を n 個、続けて b を n 個並べた文字列だけを受理する DFA は作れない。状態が k 個しか無いと、a を 0 個から k 個まで読む間に同じ状態に 2 回来るので、違う個数の a を区別できなくなる。文脈自由文法なら、S → aSb | ab と書ける。"
+    },
+    {
+      "heading": "導出の順番と、あいまいさは別のもの",
+      "body": "置きかえる順番だけが違う導出は、同じ導出木になる。あいまいなのは、木の形が 2 通り以上あるとき。式の文法では、木の形が計算の順番を表すので、あいまいだと答えが変わってしまう。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "調べるもの",
+      "help": "機械を動かす、DFA に直す、正規表現、文法。"
+    },
+    "n": {
+      "label": "状態の数",
+      "help": "1〜4 個。q0 から始まる。"
+    },
+    "accept": {
+      "label": "受理状態",
+      "help": "押すと、受理状態になったり外れたりする。"
+    },
+    "regex": {
+      "label": "正規表現",
+      "help": "決まった 6 種類から選ぶ。"
+    },
+    "grammar": {
+      "label": "文法",
+      "help": "4 種類から選ぶ。"
+    },
+    "size": {
+      "label": "文字列の大きさ",
+      "help": "1〜4。大きくすると、長い文字列になる。"
+    },
+    "tree": {
+      "label": "見る導出木",
+      "help": "何本目の木を見るか。"
+    },
+    "length": {
+      "label": "文字列の長さ",
+      "help": "0〜8 文字。"
+    },
+    "word": {
+      "label": "文字列",
+      "help": "押すと 0 と 1 が入れ替わる。左から読む。"
+    },
+    "read": {
+      "label": "読んだ文字数",
+      "help": "0 から、文字列の長さまで。"
+    },
+    "t00": {
+      "label": "q0 0",
+      "help": "q0 で 0 を読んで進む先。いくつ選んでもよい。"
+    },
+    "t10": {
+      "label": "q1 0",
+      "help": "q1 で 0 を読んで進む先。いくつ選んでもよい。"
+    },
+    "t20": {
+      "label": "q2 0",
+      "help": "q2 で 0 を読んで進む先。いくつ選んでもよい。"
+    },
+    "t30": {
+      "label": "q3 0",
+      "help": "q3 で 0 を読んで進む先。いくつ選んでもよい。"
+    },
+    "t01": {
+      "label": "q0 1",
+      "help": "q0 で 1 を読んで進む先。いくつ選んでもよい。"
+    },
+    "t11": {
+      "label": "q1 1",
+      "help": "q1 で 1 を読んで進む先。いくつ選んでもよい。"
+    },
+    "t21": {
+      "label": "q2 1",
+      "help": "q2 で 1 を読んで進む先。いくつ選んでもよい。"
+    },
+    "t31": {
+      "label": "q3 1",
+      "help": "q3 で 1 を読んで進む先。いくつ選んでもよい。"
+    },
+    "t0e": {
+      "label": "q0 ε",
+      "help": "q0 で 記号を読まずに進む先。"
+    },
+    "t1e": {
+      "label": "q1 ε",
+      "help": "q1 で 記号を読まずに進む先。"
+    },
+    "t2e": {
+      "label": "q2 ε",
+      "help": "q2 で 記号を読まずに進む先。"
+    },
+    "t3e": {
+      "label": "q3 ε",
+      "help": "q3 で 記号を読まずに進む先。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.word": "文字列",
+    "group.table": "矢印",
+    "group.epsilon": "ε の矢印",
+    "option.mode.0": "機械を動かす",
+    "option.mode.1": "DFA に直す",
+    "option.mode.2": "正規表現",
+    "option.mode.3": "文法",
+    "option.grammar.0": "S → aSb | ab",
+    "option.grammar.1": "E → E+E | …",
+    "option.grammar.2": "E → E+T | T …",
+    "option.grammar.3": "S → (S)S | ε",
+    "preset.dfa": "DFA（1 が偶数個）",
+    "preset.nfa": "NFA（後ろから 2 番目）",
+    "preset.subset": "DFA に直す",
+    "preset.regex": "正規表現",
+    "preset.matched": "a と b が同じ数",
+    "preset.ambiguous": "あいまいな文法",
+    "problem.read": "読んだ文字数は、文字列の長さ以下にする。",
+    "problem.tree": "この文字列の導出木は {n} 本しかない。",
+    "word.row": "{q}：0 → {a}、1 → {b}",
+    "word.empty": "空の文字列",
+    "word.target": "{q} で {c}",
+    "word.stay": "なし",
+    "result.grammar": "文字列 {word}\n導出木は {n} 本（いま {i} 本目を表示）",
+    "result.subset": "NFA {nfa} 状態 → DFA {dfa} 状態",
+    "result.middle": "{word} を {n} 文字読んだところ\n居られる状態：{set}",
+    "result.end": "{word}\n{end}",
+    "step.rules.title": "1. 規則",
+    "step.derive.title": "2. 最左導出（この木のとき）",
+    "step.count.title": "3. 導出木の数",
+    "step.count.one": "{word} の導出木は {n} 本だけ。",
+    "step.count.many": "{word} の導出木は {n} 本ある → この文法はあいまい。",
+    "step.compile.title": "1. 正規表現を機械に直す",
+    "step.compile.text": "{regex} → NFA {nfa} 状態 → 部分集合構成法で DFA {dfa} 状態 → 区別できない状態をまとめて {least} 状態",
+    "step.trace.title": "1 文字ずつ読む",
+    "step.trace.start": "読む前：{set}",
+    "step.trace.row": "{c} → {set}",
+    "step.end.title": "読み終えて",
+    "step.end.middle": "まだ {n} 文字残っている。受理するかどうかは、全部読んでから決める。",
+    "step.end.accept": "{set} に受理状態（{accept}）が入っている → 受理",
+    "step.end.reject": "{set} に受理状態（{accept}）が入っていない → 受理しない",
+    "step.kind.title": "機械の種類",
+    "step.kind.dfa": "どの状態でも、どの記号でも、行き先がちょうど 1 つ → DFA",
+    "step.kind.nfa": "{why} → NFA",
+    "step.kind.epsilon": "{q} に ε の矢印がある",
+    "step.kind.none": "{q} で {c} を読むと行き先が無い",
+    "step.kind.many": "{q} で {c} を読むと行き先が 2 つ以上ある",
+    "step.subset.title": "居られる状態の集まりをたどる",
+    "step.size.title": "状態の数",
+    "step.size.text": "NFA は {nfa} 状態なので、DFA は多くても {max} 状態。実際に行けるのは {dfa} 状態。\nまとめられるものをまとめると {least} 状態。",
+    "choice.accept": "受理する",
+    "choice.reject": "受理しない",
+    "choice.up": "増える",
+    "choice.same": "変わらない",
+    "choice.down": "減る",
+    "choice.one": "1 本",
+    "choice.two": "2 本",
+    "choice.many": "3 本以上",
+    "fact.states": "DFA {n} 状態",
+    "fact.trees": "導出木 {n} 本",
+    "about.0": "0 で終わる文字列",
+    "about.1": "途中のどこかに「01」という並びを含む文字列",
+    "about.2": "長さが偶数の文字列（0 文字も含む）",
+    "about.3": "1 の個数が偶数の文字列（0 個も含む）",
+    "about.4": "0 で始まり、1 で終わる文字列",
+    "about.5": "0 が何個か並び、そのあとに 1 が何個か並ぶ文字列（どちらも 0 個でもよい）",
+    "about.regex.0": "最後の 2 文字が 01",
+    "about.regex.1": "1 のあとに 0 が来ない",
+    "about.regex.2": "01 を 0 回以上くり返す",
+    "about.regex.3": "最後から 2 番目が 1",
+    "about.regex.4": "1 の個数が偶数",
+    "about.regex.5": "1 で始まり、0 で終わる",
+    "board.word": "文字列",
+    "board.now": "いま居られる状態",
+    "board.accept": "受理",
+    "board.reject": "受理しない",
+    "board.from": "状態の集まり",
+    "board.derivation": "最左導出",
+    "board.least": "最小の DFA",
+    "board.rules": "規則",
+    "board.tree": "導出木 {n}",
+    "predict.zero": "全部読んだあと、受理する？",
+    "predict.one": "全部読んだあと、受理する？",
+    "predict.swap": "同じ文字列を受理する？",
+    "predict.longer": "部分集合構成法で作る DFA の状態の数はどうなる？",
+    "predict.single": "部分集合構成法で作る DFA の状態の数はどうなる？",
+    "predict.bigger": "導出木は何本？",
+    "predict.layered": "導出木は何本？",
+    "why.zero": "前に読み終えた所から、0 の矢印をもう 1 本たどる。受理するかどうかは、最後にいる所だけで決まる。",
+    "why.one": "前に読み終えた所から、1 の矢印をもう 1 本たどる。NFA では、居られる状態の全部から進む。",
+    "why.swap": "DFA なら、行き着く状態は 1 つなので、受理と「受理しない」がちょうど入れ替わる。NFA では、受理状態とそうでない状態の両方に居られることがあり、入れ替わるとは限らない。",
+    "why.longer": "「最後から何番目が 1 か」を知るには、その数だけ、最近読んだ文字を覚えておく必要がある。見る位置が 1 つ前になると、覚える組み合わせが 2 倍になる。",
+    "why.single": "行き先を減らすと、同時に居られる状態が減り、出てくる集まりの種類も少なくなる。",
+    "why.bigger": "あいまいな文法では、演算が増えるほど、どこから計算するかの選び方が急に増える。あいまいでない文法では、いつも 1 本。",
+    "why.layered": "足し算の段と掛け算の段に変数を分けると、掛け算が先、同じ段なら左が先、と形が 1 通りに決まる。表せる文字列は同じ。",
+    "legend": "二重の丸が受理状態、左から矢印が入る丸が q0（始まり）。黄色が、いま居られる状態。文字列の下の矢印は、次に読む文字。∅ は、どこにも居られないこと。",
+    "ideal": "状態の数が決まった機械だけを扱う。覚える量に限りの無い機械（プッシュダウンオートマトンやチューリング機械）は扱わない。正規表現は、並べる・| ・* だけの基本の形で、プログラミング言語の拡張とは違う。",
+    "exercise.legend": "この問題には図は無い。",
+    "exercise.trace.title": "状態遷移表をたどる",
+    "exercise.trace.description": "1 文字ずつ読んで、最後の状態を求める。",
+    "exercise.trace.prompt": "q0 から始めて、次の表で {word} を左から読む。\n{table}\n読み終えたときの状態は？",
+    "exercise.trace.hint1": "いまの状態の行と、次に読む文字の列を見る。",
+    "exercise.trace.hint2": "読んだ文字に印を付けながら、1 つずつ進む。",
+    "exercise.trace.hint3": "最後の文字まで、忘れずに読む。",
+    "exercise.trace.mistake.early": "最後の 1 文字を読む前の状態になっている。",
+    "exercise.trace.mistake.skip": "最初の 1 文字を読みとばしている。",
+    "exercise.trace.mistake.other": "途中で違う行か列を見ている。もう一度 1 文字ずつたどる。",
+    "exercise.step.title": "部分集合構成法の 1 歩",
+    "exercise.step.description": "居られる状態の全部から進む。",
+    "exercise.step.prompt": "NFA の表：\n{table}\nいま {set} に居られるとき、{c} を読むと、居られる状態は？（ε の矢印は無い）",
+    "exercise.step.hint1": "いま居られる状態を、1 つずつ別々に考える。",
+    "exercise.step.hint2": "それぞれの行き先を、同じ文字の列から読む。",
+    "exercise.step.hint3": "出てきた行き先を全部合わせる。読む前の状態は、行き先に無ければ残らない。",
+    "exercise.step.mistake.first": "はじめの状態からの行き先だけになっている。居られる状態の全部から進む。",
+    "exercise.step.mistake.drop": "あとの状態からの行き先だけになっている。居られる状態の全部から進む。",
+    "exercise.step.mistake.other": "違う文字の列を読んでいる。",
+    "exercise.step.mistake.union": "読む前の状態まで残している。矢印で行ける先だけを集める。",
+    "exercise.match.title": "正規表現に合う文字列",
+    "exercise.match.description": "| と * の意味に従って読む。",
+    "exercise.match.prompt": "{regex} に合う文字列は？",
+    "exercise.match.hint1": "かっこの中を 1 つのかたまりとして見る。",
+    "exercise.match.hint2": "| は「どちらか」、* は「0 回以上のくり返し」。",
+    "exercise.match.hint3": "文字列を左から区切って、式の部分に順に当てはめる。",
+    "exercise.match.mistake.other": "この文字列は、どう区切っても式に当てはまらない。",
+    "exercise.describe.title": "言葉から正規表現を選ぶ",
+    "exercise.describe.description": "同じ言語を表す式を見分ける。",
+    "exercise.describe.prompt": "使う記号は 0 と 1。{about}を、ちょうど全部表す正規表現は？",
+    "exercise.describe.hint1": "説明に合う短い文字列をいくつか書き出す。",
+    "exercise.describe.hint2": "それぞれの式で作れるかを調べる。作れないものがあれば、その式は違う。",
+    "exercise.describe.hint3": "逆に、説明に合わない文字列まで作れてしまう式も違う。",
+    "exercise.describe.mistake.other": "説明に合うのに作れない文字列があるか、合わない文字列まで作れてしまう。",
+    "exercise.generate.title": "文法で作れる文字列",
+    "exercise.generate.description": "規則を使って、開始の変数から作る。",
+    "exercise.generate.prompt": "文法 {rules} で作れる文字列は？",
+    "exercise.generate.hint1": "左の変数から始めて、規則を何回か使ってみる。",
+    "exercise.generate.hint2": "規則を 1 回使うと、どの記号が、どこに、何個ずつ増えるかを見る。",
+    "exercise.generate.hint3": "いちばん外側の規則から順に、外側をはずして確かめる。",
+    "exercise.generate.mistake.other": "どの順番で規則を使っても、この文字列は作れない。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "MIT OpenCourseWare 18.404J Theory of Computation（2020 年秋、Michael Sipser）：講義 2 NFA・部分集合構成法・正規表現",
+        "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/resources/mit18_404f20_lec2/",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "MIT OpenCourseWare 18.404J Theory of Computation（2020 年秋、Michael Sipser）：講義 3 正規でない言語",
+        "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/resources/mit18_404f20_lec3/",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "MIT OpenCourseWare 18.404J Theory of Computation（2020 年秋、Michael Sipser）：講義 4 文脈自由文法とあいまいさ",
+        "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/resources/mit18_404f20_lec4/",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "math.sets.binary-relation",
+      "math.logic.quantifiers-functions"
+    ],
+    "related": [
+      "math.graph.basics"
+    ],
+    "simplifications": [
+      "自分で作れる機械は 4 状態、記号は 0 と 1 だけ",
+      "正規表現と文法は、用意したものから選ぶ",
+      "最小の DFA は、行けない状態を除き、区別できない状態をまとめて作る"
+    ]
+  }
+}

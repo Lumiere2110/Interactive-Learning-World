@@ -1,0 +1,333 @@
+{
+  "id": "math.graph.basics",
+  "unit": "グラフ理論",
+  "title": "グラフ理論の基礎",
+  "summary": "点と線だけの図（グラフ）を自由に作り、次数の決まり、一筆書き、塗り分け、辺を交わらせずに描けるかを調べる。",
+  "goals": [
+    "握手補題を使って、次数の合計と辺の数を行き来できる",
+    "次数の偶奇から、オイラー路（一筆書き）があるかを判定できる",
+    "オイラー路とハミルトン路の違いを説明できる",
+    "2 色で塗れる条件と、平面グラフの条件を使える"
+  ],
+  "terms": [
+    {
+      "term": "グラフ",
+      "definition": "頂点（点）と、2 つの頂点をつなぐ辺（線）の組。ここでは、向きの無い辺だけを扱い、同じ 2 点をつなぐ辺は 1 本まで、自分に戻る辺は無しとする。"
+    },
+    {
+      "term": "次数",
+      "definition": "その頂点につながっている辺の数。"
+    },
+    {
+      "term": "連結",
+      "definition": "どの 2 つの頂点も、辺をたどって行き来できること。つながったかたまり 1 つを連結成分という。"
+    },
+    {
+      "term": "オイラー路・オイラー閉路",
+      "definition": "すべての辺をちょうど 1 回ずつ通る道。出発点に戻るものがオイラー閉路。"
+    },
+    {
+      "term": "ハミルトン路・ハミルトン閉路",
+      "definition": "すべての頂点をちょうど 1 回ずつ通る道。出発点に戻るものがハミルトン閉路。"
+    },
+    {
+      "term": "彩色",
+      "definition": "辺でつながった 2 頂点が違う色になるように塗ること。必要な色の最少の数が彩色数。"
+    },
+    {
+      "term": "二部グラフ",
+      "definition": "頂点を 2 組に分けて、辺がすべて別の組どうしをつなぐようにできるグラフ。2 色で塗れることと同じ。"
+    },
+    {
+      "term": "平面グラフ",
+      "definition": "辺が交わらないように平面に描けるグラフ。いまの絵で交わっていても、描き直せればよい。"
+    },
+    {
+      "term": "完全グラフ K5・完全二部グラフ K3,3",
+      "definition": "K5 は 5 頂点のすべての組をつないだグラフ。K3,3 は 3 個と 3 個の組の間をすべてつないだグラフ。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "握手補題",
+      "expression": "Σ deg(v) = 2 E",
+      "meaning": "辺を 1 本足すと、両はしの次数が 1 ずつ増える。だから、次数の合計は必ず偶数。",
+      "layout": "\\sum deg(v) = 2 E"
+    },
+    {
+      "name": "オイラーの公式",
+      "expression": "V − E + F = 2",
+      "meaning": "連結な平面グラフを交わらずに描いたときの、頂点・辺・面の数。外側の広い所も、面 1 つと数える。",
+      "layout": "V − E + F = 2"
+    },
+    {
+      "name": "成分が C 個のとき",
+      "expression": "V − E + F = 1 + C",
+      "meaning": "ばらばらのグラフでは、連結成分の数だけ変わる。",
+      "layout": "V − E + F = 1 + C"
+    },
+    {
+      "name": "平面グラフの辺の上限",
+      "expression": "E ≤ 3 V − 6",
+      "meaning": "V が 3 以上のとき。三角形が 1 つも無ければ E ≤ 2V − 4。越えていれば平面グラフではない。越えていなくても、平面とは限らない。",
+      "layout": "E ≤ 3 V − 6"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "一筆書きができる理由",
+      "body": "途中の頂点では「入る」と「出る」で辺を 2 本ずつ使う。だから、奇数次数の頂点は、始まりか終わりにしかなれない。辺がひとつながりで、奇数次数の頂点が 0 個ならオイラー閉路、2 個なら開いたオイラー路がある。"
+    },
+    {
+      "heading": "ハミルトン路には簡単な見分け方が知られていない",
+      "body": "オイラー路は次数を見るだけで判定できる。ハミルトン路には、どのグラフにも使える簡単な条件が知られておらず、頂点が増えると調べる手間が急に増える。ここでは、頂点が 8 個までなので、順に全部試している。"
+    },
+    {
+      "heading": "平面グラフでない理由",
+      "body": "平面グラフでないグラフには、必ず K5 か K3,3 が隠れている。辺を縮めて 2 頂点を 1 つにまとめたり、辺や頂点を消したりすると、どちらかが出てくる。"
+    }
+  ],
+  "parameters": {
+    "look": {
+      "label": "調べること",
+      "help": "次数、オイラー路、ハミルトン路、彩色、平面。"
+    },
+    "n": {
+      "label": "頂点の数",
+      "help": "2〜8 個。"
+    },
+    "e0": {
+      "label": "A と",
+      "help": "押すと、その頂点との辺が付いたり消えたりする。"
+    },
+    "e1": {
+      "label": "B と",
+      "help": "押すと、その頂点との辺が付いたり消えたりする。"
+    },
+    "e2": {
+      "label": "C と",
+      "help": "押すと、その頂点との辺が付いたり消えたりする。"
+    },
+    "e3": {
+      "label": "D と",
+      "help": "押すと、その頂点との辺が付いたり消えたりする。"
+    },
+    "e4": {
+      "label": "E と",
+      "help": "押すと、その頂点との辺が付いたり消えたりする。"
+    },
+    "e5": {
+      "label": "F と",
+      "help": "押すと、その頂点との辺が付いたり消えたりする。"
+    },
+    "e6": {
+      "label": "G と",
+      "help": "押すと、その頂点との辺が付いたり消えたりする。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.edges": "辺",
+    "option.look.0": "次数",
+    "option.look.1": "オイラー路",
+    "option.look.2": "ハミルトン路",
+    "option.look.3": "彩色",
+    "option.look.4": "平面",
+    "preset.degree": "次数",
+    "preset.envelope": "一筆書き",
+    "preset.cube": "立方体",
+    "preset.wheel": "車輪",
+    "preset.k5": "K5",
+    "preset.k33": "K3,3",
+    "word.none": "なし",
+    "word.on": "あり",
+    "word.off": "なし",
+    "word.edge": "辺 {e}",
+    "word.bipartite": "2 色で塗れる（二部グラフ）",
+    "word.notbipartite": "2 色では塗れない",
+    "word.impossible": "そのようなグラフは作れない",
+    "word.edges": "{n} 本",
+    "result.size": "頂点 {v} 個、辺 {e} 本",
+    "result.degree": "次数の合計 {sum}\n奇数次数の頂点 {odd} 個、連結成分 {parts} 個",
+    "result.color": "彩色数 {k}\n{two}",
+    "result.planar": "平面グラフ。交わらずに描くと、面は {f} 個（外側もふくむ）",
+    "step.degrees.title": "次数を数える",
+    "step.degrees.text": "{list}",
+    "step.sum.title": "握手補題で確かめる",
+    "step.sum.text": "次数の合計 {sum} = 2 × 辺の数 {edges}",
+    "step.odd.title": "次数が奇数の頂点",
+    "step.odd.text": "{odd}",
+    "step.parts.title": "つながり",
+    "step.parts.text": "連結成分は {count} 個：{list}",
+    "step.joined.title": "辺がひとつながりか",
+    "step.joined.yes": "すべての辺が、ひとつながりになっている。",
+    "step.joined.no": "辺のあるかたまりが 2 つ以上に分かれているので、一筆書きはできない。",
+    "step.trail.title": "一筆書き",
+    "step.trail.circuit": "奇数次数の頂点が無い → 出発点に戻る一筆書きができる。\n{path}",
+    "step.trail.trail": "奇数次数の頂点がちょうど 2 個 → 片方から始めて、もう片方で終わる。\n{path}",
+    "step.trail.notrail": "条件に合わないので、一筆書きはできない。",
+    "step.search.title": "調べ方",
+    "step.search.text": "次数だけでは決まらないので、頂点を順に選ぶ道を全部試す。",
+    "step.cycle.title": "ハミルトン閉路",
+    "step.cycle.yes": "{path}",
+    "step.cycle.no": "無い（全部試して確かめた）。",
+    "step.path.title": "ハミルトン路",
+    "step.path.yes": "{path}",
+    "step.path.no": "無い（全部試して確かめた）。",
+    "step.two.title": "2 色で塗れるか",
+    "step.two.yes": "塗れる。1 組目：{a}\n2 組目：{b}",
+    "step.two.no": "塗れない。長さが奇数（{length}）の閉路がある：\n{path}",
+    "step.least.title": "いちばん少ない色",
+    "step.least.text": "{k} 色。塗り方の例：\n{list}",
+    "step.bound.title": "辺の数の上限",
+    "step.bound.over": "E = {e} は、V = {v} のときの上限 {max} を越えている → 平面グラフではない。",
+    "step.bound.within": "E = {e} は、V = {v} のときの上限 {max} 以下。これだけでは、平面かどうか決まらない。",
+    "step.square.title": "三角形が無いときの上限（2V − 4）",
+    "step.faces.title": "オイラーの公式",
+    "step.faces.text": "V − E + F = {v} − {e} + {f} = {right}（1 + 連結成分 {c}）",
+    "step.minor.title": "描けない理由",
+    "step.minor.text": "辺を縮めたり消したりすると、K5 か K3,3 が出てくる。このどちらかが隠れているグラフは、どう描いても辺が交わる。",
+    "choice.circuit": "出発点に戻る一筆書きができる",
+    "choice.trail": "始まりと終わりが違う一筆書きだけできる",
+    "choice.notrail": "一筆書きはできない",
+    "choice.cycle": "ハミルトン閉路がある",
+    "choice.path": "ハミルトン路だけある（閉路は無い）",
+    "choice.nopath": "ハミルトン路も無い",
+    "choice.planar": "平面グラフ",
+    "choice.nonplanar": "平面グラフではない",
+    "choice.up": "増える",
+    "choice.same": "変わらない",
+    "choice.down": "減る",
+    "choice.d2": "2 減る",
+    "choice.d1": "1 減る",
+    "choice.d0": "変わらない",
+    "choice.c2": "2 色",
+    "choice.c3": "3 色",
+    "choice.c4": "4 色",
+    "choice.c5": "5 色",
+    "choice.m.euler": "オイラー路（辺を 1 回ずつ）",
+    "choice.m.hamilton": "ハミルトン路（頂点を 1 回ずつ）",
+    "choice.m.color": "彩色（隣どうしを違う色に）",
+    "choice.m.planar": "平面グラフ（交わらずに描く）",
+    "fact.odd": "奇数次数の頂点 {n} 個",
+    "fact.sum": "次数の合計 {n}",
+    "fact.colors": "彩色数 {n}",
+    "scene.euler.0": "除雪車が、町のすべての道をちょうど 1 回ずつ通る順番を決めたい（頂点：交差点、辺：道）",
+    "scene.euler.1": "図形のすべての線を、ペンを紙から離さず、同じ線を 2 回なぞらずに描きたい（頂点：角、辺：線）",
+    "scene.hamilton.0": "案内係が、すべての展示室をちょうど 1 回ずつ回る順番を決めたい（頂点：部屋、辺：部屋をつなぐ通路）",
+    "scene.hamilton.1": "すべての都市をちょうど 1 回ずつ訪ねる順番を決めたい（頂点：都市、辺：直行便）",
+    "scene.color.0": "同じ学生が受ける 2 つの試験は別の時間にして、時間帯の数をなるべく少なくしたい（頂点：試験、辺：同じ学生が受ける組）",
+    "scene.color.1": "電波が混ざる 2 つの基地局には違うチャンネルを割り当て、チャンネルの数をなるべく少なくしたい（頂点：基地局、辺：電波が混ざる組）",
+    "scene.planar.0": "基板の 1 つの面だけを使い、配線が交わらないように部品をつなげるかを知りたい（頂点：部品、辺：配線）",
+    "scene.planar.1": "家と井戸をつなぐ道を、どの 2 本も交わらないように地面に作れるかを知りたい（頂点：家と井戸、辺：道）",
+    "board.redrawn": "交わらない描き方",
+    "board.crossing": "どう描いても交わる",
+    "board.degree": "数字は次数",
+    "predict.add": "奇数次数の頂点の数はどうなる？",
+    "predict.drop": "次数の合計はどうなる？",
+    "predict.pair": "一筆書きはできる？",
+    "predict.lone": "一筆書きはできる？",
+    "predict.prune": "ハミルトン路はある？",
+    "predict.chord": "ハミルトン路はある？",
+    "predict.hub": "彩色数はどうなる？",
+    "predict.clash": "彩色数はどうなる？",
+    "predict.minus": "平面グラフになる？",
+    "predict.divide": "平面グラフになる？",
+    "why.add": "辺を 1 本足すと、両はしの偶奇が入れ替わる。偶数どうしなら 2 個増え、奇数どうしなら 2 個減り、偶数と奇数なら変わらない。",
+    "why.drop": "1 本の辺は、両はしの次数に 1 ずつ数えられている。",
+    "why.pair": "奇数次数の頂点どうしの間で辺を足すか消すと、どちらも偶数になる。奇数の頂点が 0 個なら閉路、2 個なら開いた道、それより多ければできない。",
+    "why.lone": "一筆書きは、辺を全部通ればよい。辺の無い頂点が増えても関係ない。頂点を全部通るハミルトン路なら、できなくなる。",
+    "why.prune": "ハミルトン閉路では、どの頂点でも「入る」と「出る」に辺を 2 本使う。次数が 1 の頂点があると、閉路は作れない。",
+    "why.chord": "辺を足しても、いまある道はそのまま使える。ハミルトン路や閉路が無くなることはない。",
+    "why.hub": "車輪の中心のように、多くの頂点とつながった頂点は、まわりと違う色を必要とする。消すと、色が 1 つ減ることがある。",
+    "why.clash": "いまの塗り方で同じ色だった 2 つをつないでも、別の塗り方で足りることがある。どう塗っても足りないときだけ、色が増える。",
+    "why.minus": "K5 と K3,3 は、辺を 1 本でも消すと平面グラフになる、ぎりぎりのグラフ。",
+    "why.divide": "辺の途中に頂点を足しても、描き方の形は同じ。交わらずに描けるかどうかは変わらない。",
+    "legend": "丸が頂点、線が辺。オイラー路の数字は通る順番。彩色では、丸のそばの数字が色の番号。平面グラフのときは、辺が交わらない描き方に置き直して見せる。",
+    "ideal": "向きの無い辺だけを扱い、同じ 2 点の間の辺は 1 本までとする。道の長さや重みは考えない（重みのある図は「最短経路」の教材で扱う）。",
+    "exercise.legend": "図は、問題のグラフ。答えになる印は出していない。",
+    "exercise.degrees.title": "次数から辺の数を求める",
+    "exercise.degrees.description": "握手補題を使う。",
+    "exercise.degrees.prompt": "頂点が {n} 個で、次数が {list} のグラフがある。辺は何本？",
+    "exercise.degrees.hint1": "1 本の辺は、両はしの 2 つの頂点で 1 回ずつ数えられる。",
+    "exercise.degrees.hint2": "次数を全部足す。",
+    "exercise.degrees.hint3": "合計が偶数なら半分にする。奇数なら、そのような図は描けるだろうか。",
+    "exercise.degrees.mistake.sum": "次数の合計のまま。どの辺も 2 回数えられている。",
+    "exercise.degrees.mistake.vertices": "選んだ値は頂点の数。辺の数とは別。",
+    "exercise.degrees.mistake.impossible": "次数の合計は偶数なので、握手補題には反していない。実際に作れる。",
+    "exercise.degrees.mistake.round": "次数の合計が奇数なのに、切り捨てて半分にしている。合計が奇数になるグラフは無い。",
+    "exercise.degrees.mistake.up": "次数の合計が奇数なのに、切り上げて半分にしている。合計が奇数になるグラフは無い。",
+    "exercise.euler.title": "一筆書きができるか",
+    "exercise.euler.description": "次数の偶奇で判定する。",
+    "exercise.euler.prompt": "頂点が {v} 個、辺が {edges} のグラフ（ひとつながり）で、すべての辺を 1 回ずつ通る道は？",
+    "exercise.euler.hint1": "頂点ごとに次数を数える。",
+    "exercise.euler.hint2": "次数が奇数の頂点が何個あるかを見る。",
+    "exercise.euler.hint3": "途中の頂点では、入る辺と出る辺で 2 本ずつ使う。奇数の頂点は、はしにしかなれない。",
+    "exercise.euler.mistake.circuit": "次数が奇数の頂点は無い。どこから始めても、出発点に戻る一筆書きができる。",
+    "exercise.euler.mistake.trail": "次数が奇数の頂点はちょうど 2 個。その 2 つが、始まりと終わりになる。",
+    "exercise.euler.mistake.notrail": "次数が奇数の頂点が 4 個以上ある。始まりと終わりにできるのは 2 個だけ。",
+    "exercise.colors.title": "必要な色の数",
+    "exercise.colors.description": "隣どうしが違う色になる、最少の色数を求める。",
+    "exercise.colors.prompt": "頂点が {v} 個、辺が {edges} のグラフを、つながった頂点どうしが違う色になるように塗る。色は最低何色いる？",
+    "exercise.colors.hint1": "たがいに全部つながっている頂点の集まりを探す。その個数より少ない色では塗れない。",
+    "exercise.colors.hint2": "長さが奇数の閉路があれば、2 色では塗れない。",
+    "exercise.colors.hint3": "必要だと分かった数の色で、実際に塗れるかを確かめる。",
+    "exercise.colors.mistake.more": "もっと少ない色で塗れる。",
+    "exercise.colors.mistake.less": "その色数では、つながった 2 つが必ず同じ色になる。",
+    "exercise.faces.title": "面の数を求める",
+    "exercise.faces.description": "オイラーの公式を使う。",
+    "exercise.faces.prompt": "頂点 {v} 個、辺 {e} 本の、ひとつながりの平面グラフを、辺が交わらないように描いた。外側の広い所も 1 つと数えると、面は何個？",
+    "exercise.faces.hint1": "頂点・辺・面の数の間には、描き方によらない関係がある。",
+    "exercise.faces.hint2": "頂点の数から辺の数を引いて、面の数を足すと、いつも同じ値になる。",
+    "exercise.faces.hint3": "三角形で確かめると、頂点 3、辺 3、面 2（内と外）。",
+    "exercise.faces.mistake.outer": "外側の面を数えていない。",
+    "exercise.faces.mistake.sum": "辺の数を、引くのではなく足している。",
+    "exercise.faces.mistake.edges": "選んだ値は辺の数。",
+    "exercise.model.title": "問題をグラフの言葉にする",
+    "exercise.model.description": "何を 1 回ずつ通るか、何を分けるかを見分ける。",
+    "exercise.model.prompt": "{scene}。\n調べるものは？",
+    "exercise.model.hint1": "まず、何が頂点で、何が辺かを確かめる。",
+    "exercise.model.hint2": "「全部通る」のは、頂点か、辺か。",
+    "exercise.model.hint3": "「通る」問題でなければ、頂点を組に分けるのか、描き方を決めるのかを考える。",
+    "exercise.model.mistake.euler": "全部通りたいのは辺（道や線）なので、オイラー路。",
+    "exercise.model.mistake.hamilton": "全部通りたいのは頂点なので、ハミルトン路。同じ辺を全部使う必要は無い。",
+    "exercise.model.mistake.color": "つながった 2 つを別の組に分けたいので、彩色。",
+    "exercise.model.mistake.planar": "線が交わらない描き方があるかを知りたいので、平面グラフ。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：4.1 Definitions",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_gt-intro.html",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：4.3 Planar Graphs",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_planar.html",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：4.4 Coloring",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_coloring.html",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：4.5 Euler Paths and Circuits",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_paths.html",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "math.sets.binary-relation"
+    ],
+    "related": [
+      "info.graph.shortest-path",
+      "math.counting.basics"
+    ],
+    "simplifications": [
+      "頂点は 8 個まで。向き・重み・多重の辺・自分に戻る辺は扱わない",
+      "ハミルトン路と彩色数は、全部の場合を試して求めている"
+    ]
+  }
+}

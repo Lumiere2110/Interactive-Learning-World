@@ -68,7 +68,7 @@ namespace ILW.Tests.Pure.Learning
 
         private static void Clean(string text, string where)
         {
-            foreach (var bad in new[] { "NaN", "∞", "Infinity", "{", "}" }) StringAssert.DoesNotContain(bad, text, where);
+            foreach (var bad in new[] { "NaN", "∞", "Infinity", "{", "}" }) Assert.Less(text.IndexOf(bad, System.StringComparison.Ordinal), 0, where + "：" + text);
         }
 
         [Test]

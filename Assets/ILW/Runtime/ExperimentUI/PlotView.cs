@@ -129,13 +129,13 @@ namespace ILW.ExperimentUI
             {
                 var x = (float)d.X.Position(t);
                 lines.Add(new PlotGraphic.Line(new Vector2(x, 0), new Vector2(x, 1), GridColor, 1f));
-                Tick(PlotAxis.TickText(t), new Vector2(x, 0), new Vector2(-32, -24), new Vector2(32, -4), TextAnchor.UpperCenter);
+                Tick(PlotAxis.TickText(t), new Vector2(x, 0), new Vector2(-32, -28), new Vector2(32, -4), TextAnchor.UpperCenter);
             }
             foreach (var t in d.Y.Ticks())
             {
                 var y = (float)d.Y.Position(t);
                 lines.Add(new PlotGraphic.Line(new Vector2(0, y), new Vector2(1, y), t == 0 ? AxisColor : GridColor, t == 0 ? 1.5f : 1f));
-                Tick(PlotAxis.TickText(t), new Vector2(0, y), new Vector2(-Left, -10), new Vector2(-6, 10), TextAnchor.MiddleRight);
+                Tick(PlotAxis.TickText(t), new Vector2(0, y), new Vector2(-Left, -12), new Vector2(-6, 12), TextAnchor.MiddleRight);
             }
             lines.Add(new PlotGraphic.Line(Vector2.zero, new Vector2(1, 0), AxisColor, 1.5f));
             lines.Add(new PlotGraphic.Line(Vector2.zero, new Vector2(0, 1), AxisColor, 1.5f));
@@ -166,7 +166,7 @@ namespace ILW.ExperimentUI
                 var p = At(shown[i]);
                 // 印の名前どうしが重ならないよう、いちばん上の印は上に、ほかは下に書く
                 bool right = p.x < 0.6f, up = shown[i] == top ? p.y < 0.85f : p.y < 0.12f;
-                var t = Tick(shown[i].Label, p, new Vector2(right ? 9 : -170, up ? 4 : -24), new Vector2(right ? 170 : -9, up ? 24 : -4), right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+                var t = Tick(shown[i].Label, p, new Vector2(right ? 9 : -170, up ? 2 : -26), new Vector2(right ? 170 : -9, up ? 26 : -2), right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
                 t.color = UiKit.TextColor;
             }
             graphic.Set(lines, shown.Select(m => (At(m), SeriesColors[m.Series])));
