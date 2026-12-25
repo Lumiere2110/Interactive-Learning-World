@@ -84,8 +84,14 @@ namespace ILW.World
         /// <summary>
         /// 部屋の黒板に書く式。飾りでも正しいことだけを書く（指示書：正確性が最優先）。
         /// </summary>
-        public static string BlackboardFormula(Subject subject)
+        public static string BlackboardFormula(Subject subject, string unit = null)
         {
+            switch (unit)
+            {
+                case "論理と写像": return "対偶は元の命題と同じ\n(P ⇒ Q) ≡ (¬Q ⇒ ¬P)";
+                case "整数": return "互除法\ngcd(a, b) = gcd(b, a mod b)";
+                case "数え上げ": return "パスカルの恒等式\nC(n, r) = C(n−1, r−1) + C(n−1, r)";
+            }
             switch (subject)
             {
                 case Subject.Mathematics: return "R ⊆ A × A\naRb ∧ bRc ⇒ aRc";
@@ -646,7 +652,7 @@ namespace ILW.World
 
             // 黒板（奥の壁）と、腰の高さの帯
             var board = PropMeshes.Spot(t, "Blackboard", V(Q(mid, CampusLayout.RoomDepth - WallThickness / 2f - 0.05f)), yawInto);
-            PropMeshes.Blackboard(board, 5.5f, room.Name, BlackboardFormula(room.Subject), color);
+            PropMeshes.Blackboard(board, 5.5f, room.Name, BlackboardFormula(room.Subject, room.Unit), color);
 
             // 学生の机（中央の通路をあけて左右に2列）
             for (var row = 0; row < 2; row++)

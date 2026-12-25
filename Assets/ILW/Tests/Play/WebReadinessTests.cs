@@ -24,7 +24,7 @@ namespace ILW.Tests.Play
             CollectionAssert.AreEquivalent(
                 new[]
                 {
-                    "math.sets.binary-relation", "info.graph.shortest-path", "eng.circuit.dc",
+                    "math.sets.binary-relation", "math.logic.propositional", "math.logic.quantifiers-functions", "math.number.modular", "math.counting.basics", "info.graph.shortest-path", "eng.circuit.dc",
                     "physics.electrostatics.coulomb", "physics.electrostatics.field", "physics.electrostatics.superposition",
                 }.Concat(ILW.EMBuilding.Layout.EMBuildingLayout.FloorLessons.Where(f => f.Key > 1).SelectMany(f => f.Value)),
                 c.Lessons.Select(l => l.Id.Value));

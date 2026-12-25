@@ -7,6 +7,9 @@ using ILW.Plots;
 
 namespace ILW.Experiments
 {
+    /// <summary>値を変える部品の形。Number＝数を増減、Option＝名前から選ぶ、Cycle＝押すたびに次の記号、Bits＝マスごとに入れる・消す。</summary>
+    public enum LabFieldKind { Number, Option, Cycle, Bits }
+
     /// <summary>実験で変える 1 つの値（整数の段）。名前・説明は教材データの parameters、表示のしかたはここで決める。</summary>
     public sealed class LabField
     {
@@ -17,7 +20,18 @@ namespace ILW.Experiments
         }
 
         /// <summary>選ぶ値（0 から。文字は教材データの texts「option.値の名前.番号」）。</summary>
-        public static LabField Option(string id, string group, int count) => new LabField(id, group, 0, count - 1, v => v.ToString()) { OptionCount = count };
+        public static LabField Option(string id, string group, int count) => new LabField(id, group, 0, count - 1, v => v.ToString()) { OptionCount = count, Kind = LabFieldKind.Option };
+
+        /// <summary>押すたびに次へ進む記号（同じまとまりで続くものは、画面で横に並んで 1 つの式に見える）。</summary>
+        public static LabField Cycle(string id, string group, IReadOnlyList<string> symbols) =>
+            new LabField(id, group, 0, symbols.Count - 1, v => v < 0 || v >= symbols.Count ? v.ToString() : symbols[v]) { Kind = LabFieldKind.Cycle };
+
+        /// <summary>
+        /// 0/1 のマスの並び（i 番目のマスは 2 進数の i 桁目）。使うマスの数は今の設定から、マスの文字は番号と今の設定から決める。
+        /// </summary>
+        public static LabField Bits(string id, string group, int max, int columns, Func<IReadOnlyDictionary<string, int>, int> count,
+            Func<int, bool, IReadOnlyDictionary<string, int>, string> cell) =>
+            new LabField(id, group, 0, (1 << max) - 1, v => v.ToString()) { Kind = LabFieldKind.Bits, BitMax = max, BitColumns = columns, BitCount = count, BitText = cell };
 
         public string Id { get; }
         /// <summary>まとまり（画面では 1 つずつ出す。名前は texts「group.まとまり」）。</summary>
@@ -27,6 +41,13 @@ namespace ILW.Experiments
         public Func<int, string> Format { get; }
         /// <summary>選ぶ値なら選べる数、数の値なら 0。</summary>
         public int OptionCount { get; private set; }
+        public LabFieldKind Kind { get; private set; }
+        /// <summary>数の値の、大きい方のボタンで変わる量。</summary>
+        public int BigStep { get; set; } = 5;
+        public int BitMax { get; private set; }
+        public int BitColumns { get; private set; }
+        public Func<IReadOnlyDictionary<string, int>, int> BitCount { get; private set; }
+        public Func<int, bool, IReadOnlyDictionary<string, int>, string> BitText { get; private set; }
     }
 
     /// <summary>よく使う設定（ボタンの文字は texts「preset.名前」）。</summary>
@@ -161,6 +182,13 @@ namespace ILW.Experiments
             return f.OptionCount > 0 ? Text("option." + fieldId + "." + value) : f.Format(value);
         }
 
+        /// <summary>予測の問題に出す「何をどう変えるか」の文。表の値（Bits）は内部の数のままでは読めないので、教材ごとに文を決める。</summary>
+        protected virtual string ChangeText(string fieldId, IReadOnlyDictionary<string, int> before, IReadOnlyDictionary<string, int> after)
+        {
+            if (Fields.First(x => x.Id == fieldId).Kind == LabFieldKind.Bits) throw new NotSupportedException(Id.Value + " " + fieldId + "：表の値の変え方の文（ChangeText）が無い。");
+            return Label(fieldId) + "：" + Shown(fieldId, before[fieldId]) + " → " + Shown(fieldId, after[fieldId]);
+        }
+
         protected override string RangeProblem(ParameterSpec spec, int value)
         {
             var f = Fields.First(x => x.Id == spec.Id);
@@ -261,7 +289,7 @@ namespace ILW.Experiments
                     if (correct == null) continue; // 選択肢に無い倍率になる変え方は出さない
                     choices = Ratios.Select(x => new ExerciseChoice(x.id, x.label)).ToList();
                 }
-                var change = string.Join("、", values.Keys.Where(k => values[k] != after[k]).Select(k => Label(k) + "：" + Shown(k, values[k]) + " → " + Shown(k, after[k])));
+                var change = string.Join("、", values.Keys.Where(k => values[k] != after[k]).Select(k => ChangeText(k, values, after)));
                 list.Add(new LabPrediction("今の設定から\n" + change + "\nに変える。\n" + Text("predict." + c.Key), choices, correct, values, after, change,
                     c.Format(a) + " → " + c.Format(b), Text("why." + c.Key)));
             }
@@ -333,6 +361,20 @@ namespace ILW.Experiments
             IReadOnlyDictionary<string, string> mistakes = null) =>
             new SingleChoice(ChooseOne, kind, seed, prompt, choiceIds.Select(x => new ExerciseChoice(x, Text("choice." + x))).ToList(), correct, data,
                 Grade(Text("choice." + correct), details), mistakes?.ToDictionary(m => m.Key, m => Text("exercise." + kind + ".mistake." + m.Value)), Hints(kind));
+
+        /// <summary>
+        /// 文字の選択肢（式や文など、出題ごとに作るもの）から選ぶ問題。wrong は「間違いの名前と、その文字」。正解や前の間違いと同じ文字は出さない。
+        /// </summary>
+        protected IExercise TextQuestion(string kind, int seed, SeededRandom rng, string prompt, LabExerciseData data, string correct,
+            IEnumerable<(string id, string text)> wrong, IEnumerable<string> details)
+        {
+            var c = new List<ExerciseChoice> { new ExerciseChoice("correct", correct) };
+            foreach (var (id, text) in wrong) if (c.All(x => x.Label != text && x.Id != id)) c.Add(new ExerciseChoice(id, text));
+            var arr = c.ToArray();
+            rng.Shuffle(arr);
+            return new SingleChoice(ChooseOne, kind, seed, prompt, arr, "correct", data, Grade(correct, details),
+                arr.Where(x => x.Id != "correct").ToDictionary(x => x.Id, x => Text("exercise." + kind + ".mistake." + x.Id.Split('~')[0])), Hints(kind));
+        }
 
         /// <summary>何倍になるかを選ぶ問題（倍率は選択肢のどれかになること）。</summary>
         protected IExercise RatioQuestion(string kind, int seed, string prompt, LabExerciseData data, double ratio, IEnumerable<string> details)

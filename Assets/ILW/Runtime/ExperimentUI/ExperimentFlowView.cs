@@ -18,7 +18,7 @@ namespace ILW.ExperimentUI
     /// </summary>
     public abstract class ExperimentFlowView : ILessonView, IObservePreference
     {
-        public float ObservePitch => 48f;
+        public virtual float ObservePitch => 48f;
 
         protected LessonViewContext Context { get; private set; }
         protected LessonSnapshot Snapshot { get; private set; }
@@ -31,7 +31,7 @@ namespace ILW.ExperimentUI
         public ExperimentStep Step { get; private set; } = ExperimentStep.Theory;
         public bool ExerciseMode => tabs != null && tabs.ExerciseSelected;
         public ExercisePanel Exercises => exercises;
-        public string TheoryText => UiKit.Plain(theoryText);
+        public string TheoryText => (TheoryBox.HasLayout(Context.Definition) ? string.Join("\n", Context.Definition.Formulas.Select(f => f.Name + "　" + f.Expression + "\n" + f.Meaning)) + "\n" : "") + UiKit.Plain(theoryText);
 
         public void Build(LessonViewContext ctx)
         {
@@ -91,7 +91,7 @@ namespace ILW.ExperimentUI
             Part(ExperimentStep.Theory, left, () =>
             {
                 UiKit.Heading(left, TheoryHeading);
-                theoryText = TheoryBox.Create(left);
+                theoryText = TheoryBox.HasLayout(Context.Definition) ? TheoryBox.Create(left, Context.Definition.Formulas) : TheoryBox.Create(left);
             });
             Part(ExperimentStep.Predict, left, () => BuildPredict(left));
             Part(ExperimentStep.Experiment, left, () => BuildExperiment(left));
@@ -153,19 +153,19 @@ namespace ILW.ExperimentUI
 
         protected static string Label(LessonDefinition def, string id) => def.Parameters.TryGetValue(id, out var t) ? t.Label : id;
 
-        /// <summary>値を 1 つずつ変える行（−5・−・値・＋・＋5）。範囲外も教材に渡し、拒否の理由をそのまま出す。</summary>
-        protected Text ValueRow(Transform parent, string id, Func<int, string> format)
+        /// <summary>値を 1 つずつ変える行（−5・−・値・＋・＋5。5 の所は big で変えられる）。範囲外も教材に渡し、拒否の理由をそのまま出す。</summary>
+        protected Text ValueRow(Transform parent, string id, Func<int, string> format, int big = 5)
         {
             var row = UiKit.Row(parent, "Value_" + id, 32, 4);
             var name = UiKit.Label(row, "Name", Label(Context.Definition, id), 16, UiKit.SubTextColor, TextAnchor.MiddleLeft);
             name.gameObject.AddComponent<LayoutElement>().preferredWidth = 150;
-            foreach (var (suffix, label, delta) in new[] { ("minus5", "−5", -5), ("minus", "−", -1) })
+            foreach (var (suffix, label, delta) in new[] { ("minus5", "−" + big, -big), ("minus", "−", -1) })
             {
                 var d = delta;
                 UiKit.Button(row, "Val_" + id + "_" + suffix, label, () => Step1(id, d), 16);
             }
             var value = UiKit.Label(row, "Value", "", 18, UiKit.TextColor, TextAnchor.MiddleCenter);
-            foreach (var (suffix, label, delta) in new[] { ("plus", "+", 1), ("plus5", "+5", 5) })
+            foreach (var (suffix, label, delta) in new[] { ("plus", "+", 1), ("plus5", "+" + big, big) })
             {
                 var d = delta;
                 UiKit.Button(row, "Val_" + id + "_" + suffix, label, () => Step1(id, d), 16);
@@ -180,7 +180,7 @@ namespace ILW.ExperimentUI
         {
             var def = Context.Definition;
             var sb = new StringBuilder();
-            foreach (var f in def.Formulas)
+            if (!TheoryBox.HasLayout(def)) foreach (var f in def.Formulas)
                 sb.AppendLine("<b>" + f.Name + "</b>　<color=#9CC8FF>" + f.Expression + "</color>").AppendLine(f.Meaning).AppendLine();
             foreach (var s in def.Sections.Take(2)) sb.AppendLine("<b>" + s.Heading + "</b>").AppendLine(s.Body).AppendLine();
             var about = AboutText.Of(def);

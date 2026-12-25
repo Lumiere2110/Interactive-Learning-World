@@ -420,7 +420,7 @@ namespace ILW.Tests.Play
             yield return Create(GameBootstrap.Facility.Campus);
             game.StartGame();
             yield return null;
-            foreach (var id in new[] { "math.sets.binary-relation", "info.graph.shortest-path", ILW.Lessons.Eng.Circuit.CircuitLesson.IdText })
+            foreach (var id in game.Plan.Rooms.SelectMany(r => r.Lessons).Select(l => l.Value).ToList())
             {
                 game.OpenLesson(LessonId.Parse(id));
                 var small = game.LessonPanel.Small;

@@ -1,0 +1,290 @@
+{
+  "id": "math.logic.quantifiers-functions",
+  "unit": "論理と写像",
+  "title": "述語論理と写像（関数）",
+  "summary": "同じ「対応の表」を、∀ と ∃ の付いた文、写像、写像の合成として読み、真偽や単射・全射を確かめる。",
+  "goals": [
+    "∀x∃y と ∃y∀x の違いを、証人と反例で説明できる",
+    "∀ と ∃ の付いた文を正しく否定できる",
+    "対応が写像か、単射・全射・全単射かを判定できる",
+    "合成写像 g○f を正しい順で求め、逆写像があるかを言える"
+  ],
+  "terms": [
+    {
+      "term": "述語 R(x, y)",
+      "definition": "x と y を決めると真偽が決まる文。有限集合なら、表のマスに印を付けて表せる。"
+    },
+    {
+      "term": "∀（すべての）",
+      "definition": "∀x P(x) は「どの x でも P(x) が成り立つ」。1 つでも成り立たない x（反例）があれば偽。"
+    },
+    {
+      "term": "∃（ある）",
+      "definition": "∃x P(x) は「P(x) が成り立つ x が少なくとも 1 つある」。その x を証人という。"
+    },
+    {
+      "term": "写像（関数）",
+      "definition": "A のどの要素にも、B の要素がちょうど 1 つ対応するもの。行き先が無い要素や、2 つある要素があれば写像ではない。"
+    },
+    {
+      "term": "単射",
+      "definition": "違う要素の行き先が必ず違う写像。"
+    },
+    {
+      "term": "全射",
+      "definition": "B のどの要素も、だれかの行き先になっている写像。"
+    },
+    {
+      "term": "全単射",
+      "definition": "単射で、しかも全射の写像。逆写像がある。"
+    },
+    {
+      "term": "合成写像 g○f",
+      "definition": "先に f、次に g を行う写像。右に書いた方を先に使う。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "∀ の否定",
+      "expression": "¬(∀x P(x)) ≡ ∃x ¬P(x)",
+      "meaning": "「すべて成り立つ」の否定は「成り立たないものがある」。",
+      "layout": "¬(∀x P(x)) ≡ ∃x ¬P(x)"
+    },
+    {
+      "name": "∃ の否定",
+      "expression": "¬(∃x P(x)) ≡ ∀x ¬P(x)",
+      "meaning": "「成り立つものがある」の否定は「どれも成り立たない」。",
+      "layout": "¬(∃x P(x)) ≡ ∀x ¬P(x)"
+    },
+    {
+      "name": "単射",
+      "expression": "f(a_1) = f(a_2) ⇒ a_1 = a_2",
+      "meaning": "行き先が同じなら、もとの要素も同じ。",
+      "layout": "f(a_1) = f(a_2) ⇒ a_1 = a_2"
+    },
+    {
+      "name": "全射",
+      "expression": "∀b ∈ B, ∃a ∈ A, f(a) = b",
+      "meaning": "B のどの b にも、そこへ行く a がある。",
+      "layout": "∀b ∈ B, ∃a ∈ A, f(a) = b"
+    },
+    {
+      "name": "合成写像",
+      "expression": "(g ○ f)(a) = g(f(a))",
+      "meaning": "f を先に使い、その結果に g を使う。",
+      "layout": "\\paren{g \\comp f}(a) = g(f(a))"
+    },
+    {
+      "name": "逆写像",
+      "expression": "f^(−1)(f(a)) = a",
+      "meaning": "行き先から元に戻す写像。f が全単射のときだけある。",
+      "layout": "f^{−1}(f(a)) = a"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "∃y∀x と ∀x∃y",
+      "body": "∃y∀x は「全員に共通の y が 1 つある」、∀x∃y は「人によって違ってもよいので、それぞれに y がある」。前が真なら後ろも真だが、逆は言えない。"
+    },
+    {
+      "heading": "有限集合だけの性質",
+      "body": "要素の数が同じ有限集合の間の写像では、単射と全射は同じことになる。無限集合では違う。例えば自然数の n → 2n は、単射だが全射ではない。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見方",
+      "help": "∀・∃ の付いた文、写像 f、合成写像 g○f。"
+    },
+    "na": {
+      "label": "A の要素の数",
+      "help": "1〜6 個。"
+    },
+    "nb": {
+      "label": "B の要素の数",
+      "help": "1〜6 個。"
+    },
+    "nc": {
+      "label": "C の要素の数",
+      "help": "1〜6 個。"
+    },
+    "r0": {
+      "label": "1 →",
+      "help": "A の 1 の行き先。押すと印を付ける・消す。"
+    },
+    "r1": {
+      "label": "2 →",
+      "help": "A の 2 の行き先。押すと印を付ける・消す。"
+    },
+    "r2": {
+      "label": "3 →",
+      "help": "A の 3 の行き先。押すと印を付ける・消す。"
+    },
+    "r3": {
+      "label": "4 →",
+      "help": "A の 4 の行き先。押すと印を付ける・消す。"
+    },
+    "r4": {
+      "label": "5 →",
+      "help": "A の 5 の行き先。押すと印を付ける・消す。"
+    },
+    "r5": {
+      "label": "6 →",
+      "help": "A の 6 の行き先。押すと印を付ける・消す。"
+    },
+    "s0": {
+      "label": "a →",
+      "help": "B の a の、g での行き先。"
+    },
+    "s1": {
+      "label": "b →",
+      "help": "B の b の、g での行き先。"
+    },
+    "s2": {
+      "label": "c →",
+      "help": "B の c の、g での行き先。"
+    },
+    "s3": {
+      "label": "d →",
+      "help": "B の d の、g での行き先。"
+    },
+    "s4": {
+      "label": "e →",
+      "help": "B の e の、g での行き先。"
+    },
+    "s5": {
+      "label": "f →",
+      "help": "B の f の、g での行き先。"
+    }
+  },
+  "texts": {
+    "group.setup": "見方と大きさ",
+    "group.r": "R・f の表",
+    "group.s": "g の表",
+    "option.mode.0": "∀ と ∃",
+    "option.mode.1": "写像 f",
+    "option.mode.2": "合成 g○f",
+    "preset.equal": "x = y",
+    "preset.common": "共通の y",
+    "preset.injective": "単射",
+    "preset.notmap": "写像でない",
+    "preset.compose": "合成",
+    "result.quantifier": "∀x∃y R(x, y)：{ae}\n∃y∀x R(x, y)：{ea}",
+    "result.map": "f は{f}",
+    "result.compose": "f は{f}\ng は{g}\ng○f は{h}",
+    "step.ae.title": "∀x∃y R(x, y)：どの x にも y があるか",
+    "step.ae.yes": "{list} → 真",
+    "step.ae.no": "x = {x} には、成り立つ y が 1 つも無い（反例） → 偽",
+    "step.ea.title": "∃y∀x R(x, y)：全部の x に共通の y があるか",
+    "step.ea.yes": "y = {y} は、どの x とも成り立つ（証人） → 真",
+    "step.ea.no": "どの y にも、成り立たない x がある：{list} → 偽",
+    "step.rest.title": "ほかの組み合わせ",
+    "step.rest.text": "∀x∀y：{aa}、∃x∃y：{ee}、∀y∃x：{ya}、∃x∀y：{xa}",
+    "step.negate.title": "否定",
+    "step.negate.true": "∀x∃y R(x, y) が真なので、否定 ∃x∀y ¬R(x, y) は偽。",
+    "step.negate.false": "∀x∃y R(x, y) が偽なので、否定 ∃x∀y ¬R(x, y) は真。反例の x が、そのまま証人になる。",
+    "step.negate.rule": "¬ を右へ動かすたびに、∀ は ∃ に、∃ は ∀ に変わる。並ぶ順番は変えない。",
+    "step.map.title": "{f} は写像か",
+    "step.map.yes": "{list}。どの要素にも行き先がちょうど 1 つ → 写像",
+    "step.map.none": "{x} の行き先が無い → 写像ではない",
+    "step.map.many": "{x} の行き先が {list} の 2 つ以上ある → 写像ではない",
+    "step.inj.title": "{f} は単射か",
+    "step.inj.yes": "行き先はすべて違う → 単射",
+    "step.inj.no": "{a} と {b} が同じ {y} になる → 単射ではない",
+    "step.sur.title": "{f} は全射か",
+    "step.sur.yes": "行き先の集合のどの要素にも、来るものがある → 全射",
+    "step.sur.no": "{y} へ来るものが無い → 全射ではない",
+    "step.comp.title": "合成 g○f",
+    "step.comp.none": "f と g の両方が写像のときだけ作れる。",
+    "step.inverse.title": "g○f の逆写像",
+    "step.inverse.yes": "全単射なので逆写像がある：{list}",
+    "step.inverse.no": "全単射ではないので、逆写像は無い。",
+    "word.none": "なし",
+    "word.target": "{x} の行き先",
+    "choice.true": "真",
+    "choice.false": "偽",
+    "choice.notmap": "写像ではない",
+    "choice.bij": "全単射（単射で全射）",
+    "choice.inj": "単射だが全射ではない写像",
+    "choice.sur": "全射だが単射ではない写像",
+    "choice.neither": "単射でも全射でもない写像",
+    "choice.undefined": "作れない（f か g が写像ではない）",
+    "choice.q.both": "どちらも真",
+    "choice.q.ae": "∀x∃y だけ真",
+    "choice.q.ea": "∃y∀x だけ真",
+    "choice.q.none": "どちらも偽",
+    "board.composite": "g○f",
+    "predict.column": "∃y∀x R(x, y) の真偽は？",
+    "predict.empty": "∀x∃y R(x, y) の真偽は？",
+    "predict.merge": "いま見ている写像（f、または g○f）は、どうなる？",
+    "predict.cut": "いま見ている写像（f、または g○f）は、どうなる？",
+    "why.column": "どの x とも成り立つ y が 1 つできたので、その y が証人になる。",
+    "why.empty": "行き先が 1 つも無い x は、∀x∃y の反例になる。",
+    "why.merge": "2 つの要素の行き先が同じになるので、単射ではなくなる。全射かどうかは、行き先に選ばれない要素があるかで決まる。",
+    "why.cut": "行き先が無い要素が 1 つでもあれば、写像ではない。f が写像でなければ、合成も作れない。",
+    "legend": "左の列が A、次の列が B（合成では右端が C）。矢印は対応。赤い印は、行き先が無い・2 つ以上ある要素と、だれも来ない要素、黄色は行き先が重なった要素。緑は、すべての x と成り立つ y。",
+    "ideal": "集合の要素は 6 個まで。有限なので、全部を調べれば真偽が決まる。要素が無限にあるときは、調べ尽くす代わりに証明が要る。",
+    "exercise.legend": "図の矢印は、問題文の対応と同じ。判定の色は付けていない。",
+    "exercise.quantifier.title": "∀x∃y と ∃y∀x",
+    "exercise.quantifier.description": "順番の違いで真偽がどう変わるかを見分ける。",
+    "exercise.quantifier.prompt": "x も y も 1〜3 の数とする。R(x, y) が成り立つのは次の組だけ。\n{pairs}\n∀x∃y R(x, y) と ∃y∀x R(x, y) の真偽は？",
+    "exercise.quantifier.hint1": "∀x∃y は、x を 1 つずつ見て、組になる y があるかを調べる。",
+    "exercise.quantifier.hint2": "∃y∀x は、y を 1 つ決めて、x = 1、2、3 の全部と組になるかを調べる。",
+    "exercise.quantifier.hint3": "全部の x に共通の y があるときだけ、∃y∀x は真。",
+    "exercise.quantifier.mistake.order": "x ごとに違う y でよいのは ∀x∃y の方。∃y∀x には、全部の x に共通の y が要る。",
+    "exercise.quantifier.mistake.any": "全部の x に共通の y がある。そのときは ∃y∀x も ∀x∃y も真。",
+    "exercise.quantifier.mistake.row": "x を 1 つずつ見て、組になる y があるかを確かめる。1 つも無い x があるかどうかで決まる。",
+    "exercise.quantifier.mistake.never": "共通の y があれば、どの x にも y があることになる。∃y∀x だけが真になることは無い。",
+    "exercise.kind.title": "写像の種類を見分ける",
+    "exercise.kind.description": "写像か、単射か、全射かを判定する。",
+    "exercise.kind.prompt": "A の要素は {na}、B の要素は {nb}。次の対応 f は？\n{pairs}",
+    "exercise.kind.hint1": "はじめに、A のどの要素にも行き先がちょうど 1 つあるかを見る。",
+    "exercise.kind.hint2": "行き先が重なっていなければ単射。",
+    "exercise.kind.hint3": "B の要素が全部、だれかの行き先になっていれば全射。",
+    "exercise.kind.mistake.notmap": "行き先が無い、または 2 つ以上ある要素がある。これは写像ではない。",
+    "exercise.kind.mistake.inj": "行き先は重なっていないが、B にだれも来ない要素がある。",
+    "exercise.kind.mistake.sur": "B の要素には全部だれかが来るが、行き先が重なっている。",
+    "exercise.kind.mistake.bij": "行き先は重ならず、B の要素には全部だれかが来る。",
+    "exercise.kind.mistake.neither": "行き先が重なり、B にはだれも来ない要素もある。",
+    "exercise.compose.title": "合成写像を求める",
+    "exercise.compose.description": "f のあとに g を行う。",
+    "exercise.compose.prompt": "f：{f}\ng：{g}\n(g○f)({x}) は？",
+    "exercise.compose.hint1": "g○f は、右の f を先に使う。",
+    "exercise.compose.hint2": "はじめに f の行き先を求める。",
+    "exercise.compose.hint3": "その文字を、g の対応で読みかえる。",
+    "exercise.compose.mistake.other": "先に f で行き先を求め、その文字を g に入れる。途中の文字を取り違えていないか確かめる。",
+    "exercise.negate.title": "∀ と ∃ の否定",
+    "exercise.negate.description": "否定を内側へ動かす。",
+    "exercise.negate.prompt": "次の文の否定と同じ意味なのはどれ？\n{p}",
+    "exercise.negate.hint1": "「すべて」の否定は「どれも〜でない」ではない。",
+    "exercise.negate.hint2": "¬ が ∀ を越えると ∃ に、∃ を越えると ∀ に変わる。",
+    "exercise.negate.hint3": "文字の並ぶ順は変わらず、最後に中の述語を否定する。",
+    "exercise.negate.mistake.inside": "述語だけを否定している。∀ と ∃ も取りかえる。",
+    "exercise.negate.mistake.quantifier": "∀ と ∃ を取りかえただけで、述語を否定していない。",
+    "exercise.negate.mistake.order": "∀ と ∃ の順番まで入れ替わっている。順番は変えない。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：0.4 Functions",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_intro-functions.html",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：0.2 Mathematical Statements",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_intro-statements.html",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "math.sets.binary-relation",
+      "math.logic.propositional"
+    ],
+    "related": [],
+    "simplifications": [
+      "集合の要素は 6 個までの有限集合とする",
+      "述語は 2 変数まで"
+    ]
+  }
+}

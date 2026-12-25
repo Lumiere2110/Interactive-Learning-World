@@ -35,7 +35,7 @@ namespace ILW.Game
             DontDestroyOnLoad(go);
             var shot = go.AddComponent<AutoShot>();
             var part = ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-part");
-            shot.StartCoroutine(part == "em" || part == "study" ? shot.RunPart(dir, part) : shot.Run(game, dir));
+            shot.StartCoroutine(part == "em" || part == "study" || part == "math" ? shot.RunPart(dir, part) : shot.Run(game, dir));
         }
 
         public static string ArgumentValue(string[] args, string name)
@@ -844,6 +844,27 @@ namespace ILW.Game
                 {
                     var shot = "42_em_" + floor.Number + "f_" + id.Substring(id.LastIndexOf('.') + 1);
                     em.UseTerminal(em.EM.TerminalOf(floor.Number));
+                    yield return LabLesson(em, dir, id, shot);
+                }
+            }
+        }
+
+        /// <summary>キャンパスの部屋で開く「実験の教材」（情報数学）。</summary>
+        private static IEnumerator CampusLabs(GameBootstrap game, string dir)
+        {
+            foreach (var room in game.Plan.Rooms)
+                foreach (var id in room.Lessons.Select(l => l.Value).Where(l => l.StartsWith("math.") && l != "math.sets.binary-relation"))
+                {
+                    game.UseTerminal(game.Campus.TerminalOf(room));
+                    yield return LabLesson(game, dir, id, "46_" + id.Substring(5).Replace('.', '_'));
+                }
+        }
+
+        /// <summary>端末の前で教材を選び、段階ごとの画面を撮って閉じる。</summary>
+        private static IEnumerator LabLesson(GameBootstrap em, string dir, string id, string shot)
+        {
+            {
+                {
                     Press(em, "Pick_" + id);
                     yield return Seconds(1.2f);
                     if (em.LessonPanel.View == null) { Debug.LogError("[ILW] AutoShot: " + id + " を開けない"); Application.Quit(1); yield break; }
@@ -943,6 +964,17 @@ namespace ILW.Game
         private IEnumerator RunPart(string dir, string part)
         {
             Directory.CreateDirectory(dir);
+            if (part == "math")
+            {
+                var campus = FindAnyObjectByType<GameBootstrap>();
+                campus.ReadDeviceInput = false;
+                campus.StartGame();
+                yield return Frames(20);
+                yield return CampusLabs(campus, dir);
+                Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
+                Application.Quit(0);
+                yield break;
+            }
             GameBootstrap.SceneLoader(GameBootstrap.EMScene);
             GameBootstrap em = null;
             yield return WaitFor(GameBootstrap.Facility.EMBuilding, g => em = g);

@@ -98,6 +98,7 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 - 実験の教材では「1 理論」の終わりに、更新日・簡略化した点・出典が出る
 
 - 数式は Unicode の記号で書く（∀ ∈ ⇒ ⊆ ² など）。画面は同梱の日本語フォント Noto Sans JP で表示するので、**このフォントに無い文字（下付き数字 ₀₁₂ など）は Web 版で表示されない**。`FontCoverageTests` が教材データとコードの文字列を調べて知らせる
+- **分数・上付き・下付き・根号・Σ・行列**などの形で見せたい式には `layout` を足す（例：`"layout": "\\binom{n}{r} = \\frac{n!}{r! (n − r)!}"`）。書ける命令は `Assets/ILW/Pure/Formulas/MathParser.cs` の先頭にある。`expression` は `layout` を文字だけにした形と同じでなければならない（`FormulaTests` が調べ、正しい形を知らせる）
 - 解説の順番は「定義 → 数式 → 数式の意味 → いまの状態での理由」（設計書 §4.5）。用語の `term` と数式の `name` をそろえると、画面が定義と数式を並べて出す
 
 ## 5. 教材画面（任意）
@@ -143,4 +144,8 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 4. `LabView` を継いだ画面を書く：`Draw`（3D の絵。`answers` が false の間は、答えになるものを描かない）と、必要なら `DrawExercise`
 5. 階に割り当てる（`EMBuildingLayout.FloorLessons`）。2 階から上の教材は、画面のテストと自動撮影の対象に自動で入る
 
-グラフは `PlotData` を返すだけでよい。線は 3 本まで、y 軸は 1 つ。桁の違う値は対数軸にする。
+キャンパスの部屋に置く教材（情報数学）は、階に割り当てる代わりに単元の部屋へ自動で入る。平らな図は `DiagramStage`（四角・線・矢印・丸・輪・文字。座標は黒板の中心が原点）で描く。例：`Runtime/LessonViews/Math.Discrete`。
+
+入力の欄は 4 種類：数（`new LabField`）、選ぶ（`LabField.Option`）、押すたびに次の記号（`LabField.Cycle`。同じまとまりで続くものは 1 行に並ぶ）、表のマス（`LabField.Bits`。予測に使うなら `ChangeText` で「何をどう変えるか」の文を決める）。
+
+グラフは `PlotData` を返すだけでよい（無ければ空の配列。グラフの欄は出ない）。線は 3 本まで、y 軸は 1 つ。桁の違う値は対数軸にする。

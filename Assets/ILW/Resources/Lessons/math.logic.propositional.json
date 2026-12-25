@@ -1,0 +1,298 @@
+{
+  "id": "math.logic.propositional",
+  "unit": "論理と写像",
+  "title": "命題論理と真理値表",
+  "summary": "記号を並べて論理式を作り、真理値表で 2 つの式が同じ意味かを確かめる。表から式を作ることもできる。",
+  "goals": [
+    "¬・∧・∨・⊕・⇒・⇔ の真偽を、真理値表で説明できる",
+    "2 つの式が同値かを調べ、同値でなければ反例を挙げられる",
+    "対偶だけが元の命題と同値で、逆や裏は違うことを示せる",
+    "真理値表から主加法標準形と主乗法標準形を作れる"
+  ],
+  "terms": [
+    {
+      "term": "命題",
+      "definition": "真（T）か偽（F）のどちらかに決まる文。P・Q・R・S の文字で表す。"
+    },
+    {
+      "term": "含意 P ⇒ Q",
+      "definition": "「P ならば Q」。偽になるのは、P が真なのに Q が偽のときだけ。P が偽なら Q によらず真（実質含意）で、原因と結果の関係を言うものではない。"
+    },
+    {
+      "term": "同値",
+      "definition": "どの真偽の組み合わせでも、2 つの式の真偽が一致すること。"
+    },
+    {
+      "term": "対偶",
+      "definition": "P ⇒ Q に対する ¬Q ⇒ ¬P。元の命題と同値。"
+    },
+    {
+      "term": "逆・裏",
+      "definition": "逆は Q ⇒ P、裏は ¬P ⇒ ¬Q。どちらも元の命題と同値とは限らない。"
+    },
+    {
+      "term": "恒真式・矛盾式",
+      "definition": "いつも真の式が恒真式（トートロジー）、いつも偽の式が矛盾式。"
+    },
+    {
+      "term": "主加法標準形",
+      "definition": "真になる行ごとに「その行だけで真になる積」を作り、∨ でつないだ式（DNF）。"
+    },
+    {
+      "term": "主乗法標準形",
+      "definition": "偽になる行ごとに「その行だけで偽になる和」を作り、∧ でつないだ式（CNF）。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "含意",
+      "expression": "(P ⇒ Q) ≡ (¬P ∨ Q)",
+      "meaning": "「P ならば Q」は「P でない、または Q」と同じ。",
+      "layout": "(P ⇒ Q) ≡ (¬P ∨ Q)"
+    },
+    {
+      "name": "対偶",
+      "expression": "(P ⇒ Q) ≡ (¬Q ⇒ ¬P)",
+      "meaning": "逆（Q ⇒ P）や裏（¬P ⇒ ¬Q）とは違う。",
+      "layout": "(P ⇒ Q) ≡ (¬Q ⇒ ¬P)"
+    },
+    {
+      "name": "ド・モルガンの法則 1",
+      "expression": "¬(P ∧ Q) ≡ (¬P ∨ ¬Q)",
+      "meaning": "否定を中に入れると、∧ は ∨ に変わる。",
+      "layout": "¬(P ∧ Q) ≡ (¬P ∨ ¬Q)"
+    },
+    {
+      "name": "ド・モルガンの法則 2",
+      "expression": "¬(P ∨ Q) ≡ (¬P ∧ ¬Q)",
+      "meaning": "否定を中に入れると、∨ は ∧ に変わる。",
+      "layout": "¬(P ∨ Q) ≡ (¬P ∧ ¬Q)"
+    },
+    {
+      "name": "真理値表の行の数",
+      "expression": "2^n",
+      "meaning": "変数が n 個なら、T と F の組み合わせは 2 の n 乗通り。1 つ残らず調べられるので、表での確認は証明になる。",
+      "layout": "2^n"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "記号の優先順位",
+      "body": "この教材では、読み違えないように結合を 1 つするたびにかっこで囲んで表示する。¬ はすぐ右の文字、または右のかっこ全体にかかる。"
+    },
+    {
+      "heading": "式の木",
+      "body": "式は、結合の記号を枝分かれとする木で表せる。下の葉（P や Q）から順に真偽を決めて上へ進むと、いちばん上の真偽が式の真偽になる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "すること",
+      "help": "2 つの式を比べる、または表から式を作る。"
+    },
+    "f0": {
+      "label": "F の左の ¬",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "f1": {
+      "label": "F の左の 1 つ目の文字",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "f2": {
+      "label": "F の左の結合",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "f3": {
+      "label": "F の左の 2 つ目の文字",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "f4": {
+      "label": "F の左右の結合",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "f5": {
+      "label": "F の右の ¬",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "f6": {
+      "label": "F の右の 1 つ目の文字",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "f7": {
+      "label": "F の右の結合",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "f8": {
+      "label": "F の右の 2 つ目の文字",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g0": {
+      "label": "G の左の ¬",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g1": {
+      "label": "G の左の 1 つ目の文字",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g2": {
+      "label": "G の左の結合",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g3": {
+      "label": "G の左の 2 つ目の文字",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g4": {
+      "label": "G の左右の結合",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g5": {
+      "label": "G の右の ¬",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g6": {
+      "label": "G の右の 1 つ目の文字",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g7": {
+      "label": "G の右の結合",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "g8": {
+      "label": "G の右の 2 つ目の文字",
+      "help": "押すたびに次の記号に変わる。□ は「何も置かない」。"
+    },
+    "n": {
+      "label": "変数の数",
+      "help": "1〜4 個。表は 2〜16 行。"
+    },
+    "t": {
+      "label": "表の右端の T / F",
+      "help": "行を押すたびに T と F が入れ替わる。"
+    }
+  },
+  "texts": {
+    "group.setup": "すること",
+    "group.f": "式 F",
+    "group.g": "式 G",
+    "group.table": "真理値表",
+    "option.mode.0": "2 つの式を比べる",
+    "option.mode.1": "表から式を作る",
+    "preset.contra": "対偶",
+    "preset.converse": "逆",
+    "preset.demorgan": "ド・モルガン",
+    "preset.xor": "長い式と ⊕",
+    "preset.chain": "つながる含意",
+    "preset.table": "表から作る",
+    "result.compare": "F = {f}\nG = {g}\nF と G は{eq}",
+    "result.table": "真の行は {rows} 行のうち {count} 行 → {class}",
+    "step.rows.title": "1. 表の大きさ",
+    "step.rows.text": "変数は {v} の {n} 個 → 2^{n} = {rows} 行",
+    "step.compare.title": "2. F と G を 1 行ずつ比べる",
+    "step.compare.same": "すべての行で一致 → 同値",
+    "step.compare.diff": "{count} 行で違う。例：{row} のとき F = {f}、G = {g}（反例）",
+    "step.class.title": "3. 式の種類",
+    "step.class.text": "F は{f}、G は{g}",
+    "step.dnf.title": "主加法標準形（真の行から）",
+    "step.dnf.text": "{x} ≡ {form}",
+    "step.cnf.title": "主乗法標準形（偽の行から）",
+    "step.cnf.text": "{x} ≡ {form}",
+    "none.dnf": "F（真の行が無いので、いつも偽の式）",
+    "none.cnf": "T（偽の行が無いので、いつも真の式）",
+    "word.table": "この表の式",
+    "word.row": "{row} の行",
+    "choice.same": "同値",
+    "choice.diff": "同値でない",
+    "choice.taut": "恒真式（いつも真）",
+    "choice.cont": "真にも偽にもなる式",
+    "choice.contra": "矛盾式（いつも偽）",
+    "fact.trues": "真の行 {n} 行",
+    "board.answer": "真偽は、確かめるまで隠してある",
+    "board.tree": "式 F の木",
+    "board.minterm": "T の行の積",
+    "board.maxterm": "F の行の和",
+    "predict.swap": "F と G は同値？",
+    "predict.andor": "F と G は同値？",
+    "predict.negate": "F と G は同値？",
+    "predict.fill": "この表の式の種類は？",
+    "predict.clear": "この表の式の種類は？",
+    "why.swap": "∧・∨・⊕・⇔ は左右を入れ替えても同じ。⇒ だけは、入れ替えると逆になって意味が変わる。対偶にするには、入れ替えて両方を否定する。",
+    "why.andor": "∧ と ∨ は別の結合。否定を中に入れるとき（ド・モルガンの法則）は、両方を否定したうえで ∧ と ∨ を取りかえる。",
+    "why.negate": "否定を付けると、すべての行の T と F が入れ替わる。",
+    "why.fill": "すべての行が真なら恒真式、すべて偽なら矛盾式。どちらでもなければ、真にも偽にもなる式。",
+    "why.clear": "すべての行が真なら恒真式、すべて偽なら矛盾式。1 行でも違えば、真にも偽にもなる式。",
+    "legend": "T＝真、F＝偽。青いマスは T。黄色の枠は、F と G の真偽が違う行（反例）。",
+    "ideal": "どの命題も真か偽のどちらかに必ず決まるとする（古典論理）。「ならば」は原因と結果ではなく、真偽の組み合わせだけで決める。変数は 4 個まで。",
+    "exercise.legend": "表の答えの列は「?」で隠してある。自分で T と F を入れて考える。",
+    "exercise.count.title": "真になる行を数える",
+    "exercise.count.description": "論理式の真理値表を作り、真の行を数える。",
+    "exercise.count.prompt": "次の式の真理値表で、真（T）になるのは何行？\n{f}",
+    "exercise.count.hint1": "変数の数から、表の行の数を決める。",
+    "exercise.count.hint2": "かっこの中から順に、行ごとの T と F を書く。",
+    "exercise.count.hint3": "P ⇒ Q が F になるのは、P が T で Q が F の行だけ。",
+    "exercise.count.mistake.false": "選んだ値は、偽になる行の数。真になる行を数える。",
+    "exercise.count.mistake.imply": "選んだ値は、「ならば」の前が偽の行も偽としたときの数。前が偽なら、含意は真。",
+    "exercise.count.mistake.all": "選んだ値は、表の行の数。真になる行だけを数える。",
+    "exercise.equiv.title": "同値な式を選ぶ",
+    "exercise.equiv.description": "対偶とド・モルガンの法則を使う。",
+    "exercise.equiv.prompt": "次の式と同値なのはどれ？\n{f}",
+    "exercise.equiv.hint1": "表を作らなくても、対偶かド・モルガンの法則の形になっている。",
+    "exercise.equiv.hint2": "含意なら、前と後ろを入れ替えて、両方を否定する。",
+    "exercise.equiv.hint3": "否定を中に入れるなら、両方を否定して、∧ と ∨ を取りかえる。",
+    "exercise.equiv.mistake.converse": "これは逆。前と後ろを入れ替えただけでは同値にならない。",
+    "exercise.equiv.mistake.inverse": "これは裏。両方を否定しただけでは同値にならない。",
+    "exercise.equiv.mistake.negation": "これは元の式の否定。真偽がすべて反対になる。",
+    "exercise.equiv.mistake.keep": "∧ と ∨ を取りかえていない。否定を中に入れるときは、結合の記号も変わる。",
+    "exercise.equiv.mistake.one": "片方しか否定していない。否定は両方にかかる。",
+    "exercise.counter.title": "反例を見つける",
+    "exercise.counter.description": "2 つの式の真偽が違う割り当てを選ぶ。",
+    "exercise.counter.prompt": "次の 2 つの式は同値ではない。真偽が違ってくるのは、どのとき？\nF = {f}\nG = {g}",
+    "exercise.counter.hint1": "選択肢の T と F を、両方の式に入れてみる。",
+    "exercise.counter.hint2": "F と G のどちらかが真で、もう片方が偽になる所を探す。",
+    "exercise.counter.hint3": "含意が偽になるのは、前が T で後ろが F のときだけ。",
+    "exercise.counter.mistake.same": "この割り当てでは、F と G の真偽は同じ。反例にはならない。",
+    "exercise.class.title": "式の種類を見分ける",
+    "exercise.class.description": "恒真式・矛盾式・どちらでもない式を見分ける。",
+    "exercise.class.prompt": "次の式はどれ？\n{f}",
+    "exercise.class.hint1": "4 つの行をすべて調べる。",
+    "exercise.class.hint2": "真の行と偽の行が 1 つずつ見つかれば、そこで決まる。",
+    "exercise.class.hint3": "P と ¬P が ∧ でつながると必ず偽、∨ でつながると必ず真。",
+    "exercise.class.mistake.taut": "真になる行はあるが、偽になる行もある（または真の行が無い）。いつも真とは言えない。",
+    "exercise.class.mistake.cont": "4 つの行を全部調べると、真偽はすべて同じになる。",
+    "exercise.class.mistake.contra": "真になる行がある。いつも偽とは言えない。",
+    "exercise.dnf.title": "表から主加法標準形を作る",
+    "exercise.dnf.description": "真になる行から式を組み立てる。",
+    "exercise.dnf.prompt": "変数 {n} の真理値表で、真になるのは {rows} の行だけ（左から順に {n} の値）。主加法標準形はどれ？",
+    "exercise.dnf.hint1": "真になる行を 1 つずつ見る。",
+    "exercise.dnf.hint2": "その行で T の文字はそのまま、F の文字は否定して、∧ でつなぐ。",
+    "exercise.dnf.hint3": "できた積どうしを ∨ でつなぐ。",
+    "exercise.dnf.mistake.cnf": "∧ と ∨ が逆。真の行は「積を ∨ でつなぐ」形にする。",
+    "exercise.dnf.mistake.sign": "否定の付け方が逆。F の文字の方に ¬ を付ける。",
+    "exercise.dnf.mistake.false": "これは、選んだ行だけが偽になる表の主乗法標準形。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：3.1 Propositional Logic",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_propositional.html",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：0.2 Mathematical Statements",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_intro-statements.html",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "math.sets.binary-relation"
+    ],
+    "related": [
+      "math.logic.quantifiers-functions"
+    ],
+    "simplifications": [
+      "真と偽の 2 つだけの論理（古典論理）を扱う",
+      "変数は 4 個まで、結合は 1 つの式に 3 個まで"
+    ]
+  }
+}

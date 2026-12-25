@@ -1,0 +1,20 @@
+{
+    "name": "ILW.LessonViews.Math.Discrete",
+    "rootNamespace": "ILW.LessonViews.Math.Discrete",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
+        "ILW.Experiments",
+        "ILW.ExperimentUI",
+        "ILW.DiagramBoard",
+        "ILW.Models.Math",
+        "ILW.Lessons.Math.Discrete",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

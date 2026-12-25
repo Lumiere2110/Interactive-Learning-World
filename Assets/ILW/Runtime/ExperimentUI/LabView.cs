@@ -13,7 +13,7 @@ namespace ILW.ExperimentUI
     /// <summary>
     /// 「実験の教材」（<see cref="ILabLesson"/>）の画面。値を変える行・よく使う設定・予測・比較・グラフ・計算の手順はすべてここで作り、
     /// 教材ごとの画面は 3D の図（<see cref="Draw"/>）だけを書く。計算はしない。
-    /// ボタンの名前：Pred_選択肢・Pred_new・Pred_commit・Preset_*・Group_*・Val_*・Opt_値_番号・Exp_apply・Exp_compare・Cmp_again。
+    /// ボタンの名前：Cyc_値・Bit_値_番号・Pred_選択肢・Pred_new・Pred_commit・Preset_*・Group_*・Val_*・Opt_値_番号・Exp_apply・Exp_compare・Cmp_again。
     /// </summary>
     public abstract class LabView : ExperimentFlowView
     {
@@ -21,10 +21,14 @@ namespace ILW.ExperimentUI
         private readonly Dictionary<string, GameObject> rows = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, List<Button>> optionButtons = new Dictionary<string, List<Button>>();
         private readonly Dictionary<string, Button> groupButtons = new Dictionary<string, Button>();
+        private readonly Dictionary<string, Button> cycleButtons = new Dictionary<string, Button>();
+        private readonly Dictionary<string, List<Button>> bitButtons = new Dictionary<string, List<Button>>();
+        private readonly List<(GameObject part, string group)> groupParts = new List<(GameObject, string)>();
         private readonly Dictionary<string, Button> choiceButtons = new Dictionary<string, Button>();
         private readonly List<PlotView> plots = new List<PlotView>();
         private GridLayoutGroup choiceGrid;
         private Transform plotColumn;
+        private Text plotHeading;
         private Text predictPrompt, experimentText, compareText, resultText, stepsText, legendText, idealText, plotNote;
         private Button commitButton, applyButton, compareButton;
         private int seedCounter = 1;
@@ -95,26 +99,67 @@ namespace ILW.ExperimentUI
                     groupButtons[g] = UiKit.Button(row, "Group_" + g, Lab.Text("group." + g), () => SelectGroup(captured), 16);
                 }
             }
-            foreach (var f in Lab.Fields)
+            for (var i = 0; i < Lab.Fields.Count; i++)
             {
-                if (f.OptionCount == 0)
+                var f = Lab.Fields[i];
+                if (f.Kind == LabFieldKind.Cycle)
                 {
-                    valueTexts[f.Id] = ValueRow(left, f.Id, f.Format);
+                    // 同じまとまりで続く記号は、1 行に並べて式に見せる
+                    var same = Lab.Fields.Skip(i).TakeWhile(x => x.Kind == LabFieldKind.Cycle && x.Group == f.Group).ToList();
+                    BuildCycles(left, same);
+                    i += same.Count - 1;
+                    continue;
+                }
+                if (f.Kind == LabFieldKind.Bits) { BuildBits(left, f); continue; }
+                if (f.Kind == LabFieldKind.Number)
+                {
+                    valueTexts[f.Id] = ValueRow(left, f.Id, f.Format, f.BigStep);
                     rows[f.Id] = valueTexts[f.Id].transform.parent.gameObject;
                     continue;
                 }
                 var row = UiKit.ChoiceRow(left, "Option_" + f.Id, 34, f.OptionCount > 3 ? 2 : f.OptionCount);
                 rows[f.Id] = row.gameObject;
-                optionButtons[f.Id] = Enumerable.Range(0, f.OptionCount).Select(i =>
+                optionButtons[f.Id] = Enumerable.Range(0, f.OptionCount).Select(k =>
                 {
                     var id = f.Id;
-                    return UiKit.Button(row, "Opt_" + id + "_" + i, Lab.Text("option." + id + "." + i), () => Context.Change(id, ParameterValue.Integer(i)), 15);
+                    return UiKit.Button(row, "Opt_" + id + "_" + k, Lab.Text("option." + id + "." + k), () => Context.Change(id, ParameterValue.Integer(k)), 15);
                 }).ToList();
             }
             BuildViewOptions(left);
             applyButton = UiKit.Button(UiKit.Row(left, "ExpApplyRow", 44), "Exp_apply", "", ApplyPrediction, 16);
             experimentText = UiKit.Label(left, "ExperimentText", "", 16, UiKit.TextColor);
             compareButton = UiKit.Button(UiKit.Row(left, "ExpCompareRow", 38), "Exp_compare", "比較へ（予測と計算を並べる）", () => SelectStep(ExperimentStep.Compare), 17);
+        }
+
+        private void BuildCycles(Transform left, List<LabField> fields)
+        {
+            var row = UiKit.ChoiceRow(left, "Cycles_" + fields[0].Group, 38, fields.Count, 4f);
+            groupParts.Add((row.gameObject, fields[0].Group));
+            foreach (var f in fields)
+            {
+                var field = f;
+                var b = UiKit.Button(row, "Cyc_" + f.Id, "", () => Context.Change(field.Id, ParameterValue.Integer((Lab.CurrentValues[field.Id] + 1) % (field.Max + 1))), 20);
+                cycleButtons[f.Id] = b;
+                rows[f.Id] = b.gameObject;
+            }
+            groupParts.Add((UiKit.Label(left, "CyclesNote_" + fields[0].Group, "押すと、次の記号に変わる。", 15, UiKit.SubTextColor).gameObject, fields[0].Group));
+        }
+
+        private void BuildBits(Transform left, LabField f)
+        {
+            var wide = f.BitMax > f.BitColumns;
+            Transform row;
+            if (wide) row = UiKit.Grid(left, "Bits_" + f.Id, new Vector2(UiKit.Pick(105f, 128f), UiKit.Pick(32f, 42f)), f.BitColumns).transform;
+            else
+            {
+                row = UiKit.Row(left, "Bits_" + f.Id, UiKit.Pick(32f, 42f), 4);
+                var name = UiKit.Label(row, "Name", Context.Definition.Parameters[f.Id].Label, 17, UiKit.SubTextColor, TextAnchor.MiddleLeft);
+                name.gameObject.AddComponent<LayoutElement>().preferredWidth = 60;
+            }
+            rows[f.Id] = row.gameObject;
+            var id = f.Id;
+            bitButtons[id] = Enumerable.Range(0, f.BitMax).Select(i =>
+                UiKit.Button(row, "Bit_" + id + "_" + i, "", () => Context.Change(id, ParameterValue.Integer(Lab.CurrentValues[id] ^ (1 << i))), 17)).ToList();
         }
 
         protected override void BuildCompare(Transform left)
@@ -132,7 +177,7 @@ namespace ILW.ExperimentUI
         {
             UiKit.Heading(right, "結果");
             resultText = UiKit.Label(right, "Result", "", 17, UiKit.TextColor);
-            UiKit.Heading(right, "グラフ");
+            plotHeading = UiKit.Heading(right, "グラフ");
             plotNote = UiKit.Label(right, "PlotNote", "", 16, UiKit.SubTextColor);
             plotColumn = UiKit.PlainColumn(right, "Plots", 8f);
             UiKit.Heading(right, "計算の手順");
@@ -235,10 +280,29 @@ namespace ILW.ExperimentUI
         protected override void RefreshObserve()
         {
             var v = Lab.CurrentValues;
+            // 使う値が 1 つも無いまとまりは、ボタンも出さない
+            bool Used(string group) => Lab.Fields.Any(f => f.Group == group && Lab.Uses(f.Id, v));
+            if (!Used(Editing)) Editing = Lab.Fields.First(f => Lab.Uses(f.Id, v)).Group;
+            foreach (var kv in groupButtons) kv.Value.gameObject.SetActive(Used(kv.Key));
+            foreach (var (part, group) in groupParts) part.SetActive(Step == ExperimentStep.Experiment && group == Editing);
             foreach (var f in Lab.Fields)
             {
                 rows[f.Id].SetActive(Step == ExperimentStep.Experiment && f.Group == Editing && Lab.Uses(f.Id, v));
-                if (f.OptionCount == 0) valueTexts[f.Id].text = f.Format(v[f.Id]);
+                if (f.Kind == LabFieldKind.Number) valueTexts[f.Id].text = f.Format(v[f.Id]);
+                else if (f.Kind == LabFieldKind.Cycle) UiKit.SetButtonText(cycleButtons[f.Id], f.Format(v[f.Id]));
+                else if (f.Kind == LabFieldKind.Bits)
+                {
+                    var count = f.BitCount(v);
+                    for (var i = 0; i < f.BitMax; i++)
+                    {
+                        var b = bitButtons[f.Id][i];
+                        b.gameObject.SetActive(i < count);
+                        if (i >= count) continue;
+                        var on = (v[f.Id] >> i & 1) == 1;
+                        UiKit.SetButtonText(b, f.BitText(i, on, v));
+                        UiKit.SetSelected(b, on);
+                    }
+                }
                 else for (var i = 0; i < f.OptionCount; i++) UiKit.SetSelected(optionButtons[f.Id][i], v[f.Id] == i);
             }
             foreach (var kv in groupButtons) UiKit.SetSelected(kv.Value, kv.Key == Editing);
@@ -253,8 +317,8 @@ namespace ILW.ExperimentUI
             if (waiting) UiKit.SetButtonText(applyButton, "実験する（" + Task.Change + "）");
             compareButton.transform.parent.gameObject.SetActive(Applied && Step == ExperimentStep.Experiment);
             UiKit.SetWrapped(experimentText, Applied && Same(v, Task.After) ? Task.Fact
-                : waiting && Same(v, Task.Before) ? "予測は決まった。上のボタンで値を変える（図とグラフはそのあと出る）。"
-                : "よく使う設定を選ぶか、値を 1 つずつ変えて、右の結果とグラフを見る。");
+                : waiting && Same(v, Task.Before) ? "予測は決まった。上のボタンで値を変える（答えの図はそのあと出る）。"
+                : "よく使う設定を選ぶか、値を 1 つずつ変えて、図と右の結果を見る。");
             UiKit.SetWrapped(compareText, !Applied || Task == null
                 ? "<color=#9AA8BA>まだ比べる結果が無い。「2 予測」で答えを決め、「3 実験」で値を変えると、ここに予測と計算が並ぶ。</color>"
                 : Mark(Task.IsCorrect(Predicted)) + "　予測「" + Task.Label(Predicted) + "」 → 計算「" + Task.Label(Task.Correct) + "」\n" + Task.Change + "\n" + Task.Fact + "\n\n<b>理由</b>　" + Task.Why);
@@ -269,10 +333,12 @@ namespace ILW.ExperimentUI
 
         private void RefreshPlots()
         {
-            plotColumn.gameObject.SetActive(AnswersShown);
-            plotNote.gameObject.SetActive(!AnswersShown);
-            if (!AnswersShown) { UiKit.SetWrapped(plotNote, "予測を決めて実験するまで出さない。"); return; }
             var data = Lab.Plots(Snapshot.Result);
+            plotHeading.gameObject.SetActive(data.Count > 0);
+            plotColumn.gameObject.SetActive(AnswersShown && data.Count > 0);
+            plotNote.gameObject.SetActive(!AnswersShown && data.Count > 0);
+            if (data.Count == 0) return;
+            if (!AnswersShown) { UiKit.SetWrapped(plotNote, "予測を決めて実験するまで出さない。"); return; }
             while (plots.Count < data.Count) plots.Add(PlotView.Create(plotColumn, "Plot_" + plots.Count));
             for (var i = 0; i < plots.Count; i++)
             {

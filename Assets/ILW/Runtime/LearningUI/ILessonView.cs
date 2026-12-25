@@ -62,6 +62,13 @@ namespace ILW.LearningUI
         }
     }
 
+    /// <summary>教材画面が観察のカメラの距離に望むこと（任意）。</summary>
+    public interface IObserveDistance
+    {
+        /// <summary>図を見る距離（m）。平らな図を画面いっぱいに見せたい教材が決める。</summary>
+        float ObserveDistance { get; }
+    }
+
     /// <summary>
     /// 教材画面が観察のカメラに望むこと（任意）。例：机の上の回路は少し上から見下ろした方が分かる。
     /// Game Core はこれを見てカメラを合わせる（個々の教材画面は知らない）。

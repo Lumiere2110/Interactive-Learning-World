@@ -45,6 +45,19 @@ namespace ILW.Tests.Pure.Campus
         }
 
         [Test]
+        public void 数学棟の部屋は学ぶ順に並び_前からある部屋の場所は動かない()
+        {
+            var plan = CampusLayout.Plan(Current.Concat(new[] { L("math.counting.basics", "数え上げ"), L("math.logic.propositional", "論理と写像"), L("math.logic.quantifiers-functions", "論理と写像"), L("math.number.modular", "整数") }));
+            CollectionAssert.AreEqual(new[] { "集合と関係室", "論理と写像室", "整数室", "数え上げ室" }, plan.Wings[0].Rooms.Select(r => r.Name));
+            var before = CampusLayout.Plan(Current);
+            foreach (var l in Current)
+            {
+                Assert.AreEqual(before.RoomOf(l.Id).Door.X, plan.RoomOf(l.Id).Door.X, 1e-9, l.Id.Value);
+                Assert.AreEqual(before.RoomOf(l.Id).Door.Z, plan.RoomOf(l.Id).Door.Z, 1e-9, l.Id.Value);
+            }
+        }
+
+        [Test]
         public void すべての教材がちょうど1つの部屋にあり_部屋の教材は同じ単元でID順()
         {
             foreach (var n in new[] { 1, 3, 6 })

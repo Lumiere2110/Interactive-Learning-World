@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Formulas",
+    "rootNamespace": "ILW.Formulas",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

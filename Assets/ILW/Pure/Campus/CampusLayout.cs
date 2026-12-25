@@ -263,6 +263,12 @@ namespace ILW.Campus
         public const float CorridorEndPad = 1.5f;
         public const float DoorWidth = 1.6f;
         public const float ExitWidth = 3.2f;
+        /// <summary>
+        /// 棟の中の部屋の順（学ぶ順）。ここに無い単元は、後ろに教材 ID の順で並ぶ。
+        /// 教材を足しても、前からある部屋の場所が動かないようにするため。
+        /// </summary>
+        public static readonly IReadOnlyList<string> UnitOrder = new[] { "集合と関係", "論理と写像", "整数", "数え上げ" };
+
         /// <summary>ドアから端末までの距離。</summary>
         public const float TerminalDepth = 7f;
         /// <summary>ALGORITHM LAB への連絡通路は情報棟の廊下の突き当たり（設計：docs/ALGORITHM_LAB_DESIGN.md、2026-12-18 決定）。</summary>
@@ -307,10 +313,11 @@ namespace ILW.Campus
             {
                 var mine = list.Where(l => l.Id.Subject == subject).ToList();
                 if (mine.Count == 0) continue;
-                // 単元ごとに1部屋。並び順は、単元の中で一番小さい教材 ID の順（毎回同じ）
+                // 単元ごとに1部屋。並び順は、学ぶ順（UnitOrder）、その次に、単元の中で一番小さい教材 ID の順（毎回同じ）
                 var units = mine.GroupBy(l => l.Unit, StringComparer.Ordinal)
                     .Select(g => (unit: g.Key, ids: g.Select(l => l.Id).OrderBy(i => i).ToList()))
-                    .OrderBy(u => u.ids[0])
+                    .OrderBy(u => { var i = UnitOrder.ToList().IndexOf(u.unit); return i < 0 ? int.MaxValue : i; })
+                    .ThenBy(u => u.ids[0])
                     .ToList();
                 wings.Add(BuildWing(subject, units));
             }

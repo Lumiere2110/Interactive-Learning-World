@@ -1,0 +1,10 @@
+{
+    "name": "ILW.DiagramBoard",
+    "rootNamespace": "ILW.DiagramBoard",
+    "references": [
+        "ILW.Visualization",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

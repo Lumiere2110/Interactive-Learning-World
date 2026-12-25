@@ -106,16 +106,19 @@ namespace ILW.Learning.Core
 
     public sealed class LessonFormula
     {
-        public LessonFormula(string name, string expression, string meaning)
+        public LessonFormula(string name, string expression, string meaning, string layout = null)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
             Expression = expression ?? throw new ArgumentNullException(nameof(expression));
             Meaning = meaning ?? throw new ArgumentNullException(nameof(meaning));
+            Layout = layout;
         }
 
         public string Name { get; }
         /// <summary>数式（Unicode の記号で書く。例：∀a ∈ A, aRa）。</summary>
         public string Expression { get; }
+        /// <summary>分数や行列の形で見せるための書き方（書き方は ILW.Formulas の MathParser）。無ければ null で、Expression をそのまま出す。</summary>
+        public string Layout { get; }
         /// <summary>数式が何を言っているかの説明（指示書 §5「数式の意味を説明する」）。</summary>
         public string Meaning { get; }
     }

@@ -34,6 +34,7 @@ namespace ILW.Tests.Pure.Learning
             // 参照しているアセンブリを読み込ませる
             GC.KeepAlive(typeof(ILW.Lessons.Physics.Electrostatics.PotentialLesson));
             GC.KeepAlive(typeof(ILW.Lessons.Physics.Magnetism.WaveLesson));
+            GC.KeepAlive(typeof(ILW.Lessons.Math.Discrete.PropositionLesson));
             foreach (var t in Types())
             {
                 var l = (LabLesson)Activator.CreateInstance(t);
@@ -54,7 +55,8 @@ namespace ILW.Tests.Pure.Learning
                     Assert.IsNotEmpty(l.ResultText(s.Result));
                     Assert.IsNotEmpty(s.Steps);
                     var plots = l.Plots(s.Result);
-                    Assert.IsNotEmpty(plots, l.Id + " グラフ");
+                    // 物理の教材には必ずグラフがある。数学の教材は、量の変化でないもの（真偽・個数）が多いので無くてもよい
+                    if (l.Id.Value.StartsWith("physics.", StringComparison.Ordinal)) Assert.IsNotEmpty(plots, l.Id + " グラフ");
                     foreach (var g in plots)
                     {
                         Assert.IsNotEmpty(g.Segments(g.Series[0]), l.Id + " " + p.Id + " " + g.Title);

@@ -1083,6 +1083,7 @@ namespace ILW.Game
             LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
             session.SnapshotChanged += _ => CountExperiment(id);
             if (LessonPanel.View is IObservePreference pref) CameraRig.SetObservePitch(pref.ObservePitch);
+            if (LessonPanel.View is IObserveDistance near) CameraRig.SetObserveDistance(near.ObserveDistance);
             Sfx.Play(Sfx.Kind.Open);
             if (restoreMessage != null) LessonPanel.ShowMessage(restoreMessage);
             States.EnterLesson();

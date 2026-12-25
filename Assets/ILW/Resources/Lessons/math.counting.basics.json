@@ -1,0 +1,306 @@
+{
+  "id": "math.counting.basics",
+  "unit": "数え上げ",
+  "title": "場合の数と数え上げ",
+  "summary": "順番を区別するか、同じものを何度も選べるかで公式が変わることを、全部の書き出しと比べて確かめる。包除原理と鳩の巣原理も扱う。",
+  "goals": [
+    "「並べる・選ぶ」「重複あり・なし」から、使う公式を決められる",
+    "公式の値を、全部の書き出しや樹形図で確かめられる",
+    "3 つの集合の包除原理で、足し引きの理由を説明できる",
+    "鳩の巣原理で、必ずそろう最小の個数を求められる"
+  ],
+  "terms": [
+    {
+      "term": "階乗 n!",
+      "definition": "n × (n − 1) × ⋯ × 1。n 個を全部並べる通り数。0! = 1。"
+    },
+    {
+      "term": "順列",
+      "definition": "n 個から r 個を選んで、順番に並べる。"
+    },
+    {
+      "term": "組合せ",
+      "definition": "n 個から r 個を、順番を気にせず選ぶ。"
+    },
+    {
+      "term": "重複順列",
+      "definition": "同じものを何度使ってもよい並べ方。"
+    },
+    {
+      "term": "重複組合せ",
+      "definition": "同じものを何度選んでもよい選び方。順番は気にしない。"
+    },
+    {
+      "term": "包除原理",
+      "definition": "重なりを引き、引きすぎた分を足して、和集合の要素を数える方法。"
+    },
+    {
+      "term": "鳩の巣原理",
+      "definition": "箱より多い物を入れると、どれかの箱には 2 個以上入る。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "順列",
+      "expression": "P(n, r) = (n!)/((n − r)!)",
+      "meaning": "1 個目は n 通り、2 個目は n − 1 通り、…と r 個分を掛ける。",
+      "layout": "P(n, r) = \\frac{n!}{(n − r)!}"
+    },
+    {
+      "name": "重複順列",
+      "expression": "n^r",
+      "meaning": "毎回 n 通りから選ぶ。",
+      "layout": "n^r"
+    },
+    {
+      "name": "組合せ",
+      "expression": "C(n, r) = (n!)/(r! (n − r)!)",
+      "meaning": "順列を、選んだ r 個の並べ方 r! で割る。C(n, r) とも書く。",
+      "layout": "\\binom{n}{r} = \\frac{n!}{r! (n − r)!}"
+    },
+    {
+      "name": "重複組合せ",
+      "expression": "H(n, r) = C(n + r − 1, r)",
+      "meaning": "r 個の玉と、n − 1 本の仕切りの並べ方と考える。仕切りは n 本ではない。",
+      "layout": "H(n, r) = \\binom{n + r − 1}{r}"
+    },
+    {
+      "name": "パスカルの恒等式",
+      "expression": "C(n, r) = C(n − 1, r − 1) + C(n − 1, r)",
+      "meaning": "ある 1 個を「選ぶ」場合と「選ばない」場合に分けて足す。",
+      "layout": "\\binom{n}{r} = \\binom{n − 1}{r − 1} + \\binom{n − 1}{r}"
+    },
+    {
+      "name": "包除原理",
+      "expression": "|A ∪ B ∪ C| = |A| + |B| + |C| − |A ∩ B| − |B ∩ C| − |C ∩ A| + |A ∩ B ∩ C|",
+      "meaning": "3 つとも重なる所は、3 回足して 3 回引かれるので、最後に 1 回足す。",
+      "layout": "\\abs{A ∪ B ∪ C} = \\abs{A} + \\abs{B} + \\abs{C} − \\abs{A ∩ B} − \\abs{B ∩ C} − \\abs{C ∩ A} + \\abs{A ∩ B ∩ C}"
+    },
+    {
+      "name": "鳩の巣原理",
+      "expression": "切り上げ(N/k)",
+      "meaning": "N 個を k 箱に入れると、どれかの箱には必ずこの数以上入る。上だけ折れたかっこは、小数点以下の切り上げ。",
+      "layout": "\\ceil{\\frac{N}{k}}"
+    },
+    {
+      "name": "2 項定理",
+      "expression": "(x + y)^n = Σ[r=0 〜 n] C(n, r) x^(n − r) y^r",
+      "meaning": "展開したときの係数が、組合せの数になる。",
+      "layout": "(x + y)^n = \\sum_{r=0}^{n}\\binom{n}{r} x^{n − r} y^r"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "公式の選び方",
+      "body": "「順番を変えたら別のものか」「同じものを 2 回選べるか」の 2 つを決めると、公式は 1 つに決まる。"
+    },
+    {
+      "heading": "公式がそのまま使えないとき",
+      "body": "一部だけ区別できない物が混ざる、隣り合ってはいけない、などの条件があるときは、場合分けをして足すか、全体から引く。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "数えるもの",
+      "help": "選び方、倍数の個数（包除原理）、箱に入れる（鳩の巣原理）。"
+    },
+    "n": {
+      "label": "種類の数 n",
+      "help": "1〜12。"
+    },
+    "r": {
+      "label": "選ぶ個数 r",
+      "help": "0〜12。重複ありでは 8 まで。"
+    },
+    "order": {
+      "label": "順番",
+      "help": "並べ方を区別するか。"
+    },
+    "repeat": {
+      "label": "重複",
+      "help": "同じものを何度も選べるか。"
+    },
+    "figure": {
+      "label": "図",
+      "help": "書き出し、またはパスカルの三角形。"
+    },
+    "max": {
+      "label": "数える範囲",
+      "help": "1 から 10〜100 まで。"
+    },
+    "a": {
+      "label": "A",
+      "help": "2〜10 の倍数。"
+    },
+    "b": {
+      "label": "B",
+      "help": "2〜10 の倍数。"
+    },
+    "c": {
+      "label": "C",
+      "help": "2〜10 の倍数。"
+    },
+    "items": {
+      "label": "入れる物",
+      "help": "1〜30 個。"
+    },
+    "boxes": {
+      "label": "箱",
+      "help": "1〜10 箱。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "並べる・選ぶ",
+    "option.mode.1": "包除原理",
+    "option.mode.2": "鳩の巣原理",
+    "option.order.0": "並べる（順番あり）",
+    "option.order.1": "選ぶ（順番なし）",
+    "option.repeat.0": "重複なし",
+    "option.repeat.1": "重複あり",
+    "option.figure.0": "書き出し",
+    "option.figure.1": "パスカルの三角形",
+    "preset.permutation": "順列",
+    "preset.combination": "組合せ",
+    "preset.multiset": "重複組合せ",
+    "preset.pascal": "パスカル",
+    "preset.inclusion": "包除原理",
+    "preset.pigeonhole": "鳩の巣原理",
+    "problem.repeat": "重複ありでは、選ぶ個数 r は 8 個まで。",
+    "result.select": "{kind}\n{count} 通り",
+    "result.inclusion": "1〜{max} のうち、{a}・{b}・{c} の少なくとも 1 つの倍数は {count} 個",
+    "result.pigeonhole": "{items} 個を {boxes} 箱に入れると、どれかの箱には必ず {least} 個以上入る",
+    "step.kind.title": "1. 条件から公式を決める",
+    "step.kind.text": "{kind}",
+    "step.formula.title": "2. 公式で数える",
+    "step.formula.text": "{formula} → {count} 通り",
+    "step.list.title": "3. 全部書き出して確かめる",
+    "step.list.text": "公式を使わずに 1 つずつ書き出すと {count} 通り（公式と一致）",
+    "step.list.many": "{limit} 通りより多いので、書き出しは省く。",
+    "step.pascal.title": "4. パスカルの恒等式",
+    "step.pascal.text": "C({n}, {r}) = C({n1}, {r1}) + C({n1}, {r}) = {x} + {y} = {count}",
+    "step.single.title": "1. 1 つずつの倍数",
+    "step.single.text": "1〜{max} のうち\n{a} の倍数 {na} 個、{b} の倍数 {nb} 個、{c} の倍数 {nc} 個",
+    "step.pair.title": "2. 2 つに共通（最小公倍数の倍数）",
+    "step.pair.text": "A と B：{ab} の倍数 {nab} 個\nB と C：{bc} の倍数 {nbc} 個\nC と A：{ca} の倍数 {nca} 個",
+    "step.triple.title": "3. 3 つに共通",
+    "step.triple.text": "{abc} の倍数 {nabc} 個",
+    "step.sum.title": "4. 足して、引いて、足す",
+    "step.sum.text": "{s1} − {s2} + {s3} = {count}",
+    "step.check.title": "5. 1 つずつ数えて確かめる",
+    "step.check.text": "どれの倍数でもない数は {none} 個 → {max} − {none} = {count}（一致）",
+    "step.spread.title": "1. なるべく均等に入れてみる",
+    "step.spread.text": "{items} = {boxes} × {q} + {rest}。いちばん均等に入れても、最大の箱は {least} 個になる。",
+    "step.next.title": "2. あと何個で増えるか",
+    "step.next.text": "必ず {want} 個以上にするには、{boxes} × {less} + 1 = {need} 個が要る。",
+    "choice.perm": "順列 P(n, r)：順番あり・重複なし",
+    "choice.seq": "重複順列 n^r：順番あり・重複あり",
+    "choice.comb": "組合せ C(n, r)：順番なし・重複なし",
+    "choice.multi": "重複組合せ H(n, r)：順番なし・重複あり",
+    "choice.up": "増える",
+    "choice.same": "変わらない",
+    "choice.down": "減る",
+    "fact.ways": "{n} 通り",
+    "fact.numbers": "{n} 個",
+    "fact.items": "{n} 個以上",
+    "scene.perm.0": "{n} 人から、1 位から {r} 位までの順位を決める（同じ順位は無い）",
+    "scene.perm.1": "{n} 枚の違うカードから {r} 枚を取り、横 1 列に並べる",
+    "scene.seq.0": "{n} 種類の文字を使って {r} 文字の列を作る（同じ文字を何度使ってもよい）",
+    "scene.seq.1": "{r} 問の問題に、それぞれ {n} 個の選択肢から 1 つずつ答える",
+    "scene.comb.0": "{n} 人から、{r} 人の係を選ぶ（係の仕事は全員同じ）",
+    "scene.comb.1": "{n} 冊の違う本から、持っていく {r} 冊を選ぶ",
+    "scene.multi.0": "{n} 種類の果物から、合計 {r} 個を買う（同じ種類を何個買ってもよい）",
+    "scene.multi.1": "区別できない玉 {r} 個を、{n} 個の違う箱に入れる（空の箱があってもよい）",
+    "board.tree": "樹形図",
+    "board.list": "書き出し",
+    "board.many": "多すぎるので書き出さない",
+    "board.pascal": "パスカルの三角形",
+    "board.outside": "どれでもない {n}",
+    "board.zero": "選び方は無い（0 通り）",
+    "board.boxes": "なるべく均等に入れたとき",
+    "predict.order": "通り数はどうなる？",
+    "predict.repeat": "通り数はどうなる？",
+    "predict.more": "通り数はどうなる？",
+    "predict.rest": "通り数はどうなる？",
+    "predict.duplicate": "少なくとも 1 つの倍数になる数は、どうなる？",
+    "predict.item": "必ず入る個数はどうなる？",
+    "predict.box": "必ず入る個数はどうなる？",
+    "why.order": "順番を区別しないと、並べ替えただけのものを 1 つとまとめて数える。選ぶのが 2 個以上なら減る。",
+    "why.repeat": "同じものを何度も選べると、選び方が増える。選ぶのが 1 個以下なら変わらない。",
+    "why.more": "並べる場合や重複ありの場合は、ふつう増える。重複なしの組合せでは、半分を越えると減っていき、種類の数より多くは選べない（0 通り）。",
+    "why.rest": "r 個を選ぶことは、残す n − r 個を選ぶことと同じなので、C(n, r) = C(n, n − r)。",
+    "why.duplicate": "C を A と同じにすると、C の倍数はすべて A に含まれる。C だけに入っていた数の分が減る。",
+    "why.item": "必ず入る個数は N ÷ k の切り上げ。割り切れているときに 1 個増やすと、1 つ増える。",
+    "why.box": "箱が増えると、分けて入れられるので、必ず入る個数は減るか、変わらない。",
+    "legend": "文字 a・b・c … は選ぶもの。ベン図の数字は、その部分だけに入る数の個数。パスカルの三角形の黄色は、いま数えている所と、足し合わせる 2 つ。",
+    "ideal": "要素を区別するか、重複してよいかが、はっきり決まっている場合だけを数える。一部だけ区別できない物が混ざるときは、公式をそのまま使わずに場合分けする。",
+    "exercise.legend": "図には、答えになる数を出していない。",
+    "exercise.which.title": "公式を選ぶ",
+    "exercise.which.description": "文を読んで、順番と重複の条件を見分ける。",
+    "exercise.which.prompt": "{scene}。\n通り数を求めるのに使うのは？",
+    "exercise.which.hint1": "選んだものの順番を入れ替えたら、別のものとして数えるか。",
+    "exercise.which.hint2": "同じものを 2 回以上選べるか。",
+    "exercise.which.hint3": "この 2 つの答えの組で、公式が決まる。",
+    "exercise.which.mistake.order": "順番を区別するかどうかが逆。入れ替えたら別のものになるかを考える。",
+    "exercise.which.mistake.repeat": "重複できるかどうかが逆。同じものを 2 回選べるかを考える。",
+    "exercise.which.mistake.both": "順番も重複も、条件が逆になっている。",
+    "exercise.count.title": "通り数を求める",
+    "exercise.count.description": "公式を選んで計算する。",
+    "exercise.count.prompt": "{scene}。\n何通りある？",
+    "exercise.count.hint1": "順番を区別するか、重複できるかを決める。",
+    "exercise.count.hint2": "順番ありなら掛け算、順番なしなら組合せの形になる。",
+    "exercise.count.hint3": "重複組合せは、玉と仕切りの並べ方に直す。仕切りは「種類の数 − 1」本。",
+    "exercise.count.mistake.order": "順番を区別するかどうかが逆の公式で計算した値。",
+    "exercise.count.mistake.repeat": "重複できるかどうかが逆の公式で計算した値。",
+    "exercise.count.mistake.both": "順番も重複も逆の公式で計算した値。",
+    "exercise.inclusion.title": "包除原理で数える",
+    "exercise.inclusion.description": "3 つの条件のどれかに当てはまる数を数える。",
+    "exercise.inclusion.prompt": "1〜{max} の整数のうち、{a}、{b}、{c} の少なくとも 1 つで割り切れる数は何個？",
+    "exercise.inclusion.hint1": "それぞれの倍数の個数を足す。",
+    "exercise.inclusion.hint2": "2 つに共通の数（最小公倍数の倍数）は 2 回数えているので、引く。",
+    "exercise.inclusion.hint3": "3 つに共通の数は引きすぎるので、最後に足す。",
+    "exercise.inclusion.mistake.triple": "3 つに共通の数を、最後に足し戻していない。",
+    "exercise.inclusion.mistake.add": "重なりを引いていない。",
+    "exercise.inclusion.mistake.sign": "3 つに共通の数を、足す代わりに引いている。",
+    "exercise.pigeonhole.title": "必ずそろう最小の人数",
+    "exercise.pigeonhole.description": "鳩の巣原理を逆に使う。",
+    "exercise.pigeonhole.prompt": "{boxes} 個の組のどれかに、全員が入る。どう分けても、{want} 人以上の組が必ず 1 つできるのは、最低何人いるとき？",
+    "exercise.pigeonhole.hint1": "「できない」入れ方のうち、いちばん人数が多いものを考える。",
+    "exercise.pigeonhole.hint2": "どの組も、目標より 1 人少ない人数でそろえる。",
+    "exercise.pigeonhole.hint3": "そこに 1 人増えると、必ずどこかの組が目標に届く。",
+    "exercise.pigeonhole.mistake.full": "全部の組が目標の人数になる必要は無い。どれか 1 つでよい。",
+    "exercise.pigeonhole.mistake.less": "この人数なら、どの組も目標より 1 人少ないままにできる。",
+    "exercise.pigeonhole.mistake.sum": "組の数と人数を足しても、必ずそろう人数にはならない。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：1.3 Combinations and Permutations",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_counting-combperm.html",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：1.5 Stars and Bars",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_stars-and-bars.html",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：1.1 Additive and Multiplicative Principles",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_counting-addmult.html",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "math.sets.binary-relation",
+      "math.logic.quantifiers-functions"
+    ],
+    "related": [
+      "math.number.modular"
+    ],
+    "simplifications": [
+      "選ぶものは、すべて区別できるか、すべて同じ種類として扱えるかのどちらかとする",
+      "書き出して確かめるのは 120 通りまで"
+    ]
+  }
+}

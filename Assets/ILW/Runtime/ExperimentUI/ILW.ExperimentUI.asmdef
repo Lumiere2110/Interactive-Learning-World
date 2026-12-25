@@ -7,6 +7,7 @@
         "ILW.Save",
         "ILW.Experiments",
         "ILW.Plots",
+        "ILW.Formulas",
         "ILW.Visualization",
         "ILW.LearningUI",
         "UnityEngine.UI"

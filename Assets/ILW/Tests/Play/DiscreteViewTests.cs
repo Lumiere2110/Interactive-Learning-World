@@ -1,0 +1,237 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using ILW.DiagramBoard;
+using ILW.ExperimentUI;
+using ILW.Experiments;
+using ILW.Game;
+using ILW.Learning.Core;
+using ILW.LearningUI;
+using ILW.LessonViews.Math.Discrete;
+using ILW.Lessons.Math.Discrete;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace ILW.Tests.Play
+{
+    /// <summary>情報数学（数学棟）の教材の画面：流れ・図・数式の表示・記号と表のボタン。</summary>
+    [Timeout(180000)]
+    public class DiscreteViewTests
+    {
+        private GameBootstrap game;
+        private HashSet<GameObject> before;
+        private static readonly string[] Ids = { PropositionLesson.IdText, FunctionLesson.IdText, ModularLesson.IdText, CountingLesson.IdText };
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
+            GameBootstrap.SceneLoader = _ => { };
+            GameBootstrap.FacilityOverride = GameBootstrap.Facility.Campus;
+            game = new GameObject("Game").AddComponent<GameBootstrap>();
+            game.ReadDeviceInput = false;
+            yield return null;
+            game.StartGame();
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.captureDeltaTime = 0f;
+            GameBootstrap.FacilityOverride = null;
+            GameBootstrap.SceneLoader = name => SceneManager.LoadScene(name);
+            foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
+                if (!before.Contains(go)) Object.Destroy(go);
+            yield return null;
+        }
+
+        private void Press(string name)
+        {
+            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name);
+            Assert.IsNotNull(b, "ボタン " + name + " が画面にある");
+            Assert.IsTrue(b.interactable, name + " を押せる");
+            b.onClick.Invoke();
+        }
+
+        private DiscreteView Open(string id)
+        {
+            var lesson = LessonId.Parse(id);
+            game.UseTerminal(game.Campus.TerminalOf(game.Plan.RoomOf(lesson)));
+            Press("Pick_" + id);
+            Assert.AreEqual(GameState.InLesson, game.States.State);
+            return (DiscreteView)game.LessonPanel.View;
+        }
+
+        private List<string> Buttons(string prefix) => game.LessonPanel.GetComponentsInChildren<Button>().Where(b => b.name.StartsWith(prefix)).Select(b => b.name).ToList();
+
+        /// <summary>図が黒板の中に収まっている。</summary>
+        private static void AssertInside(DiagramStage board, string what)
+        {
+            var e = board.Extent();
+            Assert.LessOrEqual(e.xMax, 2.9f, what + " 右"); Assert.GreaterOrEqual(e.xMin, -2.9f, what + " 左");
+            Assert.LessOrEqual(e.yMax, 2.2f, what + " 上"); Assert.GreaterOrEqual(e.yMin, -2.2f, what + " 下");
+        }
+
+        [UnityTest]
+        public IEnumerator 予測_実験_比較_確認問題が通しでできる([ValueSource(nameof(Ids))] string id)
+        {
+            var view = Open(id);
+            yield return null;
+            StringAssert.Contains("更新日", view.TheoryText);
+            Press("Step_experiment");
+            yield return null;
+            Assert.IsTrue(view.AnswersShown);
+            Assert.Greater(view.Board.PartCount, 5, "図がある");
+            Press("Step_predict");
+            Assert.IsFalse(view.AnswersShown, "予測を考えている間は答えを出さない");
+            view.Choose(view.Task.Correct);
+            Press("Pred_commit"); Press("Exp_apply");
+            Assert.IsTrue(view.AnswersShown);
+            Press("Exp_compare");
+            StringAssert.Contains("一致", view.CompareText);
+            Press("Cmp_again");
+            view.Choose(view.Task.Choices.First(c => !view.Task.IsCorrect(c.Id)).Id);
+            Press("Pred_commit"); Press("Exp_apply"); Press("Exp_compare");
+            StringAssert.Contains("外れ", view.CompareText);
+
+            Press("ViewTab_Exercise");
+            foreach (var b in Buttons("ExKind_"))
+            {
+                Press(b);
+                yield return null;
+                if (view.Board.PartCount > 0) AssertInside(view.Board, id + " " + b);
+                var e = (SingleChoice)view.Exercises.Current;
+                for (var h = 1; h <= 3; h++) Press("ExHint");
+                StringAssert.Contains(e.Hints[2], view.Exercises.HintText);
+                Press("ExChoice_" + e.Correct);
+                Press("ExCheck");
+                Assert.IsTrue(view.Exercises.LastGrade.Correct, b);
+            }
+            Assert.AreEqual(1, game.Progress.Lesson(LessonId.Parse(id)).Score(view.Exercises.Current.KindId).Correct);
+            game.CloseLesson();
+            yield return null;
+            Assert.IsEmpty(Object.FindObjectsByType<DiagramStage>(FindObjectsSortMode.None), "閉じると図を片づける");
+        }
+
+        [UnityTest]
+        public IEnumerator よく使う設定とボタンのすべてで_図は黒板に収まり_ボタンは列に収まる([ValueSource(nameof(Ids))] string id)
+        {
+            var view = Open(id);
+            yield return null;
+            Press("Step_experiment");
+            var presets = Buttons("Preset_");
+            Assert.GreaterOrEqual(presets.Count, 4);
+            foreach (var p in presets)
+            {
+                Press(p);
+                Assert.IsNotEmpty(view.ResultText);
+                foreach (var g in Buttons("Group_").DefaultIfEmpty(null).ToList())
+                {
+                    if (g != null) Press(g);
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    foreach (var name in Buttons("Val_").Concat(Buttons("Cyc_")).Concat(Buttons("Bit_")).ToList())
+                    {
+                        var b = game.LessonPanel.FindButton(name);
+                        if (b == null || !b.interactable || !b.gameObject.activeInHierarchy) continue;
+                        b.onClick.Invoke();
+                        AssertInside(view.Board, id + " " + p + " " + name);
+                    }
+                    Press(p);
+                    if (g != null) Press(g);
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    var column = (RectTransform)game.LessonPanel.FindButton("Step_theory").transform.parent.parent;
+                    foreach (var t in column.GetComponentsInChildren<Button>())
+                    {
+                        Vector3[] a = new Vector3[4], c = new Vector3[4];
+                        ((RectTransform)t.transform).GetWorldCorners(a); column.GetWorldCorners(c);
+                        Assert.GreaterOrEqual(a[0].y, c[0].y - 1f, id + " " + p + " " + g + " " + t.name + " が下にはみ出す");
+                    }
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator 理論の式は_分数などの形で欄の幅に収まり_文字の間も重ならない([ValueSource(nameof(Ids))] string id)
+        {
+            var view = Open(id);
+            for (var i = 0; i < 5; i++) yield return null;
+            var formulas = game.LessonPanel.GetComponentsInChildren<FormulaView>();
+            Assert.Greater(formulas.Length, 3);
+            foreach (var f in formulas)
+            {
+                var rect = ((RectTransform)f.transform).rect;
+                Assert.IsNotNull(f.Layout, f.name);
+                Assert.LessOrEqual(f.Layout.Width, rect.width + 0.5, f.Plain);
+                Assert.LessOrEqual(f.Layout.Height, rect.height + 0.5, f.Plain);
+                StringAssert.Contains(f.Plain, view.TheoryText);
+                foreach (var t in f.GetComponentsInChildren<Text>().Where(t => t.gameObject.activeInHierarchy))
+                    Assert.LessOrEqual(t.preferredWidth, t.rectTransform.rect.width + 2f, f.Plain + "「" + t.text + "」");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator 命題論理_記号のボタンで式が変わり_反例の行に印が付く()
+        {
+            var view = Open(PropositionLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_contra");
+            Assert.IsFalse(view.Board.Names.Any(n => n.StartsWith("Diff_")), "対偶は同値");
+            Press("Preset_converse");
+            Assert.AreEqual(2, view.Board.Names.Count(n => n.StartsWith("Diff_")), "逆は 2 行で違う");
+            var f = view.Board.TextOf("F");
+            Press("Group_f");
+            Press("Cyc_f0");
+            Assert.AreNotEqual(f, view.Board.TextOf("F"));
+            Press("Step_predict");
+            Assert.AreEqual("?", view.Board.TextOf("Fv_0_text"), "予測の間は答えを隠す");
+            Press("Step_experiment");
+            Press("Preset_table");
+            Press("Group_table");
+            var was = view.Board.TextOf("Fv_0_text");
+            Press("Bit_t_0");
+            Assert.AreNotEqual(was, view.Board.TextOf("Fv_0_text"));
+            Assert.IsNull(Buttons("Group_").FirstOrDefault(n => n == "Group_f"), "使わないまとまりは出さない");
+        }
+
+        [UnityTest]
+        public IEnumerator 写像_剰余_数え上げの図は_計算の結果と同じ()
+        {
+            var f = Open(FunctionLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_notmap");
+            Assert.IsTrue(f.Board.Names.Any(n => n.StartsWith("A_") && !n.EndsWith("_text") && f.Board.ColorOf(n) == DiagramStage.Bad), "写像でない理由の要素が赤い");
+            game.CloseLesson();
+            yield return null;
+            var m = Open(ModularLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_many");
+            Assert.AreEqual(2, m.Board.Names.Count(n => n.StartsWith("Solution_")));
+            game.CloseLesson();
+            yield return null;
+            var c = Open(CountingLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_multiset");
+            var ways = ((CountingResult)game.Session.Snapshot.Result).List.Count;
+            Assert.AreEqual(ways, c.Board.Names.Count(n => n.StartsWith("Leaf_")), "樹形図の葉の数 = 通り数");
+        }
+
+        [UnityTest]
+        public IEnumerator 正面から図の大きさに合わせて見る()
+        {
+            Open(PropositionLesson.IdText);
+            yield return null;
+            Assert.AreEqual(0f, game.CameraRig.ObservePitch, 0.01f);
+            Assert.AreEqual(5.2f, game.CameraRig.ObserveDistance, 0.01f);
+        }
+    }
+}

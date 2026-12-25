@@ -15,7 +15,7 @@ namespace ILW.Learning.Core.Data
     ///   "id": "math.sets.binary-relation", "unit": "...", "title": "...", "summary": "...",
     ///   "goals": ["..."],
     ///   "terms": [{"term": "...", "definition": "..."}],
-    ///   "formulas": [{"name": "...", "expression": "...", "meaning": "..."}],
+    ///   "formulas": [{"name": "...", "expression": "...", "meaning": "...", "layout": "（無くてもよい。\\frac などを使う形）"}],
     ///   "sections": [{"heading": "...", "body": "..."}],
     ///   "parameters": {"size": {"label": "...", "help": "...", "choices": {"id": "表示名"}}},
     ///   "texts": {"キー": "文章テンプレート（{名前} に値が入る）"}   … 省略可
@@ -71,10 +71,10 @@ namespace ILW.Learning.Core.Data
 
             var formulas = new List<LessonFormula>();
             foreach (var (item, path) in Array(root, "formulas", "", p, requireNonEmpty: false))
-                if (Object(item, path, new[] { "name", "expression", "meaning" }, p))
+                if (Object(item, path, new[] { "name", "expression", "meaning", "layout" }, p))
                 {
                     var n = String(item, "name", path, p); var e = String(item, "expression", path, p); var m = String(item, "meaning", path, p);
-                    if (n != null && e != null && m != null) formulas.Add(new LessonFormula(n, e, m));
+                    if (n != null && e != null && m != null) formulas.Add(new LessonFormula(n, e, m, item["layout"] == null ? null : String(item, "layout", path, p)));
                 }
 
             var sections = new List<LessonSection>();

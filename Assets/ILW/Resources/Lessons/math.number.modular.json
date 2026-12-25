@@ -1,0 +1,259 @@
+{
+  "id": "math.number.modular",
+  "unit": "整数",
+  "title": "剰余算と合同式",
+  "summary": "余りだけに注目する計算を、時計盤の図で確かめる。互除法、逆元、べき乗の余りまで、1 段ずつ手順を見る。",
+  "goals": [
+    "負の数も含めて、余りを 0 以上 m 未満で求められる",
+    "互除法で最大公約数を求め、ax + by = gcd(a, b) の形に直せる",
+    "一次合同式 ax ≡ b の解が何個あるかを、gcd から判定できる",
+    "大きなべき乗の余りを、繰り返し二乗法とオイラーの定理で計算できる"
+  ],
+  "terms": [
+    {
+      "term": "a ≡ b (mod m)",
+      "definition": "a と b を m で割った余りが等しいこと。a − b が m で割り切れることと同じ。"
+    },
+    {
+      "term": "法",
+      "definition": "割る数 m のこと。時計なら 12。"
+    },
+    {
+      "term": "最大公約数 gcd(a, b)",
+      "definition": "a と b の両方を割り切る、いちばん大きい数。1 なら「互いに素」という。"
+    },
+    {
+      "term": "互除法",
+      "definition": "gcd(a, b) = gcd(b, a mod b) を、余りが 0 になるまで繰り返す方法。"
+    },
+    {
+      "term": "逆元",
+      "definition": "a を掛けると余りが 1 になる数。a と m が互いに素のときだけある。割り算の代わりに使う。"
+    },
+    {
+      "term": "オイラーの関数 φ(m)",
+      "definition": "1〜m のうち、m と互いに素な数の個数。m が素数なら m − 1。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "割り算",
+      "expression": "a = q m + r （0 ≤ r < m）",
+      "meaning": "q が商、r が余り。a が負でも、余りは 0 以上にする。",
+      "layout": "a = q m + r （0 ≤ r < m）"
+    },
+    {
+      "name": "合同式",
+      "expression": "a ≡ b (mod m) ⇔ m ∣ (a − b)",
+      "meaning": "差が m の倍数。縦線は「左が右を割り切る」。",
+      "layout": "a ≡ b (mod m) ⇔ m ∣ (a − b)"
+    },
+    {
+      "name": "互除法",
+      "expression": "gcd(a, b) = gcd(b, a mod b)",
+      "meaning": "余りに置きかえても、最大公約数は変わらない。",
+      "layout": "gcd(a, b) = gcd(b, a mod b)"
+    },
+    {
+      "name": "拡張互除法",
+      "expression": "a x + b y = gcd(a, b)",
+      "meaning": "互除法を逆にたどると、この x と y が見つかる。",
+      "layout": "a x + b y = gcd(a, b)"
+    },
+    {
+      "name": "一次合同式",
+      "expression": "a x ≡ b (mod m)",
+      "meaning": "gcd(a, m) が b を割り切れば gcd(a, m) 個の解があり、割り切らなければ解は無い。",
+      "layout": "a x ≡ b (mod m)"
+    },
+    {
+      "name": "逆元",
+      "expression": "a a^(−1) ≡ 1 (mod m)",
+      "meaning": "a と m が互いに素のとき、両辺に掛けると a を消せる。",
+      "layout": "a a^{−1} ≡ 1 (mod m)"
+    },
+    {
+      "name": "オイラーの関数",
+      "expression": "φ(m) = m (1 − 1/p) (1 − 1/q) ⋯",
+      "meaning": "p、q、… は m を割り切る素数。",
+      "layout": "φ(m) = m \\paren{1 − \\frac{1}{p}} \\paren{1 − \\frac{1}{q}} ⋯"
+    },
+    {
+      "name": "オイラーの定理",
+      "expression": "a^(φ(m)) ≡ 1 (mod m)",
+      "meaning": "a と m が互いに素のとき。m が素数 p なら a^(p−1) ≡ 1（フェルマーの小定理）。",
+      "layout": "a^{φ(m)} ≡ 1 (mod m)"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "割り算をしてはいけない",
+      "body": "2x ≡ 4 (mod 6) を 2 で割って x ≡ 2 とすると、x ≡ 5 を見落とす。a と m が互いに素のときだけ、逆元を掛けて a を消せる。"
+    },
+    {
+      "heading": "どこで使うか",
+      "body": "ハッシュ表の置き場所、曜日の計算、公開鍵暗号など。実際の暗号では 2048 ビットを超えるような大きな数を使い、総当たりでは調べ切れない。ここでは手で確かめられる小さな数を使う。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "計算の種類",
+      "help": "余り、互除法、一次合同式、べき乗の余り。"
+    },
+    "a": {
+      "label": "a",
+      "help": "−1000〜1000。"
+    },
+    "b": {
+      "label": "b",
+      "help": "−1000〜1000。"
+    },
+    "m": {
+      "label": "法 m",
+      "help": "2〜60。"
+    },
+    "e": {
+      "label": "指数 e",
+      "help": "0〜100。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "余りと合同",
+    "option.mode.1": "互除法",
+    "option.mode.2": "一次合同式",
+    "option.mode.3": "べき乗の余り",
+    "preset.remainder": "負の数の余り",
+    "preset.euclid": "互除法",
+    "preset.linear": "解が 1 つ",
+    "preset.many": "解が 2 つ",
+    "preset.power": "べき乗",
+    "problem.zero": "0 と 0 の最大公約数は決まらない。どちらかを 0 以外にする。",
+    "result.remainder": "{a} mod {m} = {ra}、{b} mod {m} = {rb}\n{a} {sign} {b} (mod {m})",
+    "result.euclid": "gcd({a}, {b}) = {g}\nx = {x}、y = {y}",
+    "result.linear": "{a}x ≡ {b} (mod {m})\n0 以上 {m} 未満の解は {count} 個：{x}",
+    "result.power": "{a}^{e} mod {m} = {r}",
+    "step.divide.title": "1. 商と余り",
+    "step.divide.text": "{a} = {qa} × {m} + {ra}\n{b} = {qb} × {m} + {rb}",
+    "step.difference.title": "2. 差で確かめる",
+    "step.difference.text": "{a} − {b} = {d} は {m} の{yes}",
+    "step.sumproduct.title": "3. 余りだけで和と積を計算",
+    "step.sumproduct.text": "和：{ra} + {rb} の余りは {sum}\n積：{ra} × {rb} の余りは {product}",
+    "step.clang.title": "C 言語の % との違い",
+    "step.clang.text": "数学の余りは {r}。C 言語の {a} % {m} は {c}（割られる数と同じ符号になる）。",
+    "step.euclid.title": "1. 割り算を繰り返す",
+    "step.euclid.zero": "片方が 0 なので、もう片方の大きさがそのまま最大公約数。",
+    "step.gcd.title": "2. 最大公約数",
+    "step.gcd.text": "余りが 0 になったときの割る数 → {g}",
+    "step.extended.title": "3. 逆にたどる（拡張互除法）",
+    "step.extended.text": "{a} × {x} + {b} × {y} = {g}",
+    "step.lineargcd.title": "1. 最大公約数",
+    "step.lineargcd.text": "gcd({a}, {m}) = {g}",
+    "step.solve.title": "2. 解があるか",
+    "step.solve.none": "{b} は {g} で割り切れない → 解は無い",
+    "step.solve.some": "{b} は {g} で割り切れる → 解は {g} 個。いちばん小さい x = {x} を入れると、左辺の余りは {ax}、右辺の余りも {rb}（mod {m}）",
+    "step.inverse.title": "3. 逆元",
+    "step.inverse.yes": "{a} × {i} ≡ 1 (mod {m}) なので、逆元は {i}。両辺に掛けると x が出る。",
+    "step.inverse.no": "gcd({a}, {m}) = {g} が 1 ではないので、逆元は無い。",
+    "step.binary.title": "1. 指数を 2 の累乗の和にする",
+    "step.binary.text": "{e} = {list}",
+    "step.square.title": "2. 2 乗を繰り返す",
+    "step.square.text": "{list}",
+    "step.square.zero": "0 乗なので、2 乗は要らない。",
+    "step.multiply.title": "3. 使う段だけ掛ける",
+    "step.multiply.text": "{list} ≡ {r} (mod {m})",
+    "step.euler.title": "4. オイラーの定理で確かめる",
+    "step.euler.yes": "φ({m}) = {phi} なので {a}^{phi} ≡ 1。指数は {phi} で割った余りにしてよく、{a}^{e} ≡ {a}^{small}。",
+    "step.euler.no": "{a} と {m} は互いに素ではないので、オイラーの定理は使えない。",
+    "word.multiple": "倍数 → 合同",
+    "word.notmultiple": "倍数ではない → 合同ではない",
+    "word.used": "← 使う",
+    "choice.same": "変わらない",
+    "choice.up": "大きくなる",
+    "choice.down": "小さくなる",
+    "choice.none": "なし（0 個）",
+    "choice.one": "1 個",
+    "choice.many": "2 個以上",
+    "fact.remainder": "余り {n}",
+    "fact.gcd": "最大公約数 {n}",
+    "fact.solutions": "解 {n} 個",
+    "board.quotient": "商 × 割る数 ＋ 余り",
+    "board.square": "2 乗の繰り返し",
+    "board.use": "使う",
+    "board.table": "x と ax の余り",
+    "board.solutions": "緑が解",
+    "predict.am": "a の余りはどうなる？",
+    "predict.a1": "a の余りはどうなる？",
+    "predict.add": "最大公約数は何倍になる？",
+    "predict.double": "最大公約数は何倍になる？",
+    "predict.b1": "0 以上 m 未満の解は何個になる？",
+    "predict.phi": "べき乗の余りはどうなる？",
+    "predict.em": "べき乗の余りはどうなる？",
+    "why.am": "m を足しても、時計盤をちょうど 1 周するだけなので、余りは同じ。",
+    "why.a1": "1 目盛り進む。余りが m − 1 だったときだけ、0 に戻って小さくなる。",
+    "why.add": "a と b の公約数は、a + b と b の公約数でもある。互除法が使える理由と同じ。",
+    "why.double": "a = g a1、b = g b1 とすると、2 倍した数の最大公約数は 2g。",
+    "why.b1": "解の数は、b が gcd(a, m) で割り切れるかどうかで決まる。割り切れれば gcd(a, m) 個、そうでなければ 0 個。",
+    "why.phi": "a と m が互いに素なら a^φ(m) ≡ 1。指数に φ(m) を足しても余りは変わらない。",
+    "why.em": "指数は m ではなく φ(m) ごとに繰り返す。指数を m で割ってはいけない。",
+    "legend": "円の目盛りは 0〜m−1（m が 24 より大きいときは、数字を間引く）。橙＝a の余り、水色＝b の余り、緑＝解。べき乗の矢印は、a を 1 回掛けるごとの動き。",
+    "ideal": "小さな整数だけを扱う。計算はすべて整数で行い、誤差は無い。",
+    "exercise.legend": "図には、答えになる印を出していない。",
+    "exercise.negative.title": "負の数の余り",
+    "exercise.negative.description": "余りを 0 以上 m 未満にそろえる。",
+    "exercise.negative.prompt": "{a} を {m} で割った余り（0 以上 {m} 未満）は？",
+    "exercise.negative.hint1": "余りは 0 以上にする。",
+    "exercise.negative.hint2": "割る数の倍数のうち、割られる数以下でいちばん大きいものを探す。",
+    "exercise.negative.hint3": "割られる数から、その倍数を引く。",
+    "exercise.negative.mistake.sign": "負のまま残している。割る数を 1 回足すと、0 以上になる。",
+    "exercise.negative.mistake.abs": "選んだ値は、符号を無視したときの余り。負の数では、割る数から引いた値になる。",
+    "exercise.negative.mistake.quotient": "選んだ値は商。余りを答える。",
+    "exercise.inverse.title": "逆元を求める",
+    "exercise.inverse.description": "掛けると余りが 1 になる数を求める。",
+    "exercise.inverse.prompt": "{a}x ≡ 1 (mod {m}) となる x（1 以上 {m} 未満）は？",
+    "exercise.inverse.hint1": "割る数と、掛けられる数で互除法を行う。",
+    "exercise.inverse.hint2": "余りが 1 になった式を、逆にたどる。",
+    "exercise.inverse.hint3": "係数が負になったら、割る数を足して 0 以上にする。",
+    "exercise.inverse.mistake.minus": "符号が逆。この数を掛けると、余りは 1 ではなく m − 1 になる。",
+    "exercise.inverse.mistake.self": "同じ数を 2 回掛けても、余りは 1 にならない。",
+    "exercise.inverse.mistake.next": "1 だけ違う。実際に掛けて、余りが 1 になるかを確かめる。",
+    "exercise.linear.title": "一次合同式の解の数",
+    "exercise.linear.description": "gcd から解の個数を判定する。",
+    "exercise.linear.prompt": "{a}x ≡ {b} (mod {m}) の解は、0 以上 {m} 未満に何個ある？",
+    "exercise.linear.hint1": "はじめに、x の係数と法の最大公約数を求める。",
+    "exercise.linear.hint2": "右辺がその数で割り切れるかを見る。",
+    "exercise.linear.hint3": "割り切れれば、解の数は最大公約数と同じ。",
+    "exercise.linear.mistake.one": "解がちょうど 1 個なのは、係数と法が互いに素のときだけ。",
+    "exercise.linear.mistake.none": "右辺は最大公約数で割り切れるので、解はある。",
+    "exercise.linear.mistake.gcd": "右辺が最大公約数で割り切れないので、解は無い。",
+    "exercise.linear.mistake.all": "すべての x が解になるわけではない。",
+    "exercise.power.title": "べき乗の余り",
+    "exercise.power.description": "指数を小さくしてから計算する。",
+    "exercise.power.prompt": "{a}^{e} を {m} で割った余りは？",
+    "exercise.power.hint1": "法は素数なので、フェルマーの小定理が使える。",
+    "exercise.power.hint2": "指数を、法より 1 小さい数で割った余りに置きかえる。",
+    "exercise.power.hint3": "残った指数で、2 乗を使いながら計算する。",
+    "exercise.power.mistake.exponent": "指数を法で割った余りにしている。割るのは「法 − 1」の方。",
+    "exercise.power.mistake.times": "選んだ値は、掛け算 a × e の余り。a を e 回掛ける。",
+    "exercise.power.mistake.once": "a を 1 回多く掛けている。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "Discrete Mathematics: An Open Introduction（第 3 版）：5.2 Introduction to Number Theory",
+        "url": "https://discrete.openmathbooks.org/dmoi3/sec_addtops-numbth.html",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [],
+    "related": [
+      "math.sets.binary-relation",
+      "math.counting.basics"
+    ],
+    "simplifications": [
+      "手で確かめられる小さな整数だけを扱う",
+      "余りは 0 以上 m 未満の数で表す"
+    ]
+  }
+}
