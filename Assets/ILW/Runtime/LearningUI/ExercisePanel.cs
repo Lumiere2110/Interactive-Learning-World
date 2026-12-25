@@ -47,6 +47,9 @@ namespace ILW.LearningUI
         private static readonly Color CorrectColor = new Color(0.49f, 0.89f, 0.55f);
         private static readonly Color WrongColor = new Color(1f, 0.42f, 0.37f);
         public const int MaxNumber = 99;
+        private const int ChoiceFont = 20;
+        /// <summary>選択肢の文字はこれより小さくしない（入らなければ並べ方を変える）。</summary>
+        public const int ChoiceMinFont = 16;
 
         private readonly LessonViewContext context;
         private readonly IAssessable assessable;
@@ -104,12 +107,7 @@ namespace ILW.LearningUI
         public void BuildRight(Transform right)
         {
             UiKit.Heading(right, "問題の種類");
-            var kinds = UiKit.Row(right, "ExerciseKinds", 42);
-            foreach (var k in assessable.ExerciseKinds)
-            {
-                var id = k.Id;
-                kindButtons[id] = UiKit.Button(kinds, "ExKind_" + id, k.Title, () => Start(id, NewSeed()), 17);
-            }
+            BuildKinds(right);
             score = UiKit.Label(right, "ExerciseScore", "", 16, UiKit.SubTextColor);
             prompt = UiKit.Label(right, "ExercisePrompt", "", 19, UiKit.TextColor);
             prompt.lineSpacing = 1.1f;
@@ -133,6 +131,41 @@ namespace ILW.LearningUI
             feedback.lineSpacing = 1.1f;
         }
 
+        /// <summary>種類のボタン：名前が 1 行に入るなら横 1 列、入らなければ 3 個ずつ並べる（文字を縮めて切らない）。</summary>
+        private void BuildKinds(Transform right)
+        {
+            const int font = 17, minFont = 14, columns = 3;
+            var width = UiKit.SmallScreen ? UiKit.SmallPaneContent - 8f : 476f;
+            var kinds = assessable.ExerciseKinds;
+            var row = UiKit.Row(right, "ExerciseKinds", 42);
+            foreach (var k in kinds)
+            {
+                var id = k.Id;
+                kindButtons[id] = UiKit.Button(row, "ExKind_" + id, k.Title, () => Start(id, NewSeed()), font);
+            }
+            var longest = kindButtons.Values.Max(b => b.GetComponentInChildren<Text>().preferredWidth) * minFont / font;
+            if (longest <= (width - 6f * (kinds.Count - 1)) / kinds.Count - 12f) return;
+            var grid = UiKit.Grid(right, "ExerciseKindGrid", new Vector2((width - 6f * (columns - 1)) / columns, 52), columns, 6f);
+            foreach (var k in kinds)
+            {
+                kindButtons[k.Id].transform.SetParent(grid.transform, false);
+                Wrap(kindButtons[k.Id], UiKit.SmallScreen ? 16 : 15);
+            }
+            Fit(grid, (kinds.Count + columns - 1) / columns, grid.cellSize.y);
+            row.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// ボタンの文字を決まった大きさで折り返す。自動で縮める設定のままだと、空白の無い日本語は 1 つの長い単語とみなされ、
+        /// 折り返す前にいちばん小さい文字まで縮むため。
+        /// </summary>
+        private static void Wrap(Button b, int size)
+        {
+            var t = b.GetComponentInChildren<Text>();
+            t.resizeTextForBestFit = false;
+            t.fontSize = size;
+        }
+
         /// <summary>種（問題番号）。同じ番号なら同じ問題になる。</summary>
         private int NewSeed() => unchecked(Environment.TickCount * 31 + ++seedCounter * 7919) & int.MaxValue;
 
@@ -152,19 +185,42 @@ namespace ILW.LearningUI
             UiKitClear(choiceGrid.transform);
             choiceButtons.Clear();
             var choices = Current.Choices;
-            // 短い名前（頂点の名前など）は1行に並べ、長い名前は2列にする
-            var compact = choices.Count > 0 && choices.All(c => c.Label.Length <= 2);
-            choiceGrid.cellSize = compact ? new Vector2(58, 36) : new Vector2(236, 36);
-            choiceGrid.constraintCount = compact ? 8 : 2;
-            var rows = choices.Count == 0 ? 0 : (choices.Count + choiceGrid.constraintCount - 1) / choiceGrid.constraintCount;
-            Fit(choiceGrid, rows, 36);
             foreach (var c in choices)
             {
                 var id = c.Id;
-                choiceButtons[id] = UiKit.Button(choiceGrid.transform, "ExChoice_" + id, c.Label, () => ToggleChoice(id), 20);
+                choiceButtons[id] = UiKit.Button(choiceGrid.transform, "ExChoice_" + id, c.Label, () => ToggleChoice(id), ChoiceFont);
             }
+            LayoutChoices(choices);
             BuildMatrix();
             ResetAnswer();
+        }
+
+        /// <summary>
+        /// 選択肢の並べ方：短い名前（頂点の名前など）は 1 行に 8 個、ふつうの名前は 2 列、
+        /// 長い名前（式や文）は 1 列。1 列でも 1 行に入らなければ高さを増やして折り返す（文字を縮めて切らない）。
+        /// </summary>
+        private void LayoutChoices(IReadOnlyList<ExerciseChoice> choices)
+        {
+            var compact = choices.Count > 0 && choices.All(c => c.Label.Length <= 2);
+            var cell = new Vector2(compact ? 58 : 236, 36);
+            var columns = compact ? 8 : 2;
+            if (!compact && choices.Count > 0)
+            {
+                // 文字を ChoiceMinFont まで縮めたときの、いちばん長い選択肢の幅（ボタンの左右の余白は 12）
+                var width = choiceButtons.Values.Max(b => b.GetComponentInChildren<Text>().preferredWidth) * ChoiceMinFont / ChoiceFont;
+                if (width > cell.x - 12f)
+                {
+                    columns = 1;
+                    cell.x = UiKit.SmallScreen ? UiKit.SmallPaneContent - 8f : 476f;
+                    // 折り返すと行の終わりが余るので、少し余裕を見て行数を決める
+                    var lines = width <= cell.x - 12f ? 1 : Mathf.CeilToInt(width / (cell.x - 12f) * 1.1f);
+                    cell.y = 36f + (lines - 1) * 24f;
+                    if (lines > 1) foreach (var b in choiceButtons.Values) Wrap(b, ChoiceMinFont);
+                }
+            }
+            choiceGrid.cellSize = cell;
+            choiceGrid.constraintCount = columns;
+            Fit(choiceGrid, (choices.Count + columns - 1) / columns, cell.y);
         }
 
         private void BuildMatrix()
