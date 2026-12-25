@@ -11,7 +11,7 @@ namespace ILW.PhysicsBoard
     /// 盤の上の 3D 表示の部品（計算はしない。渡された値を表示の約束どおりに置くだけ）。
     /// ステージの原点が盤の中心。盤の (x, y) [m] はローカルの (x, 高さ, y) × <see cref="CoulombDisplay.BoardToWorld"/>（+y は奥）。
     /// </summary>
-    public sealed class BoardStage : MonoBehaviour
+    public sealed partial class BoardStage : MonoBehaviour
     {
         public static readonly Color FieldColor = new Color(0.30f, 0.85f, 0.95f);
         public static readonly Color NetColor = new Color(0.18f, 0.72f, 0.36f);

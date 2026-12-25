@@ -53,7 +53,8 @@ namespace ILW.LearningUI
         private readonly Dictionary<string, Button> kindButtons = new Dictionary<string, Button>();
         private readonly Dictionary<string, Button> choiceButtons = new Dictionary<string, Button>();
         private readonly HashSet<string> selected = new HashSet<string>(StringComparer.Ordinal);
-        private Text score, prompt, legend, feedback, matrixHeading, numberText;
+        private Text score, prompt, legend, feedback, matrixHeading, numberText, hintText;
+        private Button hintButton;
         private GridLayoutGroup choiceGrid, matrixGrid;
         private RectTransform numberRow;
         private Button noNumber;
@@ -80,6 +81,10 @@ namespace ILW.LearningUI
         public bool NoNumber { get; private set; }
         /// <summary>解答の表（複製）。</summary>
         public bool[,] Marks => marks == null ? null : (bool[,])marks.Clone();
+        /// <summary>今の問題で見たヒントの数。</summary>
+        public int HintsShown { get; private set; }
+        public string HintText => UiKit.Plain(hintText);
+        private IReadOnlyList<string> Hints => (Current as IHintedExercise)?.Hints ?? Array.Empty<string>();
         public Button Cell(int a, int b) => cells[a, b];
         public string PromptText => UiKit.Plain(prompt);
         public string FeedbackText => UiKit.Plain(feedback);
@@ -120,6 +125,8 @@ namespace ILW.LearningUI
             UiKit.Button(actions, "ExCheck", "答え合わせ", Check, 20);
             UiKit.Button(actions, "ExRetry", "解答を戻す", ResetAnswer, 18);
             UiKit.Button(actions, "ExNext", "次の問題 ▶", () => Start(Current.KindId, NewSeed()), 20);
+            hintButton = UiKit.Button(UiKit.Row(right, "ExerciseHint", 38), "ExHint", "", ShowHint, 17);
+            hintText = UiKit.Label(right, "ExerciseHintText", "", 17, UiKit.WarningColor);
             feedback = UiKit.Label(right, "ExerciseFeedback", "", 17, UiKit.TextColor);
             feedback.lineSpacing = 1.1f;
         }
@@ -138,6 +145,7 @@ namespace ILW.LearningUI
         {
             Current = assessable.CreateExercise(kindId, seed);
             recorded = false;
+            HintsShown = 0;
 
             UiKitClear(choiceGrid.transform);
             choiceButtons.Clear();
@@ -267,6 +275,14 @@ namespace ILW.LearningUI
             }
         }
 
+        /// <summary>次のヒントを 1 つ見せる（答えの前に、少しずつ）。</summary>
+        public void ShowHint()
+        {
+            if (HintsShown >= Hints.Count) return;
+            HintsShown++;
+            Refresh();
+        }
+
         /// <summary>答え合わせ。採点は問題が行う。成績に数えるのは1問につき最初の答え合わせだけ。</summary>
         public void Check()
         {
@@ -308,6 +324,12 @@ namespace ILW.LearningUI
                     hooks.PaintCell(e, marks, cells[a, b], a, b);
 
             hooks.Draw(e, e.Format == AnswerFormat.Matrix ? marks : null);
+
+            hintButton.transform.parent.gameObject.SetActive(Hints.Count > 0);
+            hintButton.interactable = HintsShown < Hints.Count;
+            UiKit.SetButtonText(hintButton, HintsShown == 0 ? "ヒントを見る（全部で " + Hints.Count + " つ）" : HintsShown < Hints.Count ? "次のヒントを見る（" + HintsShown + " / " + Hints.Count + "）" : "ヒントは全部見た");
+            hintText.gameObject.SetActive(HintsShown > 0);
+            UiKit.SetWrapped(hintText, string.Join("\n", Hints.Take(HintsShown).Select((h, i) => "ヒント" + (i + 1) + "：" + h)));
 
             if (LastGrade == null)
             {

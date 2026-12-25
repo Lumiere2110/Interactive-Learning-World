@@ -9,6 +9,7 @@
         "ILW.Models.Eng",
         "ILW.Models.Physics",
         "ILW.Experiments",
+        "ILW.Plots",
         "ILW.Lessons.Math.Sets",
         "ILW.Lessons.Info.Graph",
         "ILW.Lessons.Eng.Circuit",

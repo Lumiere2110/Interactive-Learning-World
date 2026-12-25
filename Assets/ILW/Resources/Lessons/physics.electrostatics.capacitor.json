@@ -1,0 +1,207 @@
+{
+  "id": "physics.electrostatics.capacitor",
+  "unit": "電位・コンデンサ",
+  "title": "平行板コンデンサと誘電体",
+  "summary": "電源で充電したコンデンサの間隔と誘電体を変える。電源をつないだままと、切ってからで、何が変わり何が変わらないかを比べる。",
+  "goals": [
+    "静電容量 C = ε0εrS/d を、単位を直して計算できる",
+    "電源をつないだままなら V が、切ってからなら Q が変わらないことを使い分けられる",
+    "間隔や誘電体を変えたときの Q・V・E・U の変わり方を予測できる",
+    "直列・並列の合成容量を求められる"
+  ],
+  "terms": [
+    {
+      "term": "静電容量",
+      "definition": "1 V あたりにためられる電気量。C = Q/V。単位は F（ファラド）。1 pF = 10^-12 F。"
+    },
+    {
+      "term": "誘電体",
+      "definition": "極板の間に入れる絶縁体。電場を弱めるので、同じ電圧でより多くの電気量をためられる。"
+    },
+    {
+      "term": "比誘電率 εr",
+      "definition": "すき間を誘電体で満たしたとき、静電容量が真空の何倍になるか。真空は 1。"
+    },
+    {
+      "term": "静電エネルギー",
+      "definition": "充電したコンデンサがもつエネルギー。U = QV/2。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "静電容量",
+      "expression": "C = ε0 εr S/d",
+      "meaning": "面積 S と比誘電率に比例し、間隔 d に反比例する。1 cm² = 10^-4 m²。"
+    },
+    {
+      "name": "電気量・電場",
+      "expression": "Q = CV、E = V/d",
+      "meaning": "E は極板の間の電場。"
+    },
+    {
+      "name": "静電エネルギー",
+      "expression": "U = QV/2 = CV²/2 = Q²/(2C)",
+      "meaning": "V が一定なら C に比例、Q が一定なら C に反比例する。"
+    },
+    {
+      "name": "合成容量",
+      "expression": "並列：C = C1 + C2、直列：1/C = 1/C1 + 1/C2",
+      "meaning": "抵抗の合成とは、直列と並列が逆の形になる。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "変わらない量を先に決める",
+      "body": "電源をつないだままなら、電圧 V が電源の電圧のまま変わらない。電源を切ると、電気量 Q の行き場が無いので Q が変わらない。まずこれを決めてから、ほかの量を求める。"
+    },
+    {
+      "heading": "エネルギーのゆくえ",
+      "body": "電源を切ってから極板を引き離すと、引き合う力に逆らって手がした仕事の分だけ U が増える。つないだままなら、電源もエネルギーをやりとりする。"
+    },
+    {
+      "heading": "図の約束",
+      "body": "左が変える前、右が変えた後。間隔は 15 倍、極板の 1 辺は 2.4 倍に拡大している。"
+    }
+  ],
+  "parameters": {
+    "s": {
+      "label": "極板の面積 S",
+      "help": "10〜200 cm²（10 cm² ずつ）。"
+    },
+    "v": {
+      "label": "電源の電圧 V0",
+      "help": "1〜100 V。"
+    },
+    "d1": {
+      "label": "はじめの間隔 d",
+      "help": "1〜20 mm。"
+    },
+    "e1": {
+      "label": "はじめの比誘電率",
+      "help": "1〜10（1 は真空）。"
+    },
+    "sw": {
+      "label": "電源",
+      "help": "つないだまま・切ってから。"
+    },
+    "d2": {
+      "label": "あとの間隔 d",
+      "help": "1〜20 mm。"
+    },
+    "e2": {
+      "label": "あとの比誘電率",
+      "help": "1〜10。"
+    }
+  },
+  "texts": {
+    "group.before": "はじめ（充電）",
+    "group.after": "あと（変える）",
+    "option.sw.0": "電源をつないだまま",
+    "option.sw.1": "電源を切ってから",
+    "preset.cut": "切って誘電体",
+    "preset.connected": "つないで誘電体",
+    "preset.cut.gap": "切って広げる",
+    "preset.connected.gap": "つないで広げる",
+    "result": "はじめ → あと の変わり方\n静電容量 C：{c}\n電気量 Q：{q}\n電圧 V：{v}\n電場 E：{e}\n静電エネルギー U：{u}",
+    "edge": "（注意：間隔が極板の大きさに比べて広いので、実物では端の電場の広がりが無視できない）",
+    "step.before.title": "1. 電源につないで充電",
+    "step.after.cut.title": "2. 電源を切ってから変える（Q が一定）",
+    "step.after.connected.title": "2. つないだまま変える（V が一定）",
+    "step.energy.title": "3. エネルギー",
+    "step.energy.cut": "U の変化 {du}。電源は {w}（切ってあるので 0）。差は、極板や誘電体を動かした外からの仕事。",
+    "step.energy.connected": "U の変化 {du}。その間に電源がした仕事 {w}。差は、極板や誘電体を動かした外からの仕事。",
+    "step.before": "{row}",
+    "step.after": "{row}",
+    "plot": "間隔と静電容量",
+    "quantity.C": "静電容量 C",
+    "quantity.Q": "電気量 Q",
+    "quantity.V": "極板の電圧 V",
+    "quantity.E": "極板の間の電場 E",
+    "quantity.U": "静電エネルギー U",
+    "combine.series": "直列",
+    "combine.parallel": "並列",
+    "predict.gap.C": "静電容量 C は何倍になる？",
+    "predict.gap.Q": "電気量 Q は何倍になる？",
+    "predict.gap.V": "極板の電圧 V は何倍になる？",
+    "predict.gap.E": "極板の間の電場 E は何倍になる？",
+    "predict.gap.U": "静電エネルギー U は何倍になる？",
+    "predict.er.C": "静電容量 C は何倍になる？",
+    "predict.er.Q": "電気量 Q は何倍になる？",
+    "predict.er.V": "極板の電圧 V は何倍になる？",
+    "predict.er.E": "極板の間の電場 E は何倍になる？",
+    "predict.er.U": "静電エネルギー U は何倍になる？",
+    "why.gap.C": "C = ε0εrS/d なので、間隔が 2 倍なら 1/2 倍。",
+    "why.gap.Q": "つないだままなら V が一定で Q = CV は 1/2 倍。切ってあれば Q の行き場が無いので変わらない。",
+    "why.gap.V": "つないだままなら電源の電圧のまま。切ってあれば Q が一定で、V = Q/C は 2 倍。",
+    "why.gap.E": "つないだままなら E = V/d は 1/2 倍。切ってあれば E = Q/(ε0εrS) は d によらず変わらない。",
+    "why.gap.U": "つないだままなら U = CV²/2 は 1/2 倍。切ってあれば U = Q²/(2C) は 2 倍（引き離す手の仕事の分だけ増える）。",
+    "why.er.C": "C = ε0εrS/d なので、比誘電率が 2 倍なら 2 倍。",
+    "why.er.Q": "つないだままなら V が一定で Q = CV は 2 倍。切ってあれば変わらない。",
+    "why.er.V": "つないだままなら電源の電圧のまま。切ってあれば Q が一定で、V = Q/C は 1/2 倍。",
+    "why.er.E": "つないだままなら E = V/d は変わらない。切ってあれば E = V/d は V と同じく 1/2 倍。",
+    "why.er.U": "つないだままなら U = CV²/2 は 2 倍。切ってあれば U = Q²/(2C) は 1/2 倍。",
+    "legend": "左＝はじめ、右＝あと。間隔は 15 倍、極板の 1 辺は 2.4 倍に拡大。赤い玉・青い玉＝正・負の電荷（数は電気量の目安）、緑の矢印＝電場（長さは大きさの対数）、うすい黄色の板＝誘電体（色が濃いほど比誘電率が大きい）。",
+    "ideal": "間隔が極板の大きさに比べて十分せまく、端の電場の広がりを無視できるとした値。誘電体はすき間を全部満たし、電気をもらさず、絶縁もこわれないとする。比誘電率は 1〜10 の数として扱い、特定の材料の値ではない。",
+    "exercise.legend": "図は出題したコンデンサ（左がはじめ、右があと）。電荷と電場は答えになるので出さない。",
+    "exercise.capacitance.title": "静電容量",
+    "exercise.capacitance.description": "面積・間隔・比誘電率から静電容量を求める。",
+    "exercise.capacitance.prompt": "面積 {s}、間隔 {d}、比誘電率 {e} の平行板コンデンサの静電容量は？（ε0 = 8.854×10^-12 F/m）",
+    "exercise.capacitance.hint1": "面積を m²、間隔を m に直す。",
+    "exercise.capacitance.hint2": "1 cm² = 10^-4 m²、1 mm = 10^-3 m。",
+    "exercise.capacitance.hint3": "C = ε0εrS/d に入れて、最後に pF（10^-12 F）で表す。",
+    "exercise.capacitance.mistake.area": "選んだ値は、1 cm² = 10^-2 m² とした値。正しくは 10^-4 m²。",
+    "exercise.capacitance.mistake.gap": "選んだ値は、間隔の mm を m に直していない値。",
+    "exercise.capacitance.mistake.er": "選んだ値は、比誘電率をかけずに割った値。",
+    "exercise.change.title": "変わり方",
+    "exercise.change.description": "電源のつなぎ方と変え方から、量が何倍になるかを選ぶ。",
+    "exercise.change.prompt": "充電したコンデンサを、{sw}、{what}。{quantity}は何倍になる？",
+    "exercise.change.hint1": "まず、変わらない量を決める。つないだままなら V、切ってあれば Q。",
+    "exercise.change.hint2": "次に、C = ε0εrS/d が何倍になるかを求める。",
+    "exercise.change.hint3": "残りは Q = CV、E = V/d、U = QV/2 から求める。",
+    "exercise.energy.title": "エネルギー",
+    "exercise.energy.description": "静電容量と電圧から、静電エネルギーを求める。",
+    "exercise.energy.prompt": "静電容量 {c} のコンデンサを {v} で充電した。静電エネルギーは？",
+    "exercise.energy.hint1": "pF を F に直す。1 pF = 10^-12 F。",
+    "exercise.energy.hint2": "U = CV²/2 を使う。",
+    "exercise.energy.hint3": "電圧を 2 乗し、最後に 2 で割る。",
+    "exercise.energy.mistake.half": "選んだ値は、1/2 をかけ忘れた値。",
+    "exercise.energy.mistake.linear": "選んだ値は、電圧を 2 乗していない値。",
+    "exercise.energy.mistake.unit": "選んだ値は、pF を F に直していない値。",
+    "exercise.combine.title": "合成容量",
+    "exercise.combine.description": "直列・並列につないだ合成容量を求める。",
+    "exercise.combine.prompt": "{c1} と {c2} のコンデンサを{how}につないだ。合成容量は？",
+    "exercise.combine.hint1": "並列では極板の面積が増えたのと同じ、直列では間隔が増えたのと同じ。",
+    "exercise.combine.hint2": "並列は足し算、直列は逆数の足し算。",
+    "exercise.combine.hint3": "直列の答えは、小さい方の容量よりさらに小さくなる。",
+    "exercise.combine.mistake.swap": "選んだ値は、直列と並列の式を取り違えた値（抵抗の合成と逆になる）。",
+    "exercise.combine.mistake.average": "選んだ値は、2つの平均。",
+    "exercise.combine.mistake.one": "選んだ値は、直列の式を 2 倍した値。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "NIST：CODATA 2022 真空の誘電率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?ep0",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：8.4 Capacitor with a Dielectric",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/8-4-capacitor-with-a-dielectric",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "physics.electrostatics.potential",
+      "physics.electrostatics.gauss"
+    ],
+    "related": [
+      "eng.circuit.dc"
+    ],
+    "simplifications": [
+      "端の電場の広がりを無視する",
+      "誘電体はすき間を全部満たし、電気をもらさない",
+      "電源と導線の抵抗を無視する"
+    ]
+  }
+}

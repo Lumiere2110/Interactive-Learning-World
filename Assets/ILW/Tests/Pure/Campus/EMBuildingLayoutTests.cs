@@ -12,13 +12,13 @@ namespace ILW.Tests.Pure.Campus
         private static readonly EMBuildingPlan Plan = EMBuildingLayout.Plan();
 
         [Test]
-        public void 階は1から5まで_実験室は各階にちょうど1つ_Phase1で入れるのは1階だけ()
+        public void 階は1から5まで_実験室は各階にちょうど1つ_入れるのは教材のある階だけ()
         {
             CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5 }, Plan.Floors.Select(f => f.Number).ToArray());
             CollectionAssert.AreEqual(new[] { "静電気・電場実験室", "電位・コンデンサ・電気回路実験室", "磁場実験室", "電磁誘導実験室", "総合実験室" },
                 Plan.Floors.Select(f => f.RoomName).ToArray());
             CollectionAssert.AreEqual(new[] { 1, 2, 2, 2, 3 }, Plan.Floors.Select(f => f.Phase).ToArray());
-            CollectionAssert.AreEqual(new[] { true, false, false, false, false }, Plan.Floors.Select(f => f.Open).ToArray());
+            CollectionAssert.AreEqual(new[] { true, true, false, false, false }, Plan.Floors.Select(f => f.Open).ToArray());
         }
 
         [Test]

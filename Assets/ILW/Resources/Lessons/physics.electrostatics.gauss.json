@@ -1,0 +1,194 @@
+{
+  "id": "physics.electrostatics.gauss",
+  "unit": "電位・コンデンサ",
+  "title": "ガウスの法則",
+  "summary": "球殻・球・直線・平面の電荷を閉じた面で囲み、面を貫く電束が中の電気量だけで決まること、対称なら電場が求まることを確かめる。",
+  "goals": [
+    "閉じた面を貫く電束が、中の電気量だけで決まることを説明できる",
+    "球・直線・平面の対称な電荷の電場を、ガウスの法則で求められる",
+    "一様な球の内側では電場が r に比例し、外側では 1/r² になることを説明できる",
+    "電場の距離による減り方が、電荷の形によって違うことを読み取れる"
+  ],
+  "terms": [
+    {
+      "term": "電束",
+      "definition": "電場が面を垂直に貫く量。電場の面に垂直な成分 × 面積を足し合わせたもの。単位は N·m²/C。"
+    },
+    {
+      "term": "閉じた面（ガウス面）",
+      "definition": "中と外を分ける、すき間の無い想像上の面。計算のために好きな所に置く。"
+    },
+    {
+      "term": "対称性",
+      "definition": "回したりずらしたりしても電荷の様子が変わらないこと。このとき電場の大きさが面の上で同じになる。"
+    },
+    {
+      "term": "電荷密度",
+      "definition": "長さ・面積・体積あたりの電気量。λ（C/m）、σ（C/m²）、ρ（C/m³）。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "ガウスの法則",
+      "expression": "Φ = Qin/ε0",
+      "meaning": "閉じた面を貫く電束 Φ は、中の電気量 Qin だけで決まる。面の形・大きさや、外の電荷にはよらない。"
+    },
+    {
+      "name": "球殻・球の外",
+      "expression": "E = Q/(4πε0 r²)",
+      "meaning": "中心に全部の電荷を集めた点電荷と同じ。"
+    },
+    {
+      "name": "球殻の中・球の中",
+      "expression": "球殻の中：E = 0、球の中：E = Qr/(4πε0 R³)",
+      "meaning": "球の中では、半径 r より内側の電荷 Q(r/R)³ だけが効く。"
+    },
+    {
+      "name": "直線・平面",
+      "expression": "直線：E = λ/(2πε0 r)、平面：E = σ/(2ε0)",
+      "meaning": "どちらも端の無い理想。平面は表と裏の 2 面を貫くので 2 で割る。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "面の中の電荷だけで決まる",
+      "body": "外の電荷も面の上の電場を変えるが、入る電束と出る電束が等しいので、合計には効かない。"
+    },
+    {
+      "heading": "電場を求める手順",
+      "body": "1. 対称性に合う閉じた面を選ぶ。2. 中の電気量 Qin を求める。3. 電束 Φ = Qin/ε0 を、電場が貫く面積で割る。"
+    },
+    {
+      "heading": "図の約束",
+      "body": "球と球殻は盤で切った断面と、ガウス面の骨組みを描く。直線は長さ 10 cm、平面は底面積 100 cm² の円柱で囲む。"
+    }
+  ],
+  "parameters": {
+    "shape": {
+      "label": "電荷の形",
+      "help": "球殻・球・直線・平面。"
+    },
+    "q": {
+      "label": "全体の電気量 Q",
+      "help": "−10〜+10 nC。"
+    },
+    "lam": {
+      "label": "1 m あたりの電気量 λ",
+      "help": "−10〜+10 nC/m。"
+    },
+    "sig": {
+      "label": "1 m² あたりの電気量 σ",
+      "help": "−10〜+10 nC/m²。"
+    },
+    "rr": {
+      "label": "電荷の半径 R",
+      "help": "2〜20 cm。"
+    },
+    "r": {
+      "label": "ガウス面の半径 r",
+      "help": "1〜30 cm。平面では面からの距離。"
+    }
+  },
+  "texts": {
+    "group.body": "電荷と面",
+    "option.shape.0": "球殻",
+    "option.shape.1": "一様な球",
+    "option.shape.2": "直線",
+    "option.shape.3": "平面",
+    "preset.ball": "球の中",
+    "preset.shell": "球殻の外",
+    "preset.line": "直線",
+    "preset.plane": "平面",
+    "result": "中の電気量 Qin = {q}\n電束 Φ = {f}\n面の上の電場 E = {e}（{dir}）",
+    "dir.out": "外向き",
+    "dir.in": "内向き",
+    "dir.zero": "電場は 0",
+    "step.enclosed.title": "1. 閉じた面の中の電気量",
+    "step.enclosed.shell": "球殻の内側なら 0、外側なら全部：Qin = {q}",
+    "step.enclosed.ball": "内側なら Q(r/R)³、外側なら全部：Qin = {q}",
+    "step.enclosed.line": "λ × 長さ 10 cm：Qin = {q}",
+    "step.enclosed.plane": "σ × 底面積 100 cm²：Qin = {q}",
+    "step.flux.title": "2. ガウスの法則",
+    "step.field.title": "3. 電場が貫く面積で割る",
+    "step.flux": "Φ = Qin/ε0 = {q} ÷ (8.854×10^-12 C²/(N·m²)) = {f}",
+    "step.field": "E = Φ/面積 = {f} ÷ {a} = {e}",
+    "plot": "中心からの距離と電場",
+    "plot.point": "中心に集めた点電荷",
+    "predict.r.field": "ガウス面の上の電場は何倍になる？",
+    "predict.r.half": "ガウス面の上の電場は何倍になる？",
+    "predict.r.flux": "ガウス面を貫く電束は何倍になる？",
+    "predict.radius": "ガウス面の上の電場は何倍になる？（ガウス面は電荷の外側）",
+    "predict.q": "ガウス面を貫く電束は何倍になる？",
+    "predict.lam": "ガウス面の上の電場は何倍になる？",
+    "predict.sig": "ガウス面の上の電場は何倍になる？",
+    "why.r.field": "電場 = 電束 ÷ 面積。球の外では面積が r² で広がるので 1/r²、直線では 1/r、平面では面積が変わらないので一定。球の中では r に比例する。",
+    "why.r.half": "電場 = 電束 ÷ 面積。球の外では 1/r²、直線では 1/r、平面では一定。球の中では r に比例する。",
+    "why.r.flux": "電束は中の電気量だけで決まる。電荷の外側なら、面を大きくしても中の電気量は同じ。球の内側では中の電気量が r³ に比例する。",
+    "why.radius": "電荷の外側では、全体の電気量だけで決まり、電荷の半径によらない（中心の点電荷と同じ）。",
+    "why.q": "電束は中の電気量に比例する。",
+    "why.lam": "中の電気量 λ × 長さ が増えた分だけ、電束と電場が増える。",
+    "why.sig": "中の電気量 σ × 面積 が増えた分だけ、電束と電場が増える。",
+    "legend": "盤の 1 cm を 3D で 1 cm の大きさで描く（ほかの実験の半分の拡大）。赤＝正、青＝負の電荷。紫の骨組み＝ガウス面。緑の矢印＝面の上の電場（長さは大きさの対数）。",
+    "ideal": "真空・静止・完全な対称とした値。直線と平面は端が無いとする（実物では、端から十分離れた近い所でだけ成り立つ）。球殻は厚みを 0 とするので、r = R で電場がとびとびに変わる。",
+    "exercise.legend": "図は出題した電荷とガウス面。電場は答えになるので出さない。",
+    "exercise.flux.title": "電束",
+    "exercise.flux.description": "閉じた面の中と外の電荷から、電束を求める。",
+    "exercise.flux.prompt": "閉じた面の中に {in}、外に {out} の電荷がある。面を貫く電束の合計は？（真空）",
+    "exercise.flux.hint1": "面の外の電荷は、入る電束と出る電束が等しい。",
+    "exercise.flux.hint2": "中の電気量を、符号つきで足す。",
+    "exercise.flux.hint3": "Φ = Qin/ε0 に入れる。ε0 = 8.854×10^-12 C²/(N·m²)、1 nC = 10^-9 C。",
+    "exercise.flux.mistake.all": "選んだ値は、外の電荷も足した値。電束の合計には中の電荷だけが効く。",
+    "exercise.flux.mistake.abs": "選んだ値は、電気量の符号を落として足した値。",
+    "exercise.flux.mistake.charge": "選んだ値は、ε0 で割っていない値。",
+    "exercise.ball.title": "中の電気量",
+    "exercise.ball.description": "一様な球の内側の面が囲む電気量を求める。",
+    "exercise.ball.prompt": "半径 R = {R}、全体の電気量 {q} の一様な球。中心から r = {r} の球面の中の電気量は？",
+    "exercise.ball.hint1": "一様なので、電気量は体積に比例する。",
+    "exercise.ball.hint2": "球の体積は半径の 3 乗に比例する。",
+    "exercise.ball.hint3": "r は R の半分なので、体積の比は (1/2)³。",
+    "exercise.ball.mistake.whole": "選んだ値は全体の電気量。r の外側の電荷は、面の中に入っていない。",
+    "exercise.ball.mistake.square": "選んだ値は (r/R)²（面積の比）をかけた値。電気量は体積の比 (r/R)³。",
+    "exercise.ball.mistake.linear": "選んだ値は r/R をかけた値。電気量は体積の比 (r/R)³。",
+    "exercise.field.title": "電場",
+    "exercise.field.description": "ガウスの法則で、対称な電荷の電場を求める。",
+    "exercise.field.prompt": "{body} の中心（平面なら面）から {r} の所の電場は？（外向きが +）",
+    "exercise.field.hint1": "まず、その距離の閉じた面の中の電気量を考える。",
+    "exercise.field.hint2": "電束 Φ = Qin/ε0 を、電場が貫く面積で割る。",
+    "exercise.field.hint3": "球は 4πr²、直線は 2πr × 長さ、平面は表と裏で 2 × 面積。",
+    "exercise.field.mistake.power": "選んだ値は、距離による減り方が違う。球の外は r²、直線は r で割り、平面は距離によらない。球殻の中は電荷を囲まないので 0。",
+    "exercise.field.mistake.both": "選んだ値は、係数か中の電気量が違う。平面は表と裏の 2 面で割り、球殻の中の電気量は 0。",
+    "exercise.field.mistake.cm": "選んだ値は、距離の単位（m）か符号・面の中の電気量が違う。",
+    "exercise.ratio.title": "距離と電場",
+    "exercise.ratio.description": "距離を 2 倍にしたとき、電場が何倍になるかを選ぶ。",
+    "exercise.ratio.prompt": "{body}。中心（平面なら面）からの距離を {r} から {r2} にすると、電場は何倍になる？",
+    "exercise.ratio.hint1": "まず、2つの距離が電荷の内側か外側かを確かめる。",
+    "exercise.ratio.hint2": "球の外は 1/r²、球の中は r に比例、直線は 1/r、平面は一定。",
+    "exercise.ratio.hint3": "距離を 2 倍にしたときの比を、その関係から求める。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "NIST：CODATA 2022 真空の誘電率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?ep0",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：6.3 Applying Gauss’s Law",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/6-3-applying-gausss-law",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "physics.electrostatics.field"
+    ],
+    "related": [
+      "physics.electrostatics.potential"
+    ],
+    "simplifications": [
+      "真空で、電荷は止まっている",
+      "直線と平面は端の無い理想とする",
+      "球殻の厚みは 0 とする"
+    ]
+  }
+}

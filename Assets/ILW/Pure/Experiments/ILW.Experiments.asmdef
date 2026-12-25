@@ -3,7 +3,8 @@
     "rootNamespace": "ILW.Experiments",
     "references": [
         "ILW.Learning.Core",
-        "ILW.Assessment"
+        "ILW.Assessment",
+        "ILW.Plots"
     ],
     "autoReferenced": true,
     "noEngineReferences": true

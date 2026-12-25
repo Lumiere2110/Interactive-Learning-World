@@ -61,6 +61,12 @@ namespace ILW.Assessment
         GradeResult Grade(Answer answer);
     }
 
+    /// <summary>段階的なヒントを持つ問題（任意）。答えの前に 1 つずつ見せる。</summary>
+    public interface IHintedExercise
+    {
+        IReadOnlyList<string> Hints { get; }
+    }
+
     public sealed class ExerciseChoice
     {
         public ExerciseChoice(string id, string label)
@@ -122,9 +128,10 @@ namespace ILW.Assessment
     /// <summary>採点結果。Details は「どこがなぜ違うか」の文（正解でも補足があれば入る）。</summary>
     public sealed class GradeResult
     {
-        public GradeResult(bool correct, string summary, IEnumerable<string> details)
+        public GradeResult(bool correct, string summary, IEnumerable<string> details, string mistake = null)
         {
             Correct = correct;
+            Mistake = mistake;
             Summary = summary ?? throw new ArgumentNullException(nameof(summary));
             Details = (details ?? Enumerable.Empty<string>()).ToList().AsReadOnly();
         }
@@ -132,6 +139,8 @@ namespace ILW.Assessment
         public bool Correct { get; }
         public string Summary { get; }
         public IReadOnlyList<string> Details { get; }
+        /// <summary>どのよくある間違いか（分かるときだけ。学習の記録に残す）。</summary>
+        public string Mistake { get; }
         public override string ToString() => (Correct ? "正解：" : "不正解：") + Summary;
     }
 }

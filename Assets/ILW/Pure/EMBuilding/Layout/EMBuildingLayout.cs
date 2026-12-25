@@ -127,6 +127,7 @@ namespace ILW.EMBuilding.Layout
         public static readonly IReadOnlyDictionary<int, IReadOnlyList<string>> FloorLessons = new Dictionary<int, IReadOnlyList<string>>
         {
             { 1, new[] { "physics.electrostatics.coulomb", "physics.electrostatics.field", "physics.electrostatics.superposition" } },
+            { 2, new[] { "physics.electrostatics.potential", "physics.electrostatics.gauss", "physics.electrostatics.capacitor" } },
         };
 
         public static EMBuildingPlan Plan() => Plan(FloorLessons);

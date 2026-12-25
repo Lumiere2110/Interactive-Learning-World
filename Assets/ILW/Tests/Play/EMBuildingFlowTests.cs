@@ -19,7 +19,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using CompassDirection = ILW.Lessons.Physics.Electrostatics.CompassDirection;
+using CompassDirection = ILW.Models.Physics.Display.CompassDirection;
 
 namespace ILW.Tests.Play
 {
@@ -143,7 +143,7 @@ namespace ILW.Tests.Play
             Assert.AreEqual(1, game.EM.VisibleFloor);
             Assert.IsTrue(game.EM.FloorRoots[0].gameObject.activeSelf);
             Assert.IsTrue(game.EM.FloorRoots.Skip(1).All(r => !r.gameObject.activeSelf), "ほかの階は出さない");
-            Assert.AreEqual(1, game.EM.Terminals.Count, "入れるのは 1 階の実験室だけ");
+            Assert.AreEqual(game.EMPlan.Floors.Count(f => f.Open), game.EM.Terminals.Count, "実験装置は教材のある階だけ");
             Assert.Less(FlatDistance(game.Motor.transform.position, CampusBuilder.V(game.EMPlan.Spawn)), 0.2f);
         }
 
@@ -185,6 +185,7 @@ namespace ILW.Tests.Play
         [UnityTest]
         public IEnumerator 作っていない階の実験室は閉じていて入れない_出口は1階だけ()
         {
+            GameBootstrap.EMLessonsOverride = new Dictionary<int, IReadOnlyList<string>> { { 1, new[] { CoulombLesson.IdText } } };
             yield return Create(GameBootstrap.Facility.EMBuilding);
             game.GoToFloor(2);
             yield return null;
@@ -691,7 +692,7 @@ namespace ILW.Tests.Play
             List<Mesh> DynamicMeshes(Component root) =>
                 root.GetComponentsInChildren<MeshFilter>(true).Where(mf => mf.GetComponent<TextMeshPro>() == null).Select(mf => mf.sharedMesh).ToList();
             List<Material> SharedMaterials(Component root) =>
-                root.GetComponentsInChildren<MeshRenderer>(true).Where(mr => mr.GetComponent<TextMeshPro>() == null).Select(mr => mr.sharedMaterial).Distinct().ToList();
+                root.GetComponentsInChildren<MeshRenderer>(true).Where(mr => mr.GetComponentInParent<TextMeshPro>(true) == null).Select(mr => mr.sharedMaterial).Distinct().ToList();
 
             // 実験 1（CoulombStage）
             yield return OpenCoulomb();
@@ -700,13 +701,14 @@ namespace ILW.Tests.Play
             Assert.IsNotNull(font);
             var m1 = DynamicMeshes(v1.Stage);
             var mats1 = SharedMaterials(v1.Stage);
+            var names1 = mats1.Select(m => m.name).ToList();
             Assert.IsNotEmpty(m1);
             Assert.IsNotEmpty(mats1);
             v1.SelectStep(ExperimentStep.Experiment);
             Press("Val_r_plus");
             yield return null;
             Assert.IsTrue(m1.All(m => m == null), "CoulombStage 再描画で古い動的メッシュを破棄する");
-            Assert.IsTrue(mats1.All(m => m != null), "共有マテリアルは壊さない");
+            CollectionAssert.IsEmpty(names1.Where((_, i) => mats1[i] == null), "共有マテリアルは壊さない");
             Assert.IsTrue(font != null, "フォントは壊さない");
 
             var m1After = DynamicMeshes(v1.Stage);

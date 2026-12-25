@@ -26,7 +26,7 @@ namespace ILW.Tests.Play
                 {
                     "math.sets.binary-relation", "info.graph.shortest-path", "eng.circuit.dc",
                     "physics.electrostatics.coulomb", "physics.electrostatics.field", "physics.electrostatics.superposition",
-                },
+                }.Concat(ILW.EMBuilding.Layout.EMBuildingLayout.FloorLessons.Where(f => f.Key > 1).SelectMany(f => f.Value)),
                 c.Lessons.Select(l => l.Id.Value));
         }
     }

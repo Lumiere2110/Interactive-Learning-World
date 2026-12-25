@@ -33,7 +33,7 @@ namespace ILW.Game
             var go = new GameObject("AutoShot");
             DontDestroyOnLoad(go);
             var shot = go.AddComponent<AutoShot>();
-            shot.StartCoroutine(shot.Run(game, dir));
+            shot.StartCoroutine(ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-part") == "em" ? shot.RunUpperFloors(dir) : shot.Run(game, dir));
         }
 
         public static string ArgumentValue(string[] args, string name)
@@ -783,6 +783,10 @@ namespace ILW.Game
                 em.CloseLesson();
                 yield return Frames(5);
 
+                yield return UpperFloors(em, dir);
+                em.GoToFloor(1);
+                yield return Frames(5);
+
                 em.Motor.Teleport(CampusBuilder.V(p.ExitTrigger.Center), 180f);
                 erig.SetYaw(180f);
                 yield return Frames(5);
@@ -823,6 +827,75 @@ namespace ILW.Game
 
             Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
             yield return Frames(2);
+            Application.Quit(0);
+        }
+
+        /// <summary>研究棟の 2 階から上の実験（共通の画面）：理論・よく使う設定・予測・比較・確認問題を撮る。</summary>
+        private static IEnumerator UpperFloors(GameBootstrap em, string dir)
+        {
+            foreach (var floor in em.EMPlan.Floors.Where(f => f.Number > 1 && f.Open))
+            {
+                em.GoToFloor(floor.Number);
+                yield return Frames(5);
+                foreach (var id in floor.Lessons)
+                {
+                    var shot = "42_em_" + floor.Number + "f_" + id.Substring(id.LastIndexOf('.') + 1);
+                    em.UseTerminal(em.EM.TerminalOf(floor.Number));
+                    Press(em, "Pick_" + id);
+                    yield return Seconds(1.2f);
+                    if (em.LessonPanel.View == null) { Debug.LogError("[ILW] AutoShot: " + id + " を開けない"); Application.Quit(1); yield break; }
+                    void Pane(string side) { if (ILW.LearningUI.UiKit.SmallScreen) Press(em, "Pane_" + side); }
+                    Pane("Left");
+                    yield return Frames(3);
+                    yield return Shot(dir, shot + "_1theory");
+                    Press(em, "Step_experiment");
+                    foreach (var preset in em.LessonPanel.GetComponentsInChildren<UnityEngine.UI.Button>().Where(b => b.name.StartsWith("Preset_")).Select(b => b.name).ToList())
+                    {
+                        Press(em, preset);
+                        yield return Frames(5);
+                        yield return Shot(dir, shot + "_2" + preset);
+                    }
+                    if (em.LessonPanel.FindButton("View_height") != null)
+                    {
+                        Press(em, "View_height");
+                        yield return Frames(5);
+                        yield return Shot(dir, shot + "_3height");
+                        Press(em, "View_flat");
+                    }
+                    Press(em, "Step_predict");
+                    yield return Frames(5);
+                    yield return Shot(dir, shot + "_4predict");
+                    Press(em, em.LessonPanel.GetComponentsInChildren<UnityEngine.UI.Button>().First(b => b.name.StartsWith("Pred_") && b.name != "Pred_new" && b.name != "Pred_commit").name);
+                    Press(em, "Pred_commit");
+                    Press(em, "Exp_apply");
+                    Press(em, "Exp_compare");
+                    yield return Frames(5);
+                    yield return Shot(dir, shot + "_5compare");
+                    Pane("Right");
+                    yield return Frames(3);
+                    yield return Shot(dir, shot + "_5right");
+                    Press(em, "ViewTab_Exercise");
+                    Press(em, "ExHint");
+                    yield return Frames(5);
+                    yield return Shot(dir, shot + "_6exercise");
+                    em.CloseLesson();
+                    yield return Frames(5);
+                }
+            }
+        }
+
+        /// <summary>研究棟の 2 階から上だけを撮って終わる（起動引数 -ilw-autoshot-part em。直した所だけを早く確かめる用）。</summary>
+        private IEnumerator RunUpperFloors(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            GameBootstrap.SceneLoader(GameBootstrap.EMScene);
+            GameBootstrap em = null;
+            yield return WaitFor(GameBootstrap.Facility.EMBuilding, g => em = g);
+            if (em == null) { Debug.LogError("[ILW] AutoShot: 研究棟に切り替わらなかった"); Application.Quit(1); yield break; }
+            em.ReadDeviceInput = false;
+            yield return Frames(20);
+            yield return UpperFloors(em, dir);
+            Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
             Application.Quit(0);
         }
 

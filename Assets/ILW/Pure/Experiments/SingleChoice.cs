@@ -9,19 +9,20 @@ namespace ILW.Experiments
     /// 1 つ選ぶ確認問題（科目によらない）。正解は作るときに計算で決めて渡す（手書きの正解を持たない）。
     /// 採点は選んだものと正解を比べるだけ。間違いの選択肢には、その値になる理由（よくある間違い）を付けられる。
     /// </summary>
-    public sealed class SingleChoice : IExercise
+    public sealed class SingleChoice : IExercise, IHintedExercise
     {
         private readonly Func<bool, GradeResult> grade;
         private readonly IReadOnlyDictionary<string, string> mistakes;
         private readonly string chooseOne;
 
         public SingleChoice(string chooseOne, string kind, int seed, string prompt, IReadOnlyList<ExerciseChoice> choices, string correct, object data,
-            Func<bool, GradeResult> grade, IReadOnlyDictionary<string, string> mistakes = null)
+            Func<bool, GradeResult> grade, IReadOnlyDictionary<string, string> mistakes = null, IReadOnlyList<string> hints = null)
         {
             KindId = kind; Seed = seed; Prompt = prompt; Choices = choices; Data = data; Correct = correct;
             this.grade = grade ?? throw new ArgumentNullException(nameof(grade));
             this.mistakes = mistakes ?? new Dictionary<string, string>();
             this.chooseOne = chooseOne;
+            Hints = hints ?? new string[0];
             if (choices.All(c => c.Id != correct)) throw new InvalidOperationException("正解 \"" + correct + "\" が選択肢に無い。");
             if (choices.Select(c => c.Id).Distinct().Count() != choices.Count) throw new InvalidOperationException("同じ ID の選択肢がある。");
             if (choices.Select(c => c.Label).Distinct().Count() != choices.Count) throw new InvalidOperationException("同じ文字の選択肢がある：" + string.Join("／", choices.Select(c => c.Label)));
@@ -36,6 +37,8 @@ namespace ILW.Experiments
         public bool[,] InitialMatrix => null;
         public object Data { get; }
         public string Correct { get; }
+        /// <summary>段階的なヒント（無ければ空）。</summary>
+        public IReadOnlyList<string> Hints { get; }
 
         public GradeResult Grade(Answer answer)
         {
@@ -45,7 +48,7 @@ namespace ILW.Experiments
             var ok = chosen == Correct;
             var g = grade(ok);
             if (ok || !mistakes.TryGetValue(chosen, out var why)) return g;
-            return new GradeResult(false, g.Summary, new[] { why }.Concat(g.Details));
+            return new GradeResult(false, g.Summary, new[] { why }.Concat(g.Details), why);
         }
     }
 

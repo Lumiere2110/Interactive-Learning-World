@@ -4,6 +4,7 @@ using ILW.Assessment;
 using ILW.Learning.Core;
 using ILW.Lessons.Physics.Electrostatics;
 using ILW.Models.Physics;
+using ILW.Models.Physics.Display;
 using ILW.Models.Physics.Electrostatics;
 using NUnit.Framework;
 

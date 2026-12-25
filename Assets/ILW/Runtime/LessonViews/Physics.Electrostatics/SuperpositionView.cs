@@ -12,7 +12,7 @@ using ILW.Models.Physics.Display;
 using ILW.PhysicsBoard;
 using UnityEngine;
 using UnityEngine.UI;
-using Compass = ILW.Lessons.Physics.Electrostatics.Compass;
+using Compass = ILW.Models.Physics.Display.Compass;
 
 namespace ILW.LessonViews.Physics.Electrostatics
 {

@@ -1,0 +1,250 @@
+{
+  "id": "physics.electrostatics.potential",
+  "unit": "電位・コンデンサ",
+  "title": "電位と等電位面",
+  "summary": "電荷がつくる電位と等電位線を調べる。電荷を2点の間で運び、仕事が道すじによらないことを確かめる。",
+  "goals": [
+    "点電荷の電位 V = kQ/r を、符号と単位をつけて計算できる",
+    "いくつかの電荷の電位は、符号つきの足し算で求まることを説明できる",
+    "電荷を運ぶ仕事が、道すじによらず電位の差だけで決まることを確かめられる",
+    "等電位線と電場が直交し、線が混んでいる所ほど電場が強いことを読み取れる",
+    "V = 0 でも E が 0 でない点があることを、例で示せる"
+  ],
+  "terms": [
+    {
+      "term": "電位",
+      "definition": "+1 C の電荷がもつ、静電気力による位置エネルギー。単位は V（= J/C）。ここでは無限に遠い所を 0 V とする。"
+    },
+    {
+      "term": "電位差（電圧）",
+      "definition": "2点の電位の差 VB − VA。単位は V。"
+    },
+    {
+      "term": "等電位面・等電位線",
+      "definition": "電位が同じ点をつないだ面・線。地図の等高線にあたり、電場と直交する。"
+    },
+    {
+      "term": "保存力",
+      "definition": "仕事が道すじによらず、始めと終わりの位置だけで決まる力。静電気力は保存力。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "点電荷の電位",
+      "expression": "V = kQ/r",
+      "meaning": "Q の符号をそのまま入れる。距離 r の 1 乗に反比例する（電場は 2 乗に反比例）。"
+    },
+    {
+      "name": "電位の重ね合わせ",
+      "expression": "V = Σ kQi/ri",
+      "meaning": "電位には向きが無いので、符号つきで足すだけでよい。"
+    },
+    {
+      "name": "仕事と電位差",
+      "expression": "外力：W = q(VB − VA)、静電気力：W = q(VA − VB)",
+      "meaning": "A から B へゆっくり運ぶときの仕事。2つは大きさが同じで符号が反対。"
+    },
+    {
+      "name": "発展：電場と電位",
+      "expression": "Ex = −∂V/∂x、Ey = −∂V/∂y",
+      "meaning": "電場は、電位がいちばん急に下がる向き。傾きが急なほど強い。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "電位は「高さ」にあたる",
+      "body": "電場は向きのある量（ベクトル）だが、電位は高さのように向きの無い量（スカラー）。正の電荷の近くは高い山、負の電荷の近くは深い谷になる。"
+    },
+    {
+      "heading": "道すじによらない仕事",
+      "body": "A から B へ運ぶ仕事は、まっすぐでも遠回りでも同じ。この教材では、道にそって電場を足し合わせた仕事を、電位の差から求めた仕事と並べて確かめる。"
+    },
+    {
+      "heading": "図の約束",
+      "body": "盤の線は等電位線。「山と谷」では高さが電位を表す（±1500 V で切って平らにしている。電荷のすぐ近くは限りなく大きくなるため）。"
+    }
+  ],
+  "parameters": {
+    "qa": {
+      "label": "A の電気量",
+      "help": "−10〜+10 nC。0 にすると置かない。"
+    },
+    "xa": {
+      "label": "A の x",
+      "help": "−25〜25 cm。"
+    },
+    "ya": {
+      "label": "A の y",
+      "help": "−15〜15 cm（奥が +）。"
+    },
+    "qb": {
+      "label": "B の電気量",
+      "help": "−10〜+10 nC。0 にすると置かない。"
+    },
+    "xb": {
+      "label": "B の x",
+      "help": "−25〜25 cm。"
+    },
+    "yb": {
+      "label": "B の y",
+      "help": "−15〜15 cm。"
+    },
+    "qc": {
+      "label": "C の電気量",
+      "help": "−10〜+10 nC。0 にすると置かない。"
+    },
+    "xc": {
+      "label": "C の x",
+      "help": "−25〜25 cm。"
+    },
+    "yc": {
+      "label": "C の y",
+      "help": "−15〜15 cm。"
+    },
+    "ax": {
+      "label": "点 A の x",
+      "help": "始めの点。−30〜30 cm。"
+    },
+    "ay": {
+      "label": "点 A の y",
+      "help": "−20〜20 cm。"
+    },
+    "bx": {
+      "label": "点 B の x",
+      "help": "終わりの点。−30〜30 cm。"
+    },
+    "by": {
+      "label": "点 B の y",
+      "help": "−20〜20 cm。"
+    },
+    "q": {
+      "label": "運ぶ電荷 q",
+      "help": "−5〜+5 nC。0 なら仕事は 0。"
+    },
+    "path": {
+      "label": "運ぶ道",
+      "help": "まっすぐと遠回りを比べる。"
+    }
+  },
+  "texts": {
+    "group.a": "電荷 A",
+    "group.b": "電荷 B",
+    "group.c": "電荷 C",
+    "group.points": "点 A・B",
+    "group.carry": "運ぶ",
+    "option.path.0": "まっすぐ A → B",
+    "option.path.1": "遠回り A → M → B",
+    "preset.unequal": "大きさ違い",
+    "preset.single": "1つ",
+    "preset.dipole": "双極子",
+    "preset.same": "同符号",
+    "preset.three": "3つ",
+    "result": "点 A：電位 {va}、電場の大きさ {ea}\n点 B：電位 {vb}、電場の大きさ {eb}\n外力の仕事 {ext}、静電気力の仕事 {elec}",
+    "step.va.title": "1. 点 A の電位（kQ/r を符号つきで足す）",
+    "step.vb.title": "2. 点 B の電位",
+    "step.v": "{terms}\n合計 {v}",
+    "step.work.title": "3. 運ぶ仕事",
+    "step.check.title": "4. 確かめ：道にそって電場を足す",
+    "step.work": "q = {q}、VB − VA = {dv}\n外力 q(VB − VA) = {ext}\n静電気力 q(VA − VB) = {elec}",
+    "step.check": "{path}：静電気力の仕事 = {w}（電位を使わない数値計算。3. の静電気力の仕事と合う）",
+    "step.check.none": "電荷に近すぎる道しか無いので、足し合わせを省いた",
+    "plot": "道にそった電位（A から B まで）",
+    "state": "{charges}（かっこの中は x, y の cm）",
+    "who.ext": "外力（ゆっくり運ぶ手）",
+    "who.elec": "静電気力",
+    "choice.pos": "正",
+    "choice.nil": "0",
+    "choice.neg": "負",
+    "choice.same": "変わらない",
+    "choice.flip": "大きさは同じで符号が反対",
+    "choice.half": "半分になる",
+    "choice.more": "大きくなる",
+    "choice.less": "小さくなる",
+    "choice.v0e0": "V = 0、E = 0",
+    "choice.v0e1": "V = 0、E は 0 でない",
+    "choice.v1e0": "V は 0 でない、E = 0",
+    "choice.v1e1": "V も E も 0 でない",
+    "choice.east": "→ 右",
+    "choice.northeast": "↗ 右奥",
+    "choice.north": "↑ 奥",
+    "choice.northwest": "↖ 左奥",
+    "choice.west": "← 左",
+    "choice.southwest": "↙ 左手前",
+    "choice.south": "↓ 手前",
+    "choice.southeast": "↘ 右手前",
+    "predict.far": "点 A の電位 VA は何倍になる？",
+    "predict.charge": "点 A の電位 VA は何倍になる？",
+    "predict.sign": "A から B へ運ぶ、外力の仕事の符号は？",
+    "predict.flip": "A から B へ運ぶ、外力の仕事はどうなる？",
+    "predict.path": "A から B へ運ぶ、外力の仕事はどうなる？",
+    "predict.zero": "点 A（真ん中）の電位と電場は？",
+    "why.far": "電位は距離の 1 乗に反比例する。距離が 2 倍なら 1/2 倍（電場なら 1/4 倍）。",
+    "why.charge": "電位は電気量に比例する。",
+    "why.sign": "外力の仕事は q(VB − VA)。q の符号と、電位の差の符号の積で決まる。",
+    "why.flip": "仕事は q に比例するので、q の符号を反対にすると仕事の符号も反対になる。",
+    "why.path": "静電気力は保存力なので、仕事は道すじによらず、始めと終わりの電位の差だけで決まる。",
+    "why.zero": "電位は符号つきの足し算、電場は向きのある足し算なので、片方だけ 0 になることがある。",
+    "legend": "盤の 1 cm を 3D で 2 cm に拡大。奥が +y。赤＝正、青＝負の電荷。赤い線・青い線＝正・負の等電位線、黒い線＝0 V。黄色の線＝運ぶ道。緑の矢印＝電場（長さは大きさの対数）。",
+    "ideal": "点電荷・真空・静止とし、無限に遠い所を 0 V とした値。実際の測定では、地面などを 0 V の基準にすることが多い。運ぶ電荷は小さく、もとの電荷を動かさないとする。",
+    "exercise.legend": "図は出題した配置（奥が +y）。「等電位線と電場」では等電位線も出す。",
+    "exercise.value.title": "電位",
+    "exercise.value.description": "点電荷がつくる電位を、符号つきで求める。",
+    "exercise.value.prompt": "{state} のとき、原点の点 A の電位は？（真空、無限に遠い所が 0 V）",
+    "exercise.value.hint1": "まず、電気量を C に、距離を m に直す。",
+    "exercise.value.hint2": "V = kQ/r を使う。分母は r の 1 乗で、Q の符号を残す。",
+    "exercise.value.hint3": "各電荷の電位を別々に求め、符号つきのまま足す。",
+    "exercise.value.mistake.square": "選んだ値は、距離の 2 乗で割った値。電位は r の 1 乗で割る。",
+    "exercise.value.mistake.abs": "選んだ値は、負の電荷の符号を落とした値。電位は符号つきで足す。",
+    "exercise.value.mistake.cm": "選んだ値は、距離を cm のまま入れた値。m に直して計算する。",
+    "exercise.work.title": "仕事",
+    "exercise.work.description": "2点の電位から、電荷を運ぶ仕事を求める。",
+    "exercise.work.prompt": "VA = {va}、VB = {vb}。q = {q} を A から B へ運ぶとき、{who}がする仕事は？",
+    "exercise.work.hint1": "仕事は、始めと終わりの電位の差と q の積で決まる。",
+    "exercise.work.hint2": "外力は q(VB − VA)、静電気力は q(VA − VB)。",
+    "exercise.work.hint3": "q と電位の差の、それぞれの符号をかけて正負を確かめる。1 nC = 10^-9 C。",
+    "exercise.work.mistake.sign": "選んだ値は符号が逆。外力は q(VB − VA)、静電気力は q(VA − VB)。",
+    "exercise.work.mistake.sum": "選んだ値は、電位の差ではなく和を使った値。",
+    "exercise.work.mistake.unit": "選んだ値は、nC を C に直していない値。1 nC = 10^-9 C。",
+    "exercise.map.title": "等電位線",
+    "exercise.map.description": "等電位線の図から、電場の向きを読む。",
+    "exercise.map.prompt": "図の等電位線（赤＝正、青＝負の電位）を見て、点 A の電場の向きを選ぶ。（↑ は盤の奥）",
+    "exercise.map.hint1": "電場は、等電位線に垂直。",
+    "exercise.map.hint2": "電場は、電位の高い方から低い方へ向く。",
+    "exercise.map.hint3": "点 A を通る等電位線を思い浮かべ、それに垂直で、電位が下がる向きを選ぶ。",
+    "exercise.map.mistake.up": "選んだ向きは、電位が上がる向き。電場は電位が下がる向き。",
+    "exercise.map.mistake.along": "選んだ向きは、等電位線にそう向き。電場は等電位線に垂直。",
+    "exercise.zero.title": "V と E の 0",
+    "exercise.zero.description": "電位と電場の、どちらが 0 になるかを判断する。",
+    "exercise.zero.prompt": "{state} のとき、点 A の電位 V と電場 E は？",
+    "exercise.zero.hint1": "電位は符号つきの足し算、電場は向きのある足し算。別々に考える。",
+    "exercise.zero.hint2": "まず Q/r の符号つきの和が 0 かを確かめる。",
+    "exercise.zero.hint3": "次に、点 A に正の電荷を置いたとき、力が打ち消し合うかを考える。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "NIST：CODATA 2022 真空の誘電率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?ep0",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：7.3 Calculations of Electric Potential",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/7-3-calculations-of-electric-potential",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "physics.electrostatics.superposition"
+    ],
+    "related": [
+      "physics.electrostatics.field"
+    ],
+    "simplifications": [
+      "電荷は大きさの無い点とする",
+      "まわりは真空とし、電荷は止まっている",
+      "無限に遠い所の電位を 0 V とする",
+      "道にそった仕事と等電位線は数値計算の近似"
+    ]
+  }
+}

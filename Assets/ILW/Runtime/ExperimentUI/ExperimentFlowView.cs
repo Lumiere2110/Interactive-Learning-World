@@ -40,18 +40,20 @@ namespace ILW.ExperimentUI
             var assessable = ctx.Session.Feature<IAssessable>();
             tabs = LessonTabs.Build(ctx.Right, assessable != null, SetExerciseMode);
             tabs.Observe(ctx.Left, () => BuildLeft(ctx.Left));
-            tabs.Observe(ctx.Right, () => BuildRight(ctx.Right));
+            tabs.Observe(ctx.Right, () => BuildRight(RightColumn(ctx.Right, "ObserveScroll")));
             if (assessable != null)
             {
                 exercises = new ExercisePanel(ctx, assessable, ExerciseHooks());
                 tabs.Exercise(ctx.Left, () => exercises.BuildLeft(ctx.Left));
-                tabs.Exercise(ctx.Right, () => exercises.BuildRight(ctx.Right));
+                tabs.Exercise(ctx.Right, () => exercises.BuildRight(RightColumn(ctx.Right, "ExerciseScroll")));
             }
             CreateStage(ctx.Stage);
             tabs.Select(false);
             ApplyStep();
         }
 
+        /// <summary>右の列の中身を置く所（ふつうは列そのもの）。中身が長い教材は、流せる列にする。</summary>
+        protected virtual Transform RightColumn(Transform right, string name) => right;
         protected abstract void OnBuild(LessonDefinition def);
         protected abstract void CreateStage(Transform stage);
         protected abstract void BuildPredict(Transform left);

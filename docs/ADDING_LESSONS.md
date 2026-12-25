@@ -132,3 +132,15 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 - ブースは分野の区画に教材ID順で並ぶ（1区画に6個まで。超えると起動時に例外で知らせる）
 - 教材が1つでも入った区画からは「準備中」の木箱・コーンが消える
 - 家具は壁ぎわだけに置いてあり、ブースの場所はふさがない（`FacilityPropsTests` が確かめる）
+
+## 8. 予測と実験の教材を足す（LabLesson・LabView）
+
+値を変えて確かめる教材（電磁気の 2 階から上）は、共通の部品で作る。1 理論・2 予測・3 実験・4 比較、グラフ、ヒント、練習問題は共通側が用意する。
+
+1. 計算を `ILW.Models.*` に書き、手計算の例でテストする
+2. `LabLesson` を継いだ教材クラスを書く：入力の欄、`Presets`（よく使う設定）、`CombinationProblem`（扱えない組み合わせの説明）、`Compute`、`ResultText`、`Plots`、`ChangeList`（予測の問題）、`ExerciseList` と `Make`（練習問題）
+3. 教材データ（JSON）を書く。文章はすべて JSON に置く。練習問題は 1 種類につきヒント 3 つと、間違い方ごとの解説が要る。足りない・余分な文は `LabLessonTests` が知らせる
+4. `LabView` を継いだ画面を書く：`Draw`（3D の絵。`answers` が false の間は、答えになるものを描かない）と、必要なら `DrawExercise`
+5. 階に割り当てる（`EMBuildingLayout.FloorLessons`）。2 階から上の教材は、画面のテストと自動撮影の対象に自動で入る
+
+グラフは `PlotData` を返すだけでよい。線は 3 本まで、y 軸は 1 つ。桁の違う値は対数軸にする。
