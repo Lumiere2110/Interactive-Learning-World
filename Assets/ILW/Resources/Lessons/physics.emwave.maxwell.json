@@ -1,0 +1,242 @@
+{
+  "id": "physics.emwave.maxwell",
+  "unit": "電磁波",
+  "title": "マクスウェル方程式と電磁波",
+  "summary": "充電中のコンデンサの間の変位電流と、そこから分かる電磁波を調べる。周波数・媒質・振れ幅を変えて、波長や磁場の変わり方を確かめる。",
+  "goals": [
+    "変化する電場が磁場をつくること（変位電流）を、充電中のコンデンサで説明できる",
+    "マクスウェルの 4 つの方程式が、それぞれ何を表すかを言葉で説明できる",
+    "光の速さが c = 1/√(ε0μ0) で決まることを計算で確かめられる",
+    "電磁波の波長・磁場の振れ幅・進む向きを求められる"
+  ],
+  "terms": [
+    {
+      "term": "変位電流",
+      "definition": "電場の変化を電流に見立てたもの。Id = ε0 × ΔΦE/Δt（ΦE は電束）。電荷が流れるわけではないが、磁場をつくる。"
+    },
+    {
+      "term": "電磁波",
+      "definition": "電場と磁場が互いをつくりながら進む波。真空中でも進む。光や電波も電磁波。"
+    },
+    {
+      "term": "横波",
+      "definition": "振れる向きが、進む向きに垂直な波。"
+    },
+    {
+      "term": "比誘電率 εr",
+      "definition": "媒質の中で電場がどれだけ弱められるかを表す数。真空は 1。電磁波の速さは 1/√εr 倍になる（磁石につかない媒質のとき）。"
+    },
+    {
+      "term": "強さ",
+      "definition": "1 m² を 1 秒に通るエネルギー。単位は W/m²。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "変位電流",
+      "expression": "Id = ε0 ΔΦE/Δt",
+      "meaning": "半径 R の極板の間の、半径 r（r ≤ R）の円の中では Id = I(r/R)²。"
+    },
+    {
+      "name": "電磁波の速さ",
+      "expression": "v = 1/√(ε0 εr μ0)、真空では c = 2.998×10^8 m/s",
+      "meaning": "電気と磁気の実験で決まる 2 つの定数から、光の速さが出る。"
+    },
+    {
+      "name": "波長",
+      "expression": "λ = v/f",
+      "meaning": "媒質に入っても周波数 f は変わらず、波長が短くなる。"
+    },
+    {
+      "name": "電場と磁場の振れ幅",
+      "expression": "B0 = E0/v",
+      "meaning": "電場と磁場は同じ所で同時に最大になる。"
+    },
+    {
+      "name": "平均の強さ",
+      "expression": "S = ε0 εr v E0²/2",
+      "meaning": "振れ幅の 2 乗に比例する。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "4 つの方程式",
+      "body": "1. 電場のガウスの法則：電荷から電場が出る。2. 磁場のガウスの法則：磁場の線には始まりも終わりも無い（N 極だけの磁石は無い）。3. ファラデーの法則：磁場が変わると、まわりに電場ができる。4. アンペール・マクスウェルの法則：電流と、電場の変化が、まわりに磁場をつくる。"
+    },
+    {
+      "heading": "なぜ変位電流が要るか",
+      "body": "充電中のコンデンサでは、導線には電流があるが、極板の間には無い。それでも、極板の間にも磁場がある。電場の変化を電流に見立てた変位電流を足すと、導線の所と極板の間で話がつながる。"
+    },
+    {
+      "heading": "波になるしくみ",
+      "body": "3 により磁場の変化が電場を、4 により電場の変化が磁場をつくる。これがとなりへ次々に伝わるのが電磁波。進む向きは、電場から磁場へ右ねじを回したときに進む向き（E×B）。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "調べること",
+      "help": "変位電流・電磁波。"
+    },
+    "cur": {
+      "label": "充電の電流 I",
+      "help": "0.1〜2.0 A。"
+    },
+    "plate": {
+      "label": "極板の半径 R",
+      "help": "2〜10 cm。"
+    },
+    "r": {
+      "label": "中心からの距離 r",
+      "help": "1〜20 cm。"
+    },
+    "freq": {
+      "label": "周波数 f",
+      "help": "0.3〜3.0 GHz。"
+    },
+    "er": {
+      "label": "比誘電率 εr",
+      "help": "1〜9（1 は真空）。"
+    },
+    "e0": {
+      "label": "電場の振れ幅 E0",
+      "help": "1〜100 V/m。"
+    },
+    "t": {
+      "label": "時刻",
+      "help": "1 周期の 0/8〜8/8。動かすと波が右へ進む。"
+    }
+  },
+  "texts": {
+    "group.setup": "電流・波",
+    "option.mode.0": "変位電流",
+    "option.mode.1": "電磁波",
+    "preset.vacuum": "真空の波",
+    "preset.medium": "媒質の中の波",
+    "preset.inside": "極板の間",
+    "preset.outside": "極板の外側",
+    "result.displacement": "半径 r の円を貫く変位電流 Id = {id}\nそこの磁束密度 B = {b}\n（同じ r の、導線のまわりでは {wire}）",
+    "result.wave": "速さ v = {v}\n波長 λ = {l}\n磁場の振れ幅 B0 = {b}\n平均の強さ S = {s}",
+    "step.rate.title": "1. 電場の増える速さ",
+    "step.rate.text": "I/(ε0S) = {i} ÷ (8.854×10^-12 F/m × {s}) = {rate}",
+    "step.inside.title": "2. 円の中の変位電流（極板の内側）",
+    "step.inside.text": "I(r/R)² = {id}",
+    "step.outside.title": "2. 円の中の変位電流（極板の縁か、その外側）",
+    "step.outside.text": "極板の間の全部が入るので、充電の電流と同じ {id}",
+    "step.field.title": "3. アンペール・マクスウェルの法則",
+    "step.field.text": "B = μ0Id/(2πr) = 2.00×10^-7 × {id} ÷ {r} = {b}",
+    "step.speed.title": "1. 速さ v = 1/√(ε0εrμ0)",
+    "step.speed.text": "εr = {er} → {v}",
+    "step.length.title": "2. 波長 λ = v/f",
+    "step.length.text": "f = {f} → {l}",
+    "step.amplitude.title": "3. 磁場の振れ幅 B0 = E0/v",
+    "step.amplitude.text": "E0 = {e} → {b}",
+    "step.intensity.title": "4. 平均の強さ S = ε0εrvE0²/2",
+    "step.intensity.text": "{s}",
+    "plot.gap": "極板の間",
+    "plot.wire": "導線のまわり",
+    "plot.displacement": "中心からの距離と磁場",
+    "plot.r": "中心からの距離 r（cm）",
+    "plot.x": "進む向きの位置 x（cm）",
+    "plot.e": "電場（上向きが +）",
+    "plot.b": "磁場（手前向きが +）",
+    "choice.right": "右",
+    "choice.left": "左",
+    "choice.far": "奥",
+    "choice.near": "手前",
+    "choice.up": "上",
+    "choice.down": "下",
+    "predict.freq.length": "波長は何倍になる？",
+    "predict.freq.speed": "波の速さは何倍になる？",
+    "predict.er.speed": "波の速さは何倍になる？",
+    "predict.e0.b": "磁場の振れ幅は何倍になる？",
+    "predict.e0.power": "平均の強さは何倍になる？",
+    "predict.r.in": "そこの磁場は何倍になる？（極板の内側）",
+    "predict.r.id": "円を貫く変位電流は何倍になる？（極板の内側）",
+    "predict.r.out": "そこの磁場は何倍になる？（極板の外側）",
+    "predict.cur": "そこの磁場は何倍になる？",
+    "why.freq.length": "速さは変わらないので、λ = v/f は周波数に反比例する。",
+    "why.freq.speed": "速さは媒質の ε と μ だけで決まり、周波数によらない（この教材では、媒質の比誘電率が周波数で変わらないとする）。",
+    "why.er.speed": "v = c/√εr なので、比誘電率が 4 倍なら速さは 1/2 倍、1/4 倍なら 2 倍。",
+    "why.e0.b": "B0 = E0/v なので、電場に比例する。",
+    "why.e0.power": "電場と磁場がどちらも 2 倍になるので、強さは 4 倍。",
+    "why.r.in": "円の中の変位電流は r² に比例し、それを 2πr で割るので、磁場は r に比例する。",
+    "why.r.id": "変位電流は電場のある面積に比例するので、r² に比例する。",
+    "why.r.out": "極板の外では変位電流がもう増えないので、導線のまわりと同じく 1/r になる。",
+    "why.cur": "電流が 2 倍なら、電場の増える速さも変位電流も磁場も 2 倍。",
+    "legend": "電磁波：赤の矢印＝電場、水色の矢印＝磁場、青の太い矢印＝進む向き。長さ 60 cm の範囲を実物の 1.6 倍で描く。振れ幅の大きさは図では一定にそろえる（値は右の表で読む）。変位電流：赤い板と青い板＝正と負の極板、紫の矢印＝増えている電場、水色の輪＝磁場の向き、緑の矢印＝r の所の磁場。",
+    "ideal": "電磁波は、どこまでも広がる一様な平面波とし、媒質は電磁波を吸収せず、比誘電率は周波数で変わらず、磁石につかないとする。変位電流は、極板の間隔が半径より十分せまく、極板の間だけに一様な電場があるとする。比誘電率は 1〜9 の数として扱い、特定の材料の値ではない。",
+    "exercise.legend": "図は出題した極板や波。答えになる矢印は出さない。",
+    "exercise.direction.title": "進む向き",
+    "exercise.direction.description": "ある瞬間の電場と磁場の向きから、電磁波の進む向きを選ぶ。",
+    "exercise.direction.prompt": "真空中の電磁波で、ある点の電場が{e}向き、磁場が{b}向きになった。波が進む向きは？（右・左・奥・手前・上・下は、手前から見た向き）",
+    "exercise.direction.hint1": "進む向きは、電場と磁場の両方に垂直。",
+    "exercise.direction.hint2": "右手の指を電場から磁場へ回すと、親指の向きに進む（E×B）。",
+    "exercise.direction.hint3": "電場と磁場の順を逆にすると、向きも逆になるので注意する。",
+    "exercise.direction.mistake.opposite": "選んだ向きは逆。磁場から電場へ回していないか確かめる。",
+    "exercise.direction.mistake.along": "選んだ向きは、電場か磁場に沿った向き。電磁波は横波なので、両方に垂直に進む。",
+    "exercise.length.title": "媒質の中の波長",
+    "exercise.length.description": "周波数と比誘電率から、波長を求める。",
+    "exercise.length.prompt": "周波数 {f} の電磁波が、比誘電率 {er} の媒質（磁石につかない）の中を進む。波長は？（c = 2.998×10^8 m/s）",
+    "exercise.length.hint1": "まず、媒質の中の速さを求める。",
+    "exercise.length.hint2": "v = c/√εr。周波数は媒質に入っても変わらない。",
+    "exercise.length.hint3": "λ = v/f。1 GHz = 10^9 Hz。",
+    "exercise.length.mistake.vacuum": "選んだ値は真空中の波長。媒質の中では速さが遅くなる。",
+    "exercise.length.mistake.root": "選んだ値は、比誘電率でそのまま割った値。平方根で割る。",
+    "exercise.length.mistake.inverse": "選んだ値は、周波数を速さで割った値。λ = v/f。",
+    "exercise.amplitude.title": "磁場の振れ幅",
+    "exercise.amplitude.description": "電場の振れ幅から、磁場の振れ幅を求める。",
+    "exercise.amplitude.prompt": "真空中を進む電磁波の電場の振れ幅が {e} のとき、磁場（磁束密度）の振れ幅は？（c = 2.998×10^8 m/s）",
+    "exercise.amplitude.hint1": "電磁波の電場と磁場の振れ幅は比例する。",
+    "exercise.amplitude.hint2": "比例の定数は波の速さ。E0 = cB0。",
+    "exercise.amplitude.hint3": "B0 について解いて、数値を入れる。",
+    "exercise.amplitude.mistake.product": "選んだ値は、電場に光の速さをかけた値。割り算になる。",
+    "exercise.amplitude.mistake.same": "選んだ値は、電場と同じ数。単位が違うので、光の速さで割る。",
+    "exercise.displacement.title": "変位電流",
+    "exercise.displacement.description": "極板の間の円を貫く変位電流を求める。",
+    "exercise.displacement.prompt": "半径 {plate} の円い極板のコンデンサを {i} で充電している。極板の間の、中心から半径 {r} の円を貫く変位電流は？",
+    "exercise.displacement.hint1": "極板の間の電場は一様に増えている。",
+    "exercise.displacement.hint2": "変位電流は、円の面積に比例する。",
+    "exercise.displacement.hint3": "全体の変位電流は充電の電流に等しい。面積の比 (r/R)² をかける。",
+    "exercise.displacement.mistake.whole": "選んだ値は、極板の全体を貫く変位電流。円の中の分だけを求める。",
+    "exercise.displacement.mistake.linear": "選んだ値は、半径の比をかけた値。面積の比 (r/R)² をかける。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "NIST：CODATA 2022 真空の誘電率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?ep0",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "NIST：CODATA 2022 真空の透磁率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?mu0",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "NIST：CODATA 2022 光の速さ",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?c",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：16.2 Plane Electromagnetic Waves",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/16-2-plane-electromagnetic-waves",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "physics.electrostatics.gauss",
+      "physics.electrostatics.capacitor",
+      "physics.magnetism.field",
+      "physics.magnetism.induction"
+    ],
+    "related": [
+      "physics.magnetism.force"
+    ],
+    "simplifications": [
+      "どこまでも広がる一様な平面波とする",
+      "媒質は電磁波を吸収せず、比誘電率は周波数で変わらないとする",
+      "極板の端の電場の広がりを無視する"
+    ]
+  }
+}

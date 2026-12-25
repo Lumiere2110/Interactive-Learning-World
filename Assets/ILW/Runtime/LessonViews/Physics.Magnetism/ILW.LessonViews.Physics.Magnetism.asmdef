@@ -1,0 +1,20 @@
+{
+    "name": "ILW.LessonViews.Physics.Magnetism",
+    "rootNamespace": "ILW.LessonViews.Physics.Magnetism",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
+        "ILW.Experiments",
+        "ILW.ExperimentUI",
+        "ILW.PhysicsBoard",
+        "ILW.Models.Physics",
+        "ILW.Lessons.Physics.Magnetism",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

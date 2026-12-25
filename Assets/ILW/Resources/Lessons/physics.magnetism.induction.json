@@ -1,0 +1,253 @@
+{
+  "id": "physics.magnetism.induction",
+  "unit": "電磁誘導",
+  "title": "電磁誘導とファラデー・レンツの法則",
+  "summary": "コイルを貫く磁束を変えたり、磁場の中で導体棒を動かしたりして、起電力の大きさと向き、エネルギーの釣り合いを確かめる。",
+  "goals": [
+    "磁束の変化から、誘導起電力の大きさを計算できる",
+    "レンツの法則で、誘導電流の向きを答えられる",
+    "磁場の中で動く棒の起電力・電流・制動力を求められる",
+    "手がした仕事が、抵抗で使う電力に等しいことを説明できる",
+    "自己誘導の起電力と、コイルにたまるエネルギーを計算できる"
+  ],
+  "terms": [
+    {
+      "term": "磁束 Φ",
+      "definition": "磁場が面を貫く量。Φ = BS cosθ。単位は Wb（ウェーバ）。"
+    },
+    {
+      "term": "誘導起電力",
+      "definition": "コイルを貫く磁束が変わるときに生じる電圧。"
+    },
+    {
+      "term": "レンツの法則",
+      "definition": "誘導電流は、磁束の変化を妨げる向きに流れる。磁場そのものを妨げるのではない。"
+    },
+    {
+      "term": "自己インダクタンス L",
+      "definition": "自分の電流の変化で生じる起電力の大きさを決める量。単位は H（ヘンリー）。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "ファラデー・レンツの法則",
+      "expression": "e = −N ΔΦ/Δt",
+      "meaning": "N は巻数。負号は、変化を妨げる向きを表す。"
+    },
+    {
+      "name": "動く導体棒",
+      "expression": "e = vBl",
+      "meaning": "速さ・磁場・棒の長さが互いに垂直なとき。"
+    },
+    {
+      "name": "電流と制動力",
+      "expression": "I = e/R、F = IlB",
+      "meaning": "棒は、動きを妨げる向きの力を受ける。"
+    },
+    {
+      "name": "自己誘導",
+      "expression": "e = −L ΔI/Δt",
+      "meaning": "電流の変化を妨げる向き。"
+    },
+    {
+      "name": "コイルのエネルギー",
+      "expression": "U = LI²/2",
+      "meaning": "電流が流れているコイルにたまる。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "大事なのは変化",
+      "body": "磁束がどれだけ大きくても、変わらなければ起電力は 0。変わる速さ ΔΦ/Δt が大きいほど、起電力が大きい。"
+    },
+    {
+      "heading": "レンツの法則の使い方",
+      "body": "1. 磁場の向きと、磁束が増えるか減るかを確かめる。2. 増えるなら逆向き、減るなら同じ向きの磁場をつくる電流を考える。3. 右ねじの法則で電流の向きを決める。"
+    },
+    {
+      "heading": "エネルギーの保存",
+      "body": "棒を一定の速さで動かし続けるには、制動力と同じ大きさの力で押す必要がある。押す仕事率 Fv は、抵抗で使う電力 I²R に等しい。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "調べること",
+      "help": "コイルの磁束・動く棒・自己誘導。"
+    },
+    "turns": {
+      "label": "巻数 N",
+      "help": "10〜500 巻き。"
+    },
+    "s": {
+      "label": "コイルの面積 S",
+      "help": "10〜200 cm²。"
+    },
+    "th": {
+      "label": "磁場と面の垂線の角度 θ",
+      "help": "0〜90°（15° ずつ）。"
+    },
+    "l": {
+      "label": "棒の長さ l",
+      "help": "10〜50 cm。"
+    },
+    "r": {
+      "label": "抵抗 R",
+      "help": "1〜100 Ω。"
+    },
+    "ind": {
+      "label": "自己インダクタンス L",
+      "help": "1〜100 mH。"
+    },
+    "b1": {
+      "label": "はじめの磁束密度 B1",
+      "help": "上向き、0〜500 mT。"
+    },
+    "b2": {
+      "label": "あとの磁束密度 B2",
+      "help": "上向き、0〜500 mT。"
+    },
+    "b": {
+      "label": "磁束密度 B",
+      "help": "上向き、10〜500 mT。"
+    },
+    "v": {
+      "label": "棒の速さ v",
+      "help": "右向き、0〜500 cm/s。"
+    },
+    "di": {
+      "label": "電流の変化 ΔI",
+      "help": "0 A から、−10〜+10 A。"
+    },
+    "dt": {
+      "label": "変化にかかる時間 Δt",
+      "help": "10〜1000 ms。"
+    }
+  },
+  "texts": {
+    "group.setup": "コイル・棒",
+    "group.change": "磁場と変化",
+    "option.mode.0": "コイルの磁束",
+    "option.mode.1": "動く棒",
+    "option.mode.2": "自己誘導",
+    "preset.up": "磁束が増える",
+    "preset.down": "磁束が減る",
+    "preset.rod": "動く棒",
+    "preset.self": "自己誘導",
+    "result.coil": "誘導起電力 e = {e}\n誘導電流の向き（上から見て）：{dir}",
+    "result.rod": "誘導起電力 e = {e}\n誘導電流 I = {i}（上から見て時計回り）\n棒が受ける制動力 F = {f}（左向き）\n押す仕事率 = 使う電力 = {p}",
+    "result.self": "自己誘導の起電力 e = {e}（電流の向きが +）\nコイルにたまるエネルギー U = {u}",
+    "step.flux.title": "1. 1 巻きを貫く磁束 Φ = BS cosθ",
+    "step.flux.text": "はじめ {f1} → あと {f2}",
+    "step.emf.title": "2. ファラデー・レンツの法則",
+    "step.emf.text": "e = −N ΔΦ/Δt = −{n} × ({df}) ÷ {t} = {e}（上から見て反時計回りが +）",
+    "step.lenz.title": "3. 電流の向き",
+    "step.lenz.text": "変化を妨げる磁場をつくる向き → 上から見て {dir}",
+    "step.rod.title": "1. 起電力と電流",
+    "step.rod.text": "e = vBl = {e}、I = e/R = {i}",
+    "step.brake.title": "2. 棒が受ける力",
+    "step.brake.text": "F = IlB = {f}（動きと逆向き）",
+    "step.power.title": "3. エネルギーの釣り合い",
+    "step.power.text": "押す仕事率 Fv = {pm}、抵抗の電力 I²R = {pe}",
+    "step.self.title": "1. 自己誘導の起電力",
+    "step.self.text": "e = −L ΔI/Δt = −{l} × ({di}) ÷ {t} = {e}",
+    "step.energy.title": "2. たまるエネルギー（電流が ΔI になったとき）",
+    "step.energy.text": "U = LI²/2 = {u}",
+    "plot.v": "棒の速さ v（cm/s）",
+    "plot.t": "時間（ms、変わり始めが 0）",
+    "plot.flux": "磁束の変化",
+    "plot.current": "電流の変化",
+    "plot.emf": "起電力",
+    "plot.rod.emf": "速さと起電力",
+    "plot.rod.power": "速さと仕事率",
+    "choice.cw": "時計回り",
+    "choice.ccw": "反時計回り",
+    "choice.none": "流れない",
+    "quantity.emf": "誘導起電力",
+    "quantity.current": "誘導電流",
+    "quantity.power": "押す仕事率",
+    "what.v": "棒の速さだけを 2 倍にする",
+    "what.r": "抵抗だけを 2 倍にする",
+    "predict.turns": "誘導起電力は何倍になる？",
+    "predict.dt": "誘導起電力は何倍になる？",
+    "predict.swap": "誘導電流の向き（上から見て）は？",
+    "predict.keep": "誘導電流の向き（上から見て）は？",
+    "predict.v.emf": "誘導起電力は何倍になる？",
+    "predict.v.power": "棒を押す仕事率は何倍になる？",
+    "predict.r.current": "誘導電流は何倍になる？",
+    "predict.ind": "誘導起電力は何倍になる？",
+    "predict.di.energy": "コイルにたまるエネルギーは何倍になる？",
+    "why.turns": "1 巻きごとに同じ起電力が生じ、直列に足される。",
+    "why.dt": "同じ変化にかける時間が 2 倍なら、変化の速さは 1/2 倍。",
+    "why.swap": "磁場は同じ上向きでも、増えるか減るかで誘導電流の向きが逆になる。",
+    "why.keep": "磁束が変わらなければ、磁場がどれだけ強くても起電力は 0。",
+    "why.v.emf": "e = vBl なので速さに比例する。抵抗が同じなら電流も同じ倍率になる。",
+    "why.v.power": "P = v²B²l²/R なので、速さの 2 乗に比例する。電流も制動力も 2 倍になるため。",
+    "why.r.current": "起電力 vBl は抵抗によらない。電流 e/R と仕事率 e²/R は抵抗に反比例する。",
+    "why.ind": "e = −LΔI/Δt なので、L に比例する。",
+    "why.di.energy": "U = LI²/2 なので、電流の 2 乗に比例する。",
+    "legend": "紫の矢印＝磁場（上向き）。橙＝導線、緑の矢印＝誘導電流の向き、青の矢印＝棒の速度、赤の矢印＝制動力。コイルの輪の数とエネルギーの量は図に比例しない。動く棒は、長さ 10 cm を 3D の 10 cm で描く。",
+    "ideal": "磁場は一様で、決めた時間に一定の割合で変わるとする。レールの摩擦・棒とレールの抵抗・動く棒の回路の自己誘導は無視する。コイルの電流がつくる磁場は、磁束に入れていない。",
+    "exercise.legend": "図は出題したコイルや棒。電流の向きは答えになるので出さない。",
+    "exercise.direction.up": "上",
+    "exercise.direction.down": "下",
+    "exercise.direction.grow": "強くなっていく",
+    "exercise.direction.shrink": "弱くなっていく",
+    "exercise.direction.keep": "強いまま変わらない",
+    "exercise.direction.title": "電流の向き",
+    "exercise.direction.description": "磁場の変化から、誘導電流の向きを選ぶ。",
+    "exercise.direction.prompt": "水平に置いたコイルを、{b}向きの磁場が貫いている。この磁場が{change}とき、上から見た誘導電流の向きは？",
+    "exercise.direction.hint1": "磁束が変わらなければ、電流は流れない。",
+    "exercise.direction.hint2": "増えるときは逆向き、減るときは同じ向きの磁場をつくるように流れる。",
+    "exercise.direction.hint3": "上向きの磁場をつくる電流は、上から見て反時計回り（右ねじの法則）。",
+    "exercise.direction.mistake.opposite": "選んだ向きは、変化を助ける向き。変化を妨げる向きに流れる。",
+    "exercise.direction.mistake.flux": "磁場が強くても、変わらなければ誘導電流は流れない。",
+    "exercise.direction.mistake.still": "磁束が変わっているので、誘導電流が流れる。",
+    "exercise.coil.title": "コイルの起電力",
+    "exercise.coil.description": "磁束の変化から、誘導起電力の大きさを求める。",
+    "exercise.coil.prompt": "{turns}、面積 {s} のコイルを垂直に貫く磁束密度を、{dt} の間に {b1} から {b2} へ一定の割合で変えた。誘導起電力の大きさは？",
+    "exercise.coil.hint1": "まず 1 巻きを貫く磁束の変化 ΔΦ = ΔB × S を求める。",
+    "exercise.coil.hint2": "1 cm² = 10^-4 m²、1 mT = 10^-3 T、1 ms = 10^-3 s。",
+    "exercise.coil.hint3": "|e| = N × |ΔΦ| ÷ Δt。",
+    "exercise.coil.mistake.turns": "選んだ値は、巻数をかけ忘れた値。",
+    "exercise.coil.mistake.area": "選んだ値は、1 cm² = 10^-2 m² とした値。正しくは 10^-4 m²。",
+    "exercise.coil.mistake.final": "選んだ値は、変化ではなく、あとの磁束密度を使った値。",
+    "exercise.rod.title": "動く棒",
+    "exercise.rod.description": "磁場の中を動く棒に流れる電流を求める。",
+    "exercise.rod.prompt": "{b} の一様な磁場に垂直に置いたレールの上を、長さ {l} の棒が速さ {v} で動いている。回路の抵抗が {r} のとき、流れる電流は？",
+    "exercise.rod.hint1": "まず起電力 e = vBl を求める。",
+    "exercise.rod.hint2": "速さは m/s、長さは m、磁場は T に直す。",
+    "exercise.rod.hint3": "オームの法則 I = e/R を使う。",
+    "exercise.rod.mistake.emf": "選んだ値は起電力の値。電流は、これを抵抗で割る。",
+    "exercise.rod.mistake.cm": "選んだ値は、速さか長さの cm を m に直していない値。",
+    "exercise.rod.mistake.times": "選んだ値は、抵抗をかけた値。オームの法則では割る。",
+    "exercise.ratio.title": "何倍になるか",
+    "exercise.ratio.description": "棒の速さや抵抗を変えたときの倍率を選ぶ。",
+    "exercise.ratio.prompt": "磁場の中のレールの上を、棒が一定の速さで動いている。{what}と、{quantity}は何倍になる？（ほかの条件は変えない）",
+    "exercise.ratio.hint1": "まず、起電力 e = vBl が変わるかどうかを考える。",
+    "exercise.ratio.hint2": "電流は e/R、制動力は IlB。",
+    "exercise.ratio.hint3": "仕事率は、制動力 × 速さ。または e²/R。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "OpenStax University Physics Volume 2：13.3 Motional Emf",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/13-3-motional-emf",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "physics.magnetism.field",
+      "physics.magnetism.force",
+      "eng.circuit.dc"
+    ],
+    "related": [
+      "physics.emwave.maxwell"
+    ],
+    "simplifications": [
+      "磁場は一様で、一定の割合で変わるとする",
+      "摩擦と、棒・レールの抵抗を無視する",
+      "誘導電流がつくる磁場を、磁束に入れない"
+    ]
+  }
+}

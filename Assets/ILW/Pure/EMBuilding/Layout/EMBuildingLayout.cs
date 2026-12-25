@@ -118,7 +118,7 @@ namespace ILW.EMBuilding.Layout
         /// 研究棟の教材の ID の始まり（単元ごと）。この始まりの教材は、キャンパスの棟には出さず、研究棟の実験装置に出す。
         /// 新しい単元（磁場など）の教材を足すときは、ここと <see cref="FloorLessons"/> に足す。
         /// </summary>
-        public static readonly IReadOnlyList<string> LessonUnits = new[] { "physics.electrostatics." };
+        public static readonly IReadOnlyList<string> LessonUnits = new[] { "physics.electrostatics.", "physics.magnetism.", "physics.emwave." };
 
         public static bool IsBuildingLesson(string lessonId) =>
             lessonId != null && LessonUnits.Any(u => lessonId.StartsWith(u, StringComparison.Ordinal));
@@ -128,6 +128,9 @@ namespace ILW.EMBuilding.Layout
         {
             { 1, new[] { "physics.electrostatics.coulomb", "physics.electrostatics.field", "physics.electrostatics.superposition" } },
             { 2, new[] { "physics.electrostatics.potential", "physics.electrostatics.gauss", "physics.electrostatics.capacitor" } },
+            { 3, new[] { "physics.magnetism.field", "physics.magnetism.force" } },
+            { 4, new[] { "physics.magnetism.induction" } },
+            { 5, new[] { "physics.emwave.maxwell" } },
         };
 
         public static EMBuildingPlan Plan() => Plan(FloorLessons);

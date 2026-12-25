@@ -706,7 +706,7 @@ namespace ILW.Game
                 em.Motor.Teleport(CampusBuilder.V(p.RoomDoor - new Vec2(3.5f, 0f), EMBuildingLayout.FloorY(3)), 90f);
                 erig.SetYaw(90f);
                 yield return Frames(10);
-                yield return Shot(dir, "41_em_3f_preparing");
+                yield return Shot(dir, "41_em_3f_door");
 
                 // 1 階へ戻り、実験室の中
                 em.Motor.Teleport(CampusBuilder.V(p.ElevatorStand, EMBuildingLayout.FloorY(3)), 0f);

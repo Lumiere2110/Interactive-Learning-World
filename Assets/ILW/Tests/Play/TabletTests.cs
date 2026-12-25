@@ -65,6 +65,7 @@ namespace ILW.Tests.Play
             GameBootstrap.FacilityOverride = null;
             GameBootstrap.NextArrival = GameBootstrap.Arrival.Default;
             GameBootstrap.NextDestination = null;
+            GameBootstrap.EMLessonsOverride = null;
             GameBootstrap.SceneLoader = n => SceneManager.LoadScene(n);
             yield return Clean();
         }
@@ -246,6 +247,8 @@ namespace ILW.Tests.Play
         [UnityTest]
         public IEnumerator 研究棟の別の階へ移ると_その階だけが出る()
         {
+            // 今はどの階にも教材があるので、4 階の教材を外して「準備中」の案内を確かめる
+            GameBootstrap.EMLessonsOverride = ILW.EMBuilding.Layout.EMBuildingLayout.FloorLessons.Where(f => f.Key != 4).ToDictionary(f => f.Key, f => f.Value);
             yield return Create(GameBootstrap.Facility.EMBuilding);
             Assert.IsTrue(game.TeleportTo("em.4.room"));
             Assert.AreEqual(4, game.EM.VisibleFloor);

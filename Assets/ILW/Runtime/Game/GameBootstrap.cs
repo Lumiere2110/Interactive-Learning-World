@@ -1079,6 +1079,7 @@ namespace ILW.Game
             // カメラは部屋の中に収まる距離まで（ドアの側の壁を越えない）
             CameraRig.BeginObserve(center, yaw, EM != null ? 1.45f : ObserveDistance, Vector3.zero, maxDistance, minDistance: EM != null ? 1.2f : (float?)null);
 
+            Hud?.ShowNotice(null); // 「〜階に着きました」が 3D の図に重ならないようにする
             LessonPanel.Open(session, Stage, new LessonExerciseProgress(this, id));
             session.SnapshotChanged += _ => CountExperiment(id);
             if (LessonPanel.View is IObservePreference pref) CameraRig.SetObservePitch(pref.ObservePitch);

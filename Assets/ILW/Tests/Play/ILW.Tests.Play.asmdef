@@ -44,7 +44,9 @@
         "ILW.ExperimentUI",
         "ILW.PhysicsBoard",
         "ILW.Lessons.Physics.Electrostatics",
+        "ILW.Lessons.Physics.Magnetism",
         "ILW.LessonViews.Physics.Electrostatics",
+        "ILW.LessonViews.Physics.Magnetism",
         "UnityEngine.UI",
         "Unity.TextMeshPro"
     ],

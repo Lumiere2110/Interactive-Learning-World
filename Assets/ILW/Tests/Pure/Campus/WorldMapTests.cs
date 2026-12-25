@@ -44,7 +44,7 @@ namespace ILW.Tests.Pure.Campus
         [Test]
         public void 準備中の印は_作っていない場所だけに付く()
         {
-            CollectionAssert.AreEquivalent(new[] { "lab.r3", "em.3.room", "em.4.room", "em.5.room" },
+            CollectionAssert.AreEquivalent(new[] { "lab.r3" },
                 Map.Destinations.Where(d => d.Place.Preparing).Select(d => d.Place.Id));
         }
 

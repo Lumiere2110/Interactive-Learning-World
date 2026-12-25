@@ -1,0 +1,225 @@
+{
+  "id": "physics.magnetism.field",
+  "unit": "磁場",
+  "title": "電流がつくる磁場",
+  "summary": "直線電流・円形コイル・ソレノイドの電流を変え、まわりの磁場の向きと大きさを、右ねじの法則と式で確かめる。",
+  "goals": [
+    "右ねじの法則で、電流のまわりの磁場の向きを答えられる",
+    "直線電流の磁場が距離に反比例することを計算とグラフで示せる",
+    "2 本の電流の磁場を、向きをもつ量として足し合わせられる",
+    "円形コイルとソレノイドの磁場を、巻数の意味に注意して計算できる"
+  ],
+  "terms": [
+    {
+      "term": "磁束密度 B",
+      "definition": "磁場の強さと向きを表す量。単位は T（テスラ）。この教材では「磁場」と言えば B を指す。"
+    },
+    {
+      "term": "磁場の強さ H",
+      "definition": "真空では H = B/μ0。単位は A/m。"
+    },
+    {
+      "term": "右ねじの法則",
+      "definition": "親指を電流の向きに向けて右手を握ると、残りの指の向きが磁場の向き。コイルでは逆に、指を電流に沿わせると親指が磁場の向き。"
+    },
+    {
+      "term": "ソレノイド",
+      "definition": "導線を筒の形に細かく巻いた長いコイル。内側の磁場がほぼ一様になる。"
+    },
+    {
+      "term": "真空の透磁率 μ0",
+      "definition": "電流と磁場を結びつける定数。約 1.257×10^-6 N/A²。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "直線電流",
+      "expression": "B = μ0 I/(2πr)",
+      "meaning": "長い直線の電流 I から r の所。r の 1 乗に反比例する。"
+    },
+    {
+      "name": "円形コイルの軸の上",
+      "expression": "B = μ0 N I a²/(2(a² + z²)^1.5)",
+      "meaning": "半径 a、巻数 N。中心（z = 0）では B = μ0 N I/(2a)。"
+    },
+    {
+      "name": "ソレノイドの内側",
+      "expression": "B = μ0 n I",
+      "meaning": "n は 1 m あたりの巻数。太さや場所によらない。"
+    },
+    {
+      "name": "アンペールの法則",
+      "expression": "閉じた道に沿った B の合計 = μ0 ×（道の中を貫く電流）",
+      "meaning": "道を半径 r の円にすると B × 2πr = μ0 I となり、直線電流の式が出る。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "重ね合わせ",
+      "body": "電流が 2 つあるときは、それぞれの磁場を矢印（ベクトル）として足す。大きさだけを足すと、逆向きのときに間違える。"
+    },
+    {
+      "heading": "n と N の違い",
+      "body": "ソレノイドの n は 1 m あたりの巻数。全体の巻数 N と長さ L からは n = N/L で求める。"
+    },
+    {
+      "heading": "発展：ビオ・サバールの法則",
+      "body": "短い電流 I dl が r 離れた所につくる磁場は dB = μ0 I dl sinθ/(4πr²)。これを導線に沿って足し合わせると、上の 3 つの式が出る。図のコイルのまわりの矢印は、この足し合わせで計算している。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "電流の形",
+      "help": "直線電流（1〜2 本）・円形コイル・ソレノイド。"
+    },
+    "i1": {
+      "label": "電流 I1",
+      "help": "−10〜+10 A。直線では x = −10 cm の導線で、+ は上向き。"
+    },
+    "i2": {
+      "label": "電流 I2",
+      "help": "−10〜+10 A。x = +10 cm の導線。0 A なら 1 本だけ。"
+    },
+    "px": {
+      "label": "観測点 x",
+      "help": "−25〜+25 cm（右が +）。"
+    },
+    "py": {
+      "label": "観測点 y",
+      "help": "−25〜+25 cm（奥が +）。"
+    },
+    "a": {
+      "label": "コイルの半径 a",
+      "help": "2〜20 cm。"
+    },
+    "turns": {
+      "label": "巻数 N",
+      "help": "1〜20 巻き。"
+    },
+    "z": {
+      "label": "中心からの距離 z",
+      "help": "軸の上、−25〜+25 cm。"
+    },
+    "n": {
+      "label": "1 m あたりの巻数 n",
+      "help": "100〜2000 巻き/m。"
+    }
+  },
+  "texts": {
+    "group.setup": "電流と観測点",
+    "option.mode.0": "直線電流",
+    "option.mode.1": "円形コイル",
+    "option.mode.2": "ソレノイド",
+    "preset.one": "直線 1 本",
+    "preset.two": "直線 2 本",
+    "preset.loop": "円形コイル",
+    "preset.solenoid": "ソレノイド",
+    "result": "磁束密度 B = {b}（{dir}）\n磁場の強さ H = {h}",
+    "dir.zero": "磁場は 0",
+    "dir.angle": "右から反時計回りに {deg} の向き",
+    "none": "電流が 0 なので磁場も 0",
+    "one": "I = {i}、r = {r} → {b}",
+    "step.each.title": "1. 導線ごとの磁場 B = μ0 I/(2πr)",
+    "step.each.text": "導線 1：{one}\n導線 2：{two}",
+    "step.sum.title": "2. 向きを考えて足す",
+    "step.sum.text": "右向きの成分 {x}、奥向きの成分 {y} → 大きさ {b}",
+    "step.loop.title": "1. 軸の上の磁場",
+    "step.loop.text": "N = {n}、I = {i}、a = {a}、z = {z} を B = μ0NIa²/(2(a² + z²)^1.5) に入れる → {b}（右向きが +）",
+    "step.solenoid.title": "1. 内側の磁場",
+    "step.solenoid.text": "B = μ0 n I = 1.257×10^-6 × {n} × {i} = {b}（右向きが +）",
+    "step.h.title": "磁場の強さ",
+    "step.h.text": "H = B/μ0 = {b} ÷ (1.257×10^-6 N/A²) = {h}",
+    "plot.wires": "導線からの距離と磁場の大きさ",
+    "plot.wire1": "導線 1",
+    "plot.wire2": "導線 2",
+    "plot.r": "導線からの距離 r（cm）",
+    "plot.loop": "軸の上の位置と磁場",
+    "plot.z": "中心からの距離 z（cm）",
+    "plot.bx": "B（μT、右向きが +）",
+    "plot.solenoid": "1 m あたりの巻数と磁場",
+    "plot.n": "n（巻き/m）",
+    "choice.right": "右",
+    "choice.left": "左",
+    "choice.far": "奥",
+    "choice.near": "手前",
+    "choice.none": "0（磁場が無い）",
+    "predict.r": "観測点の磁場の大きさは何倍になる？",
+    "predict.i": "磁場の大きさは何倍になる？",
+    "predict.a": "コイルの中心の磁場は何倍になる？",
+    "predict.turns": "磁場は何倍になる？",
+    "predict.n": "内側の磁場は何倍になる？",
+    "predict.flip": "観測点の磁場の向きは、どうなる？",
+    "why.r": "直線電流の磁場は r に反比例する。距離が 2 倍なら 1/2 倍（1/4 倍ではない）。",
+    "why.i": "どの形でも、磁場は電流に比例する。",
+    "why.a": "中心の磁場は μ0NI/(2a) なので、半径に反比例する。",
+    "why.turns": "同じ電流の輪を重ねるので、巻数に比例する。",
+    "why.n": "ソレノイドの磁場は μ0nI。1 m あたりの巻数に比例する。",
+    "why.flip": "電流の向きを逆にすると、その導線の磁場も逆になる。2 本分の向きを確かめてから足す。",
+    "legend": "直線電流は上から見た図（導線は盤に垂直）。1 cm を 3D で 1.4 cm に描く。橙の棒と輪＝導線、橙の矢印＝電流の向き、水色の矢印＝まわりの磁場の向き（長さはそろえてある）、緑の矢印＝観測点の磁場（長さは大きさの対数）。コイルの輪の数は目安で、巻数とは違う。",
+    "ideal": "真空で、電流は一定。導線の太さは無視する。直線電流とソレノイドは端の無い理想で、実物の端の近くでは磁場が弱くなる。鉄心は無い。地球の磁場（数十 μT）は入れていないので、小さい電流の実験では無視できない。",
+    "exercise.legend": "図は出題した電流。磁場は答えになるので出さない。",
+    "exercise.direction.current.up": "上",
+    "exercise.direction.current.down": "下",
+    "exercise.direction.title": "磁場の向き",
+    "exercise.direction.description": "右ねじの法則で、直線電流のまわりの磁場の向きを選ぶ。",
+    "exercise.direction.prompt": "盤に垂直な導線に、{current}向きの電流が流れている。上から見て、導線の{side}側の点の磁場の向きは？",
+    "exercise.direction.hint1": "右手の親指を、電流の向きに向ける。",
+    "exercise.direction.hint2": "上向きの電流なら、上から見て磁場は反時計回り。下向きなら時計回り。",
+    "exercise.direction.hint3": "その点を通る円を描き、回る向きに沿った接線の向きを答える。",
+    "exercise.direction.mistake.opposite": "選んだ向きは逆。親指の向き（電流の向き）を確かめる。",
+    "exercise.direction.mistake.radial": "選んだ向きは、導線に近づくか離れる向き。磁場は導線を囲む円に沿う。",
+    "exercise.wire.title": "直線電流",
+    "exercise.wire.description": "電流と距離から、磁束密度を求める。",
+    "exercise.wire.prompt": "長い直線の導線に {i} の電流が流れている。{r} 離れた点の磁束密度は？（真空、μ0 = 1.257×10^-6 N/A²）",
+    "exercise.wire.hint1": "直線電流の式を使う。距離の何乗に反比例するかを思い出す。",
+    "exercise.wire.hint2": "B = μ0 I/(2πr)。μ0/(2π) は 2.00×10^-7 T·m/A。",
+    "exercise.wire.hint3": "距離を m に直してから割る。1 cm = 0.01 m。",
+    "exercise.wire.mistake.square": "選んだ値は、距離の 2 乗で割った値。直線電流では 1 乗で割る。",
+    "exercise.wire.mistake.pi": "選んだ値は、分母の π を忘れた値。",
+    "exercise.wire.mistake.cm": "選んだ値は、距離の cm を m に直していない値。",
+    "exercise.zero.title": "0 になる点",
+    "exercise.zero.description": "平行な 2 本の電流の磁場が打ち消し合う位置を求める。",
+    "exercise.zero.prompt": "{d} 離れた平行な 2 本の導線に、同じ向きに I1 = {i1}、I2 = {i2} の電流が流れている。2 本の間で磁場が 0 になる点は、導線 1 から何 cm？",
+    "exercise.zero.hint1": "2 本の間では、磁場の向きが互いに逆になる。",
+    "exercise.zero.hint2": "大きさが等しくなる点を探す。I1/r1 = I2/r2。",
+    "exercise.zero.hint3": "r1 + r2 が導線の間隔に等しいことと組み合わせる。",
+    "exercise.zero.mistake.swap": "選んだ値は、導線 2 からの距離。電流の大きい導線からは遠くなる。",
+    "exercise.zero.mistake.middle": "選んだ値は真ん中。電流が等しいときだけ、真ん中で 0 になる。",
+    "exercise.solenoid.title": "ソレノイド",
+    "exercise.solenoid.description": "全体の巻数と長さから、内側の磁束密度を求める。",
+    "exercise.solenoid.prompt": "長さ {len} に {turns} のソレノイドに {i} の電流を流す。内側の磁束密度は？（μ0 = 1.257×10^-6 N/A²）",
+    "exercise.solenoid.hint1": "まず、1 m あたりの巻数 n を求める。",
+    "exercise.solenoid.hint2": "n = 全体の巻数 ÷ 長さ（m）。",
+    "exercise.solenoid.hint3": "B = μ0 n I に入れる。",
+    "exercise.solenoid.mistake.total": "選んだ値は、全体の巻数をそのまま n に入れた値。1 m あたりに直す。",
+    "exercise.solenoid.mistake.cm": "選んだ値は、長さの cm を m に直していない値。",
+    "exercise.solenoid.mistake.half": "選んだ値は正しい値の半分。ソレノイドの式には 1/2 が付かない。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "NIST：CODATA 2022 真空の透磁率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?mu0",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：12.4 Magnetic Field of a Current Loop",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/12-4-magnetic-field-of-a-current-loop",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "physics.electrostatics.field",
+      "physics.electrostatics.gauss"
+    ],
+    "related": [
+      "physics.magnetism.force"
+    ],
+    "simplifications": [
+      "直線電流とソレノイドは端の無い理想とする",
+      "導線の太さを無視する",
+      "地球の磁場を入れない"
+    ]
+  }
+}

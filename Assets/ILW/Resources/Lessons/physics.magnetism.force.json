@@ -1,0 +1,271 @@
+{
+  "id": "physics.magnetism.force",
+  "unit": "磁場",
+  "title": "磁場が電流・荷電粒子におよぼす力",
+  "summary": "磁場の中で動く陽子や電子、電流の流れる導線が受ける力を調べる。円運動・速度選択器・平行な電流の力も確かめる。",
+  "goals": [
+    "フレミングの左手の法則（または外積）で、力の向きを答えられる",
+    "磁場の中の円運動の半径と周期を計算し、周期が速さによらないことを説明できる",
+    "電場と磁場がつり合う速さ v = E/B を求められる",
+    "平行な電流が引き合うか反発するかを判断し、力の大きさを計算できる"
+  ],
+  "terms": [
+    {
+      "term": "ローレンツ力",
+      "definition": "電荷が電場と磁場から受ける力。磁場の力は、速度と磁場の両方に垂直。"
+    },
+    {
+      "term": "フレミングの左手の法則",
+      "definition": "左手の中指を電流（正電荷の速度）、人さし指を磁場に向けると、親指が力の向き。負電荷では逆になる。"
+    },
+    {
+      "term": "速度選択器",
+      "definition": "電場の力と磁場の力がつり合う速さの粒子だけを、まっすぐ通す装置。"
+    },
+    {
+      "term": "らせん運動",
+      "definition": "磁場に平行な速さが残っているとき、回りながら磁場の向きに進む運動。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "磁場の力",
+      "expression": "F = |q|vB sinθ",
+      "meaning": "θ は速度と磁場の角度。平行（θ = 0）なら 0、垂直なら最大。"
+    },
+    {
+      "name": "円運動",
+      "expression": "r = mv/(|q|B)、T = 2πm/(|q|B)",
+      "meaning": "v は磁場に垂直な速さ。周期 T に v は入らない。"
+    },
+    {
+      "name": "速度選択器",
+      "expression": "qE = qvB より v = E/B",
+      "meaning": "電荷や質量によらない。"
+    },
+    {
+      "name": "導線の力",
+      "expression": "F = I L B sinθ",
+      "meaning": "L は磁場の中にある導線の長さ。"
+    },
+    {
+      "name": "平行な電流",
+      "expression": "F/L = μ0 I1 I2/(2πd)",
+      "meaning": "同じ向きの電流は引き合い、逆向きは反発する。"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "磁場は仕事をしない",
+      "body": "磁場の力はいつも速度に垂直なので、向きは変えるが、速さと運動エネルギーは変えない。速さを変えるのは電場。"
+    },
+    {
+      "heading": "負電荷の向き",
+      "body": "電子は、同じ速度・同じ磁場の陽子と逆向きに曲がる。電流の向きは電子の動く向きと逆、と考えても同じ答えになる。"
+    },
+    {
+      "heading": "発展：外積で書くと",
+      "body": "F = q(E + v×B)、導線では F = I L×B。向きも大きさも 1 つの式で表せる。図の軌道は、この式を短い時間ごとに計算してつないだもの。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "調べること",
+      "help": "荷電粒子・導線・平行な電流。"
+    },
+    "kind": {
+      "label": "粒子",
+      "help": "陽子・電子・α 粒子。"
+    },
+    "v": {
+      "label": "速さ v",
+      "help": "1〜10×10^5 m/s。"
+    },
+    "th": {
+      "label": "速度と磁場の角度 θ",
+      "help": "0〜90°（15° ずつ）。90° なら右向き、0° なら上向き。"
+    },
+    "b": {
+      "label": "磁束密度 B",
+      "help": "−50〜+50 mT（+ は上向き）。"
+    },
+    "e": {
+      "label": "電場 E",
+      "help": "奥向き、0〜20 kV/m。"
+    },
+    "i1": {
+      "label": "電流 I（I1）",
+      "help": "−10〜+10 A。"
+    },
+    "len": {
+      "label": "導線の長さ L",
+      "help": "5〜50 cm。"
+    },
+    "wb": {
+      "label": "磁束密度 B",
+      "help": "0〜500 mT。"
+    },
+    "wth": {
+      "label": "導線と磁場の角度 θ",
+      "help": "0〜180°（15° ずつ）。"
+    },
+    "i2": {
+      "label": "電流 I2",
+      "help": "−10〜+10 A。"
+    },
+    "d": {
+      "label": "導線の間隔 d",
+      "help": "2〜30 cm。"
+    }
+  },
+  "texts": {
+    "group.setup": "粒子・電流と磁場",
+    "option.mode.0": "荷電粒子",
+    "option.mode.1": "磁場の中の導線",
+    "option.mode.2": "平行な電流",
+    "option.kind.0": "陽子",
+    "option.kind.1": "電子",
+    "option.kind.2": "α 粒子",
+    "preset.circle": "円運動",
+    "preset.helix": "らせん",
+    "preset.selector": "速度選択器",
+    "preset.wire": "導線",
+    "preset.pair": "平行な電流",
+    "result.particle": "はじめに受ける力 F = {f}（{dir}）",
+    "result.circle": "回る半径 r = {r}\n1 周の時間 T = {t}",
+    "result.straight": "力が 0 なので、まっすぐ進む",
+    "result.bend": "電場があるか、磁場が 0 なので、円にはならない",
+    "result.wire": "導線が受ける力 F = {f}（{dir}）",
+    "result.pair": "1 m あたりの力 F/L = {f}（{dir}）",
+    "step.magnetic.title": "1. 磁場の力",
+    "step.magnetic.text": "q = {q}、v = {v}、B = {b}、θ = {th} → −qvB sinθ = {f}（奥向きが +）",
+    "step.net.title": "2. 電場の力と合わせる",
+    "step.net.text": "電場の力 qE = {fe} → 合わせて {f}（奥向きが +）",
+    "step.circle.title": "3. 円運動",
+    "step.circle.text": "磁場に垂直な速さから r = {r}、T = {t}。1 周する間に磁場の向きへ {p} 進む",
+    "step.wire.title": "導線の力 F = I L B sinθ",
+    "step.wire.text": "I = {i}、L = {l}、B = {b}、θ = {th} → {f}（上向きが +）",
+    "step.pair.title": "平行な電流の力 F/L = μ0 I1 I2/(2πd)",
+    "step.pair.text": "I1 = {i1}、I2 = {i2}、d = {d} → {f}（引き合う向きが +）",
+    "plot.force": "速さとはじめの力",
+    "plot.v": "速さ v（×10^5 m/s）",
+    "plot.far": "F（×10^-15 N、奥が +）",
+    "plot.radius": "速さと回る半径",
+    "plot.wire": "角度と力",
+    "plot.theta": "角度 θ（度）",
+    "plot.up": "F（mN、上が +）",
+    "plot.pair": "間隔と 1 m あたりの力",
+    "plot.d": "間隔 d（cm）",
+    "plot.attract": "F/L（μN/m、引力が +）",
+    "choice.right": "右",
+    "choice.left": "左",
+    "choice.far": "奥",
+    "choice.near": "手前",
+    "choice.up": "上",
+    "choice.down": "下",
+    "choice.none": "0（力が無い）",
+    "choice.attract": "引き合う",
+    "choice.repel": "反発する",
+    "predict.v.r": "回る半径は何倍になる？",
+    "predict.v.t": "1 周の時間は何倍になる？",
+    "predict.b.r": "回る半径は何倍になる？",
+    "predict.sign": "はじめに受ける力の向きは？",
+    "predict.select": "はじめに受ける力の向きは？",
+    "predict.wire.len": "導線が受ける力は何倍になる？",
+    "predict.wire.angle": "導線が受ける力は何倍になる？",
+    "predict.pair.d": "1 m あたりの力は何倍になる？",
+    "predict.pair.both": "1 m あたりの力は何倍になる？",
+    "predict.pair.flip": "2 本の導線にはたらく力は？",
+    "why.v.r": "r = mv/(|q|B) なので、速さに比例する。",
+    "why.v.t": "速いほど大きい円を回るので、1 周の時間は変わらない。T = 2πm/(|q|B) に v は入っていない。",
+    "why.b.r": "r = mv/(|q|B) なので、磁場に反比例する。",
+    "why.sign": "電荷の符号が逆なら、同じ速度・同じ磁場でも力は逆向き。",
+    "why.select": "電場の力は速さによらず、磁場の力は速さに比例する。つり合う速さ E/B より速いと磁場の力が勝ち、遅いと電場の力が勝つ。",
+    "why.wire.len": "磁場の中の長さに比例する。",
+    "why.wire.angle": "力は sinθ に比例する。sin30° = 1/2、sin90° = 1。",
+    "why.pair.d": "相手の導線の磁場が 1/d なので、力も 1/d。",
+    "why.pair.both": "力は I1 × I2 に比例するので、両方を 2 倍にすると 4 倍。",
+    "why.pair.flip": "同じ向きの電流は引き合い、逆向きの電流は反発する（電荷とは逆の覚え方になる）。",
+    "legend": "上向き＝磁場の + の向き。青の矢印＝速度、緑の矢印＝力、紫の矢印＝磁場、橙＝電流と導線、黄の線＝粒子の軌道。軌道の大きさは設定ごとに拡大・縮小し、縮尺を図の横に書く。力の矢印の長さは大きさの対数。",
+    "ideal": "真空で、磁場と電場は一様。粒子は光の速さよりずっと遅い（1/10 以下）とし、重力と、曲がるときに出る電磁波を無視する。導線は曲がらず、十分長いとする。",
+    "exercise.legend": "図は出題した粒子や電流。力と軌道は答えになるので出さない。",
+    "exercise.direction.positive": "正の電荷（陽子）",
+    "exercise.direction.negative": "負の電荷（電子）",
+    "exercise.direction.title": "力の向き",
+    "exercise.direction.description": "速度と磁場の向きから、受ける力の向きを選ぶ。",
+    "exercise.direction.prompt": "{charge}が{v}向きに動いている。磁場は{b}向き。はじめに受ける力の向きは？（右・左・奥・手前・上・下は、盤を手前から見た向き）",
+    "exercise.direction.hint1": "磁場の力は、速度と磁場の両方に垂直。",
+    "exercise.direction.hint2": "左手の中指を正電荷の速度、人さし指を磁場に向けると、親指が力の向き。",
+    "exercise.direction.hint3": "負の電荷なら、最後に向きを逆にする。",
+    "exercise.direction.mistake.opposite": "選んだ向きは逆。電荷の符号と、使う手（左手）を確かめる。",
+    "exercise.direction.mistake.along": "選んだ向きは、速度か磁場に沿った向き。磁場の力は両方に垂直になる。",
+    "exercise.radius.title": "円運動の半径",
+    "exercise.radius.description": "粒子の速さと磁場から、回る半径を求める。",
+    "exercise.radius.prompt": "{kind}が速さ {v} で、{b} の一様な磁場に垂直に入った。回る半径は？\n陽子：q = 1.602×10^-19 C、m = 1.673×10^-27 kg\n電子：q = −1.602×10^-19 C、m = 9.109×10^-31 kg\nα 粒子：q = 3.204×10^-19 C、m = 6.645×10^-27 kg",
+    "exercise.radius.hint1": "磁場の力が、円運動の向心力になっている。",
+    "exercise.radius.hint2": "mv²/r = |q|vB から r を求める。",
+    "exercise.radius.hint3": "r = mv/(|q|B)。磁場は T に直す（1 mT = 10^-3 T）。",
+    "exercise.radius.mistake.inverse": "選んだ値は、分母と分子を逆にした値。",
+    "exercise.radius.mistake.charge": "選んだ値は、α 粒子の電荷（電子の 2 倍）を使っていないか、mT を T に直していない値。",
+    "exercise.radius.mistake.period": "選んだ値は、円周 2πr の長さ。",
+    "exercise.selector.title": "速度選択器",
+    "exercise.selector.description": "電場と磁場がつり合う速さを求める。",
+    "exercise.selector.prompt": "垂直に交わる {e} の電場と {b} の磁場の中を、まっすぐ通り抜ける粒子の速さは？",
+    "exercise.selector.hint1": "まっすぐ進むのは、電場の力と磁場の力がつり合うとき。",
+    "exercise.selector.hint2": "qE = qvB。電荷は両辺から消える。",
+    "exercise.selector.hint3": "kV/m は V/m に、mT は T に直してから割る。",
+    "exercise.selector.mistake.product": "選んだ値は、電場と磁場をかけた値。つり合いの式を v について解くと割り算になる。",
+    "exercise.selector.mistake.unit": "選んだ値は、mT を T に直していない値。",
+    "exercise.pair.title": "平行な電流",
+    "exercise.pair.description": "2 本の平行な電流の、1 m あたりの力を求める。",
+    "exercise.pair.prompt": "{d} 離れた平行な 2 本の長い導線に、同じ向きに {i1} と {i2} の電流が流れている。1 m あたりにはたらく力は？（μ0/(2π) = 2.00×10^-7 N/A²）",
+    "exercise.pair.hint1": "まず、一方の電流がもう一方の所につくる磁場を求める。",
+    "exercise.pair.hint2": "B = μ0 I1/(2πd)。その磁場の中で、電流 I2 の導線 1 m が力を受ける。",
+    "exercise.pair.hint3": "F/L = μ0 I1 I2/(2πd)。間隔は m に直す。",
+    "exercise.pair.mistake.square": "選んだ値は、間隔の 2 乗で割った値。1 乗で割る。",
+    "exercise.pair.mistake.pi": "選んだ値は、分母の π を忘れた値。",
+    "exercise.pair.mistake.cm": "選んだ値は、間隔の cm を m に直していない値。"
+  },
+  "about": {
+    "updated": "2026-12-25",
+    "sources": [
+      {
+        "name": "NIST：CODATA 2022 真空の透磁率",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?mu0",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "NIST：CODATA 2022 陽子の質量",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?mp",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "NIST：CODATA 2022 電子の質量",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?me",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "NIST：CODATA 2022 α 粒子の質量",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?mal",
+        "checked": "2026-12-25"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：11.3 Motion of a Charged Particle in a Magnetic Field",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/11-3-motion-of-a-charged-particle-in-a-magnetic-field",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "physics.magnetism.field",
+      "physics.electrostatics.field"
+    ],
+    "related": [
+      "physics.magnetism.induction"
+    ],
+    "simplifications": [
+      "光の速さの 1/10 以下の、相対論を使わない計算",
+      "重力と、出ていく電磁波を無視する",
+      "磁場と電場は一様とする"
+    ]
+  }
+}

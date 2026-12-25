@@ -18,7 +18,7 @@ namespace ILW.Tests.Pure.Campus
             CollectionAssert.AreEqual(new[] { "静電気・電場実験室", "電位・コンデンサ・電気回路実験室", "磁場実験室", "電磁誘導実験室", "総合実験室" },
                 Plan.Floors.Select(f => f.RoomName).ToArray());
             CollectionAssert.AreEqual(new[] { 1, 2, 2, 2, 3 }, Plan.Floors.Select(f => f.Phase).ToArray());
-            CollectionAssert.AreEqual(new[] { true, true, false, false, false }, Plan.Floors.Select(f => f.Open).ToArray());
+            CollectionAssert.AreEqual(new[] { true, true, true, true, true }, Plan.Floors.Select(f => f.Open).ToArray());
         }
 
         [Test]

@@ -33,6 +33,7 @@ namespace ILW.Tests.Pure.Learning
         {
             // 参照しているアセンブリを読み込ませる
             GC.KeepAlive(typeof(ILW.Lessons.Physics.Electrostatics.PotentialLesson));
+            GC.KeepAlive(typeof(ILW.Lessons.Physics.Magnetism.WaveLesson));
             foreach (var t in Types())
             {
                 var l = (LabLesson)Activator.CreateInstance(t);

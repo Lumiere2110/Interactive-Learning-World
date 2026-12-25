@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Lessons.Physics.Magnetism",
+    "rootNamespace": "ILW.Lessons.Physics.Magnetism",
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Experiments", "ILW.Plots", "ILW.Models.Physics"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
