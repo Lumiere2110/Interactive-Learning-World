@@ -75,6 +75,21 @@ namespace ILW.Tests.Pure.Learning
         }
 
         [Test]
+        public void どの値も_端を越えると理由つきで断り_値は変わらない()
+        {
+            foreach (var l in All())
+                foreach (var spec in l.Parameters)
+                    foreach (var v in new[] { spec.Min - 1, spec.Max + 1, spec.Min - 10, spec.Max + 10 })
+                    {
+                        var before = l.Values[spec.Id];
+                        var r = l.TrySetParameter(spec.Id, ParameterValue.Integer(v));
+                        Assert.IsFalse(r.Accepted, l.Id + " " + spec.Id + " " + v);
+                        Assert.IsNotEmpty(r.Reason, l.Id + " " + spec.Id);
+                        Assert.AreEqual(before, l.Values[spec.Id], l.Id + " " + spec.Id);
+                    }
+        }
+
+        [Test]
         public void よく使う設定から予測の問題が出せて_すべての種類の予測がどこかで出る()
         {
             foreach (var l in All())

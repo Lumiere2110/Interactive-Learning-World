@@ -192,7 +192,8 @@ namespace ILW.Experiments
         protected override string RangeProblem(ParameterSpec spec, int value)
         {
             var f = Fields.First(x => x.Id == spec.Id);
-            return Label(spec.Id) + "は " + f.Format(spec.Min) + " 〜 " + f.Format(spec.Max) + "（" + f.Format(value) + " は範囲外）。";
+            // 表から選ぶ値（刻み幅など）は、範囲の外の値を文字にできない。書くのは両端だけにする
+            return Label(spec.Id) + "は " + f.Format(spec.Min) + " 〜 " + f.Format(spec.Max) + "（これより先は範囲外）。";
         }
 
         protected override string CombinationProblem(IReadOnlyDictionary<string, int> v) => null;
