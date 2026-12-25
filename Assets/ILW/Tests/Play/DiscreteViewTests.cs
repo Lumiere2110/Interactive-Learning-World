@@ -7,7 +7,7 @@ using ILW.Experiments;
 using ILW.Game;
 using ILW.Learning.Core;
 using ILW.LearningUI;
-using ILW.LessonViews.Math.Discrete;
+using ILW.Lessons.Eng.Electric;
 using ILW.Lessons.Math.Discrete;
 using NUnit.Framework;
 using UnityEngine;
@@ -17,13 +17,14 @@ using UnityEngine.UI;
 
 namespace ILW.Tests.Play
 {
-    /// <summary>情報数学（数学棟）の教材の画面：流れ・図・数式の表示・記号と表のボタン。</summary>
+    /// <summary>平らな図の教材（情報数学と電気・電子）の画面：流れ・図・数式の表示・記号と表のボタン。</summary>
     [Timeout(180000)]
     public class DiscreteViewTests
     {
         private GameBootstrap game;
         private HashSet<GameObject> before;
-        private static readonly string[] Ids = { PropositionLesson.IdText, FunctionLesson.IdText, ModularLesson.IdText, CountingLesson.IdText, ProbabilityLesson.IdText, GraphLesson.IdText, CodeLesson.IdText, AutomatonLesson.IdText };
+        private static readonly string[] Ids = { PropositionLesson.IdText, FunctionLesson.IdText, ModularLesson.IdText, CountingLesson.IdText, ProbabilityLesson.IdText, GraphLesson.IdText, CodeLesson.IdText, AutomatonLesson.IdText,
+            NetworkLesson.IdText, TransientLesson.IdText, ImpedanceLesson.IdText, ResponseLesson.IdText };
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -57,13 +58,13 @@ namespace ILW.Tests.Play
             b.onClick.Invoke();
         }
 
-        private DiscreteView Open(string id)
+        private DiagramLabView Open(string id)
         {
             var lesson = LessonId.Parse(id);
             game.UseTerminal(game.Campus.TerminalOf(game.Plan.RoomOf(lesson)));
             Press("Pick_" + id);
             Assert.AreEqual(GameState.InLesson, game.States.State);
-            return (DiscreteView)game.LessonPanel.View;
+            return (DiagramLabView)game.LessonPanel.View;
         }
 
         private List<string> Buttons(string prefix) => game.LessonPanel.GetComponentsInChildren<Button>().Where(b => b.name.StartsWith(prefix)).Select(b => b.name).ToList();
@@ -223,6 +224,66 @@ namespace ILW.Tests.Play
             Press("Preset_multiset");
             var ways = ((CountingResult)game.Session.Snapshot.Result).List.Count;
             Assert.AreEqual(ways, c.Board.Names.Count(n => n.StartsWith("Leaf_")), "樹形図の葉の数 = 通り数");
+        }
+
+        [UnityTest]
+        public IEnumerator 電気の図は_計算の結果と同じで_予測の間は答えを隠す()
+        {
+            var n = Open(NetworkLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_basic");
+            StringAssert.EndsWith(" 4 V", n.Board.TextOf("Both_VA"));
+            StringAssert.EndsWith(" 2 V", n.Board.TextOf("First_VA"));
+            Assert.IsTrue(n.Board.Has("First_V2_short") && n.Board.Has("Second_V1_short") && !n.Board.Has("Both_V1_short"), "働かせない電源は短絡");
+            Press("Step_predict");
+            StringAssert.EndsWith(" ?", n.Board.TextOf("Both_VA"));
+            Press("Step_experiment");
+            Press("Preset_equivalent");
+            Assert.AreEqual("8 V", n.Board.TextOf("Thevenin_source_text"));
+            Assert.AreEqual("4 A", n.Board.TextOf("Norton_source_text"));
+            Press("Preset_matched");
+            Assert.AreEqual("100.0%", n.Board.TextOf("Max_text"));
+            game.CloseLesson();
+            yield return null;
+
+            var t = Open(TransientLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_charge");
+            StringAssert.Contains("6.32 V", t.Board.TextOf("Level_text"));
+            StringAssert.Contains("368 μA", t.Board.TextOf("I_text"));
+            Press("Preset_discharge");
+            StringAssert.Contains("3.68 V", t.Board.TextOf("Level_text"));
+            Press("Step_predict");
+            StringAssert.EndsWith("?", t.Board.TextOf("Level_text"));
+            Assert.IsFalse(t.Board.Has("Level"));
+            game.CloseLesson();
+            yield return null;
+
+            var z = Open(ImpedanceLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_resonance");
+            StringAssert.StartsWith("Z = 10.0", z.Board.TextOf("Z"));
+            Assert.IsTrue(z.Board.Has("VL") && z.Board.Has("VC"));
+            Press("Preset_inductive");
+            Assert.IsFalse(z.Board.Has("VC"), "コンデンサが無い");
+            Press("Step_predict");
+            Assert.IsFalse(z.Board.Has("V"), "予測の間はフェーザを出さない");
+            game.CloseLesson();
+            yield return null;
+
+            var f = Open(ResponseLesson.IdText);
+            yield return null;
+            Press("Step_experiment");
+            Press("Preset_stop");
+            StringAssert.Contains("0.099", f.Board.TextOf("Bar_out_text"));
+            StringAssert.Contains("遅れる", f.Board.TextOf("Shift"));
+            Press("Preset_highstop");
+            StringAssert.Contains("進む", f.Board.TextOf("Shift"));
+            Press("Step_predict");
+            Assert.IsFalse(f.Board.Has("Wave_out"));
         }
 
         [UnityTest]

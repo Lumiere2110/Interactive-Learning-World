@@ -35,6 +35,7 @@ namespace ILW.Tests.Pure.Learning
             GC.KeepAlive(typeof(ILW.Lessons.Physics.Electrostatics.PotentialLesson));
             GC.KeepAlive(typeof(ILW.Lessons.Physics.Magnetism.WaveLesson));
             GC.KeepAlive(typeof(ILW.Lessons.Math.Discrete.PropositionLesson));
+            GC.KeepAlive(typeof(ILW.Lessons.Eng.Electric.NetworkLesson));
             foreach (var t in Types())
             {
                 var l = (LabLesson)Activator.CreateInstance(t);

@@ -1,0 +1,20 @@
+{
+    "name": "ILW.LessonViews.Eng.Electric",
+    "rootNamespace": "ILW.LessonViews.Eng.Electric",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
+        "ILW.Experiments",
+        "ILW.ExperimentUI",
+        "ILW.DiagramBoard",
+        "ILW.Models.Eng",
+        "ILW.Lessons.Eng.Electric",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -1,0 +1,262 @@
+{
+  "id": "eng.ac.response",
+  "unit": "交流",
+  "title": "周波数応答とフィルタ",
+  "summary": "抵抗とコンデンサ 1 つずつの回路に、いろいろな周波数の正弦波を入れる。低い周波数だけ、または高い周波数だけを通すフィルタになることを、波形とボード線図で確かめる。",
+  "goals": [
+    "R と C からカットオフ周波数を計算できる",
+    "出力を取る場所から、ローパスかハイパスかを見分けられる",
+    "振幅の比をデシベル（dB）に直し、ボード線図を読める",
+    "カットオフでの値と、1 桁で 20 dB の傾きを説明できる"
+  ],
+  "terms": [
+    {
+      "term": "周波数応答",
+      "definition": "入力の周波数を変えたとき、出力の振幅の比と位相がどう変わるか。"
+    },
+    {
+      "term": "伝達関数",
+      "definition": "出力のフェーザを入力のフェーザで割った比。大きさが振幅の比、角度が位相のずれを表す。"
+    },
+    {
+      "term": "デシベル（dB）",
+      "definition": "振幅の比を対数で表したもの。1 倍が 0 dB、1/10 倍が −20 dB、1/100 倍が −40 dB。"
+    },
+    {
+      "term": "ボード線図",
+      "definition": "横軸を周波数の対数、縦軸をゲイン（dB）や位相にしたグラフ。"
+    },
+    {
+      "term": "カットオフ周波数",
+      "definition": "通す範囲と弱める範囲の境目。1 次の RC 回路では、振幅が 1/√2 倍（約 −3.01 dB）になる周波数。"
+    },
+    {
+      "term": "ローパス・ハイパス",
+      "definition": "ローパスは低い周波数を、ハイパスは高い周波数を通す。"
+    },
+    {
+      "term": "折れ線近似",
+      "definition": "ゲインの曲線を、0 dB の水平な線と、1 桁で 20 dB の斜めの線で近似したもの。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "カットオフ周波数",
+      "expression": "f_c = 1/(2 π R C)",
+      "meaning": "R と X_C の大きさが等しくなる周波数。",
+      "layout": "f_c = \\frac{1}{2 π R C}"
+    },
+    {
+      "name": "ローパスの振幅の比",
+      "expression": "G = 1/√(1 + (f / f_c)^2)",
+      "meaning": "出力はコンデンサの両端。周波数が高いほど小さくなる。",
+      "layout": "G = \\frac{1}{\\sqrt{1 + (f / f_c)^2}}"
+    },
+    {
+      "name": "ハイパスの振幅の比",
+      "expression": "G = (f / f_c)/√(1 + (f / f_c)^2)",
+      "meaning": "出力は抵抗の両端。周波数が高いほど 1 に近づく。",
+      "layout": "G = \\frac{f / f_c}{\\sqrt{1 + (f / f_c)^2}}"
+    },
+    {
+      "name": "デシベル",
+      "expression": "20 log G",
+      "meaning": "電圧の比には 20 を使う（log は 10 を底とする対数）。電力の比には 10 を使う。",
+      "layout": "20 log G"
+    },
+    {
+      "name": "ローパスの位相",
+      "expression": "θ = - arctan (f / f_c)",
+      "meaning": "出力は 0° から 90° まで遅れる。カットオフで 45° の遅れ。",
+      "layout": "θ = - arctan (f / f_c)"
+    },
+    {
+      "name": "ハイパスの位相",
+      "expression": "θ = arctan (f_c / f)",
+      "meaning": "出力は 90° から 0° まで進む。カットオフで 45° の進み。",
+      "layout": "θ = arctan (f_c / f)"
+    },
+    {
+      "name": "負荷をつないだローパス",
+      "expression": "f_L = f_c (1 + R/R_L)",
+      "meaning": "出力に抵抗 R_L をつなぐと、カットオフが高くなり、低い周波数での振幅も R_L ÷ (R + R_L) 倍に下がる。",
+      "layout": "f_L = f_c (1 + \\frac{R}{R_L})"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "対数の目盛りを使う理由",
+      "body": "信号の周波数は 1 Hz から 1 MHz まで 6 桁にもわたり、ふつうの目盛りでは低い方がつぶれて読めない。対数の目盛りなら 1 枚に収まり、フィルタの傾きも直線に見える。間に電圧を写すだけの回路（バッファ）を入れて何段もつなぐときは、振幅の比の掛け算が dB の足し算になる。"
+    },
+    {
+      "heading": "カットオフが「電力半分」の理由",
+      "body": "電力は電圧の 2 乗に比例する。振幅が 1/√2 倍なら、同じ抵抗での電力は 1/2 倍。これが −3.01 dB にあたる。折れ線近似はこの点でも 0 dB とするので、ずれはここで最大の約 3.01 dB になる。"
+    },
+    {
+      "heading": "負荷をつなぐときの注意",
+      "body": "この計算は、出力から電流を取り出さないことを前提にしている。小さい抵抗をつなぐと特性が変わるので、負荷を R より十分に大きくするか、間にオペアンプの回路（ボルテージフォロワ）を入れる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "フィルタの種類",
+      "help": "出力を、コンデンサの両端から取るか、抵抗の両端から取るか。"
+    },
+    "r": {
+      "label": "抵抗 R",
+      "help": "0.1〜100.0 kΩ。"
+    },
+    "c": {
+      "label": "コンデンサ C",
+      "help": "1〜1000 nF。"
+    },
+    "f": {
+      "label": "入力の周波数",
+      "help": "1 Hz〜1 MHz。1 段で約 1.12 倍、20 段で 10 倍。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "ローパス",
+    "option.mode.1": "ハイパス",
+    "preset.pass": "低：通す",
+    "preset.cutoff": "低：境目",
+    "preset.stop": "低：弱める",
+    "preset.highstop": "高：弱める",
+    "preset.highcutoff": "高：境目",
+    "preset.highpass": "高：通す",
+    "result.low": "カットオフ周波数 {fc}\n{f} では、振幅 {g} 倍（{db}）\n出力は {p} 遅れる",
+    "result.high": "カットオフ周波数 {fc}\n{f} では、振幅 {g} 倍（{db}）\n出力は {p} 進む",
+    "step.cutoff.title": "1. カットオフ周波数",
+    "step.cutoff.text": "f_c = 1 ÷ (2π × {r} × {c}) = {fc}",
+    "step.gainlow.title": "2. 振幅の比",
+    "step.gainlow.text": "f ÷ f_c = {x}\n1 ÷ √(1 + (f ÷ f_c)^2) = {g}",
+    "step.gainhigh.title": "2. 振幅の比",
+    "step.gainhigh.text": "f ÷ f_c = {x}\n(f ÷ f_c) ÷ √(1 + (f ÷ f_c)^2) = {g}",
+    "step.decibel.title": "3. デシベル",
+    "step.decibel.text": "20 log({g}) = {db}\n折れ線近似では {line}",
+    "step.phaselow.title": "4. 位相",
+    "step.phaselow.text": "arctan(f ÷ f_c) = {p} だけ、出力が遅れる",
+    "step.phasehigh.title": "4. 位相",
+    "step.phasehigh.text": "arctan(f_c ÷ f) = {p} だけ、出力が進む",
+    "step.outside.title": "グラフの範囲",
+    "step.outside.text": "カットオフ周波数は、グラフの範囲（1 MHz まで）より高い。",
+    "plot.x": "周波数（Hz）",
+    "plot.gain.title": "ボード線図：ゲイン",
+    "plot.gain.y": "ゲイン（dB）",
+    "plot.gain.exact": "計算した値",
+    "plot.gain.line": "折れ線近似",
+    "plot.phase.title": "ボード線図：位相",
+    "plot.phase.y": "位相（度）",
+    "plot.phase.line": "出力の位相",
+    "plot.now": "今の周波数",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.minus20": "約 20 dB 下がる",
+    "choice.flat": "ほとんど変わらない",
+    "choice.plus20": "約 20 dB 上がる",
+    "choice.lowpass": "ローパスフィルタ",
+    "choice.highpass": "ハイパスフィルタ",
+    "choice.allpass": "どの周波数も同じ大きさで通す",
+    "fact.cutoff": "カットオフ周波数 {x}",
+    "fact.gain": "ゲイン {x}",
+    "fact.phase": "位相のずれ {x}",
+    "board.in": "入力",
+    "board.out": "出力",
+    "board.wave": "波形（2 周期ぶん）",
+    "board.lag": "出力は {a} 遅れる",
+    "board.lead": "出力は {a} 進む",
+    "ask.acrossc": "コンデンサ",
+    "ask.acrossr": "抵抗",
+    "ask.low": "ローパス",
+    "ask.high": "ハイパス",
+    "predict.r": "カットオフ周波数は、何倍になる？",
+    "predict.c": "カットオフ周波数は、何倍になる？",
+    "predict.decade": "周波数を 10 倍にする。ゲインはどうなる？",
+    "predict.swap": "出力を取る場所を変える。今の周波数での振幅の比はどうなる？",
+    "predict.bigr": "今の周波数での振幅の比はどうなる？",
+    "predict.shift": "出力の位相のずれの大きさはどうなる？",
+    "why.r": "f_c = 1 ÷ (2π R C) なので、R に反比例する。",
+    "why.c": "f_c = 1 ÷ (2π R C) なので、C に反比例する。",
+    "why.decade": "弱める範囲では、振幅が周波数に比例（ハイパス）または反比例（ローパス）するので、1 桁で約 20 dB 変わる。通す範囲では、ほとんど変わらない。",
+    "why.swap": "同じ周波数でも、カットオフより低ければローパスの方が、高ければハイパスの方が、よく通す。",
+    "why.bigr": "R を大きくすると、カットオフ周波数が下がる。ローパスでは弱める範囲が広がり、ハイパスでは通す範囲が広がる。",
+    "why.shift": "ローパスの遅れは、周波数が高いほど 90° に近づく。ハイパスの進みは、周波数が高いほど 0° に近づく。",
+    "legend": "波形は、入力の振幅を 1 としている。どの周波数でも 2 周期ぶんを同じ幅で描く。棒は、入力と出力の振幅の比。",
+    "ideal": "出力には何もつながず、信号源の内部抵抗は 0 としている。実際の部品には数 % 以上の誤差があり、高い周波数では部品や配線のわずかな L・C の影響で、計算からずれる。",
+    "exercise.legend": "図の値は問題の設定。",
+    "exercise.cutoff.title": "カットオフ周波数を求める",
+    "exercise.cutoff.description": "R と C から計算する。",
+    "exercise.cutoff.prompt": "R = {r}、C = {c} の RC フィルタのカットオフ周波数は？",
+    "exercise.cutoff.hint1": "R を Ω、C を F に直して、積 R C を求める。",
+    "exercise.cutoff.hint2": "1 ÷ (R C) は、角周波数（rad/s）。",
+    "exercise.cutoff.hint3": "周波数にするため、さらに 2π で割る。",
+    "exercise.cutoff.mistake.omega": "これは角周波数の値（rad/s）。2π で割る。",
+    "exercise.cutoff.mistake.double": "正しい値の 2 倍。式は 1 ÷ (2π R C) で、1 ÷ (π R C) ではない。",
+    "exercise.cutoff.mistake.unit": "kΩ や nF の単位を直すときに、1000 倍ずれている。",
+    "exercise.decibel.title": "振幅の比を dB に直す",
+    "exercise.decibel.description": "電圧の比には 20 log を使う。",
+    "exercise.decibel.prompt": "出力の電圧の振幅が、入力の {g} 倍だった。ゲインは何 dB？",
+    "exercise.decibel.hint1": "電圧（振幅）の比は 20 log（比）。",
+    "exercise.decibel.hint2": "log 10 = 1、log 2 は約 0.301。",
+    "exercise.decibel.hint3": "1 より小さい比は、負の dB になる。",
+    "exercise.decibel.mistake.ten": "10 を掛けている。10 を使うのは電力の比のとき。",
+    "exercise.decibel.mistake.sign": "符号が逆。1 倍より大きければ正、小さければ負。",
+    "exercise.decibel.mistake.plain": "倍率をそのまま dB にしている。対数をとる。",
+    "exercise.which.title": "どちらのフィルタか",
+    "exercise.which.description": "出力を取る場所から見分ける。",
+    "exercise.which.prompt": "抵抗とコンデンサを直列にして交流を加え、{across}の両端の電圧を出力にした。この回路は？",
+    "exercise.which.hint1": "コンデンサのリアクタンスは、周波数が高いほど小さい。",
+    "exercise.which.hint2": "分圧では、リアクタンスが小さい部品の電圧は小さくなる。",
+    "exercise.which.hint3": "コンデンサの電圧は低い周波数で大きく、抵抗の電圧は高い周波数で大きい。",
+    "exercise.which.mistake.reverse": "逆になっている。周波数がとても高いとき、コンデンサは導線に近くなり、その電圧は 0 に近づく。",
+    "exercise.which.mistake.all": "コンデンサのリアクタンスが周波数で変わるので、出力の大きさも変わる。",
+    "exercise.gain.title": "振幅の比を求める",
+    "exercise.gain.description": "カットオフとの比から計算する。",
+    "exercise.gain.prompt": "1 次の RC {kind}フィルタに、カットオフ周波数の {k} 倍の周波数を入れた。出力の振幅は、入力の何倍？",
+    "exercise.gain.hint1": "f ÷ f_c を x とおく。",
+    "exercise.gain.hint2": "分母は、どちらのフィルタも √(1 + x^2)。",
+    "exercise.gain.hint3": "ローパスの分子は 1、ハイパスの分子は x。",
+    "exercise.gain.mistake.other": "ローパスとハイパスを取り違えている。",
+    "exercise.gain.mistake.linear": "抵抗とリアクタンスをそのまま足している。直角の向きなので √(1 + x^2) を使う。",
+    "exercise.gain.mistake.square": "振幅の比を 2 乗した値（電力の比）になっている。",
+    "exercise.slope.title": "傾きを使って見積もる",
+    "exercise.slope.description": "弱める範囲での dB の変化。",
+    "exercise.slope.prompt": "1 次のローパスフィルタで、カットオフより十分高い周波数から、さらに周波数を {k} にした。ゲインはおよそ何 dB 変わる？",
+    "exercise.slope.hint1": "十分高い周波数では、振幅は周波数に反比例する。",
+    "exercise.slope.hint2": "周波数が k 倍なら、振幅は 1/k 倍。",
+    "exercise.slope.hint3": "20 log(1/k) を計算する。",
+    "exercise.slope.mistake.ten": "10 を掛けている。電圧の比には 20 を使う。",
+    "exercise.slope.mistake.octave": "2 倍ごとの約 6 dB と、10 倍ごとの 20 dB を取り違えている。",
+    "exercise.slope.mistake.flat": "変わらないのは通す範囲。弱める範囲では下がり続ける。",
+    "exercise.slope.mistake.plain": "倍率をそのまま dB にしている。対数をとる。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "James M. Fiore「AC Electrical Circuit Analysis」：10 章 デシベルとボード線図（10.3 節 進み・遅れの回路）",
+        "url": "https://www.dissidents.com/resources/ACElectricalCircuitAnalysis.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：15.3 節 RLC 直列回路",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/15-3-rlc-series-circuits-with-ac",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "eng.ac.impedance"
+    ],
+    "related": [
+      "eng.circuit.transient",
+      "eng.circuit.dc"
+    ],
+    "simplifications": [
+      "抵抗とコンデンサ 1 つずつの、1 次のフィルタだけを扱う",
+      "出力には何もつながない（出力から電流を取り出さない）",
+      "カットオフは、振幅が最大の 1/√2 倍になる周波数とする"
+    ]
+  }
+}

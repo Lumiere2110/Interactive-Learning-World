@@ -853,10 +853,10 @@ namespace ILW.Game
         private static IEnumerator CampusLabs(GameBootstrap game, string dir)
         {
             foreach (var room in game.Plan.Rooms)
-                foreach (var id in room.Lessons.Select(l => l.Value).Where(l => l.StartsWith("math.") && l != "math.sets.binary-relation"))
+                foreach (var id in room.Lessons.Select(l => l.Value).Where(l => (l.StartsWith("math.") && l != "math.sets.binary-relation") || (l.StartsWith("eng.") && l != "eng.circuit.dc")))
                 {
                     game.UseTerminal(game.Campus.TerminalOf(room));
-                    yield return LabLesson(game, dir, id, "46_" + id.Substring(5).Replace('.', '_'));
+                    yield return LabLesson(game, dir, id, (id.StartsWith("eng.") ? "47_" + id.Substring(4) : "46_" + id.Substring(5)).Replace('.', '_'));
                 }
         }
 

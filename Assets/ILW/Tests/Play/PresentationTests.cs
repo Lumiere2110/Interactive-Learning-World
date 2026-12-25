@@ -166,7 +166,8 @@ namespace ILW.Tests.Play
             foreach (Subject s in System.Enum.GetValues(typeof(Subject))) Assert.IsNotEmpty(CampusBuilder.BlackboardFormula(s));
             StringAssert.Contains("aRb ∧ bRc ⇒ aRc", CampusBuilder.BlackboardFormula(Subject.Mathematics));
             foreach (var unit in new[] { "論理と写像", "整数", "数え上げ", "確率", "グラフ理論", "情報と符号", "オートマトン" }) StringAssert.DoesNotContain("aRb", CampusBuilder.BlackboardFormula(Subject.Mathematics, unit), unit + "室には、その部屋の式を書く");
-            StringAssert.Contains("V = RI", CampusBuilder.BlackboardFormula(Subject.Engineering));
+            StringAssert.Contains("V = RI", CampusBuilder.BlackboardFormula(Subject.Engineering, "回路"));
+            StringAssert.Contains("Z<sup>2</sup> = R<sup>2</sup>", CampusBuilder.BlackboardFormula(Subject.Engineering, "交流"));
         }
     }
 

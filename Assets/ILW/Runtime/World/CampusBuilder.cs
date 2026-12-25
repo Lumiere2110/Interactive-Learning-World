@@ -94,6 +94,7 @@ namespace ILW.World
                 case "グラフ理論": return "握手補題\n次数の合計 = 2 × 辺の数";
                 case "情報と符号": return "平均の情報量\nH = −Σ p log<sub>2</sub> p";
                 case "オートマトン": return "a と b を同じ数だけ並べる文法\nS → aSb | ab";
+                case "交流": return "直列回路のインピーダンス\nZ<sup>2</sup> = R<sup>2</sup> + (X<sub>L</sub> − X<sub>C</sub>)<sup>2</sup>";
                 case "数え上げ": return "パスカルの恒等式\nC(n, r) = C(n−1, r−1) + C(n−1, r)";
             }
             switch (subject)

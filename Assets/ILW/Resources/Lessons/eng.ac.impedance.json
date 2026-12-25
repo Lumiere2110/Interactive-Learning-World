@@ -1,0 +1,305 @@
+{
+  "id": "eng.ac.impedance",
+  "unit": "交流",
+  "title": "交流回路とインピーダンス",
+  "summary": "正弦波の交流を R・L・C の直列回路に加え、電流・各部の電圧・位相のずれ・電力を、フェーザ図と波形で確かめる。共振では、L や C の電圧が電源の電圧より大きくなることがある。",
+  "goals": [
+    "周波数と R・L・C から、リアクタンス、インピーダンス、電流、各部の電圧を計算できる",
+    "フェーザ図を使って、各部の電圧をそのまま足しても電源の電圧にならない理由を説明できる",
+    "直列共振の周波数を求め、共振のときに起こることを説明できる",
+    "皮相電力・有効電力・無効電力と力率を区別して計算できる"
+  ],
+  "terms": [
+    {
+      "term": "実効値",
+      "definition": "同じ抵抗で、同じ平均電力になる直流の値。正弦波では最大値の 1/√2 倍になる。この教材の電圧・電流の大きさは、すべて実効値。"
+    },
+    {
+      "term": "リアクタンス",
+      "definition": "コイルやコンデンサが交流を流れにくくする度合い。単位は Ω。周波数で変わり、平均すると電力を消費しない。"
+    },
+    {
+      "term": "インピーダンス",
+      "definition": "抵抗とリアクタンスを合わせた、交流での流れにくさ。大きさと、位相のずれの両方をもつ。"
+    },
+    {
+      "term": "フェーザ",
+      "definition": "同じ周波数の正弦波を、大きさと位相の角度で表した矢印。正弦波の足し算を、矢印の合成に置きかえられる。"
+    },
+    {
+      "term": "位相差 φ",
+      "definition": "電圧と電流の波形のずれ。この教材では、電流が電圧より遅れるときを正とする。"
+    },
+    {
+      "term": "直列共振",
+      "definition": "X_L と X_C が等しくなって打ち消し合うこと。インピーダンスは R だけになり、電流が最大になる。"
+    },
+    {
+      "term": "皮相・有効・無効電力",
+      "definition": "皮相電力は電圧と電流の実効値の積（VA）。有効電力は実際に熱などになる平均電力（W）。無効電力は、電源と L・C の間を行き来する分（var）。"
+    },
+    {
+      "term": "力率",
+      "definition": "有効電力 ÷ 皮相電力。0〜1 の値で、cos φ に等しい。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "リアクタンス",
+      "expression": "X_L = ω L , X_C = 1/(ω C) , ω = 2 π f",
+      "meaning": "周波数が高いほど、コイルは流しにくく、コンデンサは流しやすくなる。ω の単位は rad/s。",
+      "layout": "X_L = ω L , X_C = \\frac{1}{ω C} , ω = 2 π f"
+    },
+    {
+      "name": "インピーダンス",
+      "expression": "Z = √(R^2 + (X_L - X_C)^2)",
+      "meaning": "R・L・C の直列回路。コイルが無ければ X_L を、コンデンサが無ければ X_C を 0 とする。",
+      "layout": "Z = \\sqrt{R^2 + (X_L - X_C)^2}"
+    },
+    {
+      "name": "電流と各部の電圧",
+      "expression": "I = V/Z , V_R = R I , V_L = X_L I , V_C = X_C I",
+      "meaning": "直列なので、どの部品にも同じ電流が流れる。",
+      "layout": "I = \\frac{V}{Z} , V_R = R I , V_L = X_L I , V_C = X_C I"
+    },
+    {
+      "name": "電源の電圧との関係",
+      "expression": "V = √(V_R^2 + (V_L - V_C)^2)",
+      "meaning": "V_L と V_C は逆向き、V_R はそれらと直角の向き。",
+      "layout": "V = \\sqrt{V_R^2 + (V_L - V_C)^2}"
+    },
+    {
+      "name": "位相差",
+      "expression": "tan φ = (X_L - X_C)/R",
+      "meaning": "正なら電流が遅れ、負なら電流が進む。",
+      "layout": "tan φ = \\frac{X_L - X_C}{R}"
+    },
+    {
+      "name": "電力",
+      "expression": "S = V I , P = S cos φ , Q = S sin φ",
+      "meaning": "P は I^2 R とも等しい。S^2 = P^2 + Q^2。",
+      "layout": "S = V I , P = S cos φ , Q = S sin φ"
+    },
+    {
+      "name": "共振周波数",
+      "expression": "f_0 = 1/(2 π √(L C))",
+      "meaning": "X_L = X_C になる周波数。R にはよらない。",
+      "layout": "f_0 = \\frac{1}{2 π \\sqrt{L C}}"
+    },
+    {
+      "name": "共振の鋭さ",
+      "expression": "Q_0 = 1/R √L/C",
+      "meaning": "共振のときの V_L は、電源の電圧の Q_0 倍になる。無効電力の Q とは別の量。",
+      "layout": "Q_0 = \\frac{1}{R} \\sqrt{\\frac{L}{C}}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "電圧をそのまま足せない理由",
+      "body": "抵抗の電圧は電流と同時に最大になるが、コイルの電圧は 1/4 周期早く、コンデンサの電圧は 1/4 周期遅く最大になる。最大になる時刻が違うので、大きさだけを足しても電源の電圧にはならない。フェーザ図では、この時刻のずれを 90° の角度として表す。"
+    },
+    {
+      "heading": "共振で大きな電圧が出る理由",
+      "body": "共振では V_L と V_C が同じ大きさで逆向きになり、合わせると 0 になる。電源から見えるのは R だけなので大きな電流が流れ、L と C それぞれには大きな電圧がかかる。部品の耐えられる電圧をこえて壊れることもあるので、設計で確かめる。"
+    },
+    {
+      "heading": "力率を気にする理由",
+      "body": "同じ有効電力を送るとき、力率が低いほど大きな電流が必要になる。送電線の損失は電流の 2 乗に比例するので、工場などではコンデンサを使って力率を 1 に近づける。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "つなぐ部品",
+      "help": "抵抗に、コイル・コンデンサを直列に加える。"
+    },
+    "v": {
+      "label": "電源の電圧（実効値）",
+      "help": "1〜100 V。"
+    },
+    "f": {
+      "label": "周波数",
+      "help": "10〜1000 Hz。"
+    },
+    "r": {
+      "label": "抵抗 R",
+      "help": "1〜200 Ω。"
+    },
+    "l": {
+      "label": "コイル L",
+      "help": "1〜200 mH。"
+    },
+    "c": {
+      "label": "コンデンサ C",
+      "help": "1〜200 μF。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "R だけ",
+    "option.mode.1": "R と L",
+    "option.mode.2": "R と C",
+    "option.mode.3": "R と L と C",
+    "preset.resistor": "抵抗だけ",
+    "preset.inductive": "電流が遅れる",
+    "preset.capacitive": "電流が進む",
+    "preset.series": "R・L・C",
+    "preset.resonance": "共振の近く",
+    "preset.damped": "共振で R 大",
+    "result": "インピーダンス {z}、電流 {i}\n{phase}\n力率 {pf}、有効電力 {p}",
+    "word.lag": "電流は電圧より {a} 遅れる",
+    "word.lead": "電流は電圧より {a} 進む",
+    "word.same": "電流と電圧の位相は同じ",
+    "step.omega.title": "1. 角周波数",
+    "step.omega.text": "ω = 2π × {f} = {w} rad/s",
+    "step.reactance.title": "2. リアクタンス",
+    "step.reactance.l": "X_L = ω L = {x}",
+    "step.reactance.c": "X_C = 1 ÷ (ω C) = {x}",
+    "step.reactance.none": "コイルもコンデンサも無いので 0 Ω",
+    "step.impedance.title": "3. インピーダンスと電流",
+    "step.impedance.text": "R = {r}、X_L − X_C = {x}\nZ = √(R^2 + (X_L − X_C)^2) = {z}\nI = V ÷ Z = {i}",
+    "step.voltages.title": "4. 各部の電圧",
+    "step.voltages.text": "V_R = {vr}、V_L = {vl}、V_C = {vc}\nそのまま足すと {sum}（電源の {v} とは一般に違う）\n√(V_R^2 + (V_L − V_C)^2) = {v}",
+    "step.power.title": "5. 電力",
+    "step.power.text": "皮相電力 S = {s}、力率 {pf}\n有効電力 P = {p}\n無効電力 Q = {q}（正はコイル、負はコンデンサの側）",
+    "step.resonance.title": "6. 共振",
+    "step.resonance.text": "共振周波数 {f}\n鋭さ Q_0 = {q}、電流が最大の 1/√2 以上になる幅 {b}",
+    "step.outside.title": "グラフの範囲",
+    "step.outside.text": "共振周波数は、グラフの範囲（10〜1000 Hz）の外にある。",
+    "plot.time": "時刻（{unit}）",
+    "plot.wave.title": "電圧と電流の波形",
+    "plot.wave.y": "最大値を 1 とした値",
+    "plot.wave.v": "電源の電圧",
+    "plot.wave.i": "電流",
+    "plot.curve.title": "周波数と電流",
+    "plot.curve.x": "周波数（Hz）",
+    "plot.curve.y": "電流（{unit}）",
+    "plot.curve.line": "電流の実効値",
+    "plot.now": "今の設定",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.lag": "電流が遅れる",
+    "choice.lead": "電流が進む",
+    "choice.zero": "位相は同じ",
+    "fact.xl": "X_L = {x}",
+    "fact.xc": "X_C = {x}",
+    "fact.power": "有効電力 {x}",
+    "fact.current": "電流 {x}",
+    "fact.factor": "力率 {x}",
+    "fact.phase": "φ = {x}",
+    "board.current": "電流",
+    "board.source": "電源",
+    "board.r": "抵抗",
+    "board.l": "コイル",
+    "board.c": "コンデンサ",
+    "ask.xl": "{l} のコイル",
+    "ask.xc": "{c} のコンデンサ",
+    "ask.active": "有効電力",
+    "ask.reactive": "無効電力の大きさ",
+    "predict.xl": "コイルのリアクタンス X_L は、何倍になる？",
+    "predict.xc": "コンデンサのリアクタンス X_C は、何倍になる？",
+    "predict.power": "有効電力は、何倍になる？",
+    "predict.half": "有効電力は、何倍になる？",
+    "predict.flat": "電流はどうなる？",
+    "predict.higherl": "電流はどうなる？",
+    "predict.higherc": "電流はどうなる？",
+    "predict.tune": "共振周波数に近づける。電流はどうなる？",
+    "predict.factor": "力率はどうなる？",
+    "predict.high": "電流の位相は、電圧に対してどうなる？",
+    "why.xl": "X_L = ω L なので、周波数に比例する。",
+    "why.xc": "X_C = 1 ÷ (ω C) なので、周波数に反比例する。",
+    "why.power": "電流も 2 倍になり、電力は電圧の 2 乗に比例する。",
+    "why.half": "電流も半分になり、電力は電圧の 2 乗に比例する。",
+    "why.flat": "抵抗の大きさは、周波数によらない（理想の抵抗の場合）。",
+    "why.higherl": "X_L が大きくなり、インピーダンスが増える。",
+    "why.higherc": "X_C が小さくなり、インピーダンスが減る。",
+    "why.tune": "X_L と X_C の差が小さくなり、インピーダンスが R に近づく。",
+    "why.factor": "力率は R ÷ Z。R を増やすと、リアクタンスの割合が小さくなって 1 に近づく。",
+    "why.high": "周波数を上げると X_L が増え、X_C が減る。どちらが大きいかで、遅れか進みかが決まる。",
+    "legend": "左の矢印の長さは電圧の実効値。横向きが電流の向きで、抵抗の電圧（橙）は横、コイル（緑）は上、コンデンサ（水色）は下。黄色が合成した電源の電圧。V_C は、V_L と重ならないよう少し右にずらして描く。矢印の縮尺は設定ごとに変わる。",
+    "ideal": "電源は 1 つの周波数の正弦波で、つないだ直後の変化は終わっているとしている。実際のコイルには巻線の抵抗、コンデンサにも小さな抵抗があり、値は周波数や温度でも少し変わる。",
+    "exercise.legend": "図の値は問題の設定。",
+    "exercise.reactance.title": "リアクタンスを求める",
+    "exercise.reactance.description": "コイルとコンデンサの式を使い分ける。",
+    "exercise.reactance.prompt": "周波数 {f} の交流に対する、{part}のリアクタンスは？",
+    "exercise.reactance.hint1": "まず角周波数 ω = 2π f を求める。",
+    "exercise.reactance.hint2": "コイルは ω を掛ける。コンデンサは ω を掛けたものの逆数。",
+    "exercise.reactance.hint3": "mH は 0.001 H、μF は 0.000001 F に直して代入する。",
+    "exercise.reactance.mistake.omega": "周波数 f をそのまま使っている。角周波数にするため 2π を掛ける。",
+    "exercise.reactance.mistake.inverse": "逆数になっている。コイルは ω L、コンデンサは 1 ÷ (ω C)。",
+    "exercise.reactance.mistake.unit": "mH や μF の単位を直すときに、1000 倍ずれている。",
+    "exercise.impedance.title": "インピーダンスを求める",
+    "exercise.impedance.description": "抵抗とリアクタンスを直角に合成する。",
+    "exercise.impedance.prompt": "R = {r}、X_L = {xl}、X_C = {xc} の直列回路のインピーダンスは？",
+    "exercise.impedance.hint1": "コイルとコンデンサは逆向きなので、先に差をとる。",
+    "exercise.impedance.hint2": "抵抗とリアクタンスは、直角の向き。",
+    "exercise.impedance.hint3": "三平方の定理で、√(R^2 + 差^2) を計算する。",
+    "exercise.impedance.mistake.sum": "抵抗と、リアクタンスの差を、そのまま足している。直角の向きなので三平方の定理を使う。",
+    "exercise.impedance.mistake.alladd": "3 つをそのまま足している。向きの違いを考える。",
+    "exercise.impedance.mistake.plus": "X_L と X_C を足してから合成している。逆向きなので差をとる。",
+    "exercise.phase.title": "電流は遅れるか、進むか",
+    "exercise.phase.description": "リアクタンスの大小から位相を判断する。",
+    "exercise.phase.prompt": "R = {r}、X_L = {xl}、X_C = {xc} の直列回路で、電流の位相は、電源の電圧に対してどうなる？",
+    "exercise.phase.hint1": "X_L と X_C のどちらが大きいかを比べる。",
+    "exercise.phase.hint2": "コイルだけなら電流は遅れ、コンデンサだけなら電流は進む。",
+    "exercise.phase.hint3": "X_L が大きければ遅れ、X_C が大きければ進み、等しければ同じ。",
+    "exercise.phase.mistake.reverse": "向きが逆。コイルの働きが強いと電流は遅れ、コンデンサの働きが強いと進む。",
+    "exercise.phase.mistake.none": "X_L と X_C が等しくないので、位相はずれる。",
+    "exercise.phase.mistake.some": "X_L と X_C が等しく、打ち消し合っている（共振）。",
+    "exercise.power.title": "交流の電力",
+    "exercise.power.description": "皮相電力・有効電力・無効電力を区別する。",
+    "exercise.power.prompt": "電圧 {v}、電流 {i}（どちらも実効値）、力率 {pf} の回路の{ask}は？",
+    "exercise.power.hint1": "電圧と電流の積は、皮相電力。",
+    "exercise.power.hint2": "有効電力には力率（cos φ）を掛ける。",
+    "exercise.power.hint3": "無効電力には sin φ = √(1 − 力率^2) を掛ける。",
+    "exercise.power.mistake.apparent": "電圧と電流を掛けただけ。これは皮相電力。",
+    "exercise.power.mistake.other": "有効電力と無効電力を取り違えている。",
+    "exercise.power.mistake.divide": "力率で割っている。掛ける。",
+    "exercise.resonance.title": "共振周波数を求める",
+    "exercise.resonance.description": "X_L と X_C が等しくなる周波数。",
+    "exercise.resonance.prompt": "L = {l}、C = {c} の直列回路の共振周波数は？",
+    "exercise.resonance.hint1": "共振の条件は ω L = 1 ÷ (ω C)。",
+    "exercise.resonance.hint2": "ω_0 = 1 ÷ √(L C)。L は H、C は F に直す。",
+    "exercise.resonance.hint3": "周波数にするため、ω_0 を 2π で割る。",
+    "exercise.resonance.mistake.omega": "これは角周波数の値（rad/s）。2π で割る。",
+    "exercise.resonance.mistake.noroot": "L と C の積の平方根をとっていない。",
+    "exercise.resonance.mistake.half": "正しい値の半分になっている。式は 1 ÷ (2π √(L C)) で、4π ではない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax University Physics Volume 2：15.2 節 交流回路の基本",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/15-2-simple-ac-circuits",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：15.3 節 RLC 直列回路",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/15-3-rlc-series-circuits-with-ac",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：15.4 節 交流の電力",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/15-4-power-in-an-ac-circuit",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：15.5 節 共振",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/15-5-resonance-in-an-ac-circuit",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "eng.circuit.transient"
+    ],
+    "related": [
+      "eng.ac.response",
+      "physics.magnetism.induction"
+    ],
+    "simplifications": [
+      "1 つの周波数の正弦波で、時間が十分たった後だけを扱う",
+      "R・L・C は、値が変わらない理想の部品とする",
+      "計算は丸めずに行い、表示のときだけ有効数字 3 桁にする"
+    ]
+  }
+}

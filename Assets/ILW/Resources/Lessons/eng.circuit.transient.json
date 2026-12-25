@@ -1,0 +1,302 @@
+{
+  "id": "eng.circuit.transient",
+  "unit": "回路",
+  "title": "過渡現象",
+  "summary": "コンデンサやコイルのある回路で、スイッチを切りかえてから落ち着くまでの変化を調べる。変化の速さは、時定数で決まる。",
+  "goals": [
+    "RC 回路と RL 回路の時定数を計算できる",
+    "スイッチを切りかえた直後と、十分に時間がたった後の状態を判断できる",
+    "時定数の何倍かの時刻での、電圧や電流を求められる",
+    "電源が出したエネルギーが、蓄えられる分と熱に分かれることを説明できる"
+  ],
+  "terms": [
+    {
+      "term": "過渡現象",
+      "definition": "スイッチの切りかえなどの後、回路が新しい落ち着いた状態に移るまでの、途中の変化。"
+    },
+    {
+      "term": "定常状態",
+      "definition": "変化が終わり、電圧や電流が一定になった状態。"
+    },
+    {
+      "term": "時定数 τ",
+      "definition": "変化の速さを表す時間。始めの傾きのまま進んだとすると、ちょうど τ で変化が終わる。実際には、τ で約 63.2% まで進む。"
+    },
+    {
+      "term": "初期条件",
+      "definition": "切りかえた瞬間の値。コンデンサの電圧とコイルの電流は、急に跳ばずにつながる。"
+    },
+    {
+      "term": "充電・放電",
+      "definition": "コンデンサに電荷がたまることと、たまった電荷が流れ出ること。"
+    },
+    {
+      "term": "逆起電力",
+      "definition": "コイルの電流が変わるとき、その変化を妨げる向きに出る電圧。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "時定数（RC）",
+      "expression": "τ = R C",
+      "meaning": "R が大きいほど電流が小さく、C が大きいほど多くの電荷が必要なので、遅くなる。",
+      "layout": "τ = R C"
+    },
+    {
+      "name": "時定数（RL）",
+      "expression": "τ = L/R",
+      "meaning": "RC と違い、R が大きいほど速く終わる。",
+      "layout": "τ = \\frac{L}{R}"
+    },
+    {
+      "name": "充電するコンデンサの電圧",
+      "expression": "v = E (1 - e^(- t / τ))",
+      "meaning": "0 から始まり、電源の電圧 E に近づく。",
+      "layout": "v = E (1 - e^{- t / τ})"
+    },
+    {
+      "name": "放電するコンデンサの電圧",
+      "expression": "v = E e^(- t / τ)",
+      "meaning": "E は初めの電圧。",
+      "layout": "v = E e^{- t / τ}"
+    },
+    {
+      "name": "増えていくコイルの電流",
+      "expression": "i = E/R (1 - e^(- t / τ))",
+      "meaning": "0 から始まり、E ÷ R に近づく。",
+      "layout": "i = \\frac{E}{R} (1 - e^{- t / τ})"
+    },
+    {
+      "name": "減っていくコイルの電流",
+      "expression": "i = E/R e^(- t / τ)",
+      "meaning": "電源の代わりに導線でつないだとき。",
+      "layout": "i = \\frac{E}{R} e^{- t / τ}"
+    },
+    {
+      "name": "蓄えられるエネルギー",
+      "expression": "W_C = 1/2 C v^2 , W_L = 1/2 L i^2",
+      "meaning": "コンデンサは電圧で、コイルは電流で決まる。",
+      "layout": "W_C = \\frac{1}{2} C v^2 , W_L = \\frac{1}{2} L i^2"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "直後と、十分あとの見分け方",
+      "body": "充電していないコンデンサは、つないだ直後は導線と同じで、充電が終わると開放と同じになる。電流の流れていないコイルは、つないだ直後は開放と同じで、落ち着くと導線と同じになる。微分方程式を解かなくても、両端の状態はこれで分かる。"
+    },
+    {
+      "heading": "時定数は、初めの傾きで見える",
+      "body": "グラフに引いた「初めの傾き」の線は、始めの速さのまま変わり続けたとしたときの線。ちょうど τ で最終の値に着く。実際は、残りが減るほど遅くなるので、τ では 63.2% までしか進まない。"
+    },
+    {
+      "heading": "いつ終わったとみなすか",
+      "body": "式の上では、最終の値にぴったり届くことはない。1τ で 63.2%、2τ で 86.5%、3τ で 95.0%、5τ で 99.3% まで進むので、実用では 5τ ほどで終わったとみなすことが多い。"
+    },
+    {
+      "heading": "コイルの電流を急に切ってはいけない",
+      "body": "コイルの電流を急に切ると、流れ続けようとして高い電圧が出て、火花が飛んだり部品が壊れたりする。2 A 流れているコイルを 1200 Ω で閉じると、切った直後の電圧は 1200 × 2 = 2400 V になる。リレーやモーターの回路では、ダイオードなどで電流の逃げ道を作る。この教材で電流が減っていく場合も、逃げ道を閉じた回路にしている。"
+    },
+    {
+      "heading": "充電の熱は、抵抗によらない",
+      "body": "0 V から最後まで充電すると、電源は C E^2 のエネルギーを出し、半分がコンデンサに蓄えられ、残りの半分が抵抗の熱になる。抵抗を小さくしても、短い時間に大きな電流が流れるだけで、熱の合計は変わらない。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "変化の種類",
+      "help": "コンデンサの充電・放電、コイルの電流の増加・減少。"
+    },
+    "e": {
+      "label": "電圧 E",
+      "help": "1〜24 V。電源の電圧。放電では、初めのコンデンサの電圧。"
+    },
+    "rk": {
+      "label": "抵抗 R",
+      "help": "1〜100 kΩ。"
+    },
+    "c": {
+      "label": "コンデンサ C",
+      "help": "1〜100 μF。"
+    },
+    "ro": {
+      "label": "抵抗 R",
+      "help": "1〜100 Ω。コイルの巻線の抵抗も含める。"
+    },
+    "l": {
+      "label": "コイル L",
+      "help": "1〜100 mH。"
+    },
+    "t": {
+      "label": "見る時刻",
+      "help": "切りかえてからの時間。時定数 τ の 0〜6 倍。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "C を充電",
+    "option.mode.1": "C を放電",
+    "option.mode.2": "L の電流が増加",
+    "option.mode.3": "L の電流が減少",
+    "preset.charge": "充電 1τ",
+    "preset.full": "充電 5τ",
+    "preset.quick": "速い充電",
+    "preset.discharge": "放電 1τ",
+    "preset.rise": "電流が増加",
+    "preset.decay": "電流が減少",
+    "result.0": "時定数 {tau}、時刻 {t}\nコンデンサの電圧 {v}（最終の値の {p}）\n電流 {i}",
+    "result.1": "時定数 {tau}、時刻 {t}\nコンデンサの電圧 {v}（初めの値の {p}）\n電流 {i}（負は、充電と逆の向き）",
+    "result.2": "時定数 {tau}、時刻 {t}\n電流 {i}（最終の値の {p}）\nコイルの電圧 {v}",
+    "result.3": "時定数 {tau}、時刻 {t}\n電流 {i}（初めの値の {p}）\nコイルの電圧 {v}（負は、増加のときと逆の向き）",
+    "step.taurc.title": "1. 時定数",
+    "step.taurc.text": "τ = R C = {r} × {x} = {tau}",
+    "step.taurl.title": "1. 時定数",
+    "step.taurl.text": "τ = L ÷ R = {x} ÷ {r} = {tau}",
+    "step.ends.0.title": "2. 直後と十分あと",
+    "step.ends.0.text": "直後：コンデンサは 0 V、電流は {i}\n十分あと：コンデンサは {e}、電流は 0 A",
+    "step.ends.1.title": "2. 直後と十分あと",
+    "step.ends.1.text": "直後：コンデンサは {e}、電流の大きさは {i}\n十分あと：電圧も電流も 0",
+    "step.ends.2.title": "2. 直後と十分あと",
+    "step.ends.2.text": "直後：電流は 0 A、コイルの電圧は {e}\n十分あと：電流は {i}、コイルの電圧は 0 V",
+    "step.ends.3.title": "2. 直後と十分あと",
+    "step.ends.3.text": "直後：電流は {i}、コイルの電圧の大きさは {e}\n十分あと：電流も電圧も 0",
+    "step.left.title": "3. 変化の進み方",
+    "step.left.text": "t = {n} τ では、e^(−{n}) = {left}\n残りの変化が {left}、進んだ変化が {done}",
+    "step.valuerc.title": "4. 今の値",
+    "step.valuerc.text": "コンデンサの電圧 {storage}\n抵抗の電圧 {resistor}\n電流 = 抵抗の電圧 ÷ R = {i}",
+    "step.valuerl.title": "4. 今の値",
+    "step.valuerl.text": "電流 {i}\n抵抗の電圧 = R × 電流 = {resistor}\nコイルの電圧 {storage}",
+    "step.energyin.title": "5. エネルギー",
+    "step.energyin.text": "電源が出した分 {before}\n= 蓄えた分 {stored} + 抵抗の熱 {heat}",
+    "step.energyout.title": "5. エネルギー",
+    "step.energyout.text": "初めに蓄えていた分 {before}\n= 残っている分 {stored} + 抵抗の熱 {heat}",
+    "plot.time": "時刻（{unit}）",
+    "plot.voltage.title": "電圧の変化",
+    "plot.voltage.y": "電圧（V）",
+    "plot.capacitor": "コンデンサの電圧",
+    "plot.inductor": "コイルの電圧",
+    "plot.resistor": "抵抗の電圧",
+    "plot.current.title": "電流の変化",
+    "plot.current.y": "電流（{unit}）",
+    "plot.current.line": "電流",
+    "plot.now": "今の時刻",
+    "plot.tangent": "初めの傾き",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "fact.tau": "時定数 {x}",
+    "fact.energy": "蓄えたエネルギー {x}",
+    "fact.current": "直後の電流の大きさ {x}",
+    "fact.heat": "抵抗の熱 {x}",
+    "fact.voltage": "電圧の大きさ {x}",
+    "board.supplied": "電源が出した",
+    "board.stored": "蓄えている分",
+    "board.heat": "熱",
+    "board.first": "初めに蓄えていた",
+    "board.state.0": "コンデンサを充電する（初めは 0 V）",
+    "board.state.1": "コンデンサを放電させる",
+    "board.state.2": "コイルに電流を流し始める",
+    "board.state.3": "コイルの電流が減っていく",
+    "ask.start.0": "充電していないコンデンサを直列にして、スイッチを入れた直後",
+    "ask.start.2": "電流の流れていないコイルを直列にして、スイッチを入れた直後",
+    "ask.end.0": "コンデンサを直列にして、スイッチを入れてから十分に時間がたったとき",
+    "ask.end.2": "コイルを直列にして、スイッチを入れてから十分に時間がたったとき",
+    "ask.capacitor": "{x} のコンデンサを {e} に充電した",
+    "ask.inductor": "{x} のコイルに {i} の電流が流れている",
+    "predict.rrc": "抵抗を 2 倍にする。時定数は、何倍になる？",
+    "predict.c": "コンデンサの容量を 2 倍にする。時定数は、何倍になる？",
+    "predict.rrl": "抵抗を 2 倍にする。時定数は、何倍になる？",
+    "predict.l": "コイルのインダクタンスを 2 倍にする。時定数は、何倍になる？",
+    "predict.e": "電圧 E を 2 倍にする。時定数は、何倍になる？",
+    "predict.energy": "電圧 E を 2 倍にする。今の時刻に蓄えているエネルギーは、何倍になる？",
+    "predict.rush": "抵抗を 2 倍にする。切りかえた直後の電流の大きさは、何倍になる？",
+    "predict.heat": "抵抗を 2 倍にして、同じ τ の倍数の時刻まで待つ。それまでの抵抗の熱は、何倍になる？",
+    "predict.later": "時刻を 1τ だけ進める。コンデンサ（またはコイル）の電圧の大きさはどうなる？",
+    "why.rrc": "τ = R C なので、抵抗に比例する。電流が小さくなり、電荷がたまるのに時間がかかる。",
+    "why.c": "τ = R C なので、容量に比例する。",
+    "why.rrl": "τ = L ÷ R なので、抵抗に反比例する。",
+    "why.l": "τ = L ÷ R なので、インダクタンスに比例する。",
+    "why.e": "時定数は R と C（または L）だけで決まり、電圧にはよらない。",
+    "why.energy": "同じ時刻の電圧も電流も 2 倍になり、エネルギーはその 2 乗に比例する。",
+    "why.rush": "直後は、E がすべて抵抗にかかる。電流は E ÷ R なので、抵抗に反比例する。",
+    "why.heat": "熱の合計は C と E だけで決まる。抵抗が大きいと電流は小さいが、その分だけ長く流れる。",
+    "why.later": "充電するコンデンサの電圧は E に近づいて増える。ほかの 3 つの場合は 0 に近づく。",
+    "legend": "下の棒は、エネルギーの分かれ方。",
+    "ideal": "スイッチは一瞬で切りかわり、電源の内部抵抗は 0（または R に含める）としている。実際のコンデンサには漏れ電流があり、電解コンデンサの容量には ±20% ほどの誤差があることも多い。",
+    "exercise.legend": "図の値は問題の設定。",
+    "exercise.tau.title": "時定数を求める",
+    "exercise.tau.description": "RC と RL の式を使い分ける。",
+    "exercise.tau.prompt": "{parts} の直列回路の時定数は？",
+    "exercise.tau.hint1": "コンデンサの回路は R と C の積。",
+    "exercise.tau.hint2": "コイルの回路は L を R で割る。",
+    "exercise.tau.hint3": "kΩ と μF の積は ms、mH を Ω で割っても ms になる。",
+    "exercise.tau.mistake.ratio": "C を R で割っている。コンデンサの回路では掛ける。",
+    "exercise.tau.mistake.unit": "単位が 1000 倍ずれている。kΩ × μF は ms。",
+    "exercise.tau.mistake.product": "L と R を掛けている。コイルの回路では L を R で割る。",
+    "exercise.tau.mistake.inverse": "割り算が逆。L を R で割る。",
+    "exercise.tau.mistake.double": "正しい値の 2 倍になっている。時定数の式に 2 はつかない。",
+    "exercise.value.title": "途中の電圧を求める",
+    "exercise.value.description": "時定数の何倍かの時刻での値。",
+    "exercise.value.prompt": "{parts}。電圧 E（電源の電圧、または初めの電圧）は {e}。始めてから時定数の {n} 倍の時間がたったとき、コンデンサの電圧は？",
+    "exercise.value.hint1": "増えていくのか、減っていくのかを、先に考える。",
+    "exercise.value.hint2": "減るときは e^(−t/τ) を、増えるときは 1 − e^(−t/τ) を掛ける。",
+    "exercise.value.hint3": "e^(−1) は約 0.368、e^(−2) は約 0.135、e^(−3) は約 0.0498。",
+    "exercise.value.mistake.left": "増える場合と減る場合が逆になっている。",
+    "exercise.value.mistake.linear": "一定の速さで変わるとしている。変化は、だんだんゆっくりになる。",
+    "exercise.value.mistake.half": "ちょうど半分になるのは、約 0.69τ のとき。",
+    "exercise.moment.title": "直後と、十分あとの電流",
+    "exercise.moment.description": "コンデンサとコイルを、導線か開放に置きかえる。",
+    "exercise.moment.prompt": "{e} の電源と {r} の抵抗に、{case}の電流は？",
+    "exercise.moment.hint1": "コンデンサの電圧と、コイルの電流は、急には変わらない。",
+    "exercise.moment.hint2": "つないだ直後と、変化が終わった後のどちらかを確かめる。",
+    "exercise.moment.hint3": "直後は、空のコンデンサは導線、コイルは開放と同じ。変化が終わると、その逆になる。",
+    "exercise.moment.mistake.opposite": "導線と同じか、開放と同じかが逆になっている。",
+    "exercise.moment.mistake.half": "半分になる理由はない。導線か開放に置きかえて考える。",
+    "exercise.moment.mistake.reverse": "抵抗を電圧で割っている。電流は、電圧 ÷ 抵抗。",
+    "exercise.energy.title": "蓄えたエネルギーを求める",
+    "exercise.energy.description": "コンデンサは電圧、コイルは電流の 2 乗。",
+    "exercise.energy.prompt": "{parts}。蓄えているエネルギーは？",
+    "exercise.energy.hint1": "コンデンサは (1/2) C v^2、コイルは (1/2) L i^2。",
+    "exercise.energy.hint2": "μF は 0.000001 F、mH は 0.001 H に直す。",
+    "exercise.energy.hint3": "2 乗するのは、電圧か電流の方。",
+    "exercise.energy.mistake.nohalf": "1/2 を掛けていない。",
+    "exercise.energy.mistake.nosquare": "電圧や電流を 2 乗していない。",
+    "exercise.energy.mistake.swap": "C や L の方を 2 乗している。2 乗するのは、電圧や電流。",
+    "exercise.time.title": "かかる時間を求める",
+    "exercise.time.description": "進んだ割合から、時定数の何倍かを考える。",
+    "exercise.time.prompt": "{parts} の直列回路に直流の電源をつないだ。コンデンサの電圧、またはコイルの電流が、最終の値の {p} になるまでの時間は？",
+    "exercise.time.hint1": "時定数を求める。",
+    "exercise.time.hint2": "1τ で 63.2%、2τ で 86.5%、3τ で 95.0% まで進む。",
+    "exercise.time.hint3": "割合に合う倍数を、時定数に掛ける。",
+    "exercise.time.mistake.linear": "割合をそのまま時定数に掛けている。変化は一定の速さではない。",
+    "exercise.time.mistake.full": "5τ は、ほぼ終わったとみなす目安。もっと早く届く。",
+    "exercise.time.mistake.count": "時定数の何倍かを、1 つ数え違えている。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax University Physics Volume 2：10.5 節 RC 回路",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/10-5-rc-circuits",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax University Physics Volume 2：14.4 節 RL 回路",
+        "url": "https://openstax.org/books/university-physics-volume-2/pages/14-4-rl-circuits",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "eng.circuit.dc",
+      "physics.electrostatics.capacitor"
+    ],
+    "related": [
+      "eng.ac.impedance",
+      "physics.magnetism.induction"
+    ],
+    "simplifications": [
+      "コンデンサかコイルの、どちらか 1 つだけの回路を扱う",
+      "R・C・L は、値が変わらない理想の部品とする",
+      "計算は丸めずに行い、表示のときだけ有効数字 3 桁にする"
+    ]
+  }
+}

@@ -9,8 +9,10 @@
         "ILW.Plots",
         "ILW.Formulas",
         "ILW.Visualization",
+        "ILW.DiagramBoard",
         "ILW.LearningUI",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
     ],
     "autoReferenced": true,
     "noEngineReferences": false

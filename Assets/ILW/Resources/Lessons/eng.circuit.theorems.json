@@ -1,0 +1,292 @@
+{
+  "id": "eng.circuit.theorems",
+  "unit": "回路",
+  "title": "回路網解析の定理",
+  "summary": "電源が 2 つある回路を、重ね合わせの理・テブナンの定理・ノートンの定理で簡単にする。負荷に渡せる電力が最大になる条件も確かめる。",
+  "goals": [
+    "重ね合わせの理を使い、電源を 1 つずつ働かせて電圧を求められる",
+    "電源と抵抗の回路を、テブナンの等価回路とノートンの等価回路に直せる",
+    "負荷の電力が最大になる条件と、そのときの電力を求められる",
+    "重ね合わせを電力に使えない理由を説明できる"
+  ],
+  "terms": [
+    {
+      "term": "重ね合わせの理",
+      "definition": "電源がいくつもある線形の回路では、電源を 1 つずつ働かせて求めた電圧や電流を足すと、全部を働かせたときの値になる。"
+    },
+    {
+      "term": "電源を働かせない",
+      "definition": "電圧源は 0 V にするので短絡（導線）、電流源は 0 A にするので開放（切れた線）に置きかえる。内部抵抗は残す。"
+    },
+    {
+      "term": "負荷",
+      "definition": "電力を受け取る側の抵抗。"
+    },
+    {
+      "term": "テブナンの等価回路",
+      "definition": "2 つの端子から見た回路を、電圧源 1 つと抵抗 1 つの直列に置きかえたもの。"
+    },
+    {
+      "term": "ノートンの等価回路",
+      "definition": "同じ回路を、電流源 1 つと抵抗 1 つの並列に置きかえたもの。"
+    },
+    {
+      "term": "開放電圧・短絡電流",
+      "definition": "端子に何もつながないときの電圧と、端子を導線でつないだときの電流。テブナンの電圧とノートンの電流になる。"
+    },
+    {
+      "term": "整合",
+      "definition": "負荷の抵抗を、電源の側の等価抵抗と等しくすること。負荷の電力が最大になる。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "重ね合わせ",
+      "expression": "V = V_1 + V_2",
+      "meaning": "V_1 は電源 1 だけ、V_2 は電源 2 だけを働かせたときの、同じ場所の電圧。向き（符号）をつけて足す。",
+      "layout": "V = V_1 + V_2"
+    },
+    {
+      "name": "等価抵抗",
+      "expression": "R_(th) = (R_1 R_2)/(R_1 + R_2)",
+      "meaning": "この教材の回路で、電源を働かせずに負荷の端子から見た抵抗。R_1 と R_2 の並列になる。",
+      "layout": "R_{th} = \\frac{R_1 R_2}{R_1 + R_2}"
+    },
+    {
+      "name": "等価電圧",
+      "expression": "V_(th) = (E_1 R_2 + E_2 R_1)/(R_1 + R_2)",
+      "meaning": "この教材の回路の開放電圧。",
+      "layout": "V_{th} = \\frac{E_1 R_2 + E_2 R_1}{R_1 + R_2}"
+    },
+    {
+      "name": "テブナンとノートンの関係",
+      "expression": "V_(th) = I_N R_(th)",
+      "meaning": "等価抵抗は、どちらの等価回路でも同じ値。",
+      "layout": "V_{th} = I_N R_{th}"
+    },
+    {
+      "name": "負荷の電流",
+      "expression": "I = V_(th)/(R_(th) + R_L)",
+      "meaning": "等価回路にすれば、負荷を変えても、この式だけで計算できる。",
+      "layout": "I = \\frac{V_{th}}{R_{th} + R_L}"
+    },
+    {
+      "name": "負荷の電力",
+      "expression": "P = (V_(th)^2 R_L)/((R_(th) + R_L)^2)",
+      "meaning": "負荷が 0 に近くても、とても大きくても、電力は小さくなる。",
+      "layout": "P = \\frac{V_{th}^2 R_L}{(R_{th} + R_L)^2}"
+    },
+    {
+      "name": "最大電力",
+      "expression": "P_(max) = V_(th)^2/(4 R_(th))",
+      "meaning": "R_L = R_{th} のとき。",
+      "layout": "P_{max} = \\frac{V_{th}^2}{4 R_{th}}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "電力を重ね合わせられない理由",
+      "body": "電力は電圧の 2 乗に比例する。(a + b)^2 は a^2 + b^2 とは違い、2ab の分だけずれる。電圧や電流を先に足してから、電力を計算する。"
+    },
+    {
+      "heading": "等価回路が役に立つ場面",
+      "body": "負荷だけを何度も取りかえるとき、もとの回路を毎回解き直さなくてよい。中身の分からない回路でも、開放電圧と、負荷をつないだときの電圧の下がり方を測れば、等価回路が分かる。短絡電流は、測ると大きな電流で壊れることがあるので、計算だけにすることが多い。"
+    },
+    {
+      "heading": "最大の電力と、よい効率は違う",
+      "body": "整合のとき、等価回路の中では電力の半分が等価抵抗で熱になり、効率は 50% になる。もとの回路では、2 つの電源の電圧が違うと、負荷が無くても内部を電流が回り続ける。その損失が加わるので、全体の効率はさらに低い。小さな信号を受け取る回路では整合が役に立つが、電力を送る設備では、負荷の抵抗を電源の側よりずっと大きくして損失を減らす。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "調べること",
+      "help": "重ね合わせ、等価回路、最大電力から選ぶ。"
+    },
+    "v1": {
+      "label": "電源 1 の電圧",
+      "help": "−12〜12 V。負の値は、電源の向きが逆。"
+    },
+    "r1": {
+      "label": "抵抗 R1",
+      "help": "1〜24 Ω。電源 1 と直列。"
+    },
+    "v2": {
+      "label": "電源 2 の電圧",
+      "help": "−12〜12 V。負の値は、電源の向きが逆。"
+    },
+    "r2": {
+      "label": "抵抗 R2",
+      "help": "1〜24 Ω。電源 2 と直列。"
+    },
+    "load": {
+      "label": "負荷の抵抗 RL",
+      "help": "1〜48 Ω。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "重ね合わせ",
+    "option.mode.1": "等価回路",
+    "option.mode.2": "最大電力",
+    "preset.basic": "足し合う",
+    "preset.cancel": "打ち消し合う",
+    "preset.equivalent": "等価回路",
+    "preset.matched": "整合",
+    "preset.heavy": "負荷が小さい",
+    "preset.light": "負荷が大きい",
+    "result.superposition": "電源 1 だけで {a}、電源 2 だけで {b}\n両方では、負荷の電圧 {v}、電流 {i}",
+    "result.equivalent": "テブナン：{vt} と {rt} の直列\nノートン：{in} と {rt} の並列\n負荷の電圧 {v}、電流 {i}",
+    "result.power": "負荷の電力 {p}（最大 {max} の {ratio}）\n最大になるのは、負荷が {r} のとき\n等価回路での効率 {e}",
+    "result.nopower": "等価電圧が 0 V なので、負荷をどう変えても電力は 0 W",
+    "step.first.title": "1. 電源 1 だけ",
+    "step.first.text": "電源 2 を短絡すると、R2 と RL は並列で {p}\nR1 との分圧で、負荷の電圧は {v}",
+    "step.second.title": "2. 電源 2 だけ",
+    "step.second.text": "電源 1 を短絡すると、R1 と RL は並列で {p}\nR2 との分圧で、負荷の電圧は {v}",
+    "step.sum.title": "3. 足し合わせる",
+    "step.sum.text": "({a}) + ({b}) = {v}\n負荷の電流は {i}",
+    "step.notpower.title": "4. 電力は足せない",
+    "step.notpower.text": "片方ずつの電力の和は {sum}\n本当の電力は {p}",
+    "step.short.title": "1. 短絡電流",
+    "step.short.text": "負荷のところを導線でつなぐ。\n電源 1 から {a}、電源 2 から {b}\n合わせて I_N = {i}",
+    "step.resistance.title": "2. 等価抵抗",
+    "step.resistance.text": "電源を短絡すると、{r1} と {r2} の並列\nR_th = {r}",
+    "step.open.title": "3. 等価電圧",
+    "step.open.text": "V_th = I_N × R_th = {i} × {r} = {v}",
+    "step.connect.title": "4. 負荷をつなぐ",
+    "step.connect.text": "等価回路で、電流は V_th ÷ (R_th + RL) = {i}\n電圧は {v}",
+    "step.check.title": "5. もとの回路で確かめる",
+    "step.check.text": "電源 1 の側から {a}、電源 2 の側から {b}\n合わせて {i}。等価回路と同じ",
+    "step.power.title": "4. 負荷の電力",
+    "step.power.text": "P = I^2 × RL = ({i})^2 × {r} = {p}",
+    "step.max.title": "5. 最大の電力",
+    "step.max.text": "負荷が等価抵抗と同じ {r} のとき\nV_th^2 ÷ (4 R_th) = {p}",
+    "step.efficiency.title": "6. 等価回路での効率",
+    "step.efficiency.text": "RL ÷ (R_th + RL) = {e}\nもとの回路の効率とは、一般に違う。",
+    "plot.linear.title": "電源 1 と負荷の電圧",
+    "plot.linear.x": "電源 1 の電圧（V）",
+    "plot.linear.y": "負荷の電圧（V）",
+    "plot.linear.both": "両方の電源",
+    "plot.linear.only": "電源 1 だけ",
+    "plot.line.title": "等価回路と負荷の交点",
+    "plot.line.x": "負荷の電流（A）",
+    "plot.line.y": "負荷の電圧（V）",
+    "plot.line.source": "等価回路（電源の側）",
+    "plot.line.load": "負荷の抵抗",
+    "plot.power.title": "負荷の抵抗と電力",
+    "plot.power.x": "負荷の抵抗（Ω）",
+    "plot.power.y": "負荷の電力（W）",
+    "plot.power.curve": "負荷の電力",
+    "plot.now": "今の設定",
+    "plot.max": "最大",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.short": "短絡する（導線に置きかえる）",
+    "choice.open": "開放する（切り離す）",
+    "choice.keep": "そのまま残す",
+    "fact.voltage": "負荷の電圧 {x}",
+    "fact.current": "負荷の電流 {x}",
+    "fact.power": "負荷の電力 {x}",
+    "fact.thevenin": "等価電圧 {x}",
+    "board.both": "両方の電源",
+    "board.first": "電源 1 だけ",
+    "board.second": "電源 2 だけ",
+    "board.original": "もとの回路",
+    "board.thevenin": "テブナン",
+    "board.norton": "ノートン",
+    "board.load": "負荷",
+    "board.shorted": "短絡",
+    "board.share": "等価回路の電力の分かれ方",
+    "board.lost": "等価抵抗の熱",
+    "board.most": "最大の電力に対する割合",
+    "ask.voltage": "電圧源",
+    "ask.current": "電流源",
+    "predict.both": "両方の電源の電圧を半分にする。負荷の電圧は、何倍になる？",
+    "predict.bothpower": "両方の電源の電圧を半分にする。負荷の電力は、何倍になる？",
+    "predict.off": "電源 2 を 0 V にする。負荷の電圧はどうなる？（符号も考えて比べる）",
+    "predict.load": "負荷の抵抗を 2 倍にする。テブナンの等価電圧は、何倍になる？",
+    "predict.scale": "すべての抵抗を 2 倍にする。負荷の電流は、何倍になる？",
+    "predict.scalevoltage": "すべての抵抗を 2 倍にする。負荷の電圧は、何倍になる？",
+    "predict.bigger": "負荷の抵抗を 2 倍にする。負荷の電力はどうなる？",
+    "predict.smaller": "負荷の抵抗を半分にする。負荷の電力はどうなる？",
+    "predict.match": "負荷を等価抵抗と同じにする。負荷の電力はどうなる？",
+    "why.both": "電源を 1 つずつ働かせた電圧が、どちらも半分になる。",
+    "why.bothpower": "電圧が半分になり、電力は電圧の 2 乗に比例する。",
+    "why.off": "電源 2 の分がなくなり、電源 1 だけの電圧になる。電源 2 の分が正なら減り、負なら増える。",
+    "why.load": "等価電圧は、負荷を外したときの電圧。負荷の大きさにはよらない。",
+    "why.scale": "電圧の分かれ方は同じで、抵抗だけが 2 倍になる。",
+    "why.scalevoltage": "分圧は抵抗の比で決まるので、すべてを同じ倍率にしても変わらない。",
+    "why.bigger": "負荷が等価抵抗より小さければ、近づくので増える。等価抵抗以上なら、離れるので減る。",
+    "why.smaller": "負荷が等価抵抗より大きければ、近づくので増えることがある。等価抵抗以下なら、離れるので減る。",
+    "why.match": "負荷が等価抵抗と等しいとき、電力は最大になる。",
+    "legend": "負荷の電流は、上から下へ流れる向きを正とする。電源の電圧が負のときは、向きが逆。",
+    "ideal": "電源は、負荷によらず電圧の変わらない理想の電圧源とし、内部抵抗は R1・R2 に含める。",
+    "exercise.legend": "図の値は問題の設定。",
+    "exercise.superpose.title": "重ね合わせて電力を求める",
+    "exercise.superpose.description": "電圧を足してから電力を計算する。",
+    "exercise.superpose.prompt": "{load} の負荷の電圧は、電源 1 だけを働かせると {a}、電源 2 だけを働かせると {b} だった。両方を働かせたときの、負荷の電力は？",
+    "exercise.superpose.hint1": "重ね合わせられるのは、電圧と電流。",
+    "exercise.superpose.hint2": "符号をつけて、電圧を先に足す。",
+    "exercise.superpose.hint3": "足した電圧を 2 乗して、抵抗で割る。",
+    "exercise.superpose.mistake.powers": "電力どうしを足している。電力は電圧の 2 乗なので、重ね合わせられない。",
+    "exercise.superpose.mistake.minus": "電圧の差をとっている。符号をつけて足す。",
+    "exercise.superpose.mistake.current": "電圧を抵抗で割った値で、これは電流。",
+    "exercise.thevenin.title": "等価電圧を求める",
+    "exercise.thevenin.description": "負荷を外したときの端子の電圧。",
+    "exercise.thevenin.prompt": "{v1} の電源と {r1} の抵抗の直列と、{v2} の電源と {r2} の抵抗の直列を、同じ向きに並列につないだ。負荷をつながないとき、端子の電圧は？",
+    "exercise.thevenin.hint1": "導線でつないだときの電流は、2 つの電源の側からの電流の和。",
+    "exercise.thevenin.hint2": "等価抵抗は、2 つの抵抗の並列。",
+    "exercise.thevenin.hint3": "短絡電流に等価抵抗を掛ける。",
+    "exercise.thevenin.mistake.swap": "掛ける抵抗が逆。電源の電圧には、相手の側の抵抗を掛ける。",
+    "exercise.thevenin.mistake.average": "ただの平均になるのは、2 つの抵抗が等しいときだけ。",
+    "exercise.thevenin.mistake.sum": "電圧を足している。直列ではなく並列につないでいる。",
+    "exercise.resistance.title": "等価抵抗を求める",
+    "exercise.resistance.description": "電源を働かせずに、端子から見た抵抗。",
+    "exercise.resistance.prompt": "{v1} の電源と {r1} の抵抗の直列と、{v2} の電源と {r2} の抵抗の直列を、同じ向きに並列につないだ。端子から見た等価抵抗は？",
+    "exercise.resistance.hint1": "電圧源を短絡する。電圧の値は使わない。",
+    "exercise.resistance.hint2": "2 つの抵抗は、端子から見ると並列。",
+    "exercise.resistance.hint3": "並列の抵抗は、積 ÷ 和。",
+    "exercise.resistance.mistake.series": "直列として足している。端子から見ると並列。",
+    "exercise.resistance.mistake.average": "平均をとっている。並列の抵抗は、積 ÷ 和。",
+    "exercise.resistance.mistake.larger": "並列の抵抗は、小さい方の抵抗よりもさらに小さくなる。",
+    "exercise.maxpower.title": "最大の電力を求める",
+    "exercise.maxpower.description": "負荷を等価抵抗に合わせる。",
+    "exercise.maxpower.prompt": "等価電圧 {v}、等価抵抗 {r} の回路につなぐ負荷を、自由に選べる。負荷の電力の最大値は？",
+    "exercise.maxpower.hint1": "最大になるのは、負荷が等価抵抗と等しいとき。",
+    "exercise.maxpower.hint2": "そのとき、負荷の電圧は等価電圧の半分。",
+    "exercise.maxpower.hint3": "電圧の 2 乗を、抵抗で割る。",
+    "exercise.maxpower.mistake.full": "等価電圧が、全部負荷にかかるとしている。半分は等価抵抗にかかる。",
+    "exercise.maxpower.mistake.half": "2 で割っている。電圧が半分なので、電力は 4 で割る。",
+    "exercise.maxpower.mistake.current": "負荷の電流の値になっている。電圧も掛ける。",
+    "exercise.dead.title": "働かせない電源の扱い",
+    "exercise.dead.description": "電源を 0 にすると何になるか。",
+    "exercise.dead.prompt": "重ね合わせの理で、理想の{source}を働かせないとき、どう置きかえる？",
+    "exercise.dead.hint1": "電圧源を 0 V に、電流源を 0 A にすると考える。",
+    "exercise.dead.hint2": "0 V の部品は、両端の電圧がいつも 0。0 A の部品は、電流がいつも 0。",
+    "exercise.dead.hint3": "電圧がいつも 0 なら導線と同じ、電流がいつも 0 なら切れた線と同じ。",
+    "exercise.dead.mistake.swap": "逆になっている。0 V は導線と同じ、0 A は切れた線と同じ。",
+    "exercise.dead.mistake.keep": "残すと、その電源も働いたままになる。残すのは内部抵抗だけ。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "James M. Fiore「DC Electrical Circuit Analysis」：6 章 解析の定理（6.3 重ね合わせ、6.4〜6.5 テブナン・ノートン、6.6 最大電力）",
+        "url": "https://www.dissidents.com/resources/DCElectricalCircuitAnalysis.pdf",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "eng.circuit.dc"
+    ],
+    "related": [
+      "eng.circuit.transient",
+      "physics.electrostatics.superposition"
+    ],
+    "simplifications": [
+      "直流で、抵抗と電圧源だけの線形の回路を扱う",
+      "抵抗の値は、電流や温度で変わらないとする",
+      "計算は分数のまま行う。表示を丸めたときは「約」をつける"
+    ]
+  }
+}

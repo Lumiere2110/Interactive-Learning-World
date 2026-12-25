@@ -15,6 +15,7 @@
         "ILW.Lessons.Math.Discrete",
         "ILW.Lessons.Info.Graph",
         "ILW.Lessons.Eng.Circuit",
+        "ILW.Lessons.Eng.Electric",
         "ILW.Lessons.Physics.Electrostatics",
         "ILW.Lessons.Physics.Magnetism",
         "ILW.Save",
