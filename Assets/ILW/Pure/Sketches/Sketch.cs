@@ -12,10 +12,10 @@ namespace ILW.Sketches
     /// <summary>図の部品 1 つ。Points は、四角と丸なら中心、線なら通る点、回路の部品なら両端。</summary>
     public sealed class SketchItem
     {
-        internal SketchItem(SketchKind kind, string name, Tone tone, IReadOnlyList<(double x, double y)> points, double width = 0, double height = 0, string text = null, int align = 0, bool head = false)
+        internal SketchItem(SketchKind kind, string name, Tone tone, IReadOnlyList<(double x, double y)> points, double width = 0, double height = 0, string text = null, int align = 0, bool head = false, double depth = 2)
         {
             if (points.Any(p => double.IsNaN(p.x + p.y) || double.IsInfinity(p.x + p.y))) throw new ArgumentException("図の部品 " + name + " の位置が数でない。");
-            Kind = kind; Name = name; Tone = tone; Points = points; Width = width; Height = height; Text = text; Align = align; Head = head;
+            Kind = kind; Name = name; Tone = tone; Points = points; Width = width; Height = height; Text = text; Align = align; Head = head; Depth = depth;
         }
 
         public SketchKind Kind { get; }
@@ -31,6 +31,8 @@ namespace ILW.Sketches
         public int Align { get; }
         /// <summary>線の先に矢じりを付ける。スイッチなら閉じている。</summary>
         public bool Head { get; }
+        /// <summary>四角の前後（線は 1、ふつうの四角は 2。大きいほど手前）。</summary>
+        public double Depth { get; }
     }
 
     /// <summary>
@@ -47,16 +49,18 @@ namespace ILW.Sketches
         public bool Has(string name) => names.Contains(name);
         public string TextOf(string name) => items.FirstOrDefault(i => i.Name == name && i.Kind == SketchKind.Text)?.Text;
 
-        private void Add(SketchKind kind, string name, Tone tone, IReadOnlyList<(double, double)> points, double width = 0, double height = 0, string text = null, int align = 0, bool head = false)
+        private void Add(SketchKind kind, string name, Tone tone, IReadOnlyList<(double, double)> points, double width = 0, double height = 0, string text = null, int align = 0, bool head = false, double depth = 2)
         {
             name = name ?? "p" + items.Count;
             if (!names.Add(name)) throw new ArgumentException("図の部品の名前 " + name + " が重なっている。");
-            items.Add(new SketchItem(kind, name, tone, points, width, height, text, align, head));
+            items.Add(new SketchItem(kind, name, tone, points, width, height, text, align, head, depth));
         }
 
         private static (double, double)[] At(params (double, double)[] p) => p;
 
         public void Box(double x, double y, double w, double h, Tone tone, string name = null) { if (w > 0.002 && h > 0.002) Add(SketchKind.Box, name, tone, At((x, y)), w, h); }
+        /// <summary>線の後ろに置く塗りつぶし。depth は 0〜1 で、大きいほど手前。</summary>
+        public void Fill(double x, double y, double w, double h, Tone tone, double depth = 0.5, string name = null) { if (w > 0.002 && h > 0.002) Add(SketchKind.Box, name, tone, At((x, y)), w, h, depth: depth); }
         public void Frame(double x, double y, double w, double h, Tone tone, string name = null) => Add(SketchKind.Frame, name, tone, At((x, y)), w, h);
         public void Line(double x0, double y0, double x1, double y1, Tone tone, double width = 0.02, string name = null) => Add(SketchKind.Path, name, tone, At((x0, y0), (x1, y1)), width);
         public void Path(IEnumerable<(double x, double y)> points, Tone tone, double width = 0.03, bool head = false, string name = null) => Add(SketchKind.Path, name, tone, points.ToArray(), width, head: head);
@@ -194,7 +198,7 @@ namespace ILW.Sketches
             double lo = System.Math.Max(System.Math.Min(0, h), y0), hi = System.Math.Min(System.Math.Max(0, h), y1);
             a = System.Math.Max(a, x0); b = System.Math.Min(b, x1);
             if (b <= a || hi <= lo) return;
-            s.Box(X((a + b) / 2), Y((lo + hi) / 2), X(b) - X(a) - System.Math.Min(0.012, (X(b) - X(a)) * 0.15), Y(hi) - Y(lo), tone, name);
+            s.Fill(X((a + b) / 2), Y((lo + hi) / 2), X(b) - X(a) - System.Math.Min(0.012, (X(b) - X(a)) * 0.15), Y(hi) - Y(lo), tone, 0.5, name);
         }
     }
 }

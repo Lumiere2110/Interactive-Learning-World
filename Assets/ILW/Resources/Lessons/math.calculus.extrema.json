@@ -1,0 +1,324 @@
+{
+  "id": "math.calculus.extrema",
+  "unit": "微分",
+  "title": "関数の増減・極値と最適化",
+  "summary": "導関数の符号から増減表を作り、閉区間での最大・最小を比べる。箱と囲いの設計、ニュートン法で、微分を問題を解く道具として使う。",
+  "goals": [
+    "導関数の符号から、増減表を作れる",
+    "f'(x) = 0 だけでは極値と決まらないことを説明できる",
+    "閉区間では、両端の値も比べて最大・最小を決められる",
+    "ニュートン法の進み方と、失敗する場合を説明できる"
+  ],
+  "terms": [
+    {
+      "term": "極大・極小",
+      "definition": "すぐ近くの中で、いちばん大きい・小さいこと。全体での最大・最小とは限らない。"
+    },
+    {
+      "term": "停留点",
+      "definition": "接線が水平になる点。極値になることも、ならないこともある。"
+    },
+    {
+      "term": "増減表",
+      "definition": "導関数が 0 になる所で区切り、間の符号と増え方をまとめた表。"
+    },
+    {
+      "term": "変曲点",
+      "definition": "曲がる向きが変わる点。3 次関数には必ず 1 つある。"
+    },
+    {
+      "term": "最適化",
+      "definition": "決められた条件の中で、いちばんよい値を探すこと。"
+    },
+    {
+      "term": "ニュートン法",
+      "definition": "接線が横軸と交わる点へ、くり返し移って解を探す方法。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "増減",
+      "expression": "f'(x) = 0",
+      "meaning": "この点の前後で、符号が変わるときだけ極値になる。",
+      "layout": "f'(x) = 0"
+    },
+    {
+      "name": "変曲点",
+      "expression": "x = − b/(3 a)",
+      "meaning": "f(x) = a x^3 + b x^2 + c x + d のとき。",
+      "layout": "x = − \\frac{b}{3 a}"
+    },
+    {
+      "name": "箱の体積",
+      "expression": "V = x (L − 2 x)^2",
+      "meaning": "x は切り取る正方形の辺。x = L/6 で最大。",
+      "layout": "V = x (L − 2 x)^2"
+    },
+    {
+      "name": "ニュートン法",
+      "expression": "x_(n + 1) = x_n − (f(x_n))/(f'(x_n))",
+      "meaning": "接線の傾きが 0 の所からは進めない。",
+      "layout": "x_{n + 1} = x_n − \\frac{f(x_n)}{f'(x_n)}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "f'(x) = 0 でも、極値とは限らない",
+      "body": "x^3 の x = 0 では、接線は水平だが、前も後も増えている。山にも谷にもならない。符号が、正から負、または負から正に変わるかを確かめる。"
+    },
+    {
+      "heading": "端の値を忘れない",
+      "body": "極大は「近所でいちばん高い」だけである。閉区間では、両端の値が極大値を超えることがよくある。停留点と両端の値を、全部ならべて比べる。箱の問題では、x の動ける範囲を先に決める。"
+    },
+    {
+      "heading": "ニュートン法が失敗するとき",
+      "body": "うまくいけば、正しい桁の数が 1 回ごとに約 2 倍になる。けれども、極値の近くから始めると遠くへ飛び、x^3 − 2x + 2 を 0 から始めると 0 と 1 を往復し続ける。グラフを見て、解の近くから始めるのがよい。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "3 次関数、最適化、ニュートン法。"
+    },
+    "a": {
+      "label": "x^3 の係数 a",
+      "help": "−3〜3。"
+    },
+    "b": {
+      "label": "x^2 の係数 b",
+      "help": "−3〜3。"
+    },
+    "c": {
+      "label": "x の係数 c",
+      "help": "−3〜3。"
+    },
+    "d": {
+      "label": "定数 d",
+      "help": "−3〜3。"
+    },
+    "lo": {
+      "label": "区間の左の端",
+      "help": "−4〜0。"
+    },
+    "hi": {
+      "label": "区間の右の端",
+      "help": "1〜4。"
+    },
+    "shape": {
+      "label": "作るもの",
+      "help": "紙の箱か、長方形の囲い。"
+    },
+    "size": {
+      "label": "長さ",
+      "help": "紙の 1 辺、または囲いのまわりの長さ。"
+    },
+    "cut": {
+      "label": "x の位置",
+      "help": "動ける範囲の中での割合。"
+    },
+    "eq": {
+      "label": "方程式",
+      "help": "解きたい式。"
+    },
+    "start": {
+      "label": "はじめの x",
+      "help": "−3〜3。"
+    },
+    "n": {
+      "label": "くり返す回数",
+      "help": "0〜8 回。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.cubic": "係数",
+    "group.range": "区間",
+    "group.input": "条件",
+    "option.mode.0": "増減表と最大・最小",
+    "option.mode.1": "最適化",
+    "option.mode.2": "ニュートン法",
+    "option.shape.0": "紙の箱",
+    "option.shape.1": "長方形の囲い",
+    "option.eq.0": "x^2 − 2 = 0",
+    "option.eq.1": "x^3 − 2x − 5 = 0",
+    "option.eq.2": "x^3 − 2x + 2 = 0",
+    "preset.two": "山と谷",
+    "preset.flat": "x^3",
+    "preset.ends": "端で最大",
+    "preset.box": "紙の箱",
+    "preset.fence": "囲い",
+    "preset.newton": "ニュートン法",
+    "preset.root": "√2 を求める",
+    "preset.swing": "往復する",
+    "problem.constant": "a・b・c が全部 0 だと、増減が無い",
+    "word.max": "極大",
+    "word.min": "極小",
+    "word.none": "極値ではない",
+    "result.range": "極値は {n} 個。区間での最大は {max}、最小は {min}\n停留点と両端の値を比べる",
+    "result.box": "体積 {y} cm^3\n最大のときの {p}",
+    "result.fence": "面積 {y} cm^2\n最大のときの {p}",
+    "result.stopped": "x = {x} で止まった（接線が水平）\n接線が横軸と交わらない",
+    "result.settled": "解 ≈ {x}\nもう、ほとんど動かない",
+    "result.swings": "同じ値の間を往復している\n今は x = {x}。解には近づかない",
+    "result.notyet": "今は x = {x}\nまだ解に落ち着いていない",
+    "step.derivative.title": "1. 微分する",
+    "step.derivative.text": "f'(x) = {x}",
+    "step.never.title": "2. 停留点",
+    "step.never.text": "f'(x) = 0 になる所は無い",
+    "step.stationary.title": "2. 停留点",
+    "step.stationary.text": "f'(x) = 0：x = {x}",
+    "step.inflection.title": "変曲点",
+    "step.inflection.text": "x = {x}",
+    "step.compare.title": "比べる候補",
+    "step.compare.text": "{x}",
+    "step.box.title": "1. 体積",
+    "step.box.text": "{x} × ({l} − 2 × {x})^2 = {y}",
+    "step.fence.title": "1. 面積",
+    "step.fence.text": "{x} × ({l} ÷ 2 − {x}) = {y}",
+    "step.bestbox.title": "2. 最大になる x",
+    "step.bestbox.text": "x = L ÷ 6 = {x}\n体積 {y}",
+    "step.bestfence.title": "2. 最大になる x",
+    "step.bestfence.text": "x = 長さ ÷ 4 = {x}（正方形）\n面積 {y}",
+    "step.domain.title": "3. 動ける範囲",
+    "step.domain.text": "x は 0 から {x} まで。両端では 0 になる",
+    "step.rule.title": "1. 決まり",
+    "step.rule.text": "x から f(x) ÷ f'(x) を引く",
+    "step.stopped.title": "結果",
+    "step.stopped.text": "接線が水平で、次の x が決まらない",
+    "step.settled.title": "結果",
+    "step.settled.text": "f(x) がほとんど 0 になった",
+    "step.swings.title": "結果",
+    "step.swings.text": "2 回前と同じ値に戻った",
+    "step.notyet.title": "結果",
+    "step.notyet.text": "まだ f(x) が 0 になっていない",
+    "plot.now.mark": "今の設定",
+    "plot.slope.title": "導関数の符号",
+    "plot.slope.x": "x",
+    "plot.slope.y": "f'(x)",
+    "plot.value.title": "x と値の関係",
+    "plot.value.x": "x（cm）",
+    "plot.value.y": "体積・面積",
+    "plot.value.box": "体積",
+    "plot.value.fence": "面積",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.none": "0 個",
+    "choice.one": "1 個",
+    "choice.two": "2 個",
+    "choice.settles": "解に落ち着く",
+    "choice.wanders": "落ち着かない",
+    "board.max": "最大",
+    "board.min": "最小",
+    "board.cut": "切り取る辺",
+    "board.sheet": "紙の 1 辺",
+    "board.sides": "2 辺",
+    "board.around": "まわりの長さ",
+    "board.x": "x",
+    "board.volume": "体積",
+    "board.area": "面積",
+    "board.best": "最大になる所",
+    "fact.kind": "{k}　f(x) = {y}",
+    "fact.extrema": "極値 {n} 個",
+    "fact.max": "最大 {x}",
+    "fact.area": "値 {x}",
+    "fact.last": "最後の x = {x}",
+    "predict.tilt": "x^3 の式で、x の係数を変える。極値はいくつになる？",
+    "predict.raise": "定数 d を 1 大きくする。区間での最大はどうなる？",
+    "predict.widen": "区間の右の端を動かす。区間での最大はどうなる？",
+    "predict.cut": "x の位置を変える。できあがる体積・面積はどうなる？",
+    "predict.size": "長さを 2 倍にする。いちばんよく作ったときの値はどうなる？",
+    "predict.start": "x^3 − 2x + 2 = 0 を、はじめの x を変えて 8 回くり返す。解に落ち着く？",
+    "why.tilt": "x の係数が負なら、導関数は 2 か所で 0 になり、符号も変わる。0 なら水平な所はあるが、符号が変わらないので極値にならない。",
+    "why.raise": "定数を足すと、グラフ全体が上へ動く。形も、増減も変わらない。",
+    "why.widen": "区間を広げると、比べる候補が増えるので、最大が小さくなることはない。せばめると、最大が大きくなることはない。",
+    "why.cut": "最大になる所に近づくほど大きくなる。最大の所をはさんで反対側へ行くと、また小さくなる。",
+    "why.size": "面積は長さの 2 乗、体積は長さの 3 乗に比例する。だから 4 倍と 8 倍になる。",
+    "why.start": "0 から始めると、0 と 1 を往復して進まない。−2 から始めると、すぐ近くの解に落ち着く。",
+    "legend": "緑の線は水平な接線。赤は区間での最大、青は最小。",
+    "ideal": "紙の厚みと、のりしろは考えていない。ニュートン法のグラフは、−3.2〜3.2 の範囲だけを写している。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.extremum.title": "極大になる x",
+    "exercise.extremum.description": "導関数の符号を調べる。",
+    "exercise.extremum.prompt": "f(x) = {f} が極大になる x は？",
+    "exercise.extremum.hint1": "f'(x) = 0 を解く。",
+    "exercise.extremum.hint2": "x^3 の係数が正なら、小さいほうで極大、大きいほうで極小になる。",
+    "exercise.extremum.hint3": "x^3 の係数が負なら、小さいほうで極小、大きいほうで極大になる。",
+    "exercise.extremum.mistake.other": "そこは極小になる。",
+    "exercise.extremum.mistake.inflection": "曲がり方が変わる点になっている。",
+    "exercise.extremum.mistake.sign": "符号が逆になっている。",
+    "exercise.inflection.title": "変曲点",
+    "exercise.inflection.description": "2 回微分する。",
+    "exercise.inflection.prompt": "f(x) = {f} の変曲点の x は？",
+    "exercise.inflection.hint1": "2 回微分すると 1 次式になる。",
+    "exercise.inflection.hint2": "それが 0 になる x を求める。",
+    "exercise.inflection.hint3": "前後で符号が変わることを確かめる。",
+    "exercise.inflection.mistake.half": "1 回だけ微分した式の、係数を使っている。",
+    "exercise.inflection.mistake.flip": "移項の符号が逆になっている。",
+    "exercise.inflection.mistake.zero": "x の 2 乗の項があるので、0 にはならない。",
+    "exercise.closed.title": "閉区間での最大",
+    "exercise.closed.description": "両端も比べる。",
+    "exercise.closed.prompt": "f(x) = {f} の、区間 [{p}, {q}] での最大値は？",
+    "exercise.closed.hint1": "f'(x) = 0 になる x を求める。",
+    "exercise.closed.hint2": "区間の中にある停留点と、両端の値を全部求める。",
+    "exercise.closed.hint3": "いちばん大きい「値」を答える。",
+    "exercise.closed.mistake.peak": "極大値だが、端の値のほうが大きい。",
+    "exercise.closed.mistake.where": "最大になる x の位置になっている。値を答える。",
+    "exercise.closed.mistake.small": "極小値になっている。",
+    "exercise.box.title": "箱の体積を最大にする",
+    "exercise.box.description": "動ける範囲で考える。",
+    "exercise.box.prompt": "1 辺 {l} cm の正方形の紙の四すみから、同じ大きさの正方形を切り取って、ふたの無い箱を作る。体積が最大になる、切り取る正方形の 1 辺は？",
+    "exercise.box.hint1": "切り取る辺を x として、体積を式にする。",
+    "exercise.box.hint2": "微分して 0 とおくと、2 つの x が出る。",
+    "exercise.box.hint3": "1 つは、底の広さが 0 になる。",
+    "exercise.box.mistake.half": "底の辺の長さは、紙の辺から 2x を引いたもの。",
+    "exercise.box.mistake.quarter": "4 等分したときの値。微分して確かめる。",
+    "exercise.box.mistake.edge": "底の広さが 0 になり、箱ができない。",
+    "exercise.newton.title": "ニュートン法を 1 回",
+    "exercise.newton.description": "接線と横軸の交わる所。",
+    "exercise.newton.prompt": "x^2 − {m} = 0 を、x = {x} から始めてニュートン法で 1 回進める。次の x は？",
+    "exercise.newton.hint1": "f(x) = x^2 − m の値を求める。",
+    "exercise.newton.hint2": "f'(x) = 2x の値を求める。",
+    "exercise.newton.hint3": "x から f(x) ÷ f'(x) を引く。",
+    "exercise.newton.mistake.plus": "引くところを足している。",
+    "exercise.newton.mistake.upside": "割り算の上下が逆になっている。",
+    "exercise.newton.mistake.nodivide": "傾きで割っていない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 1：4.3 Maxima and Minima",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/4-3-maxima-and-minima",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：4.5 Derivatives and the Shape of a Graph",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/4-5-derivatives-and-the-shape-of-a-graph",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：4.7 Applied Optimization Problems",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/4-7-applied-optimization-problems",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：4.9 Newton’s Method",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/4-9-newtons-method",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.calculus.derivative"
+    ],
+    "related": [
+      "math.calculus.partial",
+      "math.calculus.taylor"
+    ],
+    "simplifications": [
+      "3 次までの整数の係数だけを扱う",
+      "紙の厚みやのりしろは考えない",
+      "ニュートン法は 8 回まで"
+    ]
+  }
+}

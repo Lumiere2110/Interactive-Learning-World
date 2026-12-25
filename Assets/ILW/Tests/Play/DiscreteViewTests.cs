@@ -9,6 +9,7 @@ using ILW.Learning.Core;
 using ILW.LearningUI;
 using ILW.Lessons.Eng.Electric;
 using ILW.Lessons.Info.Security;
+using ILW.Lessons.Math.Calculus;
 using ILW.Lessons.Math.Discrete;
 using NUnit.Framework;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace ILW.Tests.Play
         private static readonly string[] Ids = { PropositionLesson.IdText, FunctionLesson.IdText, ModularLesson.IdText, CountingLesson.IdText, ProbabilityLesson.IdText, GraphLesson.IdText, CodeLesson.IdText, AutomatonLesson.IdText,
             NetworkLesson.IdText, TransientLesson.IdText, ImpedanceLesson.IdText, ResponseLesson.IdText,
             DiodeLesson.IdText, TransistorLesson.IdText, OpAmpLesson.IdText, LogicLesson.IdText,
+            LimitsLesson.IdText, DerivativeLesson.IdText, ExtremaLesson.IdText, TaylorLesson.IdText, IntegralLesson.IdText, NumericalLesson.IdText, OdeLesson.IdText, PartialLesson.IdText, DoubleLesson.IdText,
             InternetLesson.IdText, RiskLesson.IdText, AccessLesson.IdText, IncidentLesson.IdText, SymmetricLesson.IdText, PublicKeyLesson.IdText, FirewallLesson.IdText, WebLesson.IdText, MemoryLesson.IdText };
 
         [UnitySetUp]

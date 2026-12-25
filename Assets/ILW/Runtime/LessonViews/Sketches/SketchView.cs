@@ -4,6 +4,7 @@ using ILW.ExperimentUI;
 using ILW.LearningUI;
 using ILW.Lessons.Eng.Electric;
 using ILW.Lessons.Info.Security;
+using ILW.Lessons.Math.Calculus;
 using ILW.Sketches;
 using TMPro;
 using UnityEngine;
@@ -15,6 +16,15 @@ namespace ILW.LessonViews.Sketches
     [LessonView(TransistorLesson.IdText)]
     [LessonView(OpAmpLesson.IdText)]
     [LessonView(LogicLesson.IdText)]
+    [LessonView(LimitsLesson.IdText)]
+    [LessonView(DerivativeLesson.IdText)]
+    [LessonView(ExtremaLesson.IdText)]
+    [LessonView(TaylorLesson.IdText)]
+    [LessonView(IntegralLesson.IdText)]
+    [LessonView(NumericalLesson.IdText)]
+    [LessonView(OdeLesson.IdText)]
+    [LessonView(PartialLesson.IdText)]
+    [LessonView(DoubleLesson.IdText)]
     [LessonView(InternetLesson.IdText)]
     [LessonView(RiskLesson.IdText)]
     [LessonView(AccessLesson.IdText)]
@@ -57,7 +67,7 @@ namespace ILW.LessonViews.Sketches
             float w = (float)i.Width, h = (float)i.Height;
             switch (i.Kind)
             {
-                case SketchKind.Box: Board.Box(i.Name, p[0], new Vector2(w, h), c); break;
+                case SketchKind.Box: Board.Box(i.Name, p[0], new Vector2(w, h), c, (float)i.Depth); break;
                 case SketchKind.Frame: Board.Frame(i.Name, p[0], new Vector2(w, h), c, 0.018f); break;
                 case SketchKind.Path: Board.Path(i.Name, p, c, w, i.Head); break;
                 case SketchKind.Arrow: Board.Arrow(i.Name, p[0], p[1], c, w); break;

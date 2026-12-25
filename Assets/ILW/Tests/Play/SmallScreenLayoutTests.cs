@@ -225,7 +225,7 @@ namespace ILW.Tests.Play
             Assert.AreEqual(GameState.Title, game.States.State);
             foreach (var size in Sizes)
             {
-                game.Menus.ShowTitle(true, "3棟・17部屋・28教材\n操作：左側で移動　右側をなぞって視点　右下のボタンで調べる・跳ぶ");
+                game.Menus.ShowTitle(true, "3棟・20部屋・37教材\n操作：左側で移動　右側をなぞって視点　右下のボタンで調べる・跳ぶ");
                 SetSize(Menus, size);
                 AssertFits(Menus, "タイトル " + size);
 

@@ -99,6 +99,9 @@ namespace ILW.World
                 case "情報セキュリティ": return "機密性・完全性・可用性\nリスク = 起きやすさ × 影響";
                 case "暗号": return "ケルクホフスの原理\n秘密にするのは鍵だけ";
                 case "安全な設計": return "多層防御\n必要なものだけを許す";
+                case "微分": return "f'(a) = lim (f(a + h) − f(a)) / h";
+                case "積分": return "∫ f(x) dx = F(b) − F(a)";
+                case "多変数": return "∇f = (∂f/∂x, ∂f/∂y)";
                 case "半導体": return "ショックレーの式\nI = I<sub>S</sub>(e<sup>V/(nV<sub>T</sub>)</sup> − 1)";
                 case "論理回路": return "ド・モルガンの法則\n¬(A · B) = ¬A + ¬B";
                 case "数え上げ": return "パスカルの恒等式\nC(n, r) = C(n−1, r−1) + C(n−1, r)";

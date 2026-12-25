@@ -267,7 +267,7 @@ namespace ILW.Campus
         /// 棟の中の部屋の順（学ぶ順）。ここに無い単元は、後ろに教材 ID の順で並ぶ。
         /// 教材を足しても、前からある部屋の場所が動かないようにするため。
         /// </summary>
-        public static readonly IReadOnlyList<string> UnitOrder = new[] { "集合と関係", "論理と写像", "整数", "数え上げ", "確率", "グラフ理論", "情報と符号", "オートマトン", "回路", "交流", "半導体", "論理回路", "グラフ", "ネットワーク", "情報セキュリティ", "暗号", "安全な設計" };
+        public static readonly IReadOnlyList<string> UnitOrder = new[] { "集合と関係", "論理と写像", "整数", "数え上げ", "確率", "グラフ理論", "情報と符号", "オートマトン", "回路", "交流", "半導体", "論理回路", "グラフ", "ネットワーク", "情報セキュリティ", "暗号", "安全な設計", "微分", "積分", "多変数" };
 
         /// <summary>ドアから端末までの距離。</summary>
         public const float TerminalDepth = 7f;

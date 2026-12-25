@@ -1,0 +1,255 @@
+{
+  "id": "math.calculus.taylor",
+  "unit": "微分",
+  "title": "テイラー展開と近似",
+  "summary": "sin x や e^x を、足し算と掛け算だけの式で近似する。次数と誤差の関係、誤差の上限、うまくいく範囲を確かめる。",
+  "goals": [
+    "代表的な関数のテイラー展開を書ける",
+    "次数を上げたときの誤差を、項の大きさから見積もれる",
+    "剰余項の上限と、実際の誤差を区別できる",
+    "収束する範囲の外では、次数を上げても近づかないことを説明できる"
+  ],
+  "terms": [
+    {
+      "term": "テイラー多項式",
+      "definition": "ある点で、値と、1 回微分、2 回微分……がすべて元の関数と同じになる多項式。"
+    },
+    {
+      "term": "マクローリン展開",
+      "definition": "x = 0 のまわりのテイラー展開。"
+    },
+    {
+      "term": "剰余項",
+      "definition": "元の関数と、テイラー多項式の差。"
+    },
+    {
+      "term": "誤差の上限",
+      "definition": "誤差がこれより大きくならないと保証できる値。実際の誤差は、もっと小さいことが多い。"
+    },
+    {
+      "term": "収束",
+      "definition": "次数を上げていくと、決まった値に限りなく近づくこと。"
+    },
+    {
+      "term": "収束半径",
+      "definition": "中心からどこまでなら収束するかを表す長さ。"
+    },
+    {
+      "term": "交代級数",
+      "definition": "符号が + と − に、交互に変わる和。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "e^x",
+      "expression": "e^x = Σ[k = 0 〜 ∞]  x^k/(k!)",
+      "meaning": "どの x でも成り立つ。",
+      "layout": "e^x = \\sum_{k = 0}^{∞} \\frac{x^k}{k!}"
+    },
+    {
+      "name": "sin x",
+      "expression": "sin x = x − x^3/(3!) + x^5/(5!) − …",
+      "meaning": "x はラジアン。奇数次の項だけ。",
+      "layout": "sin x = x − \\frac{x^3}{3!} + \\frac{x^5}{5!} − …"
+    },
+    {
+      "name": "ln(1 + x)",
+      "expression": "ln(1 + x) = x − x^2/2 + x^3/3 − …",
+      "meaning": "x が −1 より大きく、1 以下のとき。",
+      "layout": "ln(1 + x) = x − \\frac{x^2}{2} + \\frac{x^3}{3} − …"
+    },
+    {
+      "name": "1/(1 − x)",
+      "expression": "1/(1 − x) = 1 + x + x^2 + x^3 + …",
+      "meaning": "x の絶対値が 1 より小さいとき。",
+      "layout": "\\frac{1}{1 − x} = 1 + x + x^2 + x^3 + …"
+    },
+    {
+      "name": "誤差の上限",
+      "expression": "|R_n| ≤ (M |x|^(n + 1))/((n + 1)!)",
+      "meaning": "M は、0 と x の間での、n + 1 回微分した関数の大きさの上限。",
+      "layout": "\\abs{R_n} ≤ \\frac{M \\abs{x}^{n + 1}}{(n + 1)!}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "次数を上げても悪くなる場合",
+      "body": "1/(1 − x) は x = 1 で値が無くなる。中心 0 からそこまでの長さが 1 なので、それより遠くでは近づかない。ln(1 + x) は x = 2 でもなめらかだが、反対側の x = −1 に値の無い所があるので、やはり範囲は 1 になる。"
+    },
+    {
+      "heading": "交代級数の、手軽な誤差の見積もり",
+      "body": "符号が交互に変わり、項の大きさがだんだん小さくなって 0 に近づくなら、誤差は、最初に捨てた項の大きさより大きくならない。項が大きくなっていく所では使えない。"
+    },
+    {
+      "heading": "どこで使うか",
+      "body": "振り子で sin θ を θ とみなすのは、1 次の近似。計算機で関数の値を求めるときも、まず x を 0 の近くへ直してから、多項式で近似する。x が大きいままだと、大きな項どうしの引き算で桁が消える。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "グラフ、項の表、和の動き。"
+    },
+    "func": {
+      "label": "関数",
+      "help": "近似する関数。"
+    },
+    "n": {
+      "label": "次数 n",
+      "help": "0〜10 次。"
+    },
+    "x": {
+      "label": "x の値",
+      "help": "−3〜3。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "グラフを重ねる",
+    "option.mode.1": "項を足していく",
+    "option.mode.2": "収束するか",
+    "option.func.0": "sin x",
+    "option.func.1": "cos x",
+    "option.func.2": "e^x",
+    "option.func.3": "ln(1 + x)",
+    "option.func.4": "1/(1 − x)",
+    "preset.sine": "sin x の 3 次",
+    "preset.more": "次数を上げる",
+    "preset.exp": "e^x の 4 次",
+    "preset.terms": "項の表",
+    "preset.log": "ln の交代級数",
+    "preset.inside": "範囲の中",
+    "preset.outside": "範囲の外",
+    "result.converges": "次数を上げると、元の値に近づく\n収束する範囲の中にある",
+    "result.diverges": "次数を上げても、元の値に近づかない\n収束する範囲の外にある",
+    "result.error": "近似 {p}、誤差 {e}\n次数を上げたときの変化は、グラフで見る",
+    "result.undefined": "近似 {p}。元の関数には値が無い\nこの x では、比べる相手が無い",
+    "step.formula.title": "1. 多項式",
+    "step.formula.text": "{n} 次まで：\nP(x) = {p}",
+    "step.value.title": "2. 値を入れる",
+    "step.value.text": "P({x}) = {y}",
+    "step.exact.title": "3. 元の関数",
+    "step.exact.text": "{f} = {y}",
+    "step.undefined.title": "3. 元の関数",
+    "step.undefined.text": "この x では値が無い",
+    "step.error.title": "4. 誤差",
+    "step.error.text": "差の大きさ {e}",
+    "step.bound.title": "5. 誤差の上限",
+    "step.bound.text": "{n} 回微分した関数の大きさから、{e} 以下と分かる",
+    "step.everywhere.title": "6. 収束する範囲",
+    "step.everywhere.text": "どの x でも収束する",
+    "step.inside.title": "6. 収束する範囲",
+    "step.inside.text": "中心から 1 以内の、収束する所にある",
+    "step.outside.title": "6. 収束する範囲",
+    "step.outside.text": "収束する範囲の外にある",
+    "plot.now.mark": "今の設定",
+    "plot.error.title": "次数と誤差",
+    "plot.error.x": "次数 n",
+    "plot.error.y": "log10 誤差",
+    "plot.error.line": "実際の誤差",
+    "plot.error.bound": "上限",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.converges": "近づいていく（収束）",
+    "choice.diverges": "近づかない（発散）",
+    "choice.novalue": "これだけでは決まらない",
+    "board.x": "見ている x",
+    "board.degree": "次数",
+    "board.term": "この次数の項",
+    "board.sum": "ここまでの和",
+    "board.error": "誤差",
+    "board.exact": "元の値",
+    "board.none": "無い",
+    "board.bound": "誤差の上限",
+    "board.always": "項が 0 の次数では、和も誤差も前と同じになる",
+    "board.radius": "収束半径",
+    "board.everywhere": "無限大",
+    "fact.error": "誤差 {x}",
+    "fact.sum": "和 {x}",
+    "predict.degree": "次数を 2 つ変える。誤差はどうなる？",
+    "predict.empty": "sin x で、奇数の次数と、すぐ上の偶数の次数を入れ替える。誤差はどうなる？",
+    "predict.nearer": "x を 0 に近づける。誤差はどうなる？",
+    "predict.range": "x を変える。次数を上げていくと、元の値に近づく？",
+    "predict.whole": "関数を変える。次数を上げていくと、元の値に近づく？",
+    "why.degree": "収束する範囲の中では、次数を上げるほど誤差が小さくなっていく。範囲の外では、足す項が大きくなり、誤差も大きくなる。",
+    "why.empty": "sin x には、偶数次の項が無い。だから 3 次と 4 次の多項式は、まったく同じになる。",
+    "why.nearer": "誤差は、だいたい x の n + 1 乗に比例する。中心に近いほど、急に小さくなる。",
+    "why.range": "中心から 1 より遠いと、足す項が小さくならず、和が落ち着かない。",
+    "why.whole": "sin x・cos x・e^x は、分母の階乗が x の累乗よりずっと速く大きくなる。だから、どの x でも近づく。",
+    "legend": "橙は元の関数、青は多項式。",
+    "ideal": "展開の中心は x = 0 だけ。次数は 10 まで。計算は、およそ 16 桁の数で行っている。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.value.title": "近似の値を求める",
+    "exercise.value.description": "必要な次数まで足す。",
+    "exercise.value.prompt": "{f} の、x = 0 のまわりの {n} 次のテイラー多項式に、x = {x} を入れた値は？",
+    "exercise.value.hint1": "展開の式を、その次数まで書く。",
+    "exercise.value.hint2": "分母と符号を確かめる。",
+    "exercise.value.hint3": "それぞれの項に x を入れて足す。",
+    "exercise.value.mistake.factorial": "分母が違う。階乗が要るかどうかを確かめる。",
+    "exercise.value.mistake.sign": "符号が交互に変わる。",
+    "exercise.value.mistake.short": "最後の項を足していない。",
+    "exercise.bound.title": "誤差の上限",
+    "exercise.bound.description": "剰余項の式に入れる。",
+    "exercise.bound.prompt": "ある関数の {n} 次のテイラー多項式で、x = {x} の値を近似する。0 から x までの間で、(n + 1) 回微分した関数の大きさが {m} 以下だと分かっている。誤差の上限は？",
+    "exercise.bound.hint1": "次に来るはずの次数を考える。",
+    "exercise.bound.hint2": "x をその次数だけ掛ける。",
+    "exercise.bound.hint3": "その次数の階乗で割る。",
+    "exercise.bound.mistake.power": "次数が 1 つ足りない。",
+    "exercise.bound.mistake.small": "微分した関数の大きさの上限を掛けていない。",
+    "exercise.bound.mistake.nofact": "階乗で割っていない。",
+    "exercise.first.title": "捨てた項で見積もる",
+    "exercise.first.description": "交代級数の性質を使う。",
+    "exercise.first.prompt": "sin x を {n} 次までで近似する。x = {x} のとき、最初に捨てた（0 でない）項の大きさは？",
+    "exercise.first.hint1": "sin x には、奇数次の項しか無い。",
+    "exercise.first.hint2": "次の奇数を見つける。",
+    "exercise.first.hint3": "その次数の累乗を、階乗で割る。",
+    "exercise.first.mistake.last": "最後に使った項になっている。",
+    "exercise.first.mistake.zero": "その次数の項は、sin x には無い。",
+    "exercise.first.mistake.sum": "最初に捨てた 1 項だけを求める。",
+    "exercise.range.title": "収束するか",
+    "exercise.range.description": "中心からの長さを調べる。",
+    "exercise.range.prompt": "{f} の、x = 0 のまわりのテイラー級数は、x = {x} で元の値に近づく？",
+    "exercise.range.hint1": "関数の値が無くなる、いちばん近い所を探す。",
+    "exercise.range.hint2": "中心からの長さを比べる。",
+    "exercise.range.hint3": "ちょうど境目のときは、項が 0 に近づくか、符号が交互かを調べる。",
+    "exercise.range.mistake.wrong": "中心から、値の無い所までの長さと比べる。sin x・cos x・e^x には、値の無い所が無い。",
+    "exercise.geometric.title": "残りを正確に求める",
+    "exercise.geometric.description": "等比数列の和を使う。",
+    "exercise.geometric.prompt": "1/(1 − x) を {n} 次までで近似する。x = {x} のとき、元の値との差の大きさは？",
+    "exercise.geometric.hint1": "捨てた項を、全部足したものが差になる。",
+    "exercise.geometric.hint2": "捨てた項は、公比 x の等比数列。",
+    "exercise.geometric.hint3": "最初に捨てた項を、1 − x で割る。",
+    "exercise.geometric.mistake.shift": "次数が 1 つずれている。",
+    "exercise.geometric.mistake.nodivide": "最初に捨てた 1 項だけになっている。",
+    "exercise.geometric.mistake.value": "元の関数の値になっている。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 2：6.3 Taylor and Maclaurin Series",
+        "url": "https://openstax.org/books/calculus-volume-2/pages/6-3-taylor-and-maclaurin-series",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 2：5.5 Alternating Series",
+        "url": "https://openstax.org/books/calculus-volume-2/pages/5-5-alternating-series",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.calculus.derivative"
+    ],
+    "related": [
+      "math.calculus.numerical",
+      "math.calculus.ode"
+    ],
+    "simplifications": [
+      "展開の中心は x = 0 だけ",
+      "関数は 5 種類、次数は 10 まで",
+      "収束の証明そのものは扱わない"
+    ]
+  }
+}

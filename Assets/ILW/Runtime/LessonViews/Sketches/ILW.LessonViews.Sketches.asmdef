@@ -11,6 +11,7 @@
         "ILW.DiagramBoard",
         "ILW.Lessons.Eng.Electric",
         "ILW.Lessons.Info.Security",
+        "ILW.Lessons.Math.Calculus",
         "ILW.Visualization",
         "ILW.LearningUI",
         "UnityEngine.UI",

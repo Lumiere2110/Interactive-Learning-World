@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Lessons.Math.Calculus",
+    "rootNamespace": "ILW.Lessons.Math.Calculus",
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Experiments", "ILW.Plots", "ILW.Sketches", "ILW.Models.Math"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

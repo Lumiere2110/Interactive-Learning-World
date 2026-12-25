@@ -147,12 +147,12 @@ namespace ILW.Tests.Pure.Learning
             // dotnet test では全教材が1つのアセンブリにまとまるので、同じアセンブリは1回だけ登録する
             foreach (var asm in new[] { typeof(BinaryRelationLesson).Assembly, typeof(ILW.Lessons.Info.Graph.ShortestPathLesson).Assembly, typeof(ILW.Lessons.Eng.Circuit.CircuitLesson).Assembly,
                          typeof(ILW.Lessons.Physics.Electrostatics.CoulombLesson).Assembly, typeof(ILW.Lessons.Physics.Magnetism.WaveLesson).Assembly, typeof(ILW.Lessons.Math.Discrete.PropositionLesson).Assembly,
-                         typeof(ILW.Lessons.Eng.Electric.NetworkLesson).Assembly, typeof(ILW.Lessons.Info.Security.RiskLesson).Assembly }.Distinct())
+                         typeof(ILW.Lessons.Eng.Electric.NetworkLesson).Assembly, typeof(ILW.Lessons.Info.Security.RiskLesson).Assembly, typeof(ILW.Lessons.Math.Calculus.LimitsLesson).Assembly }.Distinct())
                 reg.RegisterFromAssembly(asm);
             return reg;
         }
 
-        internal static readonly string[] LessonAssemblies = { "ILW.Lessons.Eng.Circuit", "ILW.Lessons.Eng.Electric", "ILW.Lessons.Info.Graph", "ILW.Lessons.Info.Security", "ILW.Lessons.Math.Discrete", "ILW.Lessons.Math.Sets", "ILW.Lessons.Physics.Electrostatics", "ILW.Lessons.Physics.Magnetism" };
+        internal static readonly string[] LessonAssemblies = { "ILW.Lessons.Eng.Circuit", "ILW.Lessons.Eng.Electric", "ILW.Lessons.Info.Graph", "ILW.Lessons.Info.Security", "ILW.Lessons.Math.Calculus", "ILW.Lessons.Math.Discrete", "ILW.Lessons.Math.Sets", "ILW.Lessons.Physics.Electrostatics", "ILW.Lessons.Physics.Magnetism" };
 
         [Test]
         public void すべての教材データが読めてファイル名とIDが一致する()

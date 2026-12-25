@@ -1,0 +1,312 @@
+{
+  "id": "math.calculus.ode",
+  "unit": "積分",
+  "title": "常微分方程式",
+  "summary": "「今の値から、変わる速さが決まる」という式を、傾きの地図でたどる。減衰する振動と、計算機で 1 歩ずつ解く方法まで確かめる。",
+  "goals": [
+    "方向の場から、解のおよその形を読める",
+    "1 階の代表的な微分方程式の解を求められる",
+    "減衰の強さで、振動の様子が 3 つに分かれることを説明できる",
+    "オイラー法が不安定になる、1 歩の大きさを求められる"
+  ],
+  "terms": [
+    {
+      "term": "微分方程式",
+      "definition": "関数と、その導関数の間に成り立つ式。解は、数ではなく関数になる。"
+    },
+    {
+      "term": "初期値",
+      "definition": "出発点での値。これで、解が 1 つに決まる。"
+    },
+    {
+      "term": "方向の場",
+      "definition": "それぞれの点での傾きを、短い線で表した図。"
+    },
+    {
+      "term": "ロジスティック方程式",
+      "definition": "増えすぎると、増え方が鈍る様子を表す式。"
+    },
+    {
+      "term": "臨界減衰",
+      "definition": "振動しない中で、ぎりぎりの減衰の強さ。"
+    },
+    {
+      "term": "相図",
+      "definition": "位置を横軸、速度を縦軸にとって、動きを表した図。"
+    },
+    {
+      "term": "オイラー法",
+      "definition": "今の傾きのまま、1 歩だけ進むことをくり返す方法。"
+    },
+    {
+      "term": "RK4",
+      "definition": "1 歩の中で 4 回傾きを調べて、うまく平均する方法。4 次のルンゲ・クッタ法。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "減っていく",
+      "expression": "y' = − k y：y = y_0 e^(− k t)",
+      "meaning": "k は正の数。",
+      "layout": "y' = − k y：y = y_0 e^{− k t}"
+    },
+    {
+      "name": "落ち着いていく",
+      "expression": "y' = k (A − y)：y = A + (y_0 − A) e^(− k t)",
+      "meaning": "A は、落ち着く値。",
+      "layout": "y' = k (A − y)：y = A + (y_0 − A) e^{− k t}"
+    },
+    {
+      "name": "ロジスティック",
+      "expression": "y' = r y (1 − y/K)",
+      "meaning": "y = K/2 のとき、増える速さが最大の rK/4 になる。",
+      "layout": "y' = r y \\paren{1 − \\frac{y}{K}}"
+    },
+    {
+      "name": "減衰する振動",
+      "expression": "x'' + 2 γ x' + ω^2 x = 0",
+      "meaning": "γ が ω より小さいと振動する。角振動数は √(ω^2 − γ^2)。",
+      "layout": "x'' + 2 γ x' + ω^2 x = 0"
+    },
+    {
+      "name": "オイラー法",
+      "expression": "y_(n+1) = y_n + h f(t_n, y_n)",
+      "meaning": "y' = −k y では、1 歩ごとに 1 − kh 倍になる。",
+      "layout": "y_{n+1} = y_n + h f(t_n, y_n)"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "回路の「過渡現象」と同じ式",
+      "body": "コンデンサの放電は、減っていく式そのもの。充電は、電源の電圧へ落ち着いていく式になる。k にあたるのは 1/(RC) で、その逆数が時定数。温度が部屋と同じになっていく様子も、近似的に同じ式で表せる。"
+    },
+    {
+      "heading": "なぜ、歩幅が大きいと爆発するのか",
+      "body": "y' = −k y の正しい解は、1 歩ごとに e^(−kh) 倍になり、必ず小さくなる。オイラー法では 1 − kh 倍になる。h が 2/k をこえると、これが −1 より小さくなり、行きすぎるたびに大きくなってしまう。"
+    },
+    {
+      "heading": "臨界減衰は、どこで使うか",
+      "body": "ドアを閉める装置や、針で示す測定器では、行きすぎずに速く止まってほしい。減衰が弱いと揺れ続け、強すぎると、なかなか戻らない。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "1 階、振動、数値の解き方。"
+    },
+    "eq": {
+      "label": "方程式",
+      "help": "3 種類。"
+    },
+    "k": {
+      "label": "速さ k",
+      "help": "0.1〜3。ロジスティックでは r にあたる。"
+    },
+    "y0": {
+      "label": "はじめの値",
+      "help": "0〜15。"
+    },
+    "w": {
+      "label": "ω（減衰が無いときの角振動数）",
+      "help": "1〜4。"
+    },
+    "g": {
+      "label": "γ（減衰の強さ）",
+      "help": "0〜4。"
+    },
+    "t": {
+      "label": "時刻 t",
+      "help": "0〜10（1 階の式では 5 まで）。"
+    },
+    "h": {
+      "label": "1 歩の大きさ h",
+      "help": "0.05〜1.5。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "1 階：方向の場",
+    "option.mode.1": "2 階：減衰する振動",
+    "option.mode.2": "オイラー法と RK4",
+    "option.eq.0": "y' = −k y",
+    "option.eq.1": "y' = k (10 − y)",
+    "option.eq.2": "y' = k y (1 − y/10)",
+    "preset.relax": "10 に落ち着く",
+    "preset.decay": "減っていく",
+    "preset.logistic": "ロジスティック",
+    "preset.weak": "弱い減衰",
+    "preset.critical": "臨界減衰",
+    "preset.strong": "強い減衰",
+    "preset.euler": "オイラー法",
+    "preset.blowup": "歩幅が大きすぎる",
+    "result.value": "y({t}) = {y}\n傾きの地図をたどった先の値",
+    "result.free": "減衰が無い：揺れ続ける\n今の位置は {x}",
+    "result.weak": "弱い減衰：揺れながら止まる\n今の位置は {x}",
+    "result.critical": "臨界減衰：揺れずに戻る\n今の位置は {x}",
+    "result.strong": "強い減衰：揺れずに、ゆっくり戻る\n今の位置は {x}",
+    "result.smooth": "オイラー法は、揺れずに減っていく\nいちばん大きい差は、オイラー法 {e}、RK4 {r}",
+    "result.flips": "オイラー法は、符号を変えながら進む\nいちばん大きい差は、オイラー法 {e}、RK4 {r}",
+    "result.grows": "オイラー法は、どんどん大きくなる\nいちばん大きい差は、オイラー法 {e}、RK4 {r}",
+    "step.solution0.title": "1. 解の式",
+    "step.solution0.text": "y = {y} × e^(−{k} t)",
+    "step.solution1.title": "1. 解の式",
+    "step.solution1.text": "y = 10 + ({y} − 10) × e^(−{k} t)",
+    "step.solution2.title": "1. 解の式",
+    "step.solution2.text": "はじめの値 {y}、増える速さ {k}\n0 より大きい値から始めると、10 に近づく",
+    "step.value.title": "2. 値を入れる",
+    "step.value.text": "y({t}) = {y}",
+    "step.slope.title": "3. そこでの傾き",
+    "step.slope.text": "y = {y} なので、傾きは {x}",
+    "step.half.title": "4. 半分になる時間",
+    "step.half.text": "ln 2 ÷ k = {t}",
+    "step.fastest.title": "4. いちばん速い増え方",
+    "step.fastest.text": "y = 5 のとき、{x}",
+    "step.roots.title": "1. 減衰と比べる",
+    "step.roots.text": "γ = {g}、ω = {w}\nγ^2 − ω^2 = {d}",
+    "step.weak.title": "2. 種類",
+    "step.weak.text": "負なので、振動する。角振動数 {w}",
+    "step.critical.title": "2. 種類",
+    "step.critical.text": "ちょうど 0 なので、臨界減衰",
+    "step.strong.title": "2. 種類",
+    "step.strong.text": "正なので、振動しない",
+    "step.state.title": "3. 今の様子",
+    "step.state.text": "t = {t}：位置 {x}、速度 {v}",
+    "step.factors.title": "1. 1 歩ごとの倍率",
+    "step.factors.text": "オイラー法 {e}\nRK4 {r}\n正しい解 {x}",
+    "step.last.title": "2. 最後の値",
+    "step.last.text": "{n} 歩の後\nオイラー法 {e}\nRK4 {r}\n正しい解 {x}",
+    "step.smooth.title": "揺れずに減る",
+    "step.smooth.text": "h が 1/k 以下。境目は {h}",
+    "step.flips.title": "符号を変えながら進む",
+    "step.flips.text": "h が 1/k と 2/k の間。境目の {h} をこえると、大きくなっていく",
+    "step.grows.title": "発散する",
+    "step.grows.text": "h が 2/k = {h} をこえている",
+    "plot.now.mark": "今の様子",
+    "plot.rate.title": "値と、変わる速さ",
+    "plot.rate.x": "y",
+    "plot.rate.y": "dy/dt",
+    "plot.phase.title": "相図（位置と速度）",
+    "plot.phase.x": "位置 x",
+    "plot.phase.y": "速度",
+    "plot.phase.line": "動きの道すじ",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.crosses": "真ん中を通りすぎて揺れる",
+    "choice.stays": "揺れずに戻る",
+    "choice.settles": "0 に近づくか、大きくはならない",
+    "choice.explodes": "どんどん大きくなる",
+    "board.eq0": "y' = −k y",
+    "board.eq1": "y' = k (10 − y)",
+    "board.eq2": "y' = k y (1 − y/10)",
+    "board.rest": "真ん中",
+    "board.factor": "1 歩で何倍",
+    "board.euler": "オイラー",
+    "board.true": "正しい解",
+    "board.border": "発散する境目",
+    "fact.value": "値 {x}",
+    "fact.error": "いちばん大きい差 {x}",
+    "predict.faster": "k を大きくする。同じ時刻の y はどうなる？",
+    "predict.begin": "10 に落ち着く式で、はじめの値を変える。この時刻の y は、はじめの値と比べてどうなる？",
+    "predict.damp": "減衰の強さを変える。おもりの動きは？",
+    "predict.step": "1 歩の大きさを変える。オイラー法の値はどうなる？",
+    "predict.halve": "1 歩の大きさを半分にする。オイラー法の差はどうなる？",
+    "why.faster": "k が大きいほど、行き先に速く近づく。行き先が上にあるなら増え、下にあるなら減る。はじめから行き先にいるなら、変わらない。",
+    "why.begin": "ちょうど落ち着く値から始めると、傾きが 0 なので動かない。それより上から始めると、下がっていく。",
+    "why.damp": "γ が ω より小さいときだけ、真ん中を通りすぎて揺れる。",
+    "why.step": "1 歩ごとの倍率は 1 − kh。大きさが 1 をこえるのは、h が 2/k より大きいとき。",
+    "why.halve": "オイラー法は 1 次の方法。歩幅を半分にすると、差もおよそ半分になる。",
+    "legend": "橙は正しい解、青はオイラー法、黄は RK4。",
+    "ideal": "k や γ は、ずっと変わらないとしている。実際のばねや、生き物の数では、条件が途中で変わることがある。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.relax.title": "落ち着いていく値",
+    "exercise.relax.description": "行き先との差が縮む。",
+    "exercise.relax.prompt": "y' = {k}({a} − y)、y(0) = {y} のとき、y({t}) は？",
+    "exercise.relax.hint1": "行き先との差が、だんだん 0 になる。",
+    "exercise.relax.hint2": "はじめの差を求める。",
+    "exercise.relax.hint3": "差に e の累乗を掛けて、行き先に足す。",
+    "exercise.relax.mistake.zero": "はじめの値を 0 としている。",
+    "exercise.relax.mistake.minus": "差の符号が逆になっている。",
+    "exercise.relax.mistake.decay": "0 に向かって減っていく式を使っている。",
+    "exercise.logistic.title": "いちばん速く増えるとき",
+    "exercise.logistic.description": "2 次式の最大を考える。",
+    "exercise.logistic.prompt": "y' = {r}y(1 − y/{k}) で、y が 0 と {k} の間にあるとき、増える速さの最大は？",
+    "exercise.logistic.hint1": "増える速さは、y の 2 次式。",
+    "exercise.logistic.hint2": "両端の y = 0 と y = K では、速さが 0 になる。",
+    "exercise.logistic.hint3": "真ん中の値を入れる。",
+    "exercise.logistic.mistake.start": "y が K の 10 分の 1 のときの速さになっている。",
+    "exercise.logistic.mistake.half": "かっこの中の値を掛けていない。",
+    "exercise.logistic.mistake.full": "増えすぎたときの、ブレーキの項を忘れている。",
+    "exercise.omega.title": "減衰する振動の角振動数",
+    "exercise.omega.description": "形をそろえて読む。",
+    "exercise.omega.prompt": "x'' + {b}x' + {c}x = 0 の解は、振動しながら減っていく。その角振動数は？",
+    "exercise.omega.hint1": "x' の係数は 2γ にあたる。",
+    "exercise.omega.hint2": "x の係数は ω^2 にあたる。",
+    "exercise.omega.hint3": "ω^2 から γ^2 を引いて、平方根をとる。",
+    "exercise.omega.mistake.whole": "x' の係数を、半分にしていない。",
+    "exercise.omega.mistake.natural": "減衰が無いときの角振動数になっている。",
+    "exercise.omega.mistake.squared": "平方根をとっていない。",
+    "exercise.euler.title": "オイラー法を 2 歩",
+    "exercise.euler.description": "同じ倍率を 2 回掛ける。",
+    "exercise.euler.prompt": "y' = −{k}y、y(0) = {y} を、h = {h} のオイラー法で 2 歩進めた値は？",
+    "exercise.euler.hint1": "1 歩で、y に h × 傾きを足す。",
+    "exercise.euler.hint2": "1 歩ごとの倍率は、1 − kh。",
+    "exercise.euler.hint3": "同じことを、もう 1 回する。",
+    "exercise.euler.mistake.once": "1 歩しか進めていない。",
+    "exercise.euler.mistake.plus": "傾きの符号が逆になっている。",
+    "exercise.euler.mistake.line": "2 歩目で、新しい傾きを使っていない。",
+    "exercise.limit.title": "発散しない歩幅",
+    "exercise.limit.description": "1 歩ごとの倍率を考える。",
+    "exercise.limit.prompt": "y' = −{k}y をオイラー法で解く。値がどんどん大きくなってしまうのは、h がいくつをこえたとき？",
+    "exercise.limit.hint1": "1 歩ごとの倍率は 1 − kh。",
+    "exercise.limit.hint2": "大きさが 1 をこえると、値が大きくなっていく。",
+    "exercise.limit.hint3": "倍率が、ちょうど −1 になる h を求める。",
+    "exercise.limit.mistake.half": "符号が変わり始める境目になっている。まだ小さくはなっていく。",
+    "exercise.limit.mistake.double": "倍率が −3 になってしまう。",
+    "exercise.limit.mistake.time": "上下が逆になっている。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 2：4.2 Direction Fields and Numerical Methods",
+        "url": "https://openstax.org/books/calculus-volume-2/pages/4-2-direction-fields-and-numerical-methods",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 2：4.4 The Logistic Equation",
+        "url": "https://openstax.org/books/calculus-volume-2/pages/4-4-the-logistic-equation",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 2：4.5 First-order Linear Equations",
+        "url": "https://openstax.org/books/calculus-volume-2/pages/4-5-first-order-linear-equations",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 3：7.1 Second-Order Linear Equations",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/7-1-second-order-linear-equations",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 3：7.3 Applications",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/7-3-applications",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.calculus.derivative",
+      "math.calculus.integral"
+    ],
+    "related": [
+      "eng.circuit.transient",
+      "math.calculus.numerical"
+    ],
+    "simplifications": [
+      "落ち着く値と、環境の限界は 10 に固定",
+      "係数は、時間がたっても変わらない",
+      "振動は、1 だけ引いて、そっと放した場合だけ"
+    ]
+  }
+}

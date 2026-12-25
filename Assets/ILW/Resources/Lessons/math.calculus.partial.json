@@ -1,0 +1,312 @@
+{
+  "id": "math.calculus.partial",
+  "unit": "多変数",
+  "title": "多変数関数と偏微分",
+  "summary": "2 つの変数で高さが決まる曲面を、地図の等高線と並べて見る。最も急な向き、接する平面、山・谷・峠の見分け方を確かめる。",
+  "goals": [
+    "偏微分を、1 つの向きへの傾きとして説明できる",
+    "勾配が等高線に垂直で、最も急に増える向きになることを説明できる",
+    "接平面で、近くの値を見積もれる",
+    "2 階の偏微分から、停留点の種類を判定できる"
+  ],
+  "terms": [
+    {
+      "term": "偏微分",
+      "definition": "ほかの変数を止めておき、1 つの変数だけで微分すること。"
+    },
+    {
+      "term": "等高線",
+      "definition": "高さが同じ点を結んだ線。"
+    },
+    {
+      "term": "勾配",
+      "definition": "x と y の偏微分を並べた矢印。∇f と書く。最も急に増える向きを指す。"
+    },
+    {
+      "term": "方向微分",
+      "definition": "決めた向きへ、長さ 1 だけ進む割合で見た傾き。"
+    },
+    {
+      "term": "接平面",
+      "definition": "曲面に 1 点で接する平面。近くでは曲面とほとんど重なる。"
+    },
+    {
+      "term": "停留点",
+      "definition": "勾配が (0, 0) になる点。山、谷、峠などがある。"
+    },
+    {
+      "term": "鞍点",
+      "definition": "ある向きには増え、別の向きには減る停留点。峠の形。"
+    },
+    {
+      "term": "ヘッセ行列式 H",
+      "definition": "2 階の偏微分から作る数。停留点の種類の判定に使う。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "勾配",
+      "expression": "∇f = ((∂f)/(∂x), (∂f)/(∂y))",
+      "meaning": "2 つの偏微分を並べた矢印。",
+      "layout": "∇f = \\paren{\\frac{∂f}{∂x}, \\frac{∂f}{∂y}}"
+    },
+    {
+      "name": "方向微分",
+      "expression": "D_u f = (∂f)/(∂x) cos θ + (∂f)/(∂y) sin θ",
+      "meaning": "θ は、x 軸の正の向きから測った角度。",
+      "layout": "D_u f = \\frac{∂f}{∂x} cos θ + \\frac{∂f}{∂y} sin θ"
+    },
+    {
+      "name": "接平面",
+      "expression": "z = f(a, b) + (∂f)/(∂x) (x − a) + (∂f)/(∂y) (y − b)",
+      "meaning": "偏微分は、点 (a, b) での値。",
+      "layout": "z = f(a, b) + \\frac{∂f}{∂x} (x − a) + \\frac{∂f}{∂y} (y − b)"
+    },
+    {
+      "name": "停留点の判定",
+      "expression": "H = f_(xx) f_(yy) − f_(xy)^2",
+      "meaning": "正なら山か谷、負なら鞍点、0 なら、これだけでは決まらない。",
+      "layout": "H = f_{xx} f_{yy} − f_{xy}^2"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "勾配は、なぜ等高線に垂直なのか",
+      "body": "等高線に沿って進むと、高さは変わらない。だから、その向きの傾きは 0 になる。傾きは、勾配と進む向きの内積なので、内積が 0、つまり垂直になる。勾配の向きに進むときに、傾きがいちばん大きくなり、その大きさが勾配の長さになる。"
+    },
+    {
+      "heading": "x の向きと y の向きだけでは、山か分からない",
+      "body": "z = xy は、x 軸の上でも y 軸の上でも平らである。ところが、斜めに進むと、片方では増え、もう片方では減る。f_xy の項は、この「ねじれ」を表している。"
+    },
+    {
+      "heading": "どこで使うか",
+      "body": "電場は、電位の勾配の逆向きになる。電場が等電位線に垂直なのは、勾配の性質そのものである。機械学習では、誤差を減らすために、勾配の逆向きへ少しずつ進む。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "勾配、接平面、停留点。"
+    },
+    "func": {
+      "label": "曲面",
+      "help": "調べる関数。"
+    },
+    "x": {
+      "label": "x",
+      "help": "−2〜2。"
+    },
+    "y": {
+      "label": "y",
+      "help": "−2〜2。"
+    },
+    "angle": {
+      "label": "進む向き",
+      "help": "x 軸の正の向きから、反時計回りに測る。"
+    },
+    "dx": {
+      "label": "x の動き",
+      "help": "−1〜1。"
+    },
+    "dy": {
+      "label": "y の動き",
+      "help": "−1〜1。"
+    },
+    "spot": {
+      "label": "停留点",
+      "help": "曲面と、その停留点。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "勾配と方向微分",
+    "option.mode.1": "接平面",
+    "option.mode.2": "停留点の種類",
+    "option.func.0": "x^2 − y^2",
+    "option.func.1": "e^(−x^2 − y^2)",
+    "option.func.2": "x y",
+    "option.func.3": "sin x cos y",
+    "option.func.4": "x^2 + y^2",
+    "option.spot.0": "x^2 − y^2 の (0, 0)",
+    "option.spot.1": "e^(−x^2 − y^2) の (0, 0)",
+    "option.spot.2": "x^2 + y^2 の (0, 0)",
+    "option.spot.3": "x y の (0, 0)",
+    "option.spot.4": "sin x cos y の (π/2, 0)",
+    "option.spot.5": "sin x cos y の (−π/2, 0)",
+    "option.spot.6": "sin x cos y の (0, π/2)",
+    "option.spot.7": "x^4 + y^4 の (0, 0)",
+    "option.spot.8": "x^3 + y^3 の (0, 0)",
+    "preset.bowl": "おわん",
+    "preset.saddle": "鞍の形",
+    "preset.hill": "山のふもと",
+    "preset.plane": "接平面",
+    "preset.close": "近くの値",
+    "preset.kind": "峠",
+    "preset.peak": "山",
+    "preset.unknown": "判定できない",
+    "result.gradient": "∇f = ({a}, {b})、長さ {x}\n選んだ向きへの傾きは {s}",
+    "result.plane": "接平面 {x}、本当の値 {y}\n差は {e}",
+    "result.max": "極大（山）\nH = {h}。どの向きへ進んでも下がる",
+    "result.min": "極小（谷）\nH = {h}。どの向きへ進んでも上がる",
+    "result.saddle": "鞍点（峠）\nH = {h}。上がる向きと下がる向きがある",
+    "result.unknown": "これだけでは決まらない\nH = {h}。元の式を直接調べる",
+    "step.gradient.title": "1. 偏微分",
+    "step.gradient.text": "∂f/∂x = {a}\n∂f/∂y = {b}",
+    "step.length.title": "2. 勾配の長さ",
+    "step.length.text": "{x}",
+    "step.steepest.title": "3. 最も急に増える向き",
+    "step.steepest.text": "{a}°",
+    "step.level.title": "3. 最も急に増える向き",
+    "step.level.text": "勾配が (0, 0) なので、向きは決まらない",
+    "step.directional.title": "4. 選んだ向きの傾き",
+    "step.directional.text": "{a} × cos {t}° + ({b}) × sin {t}° = {x}",
+    "step.height.title": "0. この点の高さ",
+    "step.height.text": "{x}",
+    "step.plane.title": "2. 接平面の高さ",
+    "step.plane.text": "{z} + ({a}) × ({p}) + ({b}) × ({q}) = {x}",
+    "step.actual.title": "3. 本当の値",
+    "step.actual.text": "{x}\n差 {e}",
+    "step.stationary.title": "1. 勾配",
+    "step.stationary.text": "(0, 0) なので、停留点",
+    "step.second.title": "2. 2 階の偏微分",
+    "step.second.text": "f_xx = {a}\nf_xy = {b}\nf_yy = {c}",
+    "step.hessian.title": "3. H を求める",
+    "step.hessian.text": "({a}) × ({c}) − ({b})^2 = {h}",
+    "step.max.title": "4. 判定",
+    "step.max.text": "H が正で、f_xx が負。極大",
+    "step.min.title": "4. 判定",
+    "step.min.text": "H が正で、f_xx も正。極小",
+    "step.saddle.title": "4. 判定",
+    "step.saddle.text": "H が負。鞍点",
+    "step.unknown.title": "4. 判定",
+    "step.unknown.text": "H が 0。極大・極小・そのほかの、どれもありうる",
+    "plot.now.mark": "今の設定",
+    "plot.turn.title": "向きと傾き",
+    "plot.turn.x": "向き（度）",
+    "plot.turn.y": "傾き",
+    "plot.turn.line": "その向きの傾き",
+    "plot.walk.title": "選んだ向きへ進んだときの高さ",
+    "plot.walk.x": "動きの何倍進むか",
+    "plot.walk.y": "高さ",
+    "plot.walk.real": "曲面",
+    "plot.walk.flat": "接平面",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.plus": "正",
+    "choice.zero": "0",
+    "choice.minus": "負",
+    "choice.max": "極大（山）",
+    "choice.min": "極小（谷）",
+    "choice.saddle": "鞍点（峠）",
+    "choice.unknown": "H だけでは決まらない",
+    "board.contour": "等高線（上から見た図）",
+    "board.toward": "{a}° の向きの傾き",
+    "board.plane": "接平面",
+    "board.actual": "本当の値",
+    "board.error": "差",
+    "board.spot": "停留点",
+    "board.second": "f_xx = {a}　　f_xy = {b}　　f_yy = {c}",
+    "fact.slope": "傾き {x}",
+    "fact.length": "勾配の長さ {x}",
+    "fact.error": "差 {x}",
+    "fact.hessian": "H = {x}",
+    "predict.opposite": "同じ点で、反対の向きを向く。傾きの符号は？",
+    "predict.along": "おわんの形の (1, 1) で、向きを変える。傾きの符号は？",
+    "predict.outward": "点を、x の方向に中心から 0.5 離す。勾配の長さはどうなる？",
+    "predict.nearer": "動きの大きさを縮める。接平面と本当の値の差はどうなる？",
+    "predict.kind": "次の停留点を見る。どの種類？",
+    "predict.waves": "sin x cos y の、別の停留点を見る。どの種類？",
+    "why.opposite": "反対の向きでは、同じ大きさで符号が逆になる。もともと 0 の向きなら、0 のまま。",
+    "why.along": "(1, 1) での勾配は 45° の向き。135° は等高線に沿う向きなので、傾きは 0 になる。",
+    "why.outward": "おわんや鞍の形では、中心から離れるほど急になる。山の形では、遠くへ行くと、また平らになる。",
+    "why.nearer": "接平面との差は、だいたい動いた長さの 2 乗に比例する。近いほど、急に小さくなる。",
+    "why.kind": "H の符号を見る。負なら鞍点、正なら f_xx の符号で山か谷か、0 なら、これだけでは決まらない。",
+    "why.waves": "(π/2, 0) は山、(−π/2, 0) は谷、(0, π/2) は峠になっている。",
+    "legend": "赤い矢印は勾配、青い矢印は選んだ向き。橙の等高線は高い所、青は低い所。",
+    "ideal": "左の図は、斜め上から見た形。奥の線も透けて見える。等高線は、図の範囲を 10 段に分けて描いている。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.length.title": "勾配の長さ",
+    "exercise.length.description": "偏微分してから長さを求める。",
+    "exercise.length.prompt": "f(x, y) = {p}x^2 + {q}y^2 の、点 ({a}, {b}) での勾配の長さ |∇f| は？",
+    "exercise.length.hint1": "x で微分するときは、y を定数とみなす。",
+    "exercise.length.hint2": "2 つの偏微分に、点の座標を入れる。",
+    "exercise.length.hint3": "三平方の定理で長さを求める。",
+    "exercise.length.mistake.sum": "2 つの成分を、そのまま足している。",
+    "exercise.length.mistake.value": "関数の値になっている。",
+    "exercise.length.mistake.half": "2 乗を微分すると出てくる 2 を忘れている。",
+    "exercise.directional.title": "方向微分",
+    "exercise.directional.description": "向きの成分を掛けて足す。",
+    "exercise.directional.prompt": "ある点で ∂f/∂x = {a}、∂f/∂y = {b} だった。x 軸の正の向きから {t}° の向きへの方向微分は？",
+    "exercise.directional.hint1": "その向きの、長さ 1 の矢印の成分を求める。",
+    "exercise.directional.hint2": "x の成分は cos、y の成分は sin。",
+    "exercise.directional.hint3": "成分どうしを掛けて足す。",
+    "exercise.directional.mistake.swap": "cos と sin が逆になっている。",
+    "exercise.directional.mistake.plain": "向きの成分を掛けていない。",
+    "exercise.directional.mistake.size": "最も急な向きの傾きになっている。",
+    "exercise.plane.title": "接平面で見積もる",
+    "exercise.plane.description": "傾き × 動きを、2 つ足す。",
+    "exercise.plane.prompt": "点 (a, b) で f = {z}、∂f/∂x = {p}、∂f/∂y = {q} だった。x が {dx}、y が {dy} だけ変わったときの f の値を、接平面で見積もると？",
+    "exercise.plane.hint1": "x の動きによる変化を求める。",
+    "exercise.plane.hint2": "y の動きによる変化を求める。",
+    "exercise.plane.hint3": "元の高さに、2 つの変化を足す。",
+    "exercise.plane.mistake.base": "元の高さを足していない。",
+    "exercise.plane.mistake.flip": "変化の符号が逆になっている。",
+    "exercise.plane.mistake.swap": "x と y の傾きを取り違えている。",
+    "exercise.angle.title": "最も急に増える向き",
+    "exercise.angle.description": "勾配の矢印の角度を求める。",
+    "exercise.angle.prompt": "ある点で ∂f/∂x = {a}、∂f/∂y = {b} だった。f が最も急に増える向きは、x 軸の正の向きから反時計回りに何度？（0° 以上 360° 未満）",
+    "exercise.angle.hint1": "最も急に増えるのは、勾配の向き。",
+    "exercise.angle.hint2": "矢印が、4 つの区画のどこを向くかを先に決める。",
+    "exercise.angle.hint3": "tan θ は、y の成分 ÷ x の成分。",
+    "exercise.angle.mistake.swap": "x と y の成分が逆になっている。",
+    "exercise.angle.mistake.back": "最も急に減る向きになっている。",
+    "exercise.angle.mistake.contour": "等高線に沿う向きになっている。",
+    "exercise.kind.title": "停留点の種類",
+    "exercise.kind.description": "H の符号を調べる。",
+    "exercise.kind.prompt": "停留点で f_xx = {a}、f_xy = {b}、f_yy = {c} だった。この点の種類は？",
+    "exercise.kind.hint1": "f_xx × f_yy から、f_xy の 2 乗を引く。",
+    "exercise.kind.hint2": "負なら鞍点。",
+    "exercise.kind.hint3": "正のときは、f_xx の符号を見る。0 のときは決まらない。",
+    "exercise.kind.mistake.wrong": "H = f_xx f_yy − f_xy^2 を求めて、符号を確かめる。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 3：4.3 Partial Derivatives",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/4-3-partial-derivatives",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 3：4.4 Tangent Planes and Linear Approximations",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/4-4-tangent-planes-and-linear-approximations",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 3：4.6 Directional Derivatives and the Gradient",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/4-6-directional-derivatives-and-the-gradient",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 3：4.7 Maxima/Minima Problems",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/4-7-maxima-minima-problems",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.calculus.derivative",
+      "math.calculus.extrema"
+    ],
+    "related": [
+      "math.calculus.double",
+      "physics.electrostatics.potential"
+    ],
+    "simplifications": [
+      "変数は 2 つだけ",
+      "曲面は、選べるものだけを扱う",
+      "端のある範囲での最大・最小は扱わない"
+    ]
+  }
+}

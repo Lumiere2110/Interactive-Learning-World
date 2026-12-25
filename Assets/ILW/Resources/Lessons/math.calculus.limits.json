@@ -1,0 +1,291 @@
+{
+  "id": "math.calculus.limits",
+  "unit": "微分",
+  "title": "極限と連続性",
+  "summary": "「近づく」とはどういうことかを、左右からの値、ε と δ の幅、半分ずつにせばめる方法で確かめる。",
+  "goals": [
+    "左右からの極限を比べて、極限があるかどうかを判断できる",
+    "連続になるための 3 つの条件を言える",
+    "ε が与えられたときに、使える δ を求められる",
+    "中間値の定理と二分法を使って、方程式の解をはさめる"
+  ],
+  "terms": [
+    {
+      "term": "極限",
+      "definition": "x を a に近づけたとき、f(x) が限りなく近づく値。x = a での値とは別のもの。"
+    },
+    {
+      "term": "左からの極限・右からの極限",
+      "definition": "小さい側だけ、大きい側だけから近づけたときの極限。両方が同じ値のとき、極限がある。"
+    },
+    {
+      "term": "連続",
+      "definition": "極限があり、その点の値もあり、2 つが同じであること。グラフがその点でつながる。"
+    },
+    {
+      "term": "ε（イプシロン）",
+      "definition": "f(x) と極限の差を、どこまで小さくしたいか。"
+    },
+    {
+      "term": "δ（デルタ）",
+      "definition": "そのために、x を a からどこまでの範囲に入れればよいか。"
+    },
+    {
+      "term": "中間値の定理",
+      "definition": "連続な関数は、両端の値の間にある値を、途中で必ずとるという定理。"
+    },
+    {
+      "term": "二分法",
+      "definition": "解をはさむ区間を、半分ずつにせばめていく方法。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "極限があるための条件",
+      "expression": "lim_(x→a−) f(x) = lim_(x→a+) f(x) = L",
+      "meaning": "左からと右からが、同じ値 L に近づくこと。",
+      "layout": "lim_{x→a−} f(x) = lim_{x→a+} f(x) = L"
+    },
+    {
+      "name": "連続",
+      "expression": "lim_(x→a) f(x) = f(a)",
+      "meaning": "極限・値・一致の 3 つが、すべて成り立つこと。",
+      "layout": "lim_{x→a} f(x) = f(a)"
+    },
+    {
+      "name": "x^2 で使える δ",
+      "expression": "δ = √(a^2 + ε) − a",
+      "meaning": "a は 0 以上。右側のほうが急なので、右側の余裕で決まる。",
+      "layout": "δ = \\sqrt{a^2 + ε} − a"
+    },
+    {
+      "name": "二分法の区間の幅",
+      "expression": "W_n = (b − a)/2^n",
+      "meaning": "n 回くり返した後の幅。解は、この幅の中にある。",
+      "layout": "W_n = \\frac{b − a}{2^n}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "x = a を除いて考える理由",
+      "body": "(x^2 − 1)/(x − 1) は、x = 1 では 0 ÷ 0 になって値が無い。それでも、まわりの値は 2 に近づいていく。a そのものを除いて「まわり」だけを見るから、値の無い点でも極限を考えられる。微分の定義も、この形をしている。"
+    },
+    {
+      "heading": "δ は a によって変わる",
+      "body": "x^2 は、a が大きいほど急になる。同じ ε でも、急な所ほど x の幅を狭くしなければならない。「先に ε を決め、それに合う δ を見つける」という順番が大切になる。"
+    },
+    {
+      "heading": "つながっていないと、とび越える",
+      "body": "段のある関数は、0 から 1 へ途中の値を通らずに移る。1/x も、−1 と 1 で符号が違うのに、0 になる所が無い。中間値の定理を使う前に、区間の全部で連続かを確かめる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "近づき方、ε と δ、二分法。"
+    },
+    "func": {
+      "label": "関数",
+      "help": "近づき方を調べる関数。"
+    },
+    "near": {
+      "label": "近づける幅",
+      "help": "点からどれだけ離れた所の値を見るか。"
+    },
+    "shape": {
+      "label": "関数",
+      "help": "ε と δ を調べる関数。"
+    },
+    "a": {
+      "label": "近づける点 a",
+      "help": "0〜3。"
+    },
+    "eps": {
+      "label": "ε",
+      "help": "縦に許す幅。0.1〜2。"
+    },
+    "eq": {
+      "label": "方程式",
+      "help": "解をはさむ式。"
+    },
+    "n": {
+      "label": "半分にする回数",
+      "help": "0〜12 回。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "左右から近づく",
+    "option.mode.1": "ε と δ",
+    "option.mode.2": "二分法",
+    "option.func.0": "x^2（x → 2）",
+    "option.func.1": "sin x / x（x → 0）",
+    "option.func.2": "|x| / x（x → 0）",
+    "option.func.3": "(x^2 − 1)/(x − 1)（x → 1）",
+    "option.func.4": "1/x（x → 0）",
+    "option.func.5": "段のある関数（x → 1）",
+    "option.shape.0": "2x + 1",
+    "option.shape.1": "x^2",
+    "option.shape.2": "0 で 0 から 1 へ跳ぶ",
+    "option.eq.0": "x^3 − x − 1 = 0",
+    "option.eq.1": "x^2 − 2 = 0",
+    "option.eq.2": "cos x − x = 0",
+    "preset.hole": "穴のある直線",
+    "preset.sinc": "sin x / x",
+    "preset.jump": "段のある関数",
+    "preset.infinite": "1/x",
+    "preset.line": "直線の δ",
+    "preset.curve": "x^2 の δ",
+    "preset.broken": "跳ぶ関数の δ",
+    "preset.bisect": "二分法",
+    "result.continuous": "極限は {l}。この点で連続\n左から {l}、右から {r}、点での値も同じ",
+    "result.hole": "極限は {l}。この点の値は無い\n左から {l}、右から {r} に近づく",
+    "result.jump": "極限は無い（左 {l}、右 {r}）\n左右で近づく値が違う",
+    "result.grows": "極限は無い（どこまでも大きくなる）\n左では負の向き、右では正の向きに離れていく",
+    "result.any": "この ε なら、どんな δ でもよい\n跳びの高さ 1 より、ε のほうが大きい",
+    "result.none": "使える δ は無い\n0 の左側では、いつも 1 だけ離れている",
+    "result.delta": "使える一番大きい δ = {d}\nこれより小さい δ なら、どれでもよい",
+    "result.root": "解 ≈ {m}\n本当の解との差は {w} 以下",
+    "step.left.title": "1. 左から",
+    "step.left.text": "f({x}) = {y}\n近づく値：{l}",
+    "step.right.title": "2. 右から",
+    "step.right.text": "f({x}) = {y}\n近づく値：{l}",
+    "step.exists.title": "3. 比べる",
+    "step.exists.text": "左 {l}、右 {r}：同じなので、極限がある",
+    "step.differs.title": "3. 比べる",
+    "step.differs.text": "左 {l}、右 {r}：違うので、極限は無い",
+    "step.grows.title": "3. 比べる",
+    "step.grows.text": "左も右も、決まった値に近づかない（左 {l}、右 {r}）",
+    "step.continuous.title": "4. 連続か",
+    "step.continuous.text": "点での値も、極限と同じ。連続",
+    "step.broken.title": "4. 連続か",
+    "step.broken.text": "極限と点での値がそろわない。連続ではない",
+    "step.band.title": "1. 縦の幅",
+    "step.band.text": "f(x) を {lo} と {hi} の間に入れたい",
+    "step.line.title": "2. 横の幅",
+    "step.line.text": "2|x − a| < {e}\nδ = {e} ÷ 2 = {d}",
+    "step.curve.title": "2. 横の幅",
+    "step.curve.text": "左側の余裕 {l}\n右側の余裕 {r}\n小さいほうをとる：δ = {d}",
+    "step.any.title": "2. 横の幅",
+    "step.any.text": "差は大きくても 1 で、ε = {e} より小さい",
+    "step.none.title": "2. 横の幅",
+    "step.none.text": "0 の左側では差が 1。ε = {e} の中に入らない",
+    "step.signs.title": "1. 両端の符号",
+    "step.signs.text": "f({a}) = {x}\nf({b}) = {y}\n符号が違うので、間に解がある",
+    "step.halve.title": "2. 半分にする",
+    "step.halve.text": "{n} 回で、幅 {w}",
+    "step.inside.title": "3. 残った区間",
+    "step.inside.text": "{a} から {b} の間",
+    "plot.now.mark": "今の設定",
+    "plot.delta.title": "ε と δ の関係",
+    "plot.delta.x": "ε",
+    "plot.delta.y": "使える一番大きい δ",
+    "plot.delta.line": "δ",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.exists": "ある",
+    "choice.missing": "無い",
+    "choice.can": "使える δ がある",
+    "choice.cannot": "使える δ は無い",
+    "choice.closer": "近づき合う",
+    "choice.stay": "差は変わらない",
+    "choice.apart": "離れていく",
+    "board.left": "左から",
+    "board.right": "右から",
+    "board.gap": "点からの離れ方",
+    "board.limit": "極限",
+    "board.step": "f(x) = 0（x < 0）、1（x ≥ 0）",
+    "board.width": "区間の幅",
+    "fact.apart": "左右の値の差 {x}",
+    "fact.width": "幅 {x}",
+    "predict.closer": "もっと点に近づける。左から見た値と右から見た値はどうなる？",
+    "predict.other": "関数を変える。この点での極限はある？",
+    "predict.half": "ε を半分にする。使える一番大きい δ はどうなる？",
+    "predict.steeper": "a を 1 大きくする。使える一番大きい δ はどうなる？",
+    "predict.jump": "0 で 1 だけ跳ぶ関数にして、ε を変える。使える δ はある？",
+    "predict.once": "もう 1 回、半分にする。区間の幅はどうなる？",
+    "why.closer": "極限があるなら、左右の値は同じ所へ集まる。段があると差が残り、1/x では差がどこまでも広がる。",
+    "why.other": "左からと右からの極限が、同じ有限の値になるときだけ、極限がある。",
+    "why.half": "直線では、縦の幅は横の幅の 2 倍。だから δ は、いつも ε の半分になる。",
+    "why.steeper": "直線の傾きはどこでも同じなので δ は変わらない。x^2 は a が大きいほど急なので、同じ ε でも δ は小さくなる。",
+    "why.jump": "0 の左側では、値がいつも 1 だけ離れている。ε が 1 以下なら、どれほど近づけても中に入らない。",
+    "why.once": "1 回ごとに、区間は必ず半分になる。はじめの幅だけで、必要な回数が分かる。",
+    "legend": "青い点は左から、黄の点は右からの値。白い丸は、値が無いことを表す。",
+    "ideal": "点への近づき方は 0.00001 まで、二分法は 12 回までしか見せていない。極限の証明は、有限個の値を見ただけではできない。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.removable.title": "0 ÷ 0 になる極限",
+    "exercise.removable.description": "約分してから近づける。",
+    "exercise.removable.prompt": "x を {a} に近づけるとき、{k}(x^2 − ²)/(x − {a}) の極限は？",
+    "exercise.removable.hint1": "そのまま入れると 0 ÷ 0 になる。",
+    "exercise.removable.hint2": "分子を (x − a)(x + a) の形に分ける。",
+    "exercise.removable.hint3": "約分した後の式に、x の値を入れる。",
+    "exercise.removable.mistake.zero": "分子が 0 になるだけでは、極限は 0 と決まらない。分母も 0 になる。",
+    "exercise.removable.mistake.half": "約分した後に残る x + a にも、近づける値を入れる。",
+    "exercise.removable.mistake.one": "約分した後の式は、(x + 1) ではない。",
+    "exercise.glue.title": "つなぎ目をそろえる",
+    "exercise.glue.description": "左右の値を等しくする。",
+    "exercise.glue.prompt": "x が {a} より小さいとき f(x) = {p}x {q}、{a} 以上のとき f(x) = {r}x + s とする。x = {a} で連続になる s は？",
+    "exercise.glue.hint1": "左から近づけたときの値を求める。",
+    "exercise.glue.hint2": "右側の式に同じ x を入れた値と、等しくする。",
+    "exercise.glue.hint3": "s について解く。",
+    "exercise.glue.mistake.plain": "傾きが違うので、定数を同じにしてもつながらない。",
+    "exercise.glue.mistake.plus": "右側の r × a は、移項すると符号が変わる。",
+    "exercise.glue.mistake.flip": "引く向きが逆になっている。",
+    "exercise.delta.title": "直線の δ",
+    "exercise.delta.description": "縦の幅を、横の幅に直す。",
+    "exercise.delta.prompt": "f(x) = {m}x + {b} で、|f(x) − f({a})| が {e} より小さくなるようにしたい。使える一番大きい δ は？",
+    "exercise.delta.hint1": "f(x) − f(a) を、x − a で表す。",
+    "exercise.delta.hint2": "定数の項は、引き算で消える。",
+    "exercise.delta.hint3": "縦の幅を、傾きで割る。",
+    "exercise.delta.mistake.times": "掛けるのではなく割る。急なほど、横の幅は狭くなる。",
+    "exercise.delta.mistake.same": "傾きが 1 のときしか、ε と δ は同じにならない。",
+    "exercise.delta.mistake.shift": "定数の項は、差をとると消える。",
+    "exercise.root.title": "x^2 の δ",
+    "exercise.root.description": "左右の余裕を比べる。",
+    "exercise.root.prompt": "f(x) = x^2 で、|f(x) − f({a})| が {e} より小さくなるようにしたい。使える一番大きい δ は？",
+    "exercise.root.hint1": "x^2 が a^2 + ε になる x を求める。",
+    "exercise.root.hint2": "左側と右側の、どちらが先に外へ出るかを考える。",
+    "exercise.root.hint3": "急な側（右側）の余裕を答える。",
+    "exercise.root.mistake.left": "左側の余裕になっている。右側では、先に幅の外へ出てしまう。",
+    "exercise.root.mistake.tangent": "接線で近似した値。わずかに大きすぎて、外へ出る。",
+    "exercise.root.mistake.zero": "a = 0 のときの δ になっている。",
+    "exercise.count.title": "二分法の回数",
+    "exercise.count.description": "2 の何乗で足りるかを数える。",
+    "exercise.count.prompt": "幅 {w} の区間に、解が 1 つある。二分法で、区間の幅を {e} 以下にするには、少なくとも何回くり返す？",
+    "exercise.count.hint1": "1 回ごとに、幅は半分になる。",
+    "exercise.count.hint2": "はじめの幅が、ほしい幅の何倍かを求める。",
+    "exercise.count.hint3": "2 の何乗で、その倍率以上になるかを探す。",
+    "exercise.count.mistake.floor": "その回数では、まだ少し広い。",
+    "exercise.count.mistake.ten": "1 回で 10 分の 1 になるわけではない。",
+    "exercise.count.mistake.linear": "端から順に調べる回数になっている。半分ずつなら、ずっと少ない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 1：2.4 Continuity",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/2-4-continuity",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：2.5 The Precise Definition of a Limit",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/2-5-the-precise-definition-of-a-limit",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.logic.quantifiers-functions"
+    ],
+    "related": [
+      "math.calculus.derivative",
+      "math.calculus.numerical"
+    ],
+    "simplifications": [
+      "関数は、選べるものだけを扱う",
+      "ε と δ は、a から左右に同じ幅をとるときの値",
+      "二分法は、解を 1 つだけはさむ区間から始める"
+    ]
+  }
+}

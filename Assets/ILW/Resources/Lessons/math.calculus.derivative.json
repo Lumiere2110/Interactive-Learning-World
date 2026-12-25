@@ -1,0 +1,324 @@
+{
+  "id": "math.calculus.derivative",
+  "unit": "微分",
+  "title": "微分と導関数",
+  "summary": "2 点を結ぶ直線が、1 点での接線に近づいていく様子から微分をとらえ、積・商・合成の公式と、平均値の定理を確かめる。",
+  "goals": [
+    "平均の傾きの極限として、微分係数を説明できる",
+    "導関数のグラフから、元の関数の増え方を読める",
+    "積・商・合成関数の微分を、正しい順で計算できる",
+    "微分できない点と、平均値の定理が使えない場合を見分けられる"
+  ],
+  "terms": [
+    {
+      "term": "微分係数",
+      "definition": "ある点での、接線の傾き。平均の傾きで、2 点の間を限りなく狭くした極限。"
+    },
+    {
+      "term": "導関数",
+      "definition": "それぞれの x に、その点の微分係数を対応させる関数。f'(x) と書く。"
+    },
+    {
+      "term": "割線",
+      "definition": "グラフの 2 点を通る直線。その傾きが、平均の傾き。"
+    },
+    {
+      "term": "前進差分",
+      "definition": "a と a + h の 2 点だけで傾きを見積もる方法。"
+    },
+    {
+      "term": "中心差分",
+      "definition": "a − h と a + h の 2 点で傾きを見積もる方法。なめらかな関数では、前進差分より正確になりやすい。"
+    },
+    {
+      "term": "丸め誤差",
+      "definition": "計算機が、決まった桁数で数を覚えるために出る誤差。"
+    },
+    {
+      "term": "平均値の定理",
+      "definition": "なめらかなら、平均の傾きと同じ傾きの点が、途中に必ずあるという定理。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "微分係数",
+      "expression": "f'(a) = lim_(h→0) (f(a + h) − f(a))/h",
+      "meaning": "極限があるときだけ、微分できる。",
+      "layout": "f'(a) = lim_{h→0} \\frac{f(a + h) − f(a)}{h}"
+    },
+    {
+      "name": "積の微分",
+      "expression": "(f g)' = f' g + f g'",
+      "meaning": "片方ずつ微分して足す。",
+      "layout": "(f g)' = f' g + f g'"
+    },
+    {
+      "name": "商の微分",
+      "expression": "(f/g)' = (f' g − f g')/g^2",
+      "meaning": "g が 0 でない所で使う。引く順番に注意。",
+      "layout": "\\paren{\\frac{f}{g}}' = \\frac{f' g − f g'}{g^2}"
+    },
+    {
+      "name": "合成関数の微分",
+      "expression": "(f(g(x)))' = f'(g(x)) g'(x)",
+      "meaning": "外側の微分に、内側の微分を掛ける。",
+      "layout": "(f(g(x)))' = f'(g(x)) g'(x)"
+    },
+    {
+      "name": "平均値の定理",
+      "expression": "f'(c) = (f(b) − f(a))/(b − a)",
+      "meaning": "区間で連続、内側で微分できるとき、そのような c が a と b の間にある。",
+      "layout": "f'(c) = \\frac{f(b) − f(a)}{b − a}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "h は、小さければ小さいほどよいのか",
+      "body": "式の上では、h を小さくするほど正しい傾きに近づく。しかし計算機では、f(a + h) と f(a) がほとんど同じ数になり、引き算で大事な桁が消える。残った誤差を小さな h で割るので、ある所からは悪くなる。"
+    },
+    {
+      "heading": "角では、接線が 1 本に決まらない",
+      "body": "|x| の 0 では、右からの傾きが 1、左からの傾きが −1。極限が無いので、微分できない。それなのに中心差分は 0 という値を出してしまう。計算した値が出ることと、微分できることは別である。"
+    },
+    {
+      "heading": "平均値の定理の使い道",
+      "body": "平均の速さが時速 80 km だったなら、途中のどこかで、速さがちょうど時速 80 km だった瞬間がある。傾きがいつも正なら関数は増えていく、という当たり前に見えることも、この定理で証明する。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "接線、導関数、公式、平均値。"
+    },
+    "func": {
+      "label": "関数",
+      "help": "調べる関数。"
+    },
+    "a": {
+      "label": "点 a",
+      "help": "−2〜2。"
+    },
+    "h": {
+      "label": "幅 h",
+      "help": "2 点の間の幅。右へ動かすほど狭くなる。"
+    },
+    "rule": {
+      "label": "公式を試す式",
+      "help": "積・商・合成。"
+    },
+    "lo": {
+      "label": "左の端",
+      "help": "−2〜2。"
+    },
+    "w": {
+      "label": "区間の幅",
+      "help": "0.2〜3。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "割線から接線へ",
+    "option.mode.1": "導関数のグラフ",
+    "option.mode.2": "積・商・合成",
+    "option.mode.3": "平均値の定理",
+    "option.func.0": "x^2",
+    "option.func.1": "x^3 − 3x",
+    "option.func.2": "sin x",
+    "option.func.3": "e^x",
+    "option.func.4": "1/(1 + x^2)",
+    "option.func.5": "|x|",
+    "option.rule.0": "x^2 e^x（積）",
+    "option.rule.1": "sin x / (x^2 + 1)（商）",
+    "option.rule.2": "sin(x^2)（合成）",
+    "preset.secant": "割線",
+    "preset.tangent": "e^x の接線",
+    "preset.rounding": "h が小さすぎる",
+    "preset.corner": "|x| の角",
+    "preset.graph": "導関数のグラフ",
+    "preset.product": "積の微分",
+    "preset.chain": "合成関数",
+    "preset.mean": "平均値の定理",
+    "preset.middle": "x^2 では真ん中",
+    "preset.nomean": "使えない場合",
+    "result.slope": "平均の傾き {x}、接線の傾き {y}\nh を 0 に近づけると、接線の傾きになる",
+    "result.corner": "この点では微分できない\n右側の傾きは {x}、左側の傾きはその反対",
+    "result.point": "f'({a}) = {x}\n上のグラフの傾きが、下のグラフの高さになる",
+    "result.nopoint": "x = 0 では、導関数の値が無い\n左右の傾きが違う",
+    "result.rule": "微分係数 = {x}\n公式と、数値で測った傾きが合う",
+    "result.mean": "平均の傾きと同じ傾きになる c = {x}\nその点の接線は、両端を結ぶ線と平行",
+    "result.nomean": "同じ傾きになる点は無い\n角があり、平均値の定理の条件を満たさない",
+    "step.forward.title": "1. 前進差分",
+    "step.forward.text": "(f(a + h) − f(a)) ÷ h = {x}",
+    "step.central.title": "2. 中心差分",
+    "step.central.text": "(f(a + h) − f(a − h)) ÷ 2h = {x}",
+    "step.exact.title": "3. 接線の傾き",
+    "step.exact.text": "f'(x) = {f}\nf'(a) = {x}",
+    "step.errors.title": "4. 差",
+    "step.errors.text": "前進差分 {a}\n中心差分 {b}",
+    "step.corner.title": "3. 左右の傾き",
+    "step.corner.text": "右側は 1、左側は −1。1 つに決まらないので、微分できない",
+    "step.rounding.title": "5. 丸め誤差",
+    "step.rounding.text": "h が小さすぎて、引き算で桁が消えている",
+    "step.name.title": "1. 導関数",
+    "step.name.text": "f(x) = {f}\nf'(x) = {d}",
+    "step.slope.title": "2. この点では",
+    "step.slope.text": "f'({a}) = {x}",
+    "step.rising.title": "3. 増え方",
+    "step.rising.text": "傾きが正なので、増えている",
+    "step.falling.title": "3. 増え方",
+    "step.falling.text": "傾きが負なので、減っている",
+    "step.flat.title": "3. 増え方",
+    "step.flat.text": "傾きが 0。接線が水平",
+    "step.parts.title": "1. 部品の値",
+    "step.parts.text": "{f}：値 {a}、微分 {p}\n{g}：値 {b}、微分 {q}",
+    "step.rule0.title": "2. 積の公式",
+    "step.rule0.text": "f' g + f g' = {x}",
+    "step.rule1.title": "2. 商の公式",
+    "step.rule1.text": "(f' g − f g') ÷ g^2 = {x}",
+    "step.rule2.title": "2. 合成の公式",
+    "step.rule2.text": "cos(u) × u' = {x}",
+    "step.measured.title": "3. 数値で測る",
+    "step.measured.text": "中心差分（h = 0.00001）で {x}",
+    "step.average.title": "1. 平均の傾き",
+    "step.average.text": "(f({b}) − f({a})) ÷ ({b} − {a}) = {x}",
+    "step.means.title": "2. 同じ傾きの点",
+    "step.means.text": "c = {x}",
+    "step.nomeans.title": "2. 同じ傾きの点",
+    "step.nomeans.text": "区間の中に角があり、同じ傾きの点が見つからない",
+    "plot.now.mark": "今の設定",
+    "plot.error.title": "h と誤差",
+    "plot.error.x": "log10 h",
+    "plot.error.y": "log10 誤差",
+    "plot.error.forward": "前進差分",
+    "plot.error.central": "中心差分",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.plus": "正",
+    "choice.zero": "0",
+    "choice.minus": "負",
+    "choice.exists": "ある",
+    "choice.missing": "無い",
+    "choice.better": "よくなる",
+    "choice.worse": "悪くなる",
+    "board.width": "幅",
+    "board.forward": "前進差分",
+    "board.central": "中心差分",
+    "board.exact": "接線の傾き",
+    "board.none": "無い",
+    "board.error": "接線との差（前進／中心）",
+    "board.sides": "左の傾きと右の傾きが違う",
+    "board.value": "値",
+    "board.slope": "微分",
+    "board.rule0": "(f g)' = f' g + f g'",
+    "board.rule1": "(f / g)' = (f' g − f g') / g^2",
+    "board.rule2": "(f(u))' = f'(u) × u'",
+    "board.right": "公式の値",
+    "board.measured": "数値で測った傾き",
+    "board.separate": "別々に微分しただけの値（間違い）",
+    "board.average": "平均の傾き",
+    "fact.error": "誤差 {x}",
+    "fact.slope": "傾き {x}",
+    "fact.mean": "同じ傾きの点 {n} 個",
+    "predict.smaller": "幅 h をせばめる。前進差分の誤差はどうなる？",
+    "predict.tiny": "e^x で、幅 h を変える。前進差分の誤差は、よくなる？ 悪くなる？",
+    "predict.sides": "|x| に変える。この点で、接線の傾きはある？",
+    "predict.move": "点 a を動かす。そこでの導関数の値は？",
+    "predict.rule": "点 a を動かす。そこでの微分係数は？",
+    "predict.wider": "x^2 で、左の端はそのまま、区間を広げる。平均と同じ傾きの点 c はどうなる？",
+    "predict.corner": "関数と区間を変える。平均の傾きと同じ傾きの点はある？",
+    "why.smaller": "2 点が近いほど、割線は接線に近い。前進差分の誤差は、だいたい h に比例して小さくなる。",
+    "why.tiny": "小さくすると、はじめはよくなる。しかし小さすぎると、引き算で桁が消え、残った丸め誤差が大きく拡大される。",
+    "why.sides": "|x| は x = 0 に角がある。左右の傾きが違うので、そこだけ微分できない。ほかの点では微分できる。",
+    "why.move": "その点での、接線の傾きの符号を考える。増えている所では正、減っている所では負になる。",
+    "why.rule": "公式に値を入れると求まる。x = 0 では、どの式も因数に 0 が入るかどうかで決まる。",
+    "why.wider": "x^2 では、c はいつも区間の真ん中になる。右へ広げると、真ん中も右へ動く。",
+    "why.corner": "平均値の定理には、「区間の内側のどこでも微分できる」という条件がある。角があると、傾きが飛んでしまい、同じ傾きの点が無いことがある。",
+    "legend": "橙は関数、青は割線、黄は接線。",
+    "ideal": "関数の値は、およそ 16 桁の数で計算している。平均値の定理の点は、区間を細かく分けて探している。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.central.title": "中心差分を計算する",
+    "exercise.central.description": "定義どおりに代入する。",
+    "exercise.central.prompt": "f(x) = x^3 − {k}x について、a = {a}、h = {h} のときの中心差分 (f(a + h) − f(a − h)) ÷ 2h は？",
+    "exercise.central.hint1": "f(a + h) と f(a − h) を求める。",
+    "exercise.central.hint2": "2 つの差をとる。",
+    "exercise.central.hint3": "2h で割る。",
+    "exercise.central.mistake.width": "h で割っている。2 点の間は 2h 離れている。",
+    "exercise.central.mistake.forward": "f(a − h) ではなく、f(a) を引いている。",
+    "exercise.central.mistake.limit": "h を 0 に近づけた極限の値になっている。",
+    "exercise.product.title": "積の微分",
+    "exercise.product.description": "片方ずつ微分して足す。",
+    "exercise.product.prompt": "f(x) = ({p}x {q}) e^x のとき、f'({a}) は？",
+    "exercise.product.hint1": "1 次式と e^x の積とみる。",
+    "exercise.product.hint2": "片方だけを微分した式を、2 つ作って足す。",
+    "exercise.product.hint3": "e^x は、微分しても e^x のまま。",
+    "exercise.product.mistake.separate": "別々に微分して掛けている。",
+    "exercise.product.mistake.only": "1 次式のほうを微分した項を忘れている。",
+    "exercise.product.mistake.minus": "引くのではなく足す。",
+    "exercise.chain.title": "合成関数の微分",
+    "exercise.chain.description": "内側の微分を忘れない。",
+    "exercise.chain.prompt": "f(x) = ({p}x {q})^{n} のとき、f'({a}) は？",
+    "exercise.chain.hint1": "かっこの中を u とおく。",
+    "exercise.chain.hint2": "u の n 乗を、u で微分する。",
+    "exercise.chain.hint3": "最後に、u を x で微分したものを掛ける。",
+    "exercise.chain.mistake.inner": "内側の微分を掛けていない。",
+    "exercise.chain.mistake.power": "指数を 1 減らしていない。",
+    "exercise.chain.mistake.lost": "内側の定数を落としている。",
+    "exercise.onesided.title": "角の左側の傾き",
+    "exercise.onesided.description": "絶対値を外して考える。",
+    "exercise.onesided.prompt": "f(x) = {m}|x − {a}| + {c}x + {d} の、x = {a} での左側からの微分係数は？",
+    "exercise.onesided.hint1": "左側では、|x − a| の中は負になる。",
+    "exercise.onesided.hint2": "符号を変えて絶対値を外す。",
+    "exercise.onesided.hint3": "1 次式の傾きを読む。",
+    "exercise.onesided.mistake.right": "右側の傾きになっている。",
+    "exercise.onesided.mistake.middle": "左右の平均の値。中心差分なら、この値が出てしまう。",
+    "exercise.onesided.mistake.part": "1 次の項の傾きを足していない。",
+    "exercise.mean.title": "平均値の定理の c",
+    "exercise.mean.description": "平均の傾きと等しくする。",
+    "exercise.mean.prompt": "f(x) = 1/x について、区間 [{a}, {b}] で平均値の定理を満たす c は？",
+    "exercise.mean.hint1": "両端の値から、平均の傾きを求める。",
+    "exercise.mean.hint2": "1/x の微分は −1/x^2。",
+    "exercise.mean.hint3": "2 つを等しいとおいて、区間の中にあるほうを選ぶ。",
+    "exercise.mean.mistake.middle": "真ん中になるのは、2 次関数のときだけ。",
+    "exercise.mean.mistake.harmonic": "別の平均になっている。",
+    "exercise.mean.mistake.square": "c^2 の値になっている。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 1：3.1 Defining the Derivative",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/3-1-defining-the-derivative",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：3.3 Differentiation Rules",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/3-3-differentiation-rules",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：3.6 The Chain Rule",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/3-6-the-chain-rule",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：4.4 The Mean Value Theorem",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/4-4-the-mean-value-theorem",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.calculus.limits"
+    ],
+    "related": [
+      "math.calculus.extrema",
+      "math.calculus.integral"
+    ],
+    "simplifications": [
+      "関数は、選べるものだけを扱う",
+      "角のある関数は |x| だけ",
+      "誤差の様子は、この計算機の数の表し方によるもの"
+    ]
+  }
+}

@@ -72,7 +72,7 @@ namespace ILW.DiagramBoard
 
         private void OnDestroy() => Clear();
 
-        private static Vector3 At(Vector2 p, int layer) => new Vector3(p.x, p.y, Face - layer * Layer);
+        private static Vector3 At(Vector2 p, float layer) => new Vector3(p.x, p.y, Face - layer * Layer);
 
         private void Add(string name, MeshBuilder b, Color color)
         {
@@ -92,8 +92,8 @@ namespace ILW.DiagramBoard
             colors[name] = color;
         }
 
-        /// <summary>塗った四角（中心と大きさ）。</summary>
-        public void Box(string name, Vector2 center, Vector2 size, Color color, int layer = 2)
+        /// <summary>塗った四角（中心と大きさ）。layer は前後（線は 1。大きいほど手前）。</summary>
+        public void Box(string name, Vector2 center, Vector2 size, Color color, float layer = 2f)
         {
             var h = size / 2f;
             var b = new MeshBuilder();

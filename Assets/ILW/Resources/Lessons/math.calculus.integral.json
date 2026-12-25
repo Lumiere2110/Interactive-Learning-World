@@ -1,0 +1,323 @@
+{
+  "id": "math.calculus.integral",
+  "unit": "積分",
+  "title": "定積分と微積分学の基本定理",
+  "summary": "細い長方形を足して面積に近づけ、その面積を微分すると元の関数に戻ることを確かめる。置換積分と部分積分の、間違えやすい所も比べる。",
+  "goals": [
+    "リーマン和の極限として、定積分を説明できる",
+    "横軸より下の部分を、負の量として数えられる",
+    "微積分学の基本定理を使って、定積分を計算できる",
+    "置換積分では区間も変えることを説明できる"
+  ],
+  "terms": [
+    {
+      "term": "リーマン和",
+      "definition": "区間を分けて、長方形の面積を足したもの。"
+    },
+    {
+      "term": "定積分",
+      "definition": "分け方を限りなく細かくしたときの、リーマン和の極限。横軸より下は負に数える。"
+    },
+    {
+      "term": "下和・上和",
+      "definition": "それぞれの小さな区間で、いちばん低い値・高い値を使った和。本当の値をはさむ。"
+    },
+    {
+      "term": "原始関数",
+      "definition": "微分すると、その関数になるもの。定数を足しても、やはり原始関数になる。"
+    },
+    {
+      "term": "微積分学の基本定理",
+      "definition": "積分と微分が、逆の計算になっているという定理。"
+    },
+    {
+      "term": "置換積分",
+      "definition": "変数を取りかえて、簡単な積分に直す方法。"
+    },
+    {
+      "term": "部分積分",
+      "definition": "積の微分の公式を、逆向きに使う方法。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "定積分",
+      "expression": "∫[a 〜 b]  f(x) dx = lim_(n→∞) Σ[i=1 〜 n]  f(x_i) h",
+      "meaning": "h は 1 つの幅で、(b − a) ÷ n。",
+      "layout": "\\int_a^b f(x) dx = lim_{n→∞} \\sum_{i=1}^{n} f(x_i) h"
+    },
+    {
+      "name": "基本定理（微分）",
+      "expression": "d/(dx) ∫[a 〜 x]  f(t) dt = f(x)",
+      "meaning": "f が連続な所で成り立つ。",
+      "layout": "\\frac{d}{dx} \\int_a^x f(t) dt = f(x)"
+    },
+    {
+      "name": "基本定理（計算）",
+      "expression": "∫[a 〜 b]  f(x) dx = F(b) − F(a)",
+      "meaning": "F は f の原始関数。F' = f。",
+      "layout": "\\int_a^b f(x) dx = F(b) − F(a)"
+    },
+    {
+      "name": "置換積分",
+      "expression": "∫[a 〜 b]  f(g(x)) g'(x) dx = ∫[g(a) 〜 g(b)]  f(u) du",
+      "meaning": "区間の端も、u の値に直す。",
+      "layout": "\\int_a^b f(g(x)) g'(x) dx = \\int_{g(a)}^{g(b)} f(u) du"
+    },
+    {
+      "name": "部分積分",
+      "expression": "∫[a 〜 b]  f g' dx = [f g]_a^b − ∫[a 〜 b]  f' g dx",
+      "meaning": "端の値の差から、残りの積分を引く。",
+      "layout": "\\int_a^b f g' dx = \\square{f g}_a^b − \\int_a^b f' g dx"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "なぜ、面積を微分すると元に戻るのか",
+      "body": "右の端を少しだけ動かすと、面積は「細い柱 1 本」ぶん増える。柱の幅で割ると、高さが残る。それが f(x) である。だから、面積の増える速さは、その場所のグラフの高さに等しい。"
+    },
+    {
+      "heading": "下の端を変えても、傾きは同じ",
+      "body": "どこから面積を測り始めるかを変えると、面積の関数は上下に動くだけで、傾きは変わらない。この「上下の動き」が、原始関数に付く定数にあたる。定積分では差をとるので、消えてしまう。"
+    },
+    {
+      "heading": "どこで使うか",
+      "body": "速度を積分すると位置の変化、力を位置で積分すると仕事、電流を時間で積分すると移動した電気の量になる。小さな変化を全部足して、全体を求める計算である。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "長方形の和、面積の関数、計算の工夫。"
+    },
+    "func": {
+      "label": "関数",
+      "help": "積分する関数。"
+    },
+    "rule": {
+      "label": "積分する式",
+      "help": "置換積分 2 題と、部分積分 2 題。"
+    },
+    "a": {
+      "label": "左の端",
+      "help": "−2〜1.5。"
+    },
+    "w": {
+      "label": "区間の幅",
+      "help": "0.5〜4。"
+    },
+    "n": {
+      "label": "長方形の数",
+      "help": "1〜100 個。"
+    },
+    "sum": {
+      "label": "高さの決め方",
+      "help": "どの点の高さを使うか。"
+    },
+    "x": {
+      "label": "右の端の位置",
+      "help": "区間のどこまで面積を測るか。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "長方形の和",
+    "option.mode.1": "面積の関数",
+    "option.mode.2": "置換積分と部分積分",
+    "option.func.0": "x^2",
+    "option.func.1": "sin x",
+    "option.func.2": "e^x",
+    "option.func.3": "x^3 − x",
+    "option.rule.0": "2x (x^2 + 1)^2（置換）",
+    "option.rule.1": "cos x × sin x（置換）",
+    "option.rule.2": "x e^x（部分）",
+    "option.rule.3": "x sin x（部分）",
+    "option.sum.0": "左の端",
+    "option.sum.1": "右の端",
+    "option.sum.2": "真ん中",
+    "option.sum.3": "いちばん低い（下和）",
+    "option.sum.4": "いちばん高い（上和）",
+    "preset.left": "左の端の和",
+    "preset.middle": "真ん中の和",
+    "preset.upper": "上和",
+    "preset.fine": "細かく分ける",
+    "preset.area": "面積の関数",
+    "preset.signed": "負の部分",
+    "preset.replace": "置換積分",
+    "preset.parts": "部分積分",
+    "result.sum": "長方形の和 {x}、本当の値 {y}\n細かく分けるほど近づく",
+    "result.area": "{x} までの面積は {y}\nそこでの増え方は {f} で、グラフの高さと同じ",
+    "result.rule": "積分の値 = {x}\n直接求めた値と、変形して求めた値が合う",
+    "step.width.title": "1. 幅",
+    "step.width.text": "({b} − ({a})) ÷ {n} = {h}",
+    "step.sum0.title": "2. 左の端の高さで足す",
+    "step.sum0.text": "{x}",
+    "step.sum1.title": "2. 右の端の高さで足す",
+    "step.sum1.text": "{x}",
+    "step.sum2.title": "2. 真ん中の高さで足す",
+    "step.sum2.text": "{x}",
+    "step.sum3.title": "2. いちばん低い高さで足す",
+    "step.sum3.text": "{x}",
+    "step.sum4.title": "2. いちばん高い高さで足す",
+    "step.sum4.text": "{x}",
+    "step.exact.title": "3. 本当の値",
+    "step.exact.text": "F(b) − F(a) = {x}",
+    "step.error.title": "4. 差",
+    "step.error.text": "{x}",
+    "step.area.title": "1. 面積",
+    "step.area.text": "{a} から {x} まで：{y}",
+    "step.back.title": "2. 微分すると",
+    "step.back.text": "F'({x}) = f({x}) = {y}",
+    "step.flat.title": "3. 増え方",
+    "step.flat.text": "高さが 0 なので、面積は一瞬止まる",
+    "step.grow.title": "3. 増え方",
+    "step.grow.text": "高さが正なので、面積は増えていく",
+    "step.shrink.title": "3. 増え方",
+    "step.shrink.text": "高さが負なので、面積は減っていく",
+    "step.split0.title": "1. 置きかえる",
+    "step.split0.text": "u = x^2 + 1、du = 2x dx\nx が 0 → 2 のとき、u は 1 → 5",
+    "step.split1.title": "1. 置きかえる",
+    "step.split1.text": "u = sin x、du = cos x dx\nx が 0 → π/2 のとき、u は 0 → 1",
+    "step.split2.title": "1. 分ける",
+    "step.split2.text": "f = x、g' = e^x\nf' = 1、g = e^x",
+    "step.split3.title": "1. 分ける",
+    "step.split3.text": "f = x、g' = sin x\nf' = 1、g = −cos x",
+    "step.solve0.title": "2. 計算する",
+    "step.solve0.text": "(5^3 − 1^3) ÷ 3 = 124/3",
+    "step.solve1.title": "2. 計算する",
+    "step.solve1.text": "(1^2 − 0^2) ÷ 2 = 1/2",
+    "step.solve2.title": "2. 計算する",
+    "step.solve2.text": "端の値の差 e − 0 から、e^x の積分 e − 1 を引く：1",
+    "step.solve3.title": "2. 計算する",
+    "step.solve3.text": "端の値の差は 0。残りは cos x の積分で、1",
+    "step.both.title": "3. 確かめる",
+    "step.both.text": "元の式を数値で積分：{x}\n変形して計算：{y}",
+    "plot.now.mark": "今の設定",
+    "plot.count.title": "分ける数と和",
+    "plot.count.x": "左から 1、2、3、4、5、6、8、10、20、50、100 個",
+    "plot.count.y": "和",
+    "plot.count.sum": "長方形の和",
+    "plot.count.exact": "本当の値",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.plus": "正",
+    "choice.zero": "0",
+    "choice.minus": "負",
+    "choice.over": "本当の値より大きい",
+    "choice.under": "本当の値より小さい",
+    "board.sum": "長方形の和",
+    "board.exact": "本当の値",
+    "board.error": "差",
+    "board.area": "左の端からの面積 F(x)",
+    "board.parts": "端の値の差から、もう 1 つの積分を引く",
+    "board.ranges": "式だけでなく、区間の端も u の値に直す",
+    "board.answer": "積分の値",
+    "board.forget": "区間を直し忘れると",
+    "board.separate": "別々に積分して掛けると",
+    "fact.error": "差 {x}",
+    "fact.slope": "増える速さ {x}",
+    "fact.value": "値 {x}",
+    "predict.finer": "もっと細かく分ける。本当の値との差はどうなる？",
+    "predict.side": "増えていく関数で、左の端と右の端を切り替える。和は、本当の値と比べてどうなる？",
+    "predict.slope": "x^3 − x で、右の端を動かす。そこで面積の関数の傾きは？",
+    "predict.cancel": "x^3 − x の区間を変えて、右の端まで全部足す。値は？",
+    "predict.other": "次の式に変える。積分の値はどうなる？",
+    "why.finer": "長方形の角と、グラフのすきまが小さくなる。両端の高さが同じ x^3 − x のように、たまたま打ち消し合う場合は、はじめから差が 0 のこともある。",
+    "why.side": "増えていく関数では、左の端がその区間でいちばん低く、右の端がいちばん高い。",
+    "why.slope": "面積の関数の傾きは、その点でのグラフの高さに等しい。",
+    "why.cancel": "x^3 − x は、原点について対称な形をしている。−1 から 1 までなら、正と負がちょうど打ち消し合う。",
+    "why.other": "置換積分では、区間の端も変える。部分積分では、端の値の差から残りを引く。手順の欄で確かめる。",
+    "legend": "青は正、赤は負に数える部分。橙は関数。",
+    "ideal": "長方形は 100 個まで。関数はどれも連続なものだけを扱う。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.riemann.title": "左の端の和",
+    "exercise.riemann.description": "幅と高さを掛けて足す。",
+    "exercise.riemann.prompt": "f(x) = {c}x^2 を、0 から {b} まで {n} 等分して、左の端の高さで長方形の和を求めると？",
+    "exercise.riemann.hint1": "1 つの幅を求める。",
+    "exercise.riemann.hint2": "左の端は 0 から始まる。右の端の値は使わない。",
+    "exercise.riemann.hint3": "高さを全部足してから、幅を掛ける。",
+    "exercise.riemann.mistake.width": "幅を掛けていない。",
+    "exercise.riemann.mistake.right": "右の端の高さを使っている。",
+    "exercise.riemann.mistake.extra": "最後の点の高さまで、半分足している。",
+    "exercise.signed.title": "符号の付いた積分",
+    "exercise.signed.description": "原始関数の差を求める。",
+    "exercise.signed.prompt": "f(x) = x^3 − {k2}x を、{a} から {b} まで積分した値は？",
+    "exercise.signed.hint1": "x^3 と x の原始関数を求める。",
+    "exercise.signed.hint2": "上の端の値から、下の端の値を引く。",
+    "exercise.signed.hint3": "横軸より下の部分は、負のまま数える。",
+    "exercise.signed.mistake.sum": "下の端の値は、足すのではなく引く。",
+    "exercise.signed.mistake.size": "横軸より下の部分まで、正に数えている。",
+    "exercise.signed.mistake.nohalf": "x の原始関数は x^2/2。2 で割っていない。",
+    "exercise.fundamental.title": "面積の関数の微分",
+    "exercise.fundamental.description": "基本定理をそのまま使う。",
+    "exercise.fundamental.prompt": "F(x) を、f(t) = {p}t^2 + {q} を 0 から x まで積分したものとする。F'({x}) は？",
+    "exercise.fundamental.hint1": "F(x) を求めなくてもよい。",
+    "exercise.fundamental.hint2": "面積の増える速さは、グラフの高さに等しい。",
+    "exercise.fundamental.hint3": "f(t) の t に、右の端の値を入れる。",
+    "exercise.fundamental.mistake.antiderivative": "F の値になっている。",
+    "exercise.fundamental.mistake.again": "f を、さらに微分している。",
+    "exercise.fundamental.mistake.start": "定数の項を落としている。",
+    "exercise.replace.title": "置換積分",
+    "exercise.replace.description": "区間の端も直す。",
+    "exercise.replace.prompt": "({p}x + {q})^{n} を、0 から {b} まで積分した値は？",
+    "exercise.replace.hint1": "かっこの中を u とおく。",
+    "exercise.replace.hint2": "区間の両端を、u の値に直す。",
+    "exercise.replace.hint3": "du は dx の何倍かを考えて、その数で割る。",
+    "exercise.replace.mistake.inner": "dx を du に直すときの倍率で割っていない。",
+    "exercise.replace.mistake.range": "区間を x のままにしている。",
+    "exercise.replace.mistake.power": "指数を 1 増やして割っていない。",
+    "exercise.parts.title": "部分積分",
+    "exercise.parts.description": "どちらを微分するかを決める。",
+    "exercise.parts.prompt": "x e^({k}x) を、0 から {b} まで積分した値は？",
+    "exercise.parts.hint1": "x のほうを微分すると、簡単な形になる。",
+    "exercise.parts.hint2": "端の値の差を求める。",
+    "exercise.parts.hint3": "残りの積分を引く。下の端の値も忘れない。",
+    "exercise.parts.mistake.separate": "別々に積分して掛けている。",
+    "exercise.parts.mistake.plus": "残りの積分は、足すのではなく引く。",
+    "exercise.parts.mistake.start": "残りの積分で、下の端の値を引いていない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 1：5.1 Approximating Areas",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/5-1-approximating-areas",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：5.2 The Definite Integral",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/5-2-the-definite-integral",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：5.3 The Fundamental Theorem of Calculus",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/5-3-the-fundamental-theorem-of-calculus",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 1：5.5 Substitution",
+        "url": "https://openstax.org/books/calculus-volume-1/pages/5-5-substitution",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 2：3.1 Integration by Parts",
+        "url": "https://openstax.org/books/calculus-volume-2/pages/3-1-integration-by-parts",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.calculus.derivative"
+    ],
+    "related": [
+      "math.calculus.numerical",
+      "math.calculus.double"
+    ],
+    "simplifications": [
+      "連続な関数だけを扱う",
+      "長方形は同じ幅で、100 個まで",
+      "置換積分と部分積分は、決まった 4 題だけを図にする"
+    ]
+  }
+}

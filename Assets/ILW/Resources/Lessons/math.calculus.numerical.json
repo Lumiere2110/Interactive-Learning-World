@@ -1,0 +1,286 @@
+{
+  "id": "math.calculus.numerical",
+  "unit": "積分",
+  "title": "広義積分と数値積分",
+  "summary": "どこまでも続く区間や、値が無限に大きくなる点を含む積分が、決まった値になるかを調べる。式で解けない積分を、数値で求める方法の正確さも比べる。",
+  "goals": [
+    "広義積分を、ふつうの積分の極限として説明できる",
+    "1/x^p の積分が収束するかを、p と 1 を比べて判断できる",
+    "中点則・台形則・シンプソン則で、積分の値を求められる",
+    "誤差の減り方から方法の次数を見積もり、うまくいかない場合を説明できる"
+  ],
+  "terms": [
+    {
+      "term": "広義積分",
+      "definition": "区間が無限に続いたり、関数の値が無限に大きくなったりする積分。区切って積分してから、極限をとる。"
+    },
+    {
+      "term": "収束・発散",
+      "definition": "極限が決まった値になるのが収束、ならないのが発散。"
+    },
+    {
+      "term": "中点則",
+      "definition": "小さな区間の、真ん中の高さを使う方法。"
+    },
+    {
+      "term": "台形則",
+      "definition": "両端の高さを直線で結ぶ方法。"
+    },
+    {
+      "term": "シンプソン則",
+      "definition": "2 つの区間ごとに、3 点を通る 2 次式で近似する方法。区間の数は偶数にする。"
+    },
+    {
+      "term": "次数",
+      "definition": "幅を半分にすると誤差が 2 の何乗分の 1 になるか、を表す数。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "広義積分",
+      "expression": "∫[1 〜 ∞]  f(x) dx = lim_(R→∞) ∫[1 〜 R]  f(x) dx",
+      "meaning": "右の極限があるときだけ、値がある。",
+      "layout": "\\int_1^∞ f(x) dx = lim_{R→∞} \\int_1^R f(x) dx"
+    },
+    {
+      "name": "遠くまでの積分",
+      "expression": "∫[1 〜 ∞]  1/x^p dx = 1/(p − 1)",
+      "meaning": "p が 1 より大きいときだけ。1 以下では発散する。",
+      "layout": "\\int_1^∞ \\frac{1}{x^p} dx = \\frac{1}{p − 1}"
+    },
+    {
+      "name": "0 の近くの積分",
+      "expression": "∫[0 〜 1]  1/x^p dx = 1/(1 − p)",
+      "meaning": "p が 1 より小さいときだけ。1 以上では発散する。",
+      "layout": "\\int_0^1 \\frac{1}{x^p} dx = \\frac{1}{1 − p}"
+    },
+    {
+      "name": "台形則",
+      "expression": "T = h/2 (f_0 + 2 f_1 + … + 2 f_(n−1) + f_n)",
+      "meaning": "なめらかな関数では、誤差はほぼ h^2 に比例する。",
+      "layout": "T = \\frac{h}{2} (f_0 + 2 f_1 + … + 2 f_{n−1} + f_n)"
+    },
+    {
+      "name": "シンプソン則",
+      "expression": "S = h/3 (f_0 + 4 f_1 + 2 f_2 + … + 4 f_(n−1) + f_n)",
+      "meaning": "なめらかな関数では、誤差はほぼ h^4 に比例する。",
+      "layout": "S = \\frac{h}{3} (f_0 + 4 f_1 + 2 f_2 + … + 4 f_{n−1} + f_n)"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "0 に近づいても、発散することがある",
+      "body": "1/x は 0 に近づいていくのに、積分は発散する。1〜2、2〜4、4〜8 と倍々に区切ると、どの区間も面積が 1/2 以上ある。それを無限に足すので、いくらでも大きくなる。大切なのは「0 になるか」ではなく「どれほど速く小さくなるか」である。"
+    },
+    {
+      "heading": "√x では、次数が下がる",
+      "body": "台形則が 2 次、シンプソン則が 4 次になるのは、区間の全部でなめらかなときの話である。√x は 0 で接線が垂直になる。すると、どの方法でも 1.5 次くらいまで落ちる。0 を含まない 1〜2 に変えると、元の次数に戻る。"
+    },
+    {
+      "heading": "細かくしても、限界がある",
+      "body": "シンプソン則は、すぐに 16 桁ほど合うようになる。そこからは計算機の丸め誤差が残るので、分ける数を増やしても、よくはならない。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "無限の区間、0 の近く、数値積分。"
+    },
+    "p": {
+      "label": "p の値",
+      "help": "0.1〜3。"
+    },
+    "far": {
+      "label": "どこまで積分するか",
+      "help": "10〜1000000。"
+    },
+    "near": {
+      "label": "どこから積分するか",
+      "help": "0.1〜0.000001。"
+    },
+    "func": {
+      "label": "積分する関数",
+      "help": "関数と区間の組。"
+    },
+    "rule": {
+      "label": "方法",
+      "help": "中点則・台形則・シンプソン則。"
+    },
+    "n": {
+      "label": "分ける数",
+      "help": "2〜256 個。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "1 から遠くまで",
+    "option.mode.1": "0 の近くから 1 まで",
+    "option.mode.2": "数値積分",
+    "option.func.0": "e^x（0〜1）",
+    "option.func.1": "sin x（0〜π/2）",
+    "option.func.2": "1/(1 + x^2)（0〜2）",
+    "option.func.3": "√x（0〜1）",
+    "option.func.4": "√x（1〜2）",
+    "option.rule.0": "中点則",
+    "option.rule.1": "台形則",
+    "option.rule.2": "シンプソン",
+    "preset.converge": "1/x^2",
+    "preset.border": "1/x（境目）",
+    "preset.slow": "ゆっくり収束",
+    "preset.wall": "1/√x",
+    "preset.wallout": "0 の近くで発散",
+    "preset.trapezoid": "台形則",
+    "preset.simpson": "シンプソン則",
+    "preset.rough": "√x では次数が下がる",
+    "word.diverges": "発散する",
+    "result.rule": "積分の値 ≈ {x}\n本当の値との差は {e}",
+    "result.diverge": "ここまでで {x}。発散する\n先へ進むと、どこまでも大きくなる",
+    "result.converge": "ここまでで {x}、行き先は {y}\n決まった値に近づく（収束）",
+    "step.log.title": "1. 原始関数",
+    "step.log.text": "p = {p} なので、ln x（1 − p = {q}）",
+    "step.power.title": "1. 原始関数",
+    "step.power.text": "p = {p} なので、x^({q}) ÷ ({q})",
+    "step.far.title": "2. ここまで",
+    "step.far.text": "1 から {r} まで：{x}",
+    "step.near.title": "2. ここまで",
+    "step.near.text": "{r} から 1 まで：{x}",
+    "step.outdiverge.title": "3. 行き先",
+    "step.outdiverge.text": "p が 1 以下なので、発散する",
+    "step.indiverge.title": "3. 行き先",
+    "step.indiverge.text": "p が 1 以上なので、発散する",
+    "step.outconverge.title": "3. 行き先",
+    "step.outconverge.text": "1 ÷ (p − 1) = {x}",
+    "step.inconverge.title": "3. 行き先",
+    "step.inconverge.text": "1 ÷ (1 − p) = {x}",
+    "step.width.title": "1. 幅",
+    "step.width.text": "h = {h}",
+    "step.rule0.title": "2. 中点則",
+    "step.rule0.text": "{x}",
+    "step.rule1.title": "2. 台形則",
+    "step.rule1.text": "{x}",
+    "step.rule2.title": "2. シンプソン則",
+    "step.rule2.text": "{x}",
+    "step.exact.title": "3. 本当の値",
+    "step.exact.text": "{x}\n差 {e}",
+    "step.rounding.title": "4. 次数",
+    "step.rounding.text": "丸め誤差と同じくらいまで小さく、次数は測れない",
+    "step.order.title": "4. 次数",
+    "step.order.text": "分ける数が半分のときの差は、今の {r} 倍\n次数は、およそ {p}",
+    "plot.now.mark": "今の設定",
+    "plot.far.title": "遠くまで足した値",
+    "plot.far.x": "log10 R",
+    "plot.far.y": "1 から R までの積分",
+    "plot.near.title": "0 に近づけた値",
+    "plot.near.x": "−log10 a",
+    "plot.near.y": "a から 1 までの積分",
+    "plot.series.partial": "ここまでの値",
+    "plot.series.limit": "行き先",
+    "plot.error.title": "分ける数と誤差",
+    "plot.error.x": "log2（分ける数）",
+    "plot.error.y": "log10 誤差",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.converges": "決まった値に近づく（収束）",
+    "choice.diverges": "どこまでも大きくなる（発散）",
+    "board.outer": "1 から {r} まで積分する",
+    "board.inner": "{a} から 1 まで積分する",
+    "board.partial": "ここまでの値",
+    "board.limit": "行き先",
+    "board.value": "値",
+    "board.error": "差",
+    "board.ratio": "半分との比",
+    "board.exact": "本当の値",
+    "fact.partial": "ここまでの値 {x}",
+    "fact.error": "差 {x}",
+    "predict.power": "p を変える。1 から無限に遠くまでの積分は？",
+    "predict.border": "p を 1 か 1.1 に変える。1 から無限に遠くまでの積分は？",
+    "predict.inner": "p を変える。0 から 1 までの積分は？",
+    "predict.both": "調べる場所を、遠くと 0 の近くで入れ替える。積分は？",
+    "predict.finer": "分ける数を 2 倍にする。本当の値との差はどうなる？",
+    "predict.simpson": "台形則とシンプソン則を入れ替える。本当の値との差はどうなる？",
+    "why.power": "遠くまでの積分は、p が 1 より大きいときだけ収束する。それより遅い減り方では、足りない。",
+    "why.border": "ちょうど 1 では発散する。1.1 なら収束するが、行き先の 10 に近づくのはとても遅い。ここまでの値だけを見て決めてはいけない。",
+    "why.inner": "0 の近くでは、逆に p が 1 より小さいときだけ収束する。",
+    "why.both": "遠くと 0 の近くでは、条件が逆になる。p が 1 のときだけは、どちらも発散する。",
+    "why.finer": "なめらかな関数なら、中点則と台形則はおよそ 4 分の 1、シンプソン則はおよそ 16 分の 1 になる。",
+    "why.simpson": "シンプソン則は曲がり方まで合わせるので、同じ点の数でも、なめらかな関数ではずっと正確になる。",
+    "legend": "青い部分が、計算した面積。",
+    "ideal": "遠くは 1000000 まで、0 の近くは 0.000001 までしか計算していない。収束するかどうかは、式で判断している。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.outer.title": "無限に続く区間",
+    "exercise.outer.description": "まず収束するかを調べる。",
+    "exercise.outer.prompt": "{c}/x^{p} を、1 から無限に遠くまで積分した値は？",
+    "exercise.outer.hint1": "p と 1 を比べる。",
+    "exercise.outer.hint2": "遠くまでの積分は、速く小さくなるほど収束しやすい。",
+    "exercise.outer.hint3": "収束するなら、極限をとって値を求める。",
+    "exercise.outer.mistake.wrong": "収束する条件が、0 の近くの場合と逆になっている。",
+    "exercise.outer.mistake.flip": "割るところと掛けるところが違う。",
+    "exercise.outer.mistake.plus": "p から 1 を引くところを、足している。",
+    "exercise.inner.title": "0 の近くの積分",
+    "exercise.inner.description": "まず収束するかを調べる。",
+    "exercise.inner.prompt": "{c}/x^{p} を、0 から 1 まで積分した値は？",
+    "exercise.inner.hint1": "0 で値が無限に大きくなる。端を少しずらして考える。",
+    "exercise.inner.hint2": "0 の近くの積分は、ゆるやかに大きくなるほど収束しやすい。",
+    "exercise.inner.hint3": "収束するなら、極限をとって値を求める。",
+    "exercise.inner.mistake.wrong": "収束する条件が、遠くまでの場合と逆になっている。",
+    "exercise.inner.mistake.flip": "割るところと掛けるところが違う。",
+    "exercise.inner.mistake.plus": "1 から p を引くところを、足している。",
+    "exercise.trapezoid.title": "台形則",
+    "exercise.trapezoid.description": "両端だけ半分にする。",
+    "exercise.trapezoid.prompt": "等しい間かく {h} で測った値が、順に {ys} だった。台形則で求めた積分の値は？",
+    "exercise.trapezoid.hint1": "となり合う 2 つの値で、台形を作る。",
+    "exercise.trapezoid.hint2": "途中の値は 2 回使われる。両端は 1 回だけ。",
+    "exercise.trapezoid.hint3": "両端の和の半分と、途中の和を足して、間かくを掛ける。",
+    "exercise.trapezoid.mistake.ends": "両端の値を半分にしていない。",
+    "exercise.trapezoid.mistake.left": "右の端の値を使っていない。",
+    "exercise.trapezoid.mistake.width": "間かくを掛けていない。",
+    "exercise.simpson.title": "シンプソン則",
+    "exercise.simpson.description": "1・4・2・4・1 で足す。",
+    "exercise.simpson.prompt": "等しい間かく {h} で測った値が、順に {ys} だった。シンプソン則で求めた積分の値は？",
+    "exercise.simpson.hint1": "両端は 1 倍、すぐ内側は 4 倍。",
+    "exercise.simpson.hint2": "真ん中は、2 つの組に共通なので 2 倍。",
+    "exercise.simpson.hint3": "間かくを 3 で割ったものを掛ける。",
+    "exercise.simpson.mistake.flat": "台形則の値になっている。",
+    "exercise.simpson.mistake.swap": "4 倍と 2 倍が逆になっている。",
+    "exercise.simpson.mistake.third": "3 で割っていない。",
+    "exercise.order.title": "誤差の減り方",
+    "exercise.order.description": "次数を見つけて先を予想する。",
+    "exercise.order.prompt": "ある方法の誤差は、{n} 個に分けると {e1}、{m} 個に分けると {e2} だった。同じ減り方が続くと、{k} 個に分けたときの誤差は、およそいくつ？",
+    "exercise.order.hint1": "分ける数を 2 倍にしたとき、誤差が何分の 1 になったかを求める。",
+    "exercise.order.hint2": "それが 2 の何乗かが、次数になる。",
+    "exercise.order.hint3": "次に、分ける数が何倍になるかを確かめる。",
+    "exercise.order.mistake.linear": "誤差が、分ける数に反比例すると考えている。",
+    "exercise.order.mistake.once": "分ける数の倍率を取り違えている。",
+    "exercise.order.mistake.square": "次数を取り違えている。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 2：3.7 Improper Integrals",
+        "url": "https://openstax.org/books/calculus-volume-2/pages/3-7-improper-integrals",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 2：3.6 Numerical Integration",
+        "url": "https://openstax.org/books/calculus-volume-2/pages/3-6-numerical-integration",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.calculus.integral",
+      "math.calculus.limits"
+    ],
+    "related": [
+      "math.calculus.ode",
+      "math.calculus.taylor"
+    ],
+    "simplifications": [
+      "広義積分は 1/x^p だけを扱う",
+      "区間は、同じ幅に分ける",
+      "誤差は、式で分かる本当の値と比べている"
+    ]
+  }
+}

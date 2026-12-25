@@ -1,0 +1,312 @@
+{
+  "id": "math.calculus.double",
+  "unit": "多変数",
+  "title": "重積分と変数変換",
+  "summary": "たくさんの柱を足して体積に近づける。積分の順序を入れ替えるときの範囲の直し方と、極座標で r を掛ける理由を、図で確かめる。",
+  "goals": [
+    "重積分を、柱の体積の和の極限として説明できる",
+    "三角形の範囲で、積分の順序を入れ替えて範囲を書き直せる",
+    "極座標の小さな一切れの面積を求められる",
+    "r を掛け忘れると何が起きるかを説明できる"
+  ],
+  "terms": [
+    {
+      "term": "重積分",
+      "definition": "平面の範囲の上で、高さを足し合わせる積分。高さが正なら体積になる。"
+    },
+    {
+      "term": "累次積分",
+      "definition": "1 つの変数ずつ、順番に積分すること。"
+    },
+    {
+      "term": "積分の順序",
+      "definition": "どちらの変数で先に積分するか。連続な関数なら、結果は同じになる。"
+    },
+    {
+      "term": "極座標",
+      "definition": "中心からの長さ r と、角度 θ で点を表す方法。"
+    },
+    {
+      "term": "ヤコビアン",
+      "definition": "変数を取りかえたときの、面積の拡大率。極座標では r になる。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "重積分",
+      "expression": "∫ ∫[R]  f(x, y) dx dy = lim Σ f(x_i, y_j) Δx Δy",
+      "meaning": "範囲を限りなく細かく分けたときの極限。",
+      "layout": "\\int \\int_R f(x, y) dx dy = lim \\sum f(x_i, y_j) Δx Δy"
+    },
+    {
+      "name": "三角形の範囲",
+      "expression": "∫[0 〜 a]  (∫[0 〜 x]  f dy) dx = ∫[0 〜 a]  (∫[y 〜 a]  f dx) dy",
+      "meaning": "順序を入れ替えると、範囲の書き方も変わる。",
+      "layout": "\\int_0^a \\paren{\\int_0^x f dy} dx = \\int_0^a \\paren{\\int_y^a f dx} dy"
+    },
+    {
+      "name": "極座標",
+      "expression": "∫ ∫ f dx dy = ∫ ∫ f r dr dθ",
+      "meaning": "r を忘れない。",
+      "layout": "\\int \\int f dx dy = \\int \\int f r dr dθ"
+    },
+    {
+      "name": "一切れの面積",
+      "expression": "ΔA = r Δr Δθ + 1/2 (Δr)^2 Δθ",
+      "meaning": "r は内側の半径。Δr が小さければ、2 つめの項は無視できる。",
+      "layout": "ΔA = r Δr Δθ + \\frac{1}{2} (Δr)^2 Δθ"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "なぜ r を掛けるのか",
+      "body": "同じ角度の幅でも、中心から遠いほど、弧は長くなる。弧の長さは r Δθ なので、一切れの面積は、およそ r Δr Δθ になる。r を忘れると、どの場所の一切れも同じ広さだと考えることになる。"
+    },
+    {
+      "heading": "なぜ順序を入れ替えるのか",
+      "body": "e^(−x^2) は、x で先に積分しようとしても、よく知っている関数では書けない。順序を入れ替えて y で先に積分すると、内側が x e^(−x^2) になり、置換積分で計算できる。"
+    },
+    {
+      "heading": "どこで使うか",
+      "body": "密度を積分すると、板の重さになる。電荷の密度なら、全体の電気の量になる。確率の計算では、極座標を使って、e^(−x^2) を全部の x で積分した値が √π になることを示せる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "柱の和、積分の順序、極座標。"
+    },
+    "solid": {
+      "label": "高さの関数",
+      "help": "長方形の上で積分する。"
+    },
+    "layer": {
+      "label": "積分する関数",
+      "help": "三角形の上で積分する。"
+    },
+    "disc": {
+      "label": "積分する関数",
+      "help": "円の内側で積分する。"
+    },
+    "a": {
+      "label": "大きさ a",
+      "help": "x の幅、三角形の辺、円の半径。"
+    },
+    "b": {
+      "label": "y の幅",
+      "help": "0.5〜2。"
+    },
+    "n": {
+      "label": "分け方",
+      "help": "縦と横を、何個ずつに分けるか。"
+    },
+    "side": {
+      "label": "先に積分する変数",
+      "help": "y が先か、x が先か。"
+    },
+    "t": {
+      "label": "帯の位置",
+      "help": "範囲のどこを切るか。"
+    },
+    "rings": {
+      "label": "輪の数",
+      "help": "半径を何本に分けるか。"
+    },
+    "ring": {
+      "label": "見る輪",
+      "help": "内側から何番目か。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "group.input": "条件",
+    "option.mode.0": "柱の和",
+    "option.mode.1": "積分の順序",
+    "option.mode.2": "極座標",
+    "option.solid.0": "x y",
+    "option.solid.1": "x^2 + y^2",
+    "option.solid.2": "4 − x − y",
+    "option.layer.0": "1（面積）",
+    "option.layer.1": "x y",
+    "option.layer.2": "e^(−x^2)",
+    "option.disc.0": "1（面積）",
+    "option.disc.1": "x^2 + y^2",
+    "option.disc.2": "e^(−x^2 − y^2)",
+    "option.side.0": "y で先に",
+    "option.side.1": "x で先に",
+    "problem.ring": "見る輪の番号が、輪の数より大きい",
+    "preset.pillars": "2 × 2 の柱",
+    "preset.many": "8 × 8 の柱",
+    "preset.product": "x y の柱",
+    "preset.vertical": "縦に切る",
+    "preset.bell": "e^(−x^2)",
+    "preset.horizontal": "横に切る",
+    "preset.polar": "極座標",
+    "preset.area": "円の面積",
+    "result.pillars": "柱の和 {x}、本当の値 {y}\n細かく分けるほど近づく",
+    "result.order": "積分の値 = {x}\nどちらの順序でも同じになる",
+    "result.polar": "積分の値 = {x}\nr を忘れると {y} になってしまう",
+    "step.base.title": "1. 柱の底",
+    "step.base.text": "{h} × {k} = {s}",
+    "step.pillars.title": "2. 柱を足す",
+    "step.pillars.text": "{n} 本で {x}",
+    "step.iterated0.title": "3. 順番に積分",
+    "step.iterated0.text": "a^2 b^2 ÷ 4（a = {a}、b = {b}）\n= {x}",
+    "step.iterated1.title": "3. 順番に積分",
+    "step.iterated1.text": "ab(a^2 + b^2) ÷ 3（a = {a}、b = {b}）\n= {x}",
+    "step.iterated2.title": "3. 順番に積分",
+    "step.iterated2.text": "4ab − ab(a + b) ÷ 2（a = {a}、b = {b}）\n= {x}",
+    "step.error.title": "4. 差",
+    "step.error.text": "{x}",
+    "step.rangey.title": "1. 範囲",
+    "step.rangey.text": "x を止めると、y は 0 から x まで\nx は 0 から {a} まで",
+    "step.rangex.title": "1. 範囲",
+    "step.rangex.text": "y を止めると、x は y から {a} まで\ny は 0 から {a} まで",
+    "step.slicey.title": "2. 1 本の帯",
+    "step.slicey.text": "x = {t} で、y を 0 から {t} まで：{x}",
+    "step.slicex.title": "2. 1 本の帯",
+    "step.slicex.text": "y = {t} で、x を {t} から {a} まで：{x}",
+    "step.hard.title": "注意",
+    "step.hard.text": "この向きでは、内側の積分をよく知っている関数で書けない。ここでは数値で求めた",
+    "step.total.title": "3. 帯を足す",
+    "step.total.text": "{x}",
+    "step.square.title": "範囲を直し忘れると",
+    "step.square.text": "正方形の全部で積分してしまい、{x}",
+    "step.cell.title": "1. 一切れの面積",
+    "step.cell.text": "内側の半径 {r}、幅 {d}、角度 π/6\n正確な面積 {x}",
+    "step.small.title": "2. r Δr Δθ",
+    "step.small.text": "内側の半径を使うと {x}\n真ん中の半径を使うと {y}",
+    "step.polar.title": "3. 全体",
+    "step.polar.text": "{f} × r を、r は 0 から {a}、θ は 0 から 2π まで積分：{x}",
+    "step.forgot.title": "r を忘れると",
+    "step.forgot.text": "{x}",
+    "plot.now.mark": "今の設定",
+    "plot.count.title": "分け方と柱の和",
+    "plot.count.x": "1 辺を分ける数",
+    "plot.count.y": "和",
+    "plot.count.sum": "柱の和",
+    "plot.count.exact": "本当の値",
+    "plot.slice.title": "帯 1 本ぶんの値",
+    "plot.slice.y": "内側の積分",
+    "plot.slice.line": "内側の積分",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "board.pillars": "柱の和",
+    "board.exact": "本当の値",
+    "board.error": "差",
+    "board.firsty": "y で先に積分（縦の帯）",
+    "board.firstx": "x で先に積分（横の帯）",
+    "board.inner": "内側の範囲",
+    "board.outer": "外側の範囲",
+    "board.slice": "の帯の値",
+    "board.total": "積分の値",
+    "board.square": "範囲を直さず、正方形で積分すると",
+    "board.radius": "半径",
+    "board.cell": "黄色の一切れの面積",
+    "board.true": "正確な面積",
+    "board.forgot": "r を忘れると",
+    "fact.error": "差 {x}",
+    "fact.volume": "本当の値 {x}",
+    "fact.total": "積分の値 {x}",
+    "fact.slice": "帯の値 {x}",
+    "fact.cell": "一切れの面積 {x}",
+    "predict.finer": "縦も横も、2 つずつ多く分ける。本当の値との差はどうなる？",
+    "predict.wide": "x の幅を 2 倍にする。x y を積分した本当の値はどうなる？",
+    "predict.order": "先に積分する変数を入れ替える。積分の値はどうなる？",
+    "predict.slice": "帯を、大きいほうへ動かす。帯 1 本ぶんの値はどうなる？",
+    "predict.outer": "となりの輪に移る。一切れの面積はどうなる？",
+    "predict.disc": "半径を 2 倍にする。円の面積はどうなる？",
+    "why.finer": "細かく分けるほど、柱の上の平らな面が、曲面に近づく。x y や平らな面では、真ん中の高さがちょうど平均になるので、はじめから差が 0。",
+    "why.wide": "x の範囲が 2 倍になり、そこでの x の平均も 2 倍になる。だから 4 倍になる。",
+    "why.order": "同じ体積を、縦に切って足すか、横に切って足すかの違いだけ。範囲を正しく直せば、値は変わらない。",
+    "why.slice": "縦の帯は、右へ行くほど長くなる。横の帯は、上へ行くほど短くなる。関数の値の変わり方も合わせて考える。",
+    "why.outer": "角度の幅が同じでも、外側ほど弧が長い。だから、外側の一切れのほうが広い。",
+    "why.disc": "r を掛けて積分するので、面積は半径の 2 乗に比例する。",
+    "legend": "青い柱は、真ん中の高さで作っている。黄色は、今見ている一切れ。",
+    "ideal": "柱は 12 × 12 まで。連続な関数だけを扱う。円は、角度を 12 に分けて描いている。",
+    "exercise.legend": "図は使わず、式で考える。",
+    "exercise.rectangle.title": "長方形の上の積分",
+    "exercise.rectangle.description": "1 つずつ積分する。",
+    "exercise.rectangle.prompt": "f(x, y) = x^2 + y^2 を、x が 0 から {a}、y が 0 から {b} の長方形で積分した値は？",
+    "exercise.rectangle.hint1": "x を止めて、y で先に積分する。",
+    "exercise.rectangle.hint2": "x^2 の項には、y の幅が掛かる。",
+    "exercise.rectangle.hint3": "残った式を、x で積分する。",
+    "exercise.rectangle.mistake.third": "2 乗を積分するときに、3 で割っていない。",
+    "exercise.rectangle.mistake.single": "もう 1 つの変数の幅を掛けていない。",
+    "exercise.rectangle.mistake.product": "足し算の式を、掛け算の式として積分している。",
+    "exercise.pillars.title": "柱の和",
+    "exercise.pillars.description": "底の面積 × 高さを足す。",
+    "exercise.pillars.prompt": "f(x, y) = x^2 + y^2 を、1 辺 {a} の正方形（x も y も 0 から {a} まで）で積分する。縦も横も {n} 等分し、ますの真ん中の高さで柱を作ると、体積の和は？",
+    "exercise.pillars.hint1": "ますの真ん中の座標を、全部求める。",
+    "exercise.pillars.hint2": "それぞれの高さを足す。",
+    "exercise.pillars.hint3": "ます 1 つの面積を掛ける。",
+    "exercise.pillars.mistake.exact": "細かく分けた極限の値になっている。",
+    "exercise.pillars.mistake.area": "ますの面積の掛け方を確かめる。",
+    "exercise.pillars.mistake.corner": "真ん中ではなく、左下の角の高さを使っている。",
+    "exercise.triangle.title": "三角形の上の積分",
+    "exercise.triangle.description": "範囲を先に書く。",
+    "exercise.triangle.prompt": "f(x, y) = {p}x + {q}y を、y が 0 から x まで、x が 0 から {a} までの三角形で積分した値は？",
+    "exercise.triangle.hint1": "内側は、y で 0 から x まで積分する。",
+    "exercise.triangle.hint2": "x の項は x^2 に、y の項は x^2/2 になる。",
+    "exercise.triangle.hint3": "残りを x で積分する。",
+    "exercise.triangle.mistake.swap": "x と y の範囲が逆になっている。",
+    "exercise.triangle.mistake.square": "正方形の全部で積分している。",
+    "exercise.triangle.mistake.plain": "内側の積分で、x の項と y の項の係数が違うことを忘れている。",
+    "exercise.polar.title": "円の内側の積分",
+    "exercise.polar.description": "極座標に直して r を掛ける。",
+    "exercise.polar.prompt": "f(x, y) = x^2 + y^2 を、中心が原点、半径 {a} の円の内側で積分した値は？",
+    "exercise.polar.hint1": "x^2 + y^2 を、r で表す。",
+    "exercise.polar.hint2": "小さな面積は r dr dθ になる。",
+    "exercise.polar.hint3": "r で積分した後、θ を 1 周ぶん積分する。",
+    "exercise.polar.mistake.forgot": "r を掛け忘れている。",
+    "exercise.polar.mistake.quarter": "θ の範囲が、半周ぶんになっている。",
+    "exercise.polar.mistake.power": "r の積分で、4 で割っていない。",
+    "exercise.cell.title": "一切れの面積の差",
+    "exercise.cell.description": "扇形の面積の引き算をする。",
+    "exercise.cell.prompt": "内側の半径 {r}、幅 Δr = {d}、角度 {t}° の、扇形の輪の一切れがある。正確な面積は、r Δr Δθ（Δθ はラジアン）よりどれだけ大きい？",
+    "exercise.cell.hint1": "扇形の面積は、半径の 2 乗 × 角度 ÷ 2。",
+    "exercise.cell.hint2": "外側の扇形から、内側の扇形を引く。",
+    "exercise.cell.hint3": "そこから r Δr Δθ を引く。",
+    "exercise.cell.mistake.half": "扇形の面積の 1/2 を忘れている。",
+    "exercise.cell.mistake.main": "差ではなく、r Δr Δθ の値になっている。",
+    "exercise.cell.mistake.angle": "角度の幅を掛けていない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "OpenStax Calculus Volume 3：5.1 Double Integrals over Rectangular Regions",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/5-1-double-integrals-over-rectangular-regions",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 3：5.2 Double Integrals over General Regions",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/5-2-double-integrals-over-general-regions",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 3：5.3 Double Integrals in Polar Coordinates",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/5-3-double-integrals-in-polar-coordinates",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "OpenStax Calculus Volume 3：5.7 Change of Variables in Multiple Integrals",
+        "url": "https://openstax.org/books/calculus-volume-3/pages/5-7-change-of-variables-in-multiple-integrals",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.calculus.integral",
+      "math.calculus.partial"
+    ],
+    "related": [
+      "math.calculus.numerical"
+    ],
+    "simplifications": [
+      "範囲は、長方形・三角形・円だけ",
+      "変数変換は、極座標だけを図にする",
+      "一切れの角度は π/6 に固定"
+    ]
+  }
+}

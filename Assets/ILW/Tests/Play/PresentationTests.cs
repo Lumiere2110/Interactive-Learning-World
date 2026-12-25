@@ -173,6 +173,9 @@ namespace ILW.Tests.Play
             StringAssert.Contains("機密性", CampusBuilder.BlackboardFormula(Subject.Information, "情報セキュリティ"));
             StringAssert.Contains("鍵", CampusBuilder.BlackboardFormula(Subject.Information, "暗号"));
             StringAssert.Contains("多層防御", CampusBuilder.BlackboardFormula(Subject.Information, "安全な設計"));
+            StringAssert.Contains("lim", CampusBuilder.BlackboardFormula(Subject.Mathematics, "微分"));
+            StringAssert.Contains("∫", CampusBuilder.BlackboardFormula(Subject.Mathematics, "積分"));
+            StringAssert.Contains("∇", CampusBuilder.BlackboardFormula(Subject.Mathematics, "多変数"));
             StringAssert.Contains("ド・モルガン", CampusBuilder.BlackboardFormula(Subject.Engineering, "論理回路"));
         }
     }
