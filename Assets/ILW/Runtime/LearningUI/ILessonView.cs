@@ -98,7 +98,7 @@ namespace ILW.LearningUI
         public void RecordPrediction(bool hit) { }
     }
 
-    [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
+    [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public sealed class LessonViewAttribute : Attribute
     {
         public LessonViewAttribute(string lessonId) { LessonId = lessonId; }
@@ -117,13 +117,15 @@ namespace ILW.LearningUI
                          .Where(a => a.GetName().Name.StartsWith(AssemblyPrefix, StringComparison.Ordinal)))
                 foreach (var type in asm.GetTypes())
                 {
-                    var attr = type.GetCustomAttribute<LessonViewAttribute>();
-                    if (attr == null) continue;
-                    if (!typeof(ILessonView).IsAssignableFrom(type) || type.IsAbstract)
-                        throw new InvalidOperationException(type.FullName + " に [LessonView] があるが ILessonView を実装していない。");
-                    if (map.ContainsKey(attr.LessonId))
-                        throw new InvalidOperationException("教材 \"" + attr.LessonId + "\" の画面が2つある：" + map[attr.LessonId].FullName + " と " + type.FullName);
-                    map.Add(attr.LessonId, type);
+                    // 1 つの画面が、いくつもの教材を受け持ってよい（図を教材の側で決めている教材）
+                    foreach (var attr in type.GetCustomAttributes<LessonViewAttribute>())
+                    {
+                        if (!typeof(ILessonView).IsAssignableFrom(type) || type.IsAbstract)
+                            throw new InvalidOperationException(type.FullName + " に [LessonView] があるが ILessonView を実装していない。");
+                        if (map.ContainsKey(attr.LessonId))
+                            throw new InvalidOperationException("教材 \"" + attr.LessonId + "\" の画面が2つある：" + map[attr.LessonId].FullName + " と " + type.FullName);
+                        map.Add(attr.LessonId, type);
+                    }
                 }
             return map;
         }

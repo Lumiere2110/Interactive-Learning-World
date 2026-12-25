@@ -1,0 +1,20 @@
+{
+    "name": "ILW.LessonViews.Sketches",
+    "rootNamespace": "ILW.LessonViews.Sketches",
+    "references": [
+        "ILW.Learning.Core",
+        "ILW.Assessment",
+        "ILW.Save",
+        "ILW.Experiments",
+        "ILW.Sketches",
+        "ILW.ExperimentUI",
+        "ILW.DiagramBoard",
+        "ILW.Lessons.Eng.Electric",
+        "ILW.Visualization",
+        "ILW.LearningUI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

@@ -1,0 +1,285 @@
+{
+  "id": "eng.semiconductor.diode",
+  "unit": "半導体",
+  "title": "半導体とダイオード",
+  "summary": "P 型と N 型の半導体をつないだダイオードは、電流をほぼ一方向にだけ流す。電圧と電流の関係から回路の動作点を求め、交流を直流に近づける整流回路のしくみを波形で確かめる。",
+  "goals": [
+    "PN 接合と空乏層の働きから、順方向と逆方向の違いを説明できる",
+    "ダイオードの特性と負荷線の交点から、動作点を求められる",
+    "半波整流とブリッジ全波整流の、電流の通り道と出力の最大値を説明できる",
+    "平滑コンデンサのリプルを近似式で見積もり、その近似が合う条件を説明できる"
+  ],
+  "terms": [
+    {
+      "term": "P 型・N 型半導体",
+      "definition": "ごく少量の不純物を加えた半導体。N 型は動ける自由電子が多く、P 型は電子の抜けた穴（正孔）が多い。"
+    },
+    {
+      "term": "空乏層",
+      "definition": "P 型と N 型の境目にできる、動ける電子や正孔がほとんど無い層。電圧の壁になる。"
+    },
+    {
+      "term": "順方向",
+      "definition": "P 側（アノード）の電圧を N 側（カソード）より高くする向き。壁が低くなり、電流が急に増える。"
+    },
+    {
+      "term": "逆方向",
+      "definition": "N 側の電圧を高くする向き。壁が高くなり、ごくわずかな電流しか流れない。"
+    },
+    {
+      "term": "負荷線",
+      "definition": "電源と抵抗だけで決まる、電圧と電流の関係の直線。"
+    },
+    {
+      "term": "動作点",
+      "definition": "部品の特性の曲線と負荷線の交点。実際の電圧と電流を表す。"
+    },
+    {
+      "term": "整流",
+      "definition": "向きの変わる交流を、一方向の電流に直すこと。"
+    },
+    {
+      "term": "リプル",
+      "definition": "平滑した後にも残る、周期的な電圧の揺れ。この教材では最大と最小の差で表す。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "ショックレーの式",
+      "expression": "I = I_S (e^V_D/(n V_T) - 1)",
+      "meaning": "I_S は逆方向飽和電流、n は 1〜2 の係数、V_T = kT/q は熱電圧（300 K で約 25.9 mV）。逆方向の降伏は表さない。",
+      "layout": "I = I_S \\paren{e^{\\frac{V_D}{n V_T}} - 1}"
+    },
+    {
+      "name": "負荷線",
+      "expression": "I = (V - V_D)/R",
+      "meaning": "電源 V、抵抗 R、ダイオードを直列につないだとき。",
+      "layout": "I = \\frac{V - V_D}{R}"
+    },
+    {
+      "name": "0.7 V の近似",
+      "expression": "I ≈ (V - 0.7)/R",
+      "meaning": "シリコンのダイオードが十分に導通しているとき。V が 0.7 V より十分大きいほどよく合う。",
+      "layout": "I ≈ \\frac{V - 0.7}{R}"
+    },
+    {
+      "name": "整流の出力の最大値",
+      "expression": "V_(半波) = V_p - 0.7 , V_(全波) = V_p - 1.4",
+      "meaning": "V_p は交流の最大値。ブリッジ全波では、電流がダイオードを 2 個通る。",
+      "layout": "V_{半波} = V_p - 0.7 , V_{全波} = V_p - 1.4"
+    },
+    {
+      "name": "リプルの近似",
+      "expression": "V_r ≈ I/(f C)",
+      "meaning": "I は負荷の電流、f は出力の山の周波数（全波では電源の 2 倍）。リプルが小さいときだけ合う。",
+      "layout": "V_r ≈ \\frac{I}{f C}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "電圧の壁",
+      "body": "境目では、N 型の電子と P 型の正孔がたがいに広がって結びつき、動ける粒の無い空乏層ができる。残ったイオンが作る電界が、それ以上の広がりを止める。順方向の電圧はこの壁を低くし、こえられる粒の数が指数関数的に増える。逆方向では壁が高くなり、流れるのは熱でできたわずかな粒だけになる。"
+    },
+    {
+      "heading": "LED に抵抗が必要な理由",
+      "body": "ダイオードは、電圧が 0.1 V 増えるだけで電流が何十倍にもなる。電源に直接つなぐと電流を抑えるものが無く、壊れる。直列の抵抗が電流を決める。"
+    },
+    {
+      "heading": "近似式が大きめになる理由",
+      "body": "近似式は、電流が一定のまま山から山までずっと放電すると考える。実際は電圧が下がると電流も減り、次の山の手前で充電が始まるので、本当のリプルは近似より小さい。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "電圧と電流の関係か、整流回路か。"
+    },
+    "v": {
+      "label": "電源の電圧",
+      "help": "−5.0〜5.0 V。負は逆方向。"
+    },
+    "r": {
+      "label": "直列の抵抗",
+      "help": "10〜1000 Ω。"
+    },
+    "vp": {
+      "label": "交流の最大値",
+      "help": "1〜20 V。"
+    },
+    "f": {
+      "label": "交流の周波数",
+      "help": "日本の電源は 50 Hz か 60 Hz。"
+    },
+    "rl": {
+      "label": "負荷の抵抗",
+      "help": "100 Ω〜10 kΩ。"
+    },
+    "c": {
+      "label": "平滑コンデンサ",
+      "help": "0〜2000 μF。0 は「無し」。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "電圧と電流",
+    "option.mode.1": "半波整流",
+    "option.mode.2": "全波整流",
+    "option.f.0": "50 Hz",
+    "option.f.1": "60 Hz",
+    "preset.forward": "順方向 5 V",
+    "preset.low": "0.4 V だけ",
+    "preset.reverse": "逆方向 5 V",
+    "preset.half": "半波整流",
+    "preset.smooth": "半波＋C",
+    "preset.full": "全波整流",
+    "preset.bridge": "全波＋C",
+    "result.on": "順方向：V_D = {vd}、I = {i}",
+    "result.reverse": "逆方向：V_D = {vd}、I = {i}\nほとんど流れない",
+    "result.small": "順方向だが電圧が足りない：V_D = {vd}、I = {i}",
+    "result.rectifier": "出力の最大 {top}、リプル {ripple}\n平均 {mean}",
+    "step.line.title": "1. 負荷線",
+    "step.line.text": "電源 {v}、抵抗 {r}\nV_D = 0 のときの電流の大きさは {i}",
+    "step.shockley.title": "2. 特性との交点",
+    "step.shockley.text": "I = 10^−14 × (e^(V_D ÷ V_T) − 1) と負荷線の交点を求めると\nV_D = {vd}、I = {i}",
+    "step.share.title": "3. 電圧の分け方",
+    "step.share.text": "ダイオード {vd} + 抵抗 {vr} = 電源 {v}",
+    "step.approx.title": "4. 0.7 V の近似との比較",
+    "step.approx.text": "(V − 0.7) ÷ R = {i}",
+    "step.off.title": "4. 0.7 V の近似との比較",
+    "step.off.text": "電源が 0.7 V 以下なので、流れないとみなす",
+    "step.top.title": "1. 出力の最大値",
+    "step.top.text": "{vp} − {d}（ダイオード {n}ぶん）= {top}",
+    "step.none.title": "2. 出力",
+    "step.none.text": "交流の最大値が、ダイオードの電圧降下をこえない。出力は 0 V",
+    "step.discharge.title": "2. 放電の速さ",
+    "step.discharge.text": "時定数 R C = {tau}\n出力の山は {f} で、間隔は {t}",
+    "step.ripple.title": "3. リプル",
+    "step.ripple.text": "山と山の間で {low} まで下がる\nリプル = {x}（近似 I ÷ (f C) では {a}）",
+    "step.bare.title": "2. コンデンサなし",
+    "step.bare.text": "出力は毎回 0 V まで下がる。山は {f}",
+    "step.mean.title": "平均",
+    "step.mean.text": "出力の平均 {x}、負荷の電流の平均 {i}",
+    "step.inverse.title": "ダイオードにかかる逆方向の電圧",
+    "step.inverse.text": "最大 {x}。これに耐える部品を選ぶ",
+    "plot.now.mark": "今の設定",
+    "plot.log.title": "順方向の電流を対数で見る",
+    "plot.log.x": "ダイオードの電圧 V_D（V）",
+    "plot.log.y": "log（電流 A）",
+    "plot.log.line": "電流の対数",
+    "plot.ripple.title": "コンデンサの大きさとリプル",
+    "plot.ripple.x": "コンデンサ（μF）",
+    "plot.ripple.y": "リプル（V）",
+    "plot.ripple.exact": "計算した値",
+    "plot.ripple.estimate": "近似 I ÷ (f C)",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.on": "流れる",
+    "choice.off": "ほとんど流れない（逆方向）",
+    "choice.tiny": "ごくわずか（電圧が足りない）",
+    "choice.little": "ほとんど変わらない",
+    "choice.half": "約半分になる",
+    "choice.twice": "約 2 倍になる",
+    "board.diode": "ダイオード",
+    "board.vd": "V_D（V）",
+    "board.id": "電流（{unit}）",
+    "board.load": "黄色の直線は負荷線。交点が動作点",
+    "board.block": "逆方向では、電流は 0 とほぼ区別できない",
+    "board.waves": "水色：電源　橙：出力",
+    "board.ripple": "リプル {x}",
+    "board.one": "電流が通るダイオードは 1 個。負の半分は使わない",
+    "board.two": "電流はいつも 2 個を通る。橙は、電源の上側が＋のときの道",
+    "ask.half": "半波整流",
+    "ask.full": "ブリッジ全波整流",
+    "predict.source": "電源の電圧を上げる。電流はどうなる？",
+    "predict.double": "抵抗を 2 倍にする。ダイオードの電圧はどうなる？",
+    "predict.flip": "電源の向きを逆にする。電流はどうなる？",
+    "predict.addc": "平滑コンデンサを 1000 μF にする。リプルはどうなる？",
+    "predict.load": "負荷の抵抗を半分にする。リプルはどうなる？",
+    "predict.tofull": "ブリッジ全波整流に変える。出力の最大値はどうなる？",
+    "predict.fullripple": "半波整流に変える。リプルはどうなる？",
+    "why.source": "負荷線が右へ平行に動き、交点の電流が増える。",
+    "why.double": "電流はほぼ半分になるが、特性が急なので、電圧は 0.02 V ほどしか変わらない。",
+    "why.flip": "空乏層の壁の高さは、電圧の向きで決まる。P 側が高いときだけ流れる。",
+    "why.addc": "コンデンサが電荷をためておき、電源が低い間も負荷へ流す。",
+    "why.load": "負荷の電流が増えて、放電が速くなる。",
+    "why.tofull": "電流の通るダイオードが 2 個になり、0.7 V 余分に下がる。",
+    "why.fullripple": "山の間隔が 2 倍になり、放電する時間がのびる。",
+    "legend": "電圧と電流：橙の曲線がダイオード、黄の直線が負荷線、水色の点が動作点。整流：水色が電源、橙が出力の波形。",
+    "ideal": "I_S = 10^−14 A、n = 1、温度 300 K とした代表的な値で、実物は部品と温度で大きく変わる。逆方向の電圧が大きいと起こる降伏は扱わない。整流では、導通中の電圧降下を 1 個 0.7 V で一定、電源の抵抗を 0 とする。",
+    "exercise.legend": "図は使わず、式で求める。",
+    "exercise.current.title": "ダイオードの回路の電流",
+    "exercise.current.description": "0.7 V の近似で求める。",
+    "exercise.current.prompt": "{v} の電源、{r} の抵抗、シリコンのダイオードを、順方向に直列につなぐ。ダイオードの電圧を 0.7 V とすると、電流は？",
+    "exercise.current.hint1": "電源の電圧は、ダイオードと抵抗に分かれる。",
+    "exercise.current.hint2": "抵抗にかかる電圧は、電源の電圧から 0.7 V を引いた値。",
+    "exercise.current.hint3": "その電圧を抵抗で割る。",
+    "exercise.current.mistake.nodrop": "ダイオードの 0.7 V を引いていない。",
+    "exercise.current.mistake.plus": "0.7 V を足している。抵抗にかかる電圧は小さくなる。",
+    "exercise.current.mistake.drop": "0.7 V はダイオードの電圧。抵抗の電圧で計算する。",
+    "exercise.state.title": "電流は流れるか",
+    "exercise.state.description": "かかる電圧の向きと大きさから判断する。",
+    "exercise.state.prompt": "シリコンのダイオードと抵抗を直列につなぎ、P 側（アノード）を＋にする向きを正として {v} をかける。電流は？",
+    "exercise.state.hint1": "はじめに向きを見る。負なら逆方向。",
+    "exercise.state.hint2": "順方向でも、0.7 V に比べてずっと小さいと、電流はごくわずか。",
+    "exercise.state.hint3": "順方向で 0.7 V より大きければ流れる。",
+    "exercise.state.mistake.reversed": "P 側の電圧が低い。逆方向なので流れない。",
+    "exercise.state.mistake.small": "電圧の向きと、0.7 V をこえているかを確かめる。",
+    "exercise.state.mistake.over": "順方向か逆方向かと、0.7 V をこえているかを、もう一度確かめる。",
+    "exercise.peak.title": "整流した出力の最大値",
+    "exercise.peak.description": "通るダイオードの数を数える。",
+    "exercise.peak.prompt": "最大値 {vp} の交流を{kind}する。ダイオード 1 個の電圧降下を 0.7 V とすると、出力の最大値は？",
+    "exercise.peak.hint1": "電流の通り道にあるダイオードを数える。",
+    "exercise.peak.hint2": "半波は 1 個、ブリッジ全波は 2 個。",
+    "exercise.peak.hint3": "個数 × 0.7 V を、交流の最大値から引く。",
+    "exercise.peak.mistake.none": "ダイオードの電圧降下を引いていない。",
+    "exercise.peak.mistake.other": "通るダイオードの数が違う。",
+    "exercise.peak.mistake.add": "電圧降下を足している。",
+    "exercise.ripple.title": "リプルを見積もる",
+    "exercise.ripple.description": "近似式 I ÷ (f C) を使う。",
+    "exercise.ripple.prompt": "{f} の交流を{kind}し、{c} のコンデンサで平滑する。負荷の電流が {i} のとき、リプルの近似値は？",
+    "exercise.ripple.hint1": "式は、負荷の電流 ÷（出力の山の周波数 × 容量）。",
+    "exercise.ripple.hint2": "全波では、山の数が電源の 2 倍になる。",
+    "exercise.ripple.hint3": "mA は 0.001 A、μF は 0.000001 F に直す。",
+    "exercise.ripple.mistake.other": "出力の山の周波数が違う。半波は電源と同じ、全波は 2 倍。",
+    "exercise.ripple.mistake.unit": "単位を直すところで 1000 倍ずれている。",
+    "exercise.ripple.mistake.root": "単位を直すところで 10 倍ずれている。",
+    "exercise.frequency.title": "出力の山の周波数",
+    "exercise.frequency.description": "波形の折り返しを考える。",
+    "exercise.frequency.prompt": "{f} の交流を{kind}した出力には、1 秒間に山がいくつある？（Hz で答える）",
+    "exercise.frequency.hint1": "交流の 1 周期には、正の山と負の山が 1 つずつある。",
+    "exercise.frequency.hint2": "半波は正の山だけ、全波は両方の山を使う。",
+    "exercise.frequency.hint3": "使う山の数を、周波数に掛ける。",
+    "exercise.frequency.mistake.same": "全波では、負の山も正の側に折り返される。",
+    "exercise.frequency.mistake.twice": "半波では、負の山は使わない。",
+    "exercise.frequency.mistake.half": "山の数は、電源の周波数より少なくならない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "James M. Fiore「Semiconductor Devices: Theory and Application」：第 2 章 PN 接合とダイオード、第 3 章 整流と平滑",
+        "url": "https://www.dissidents.com/resources/SemiconductorDevices.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST：CODATA 2022 ボルツマン定数 k・電気素量 e",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?k",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "eng.circuit.dc",
+      "eng.circuit.transient"
+    ],
+    "related": [
+      "eng.semiconductor.transistor",
+      "eng.ac.impedance"
+    ],
+    "simplifications": [
+      "ショックレーの式（n = 1、300 K、降伏なし）",
+      "整流では、導通中の電圧降下を 0.7 V で一定とする",
+      "電源と配線の抵抗を 0 とし、つないだ直後の変化は終わっているとする"
+    ]
+  }
+}

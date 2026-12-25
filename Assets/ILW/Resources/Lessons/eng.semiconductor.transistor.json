@@ -1,0 +1,311 @@
+{
+  "id": "eng.semiconductor.transistor",
+  "unit": "半導体",
+  "title": "トランジスタと基本増幅回路",
+  "summary": "小さな電流や電圧で大きな電流を操るトランジスタを、動作点と負荷線で調べる。スイッチとして使う領域と増幅に使う領域を見分け、エミッタ接地回路の利得と波形のくずれを確かめる。",
+  "goals": [
+    "NPN トランジスタの固定バイアス回路で、動作点を求められる",
+    "遮断・能動・飽和（BJT）と、遮断・線形・飽和（MOSFET）を区別できる",
+    "エミッタ接地回路の小信号の電圧利得を計算できる",
+    "出力の波形が切れる理由を、動作点と電源の電圧から説明できる"
+  ],
+  "terms": [
+    {
+      "term": "バイポーラトランジスタ（BJT）",
+      "definition": "ベースの小さな電流で、コレクタの大きな電流を操る部品。この教材では NPN 形を使う。"
+    },
+    {
+      "term": "直流電流増幅率 β",
+      "definition": "能動領域での、コレクタ電流 ÷ ベース電流。部品ごとのばらつきが大きい。"
+    },
+    {
+      "term": "能動領域",
+      "definition": "コレクタ電流がベース電流の β 倍になる領域。増幅に使う。"
+    },
+    {
+      "term": "飽和領域（BJT）",
+      "definition": "コレクタ電流が、電源と抵抗で決まる上限に達した領域。スイッチの「入」に使う。"
+    },
+    {
+      "term": "MOSFET",
+      "definition": "ゲートの電圧で電流を操る部品。直流では、ゲートに電流がほとんど流れない。"
+    },
+    {
+      "term": "しきい値電圧 V_th",
+      "definition": "MOSFET が電流を流し始める、ゲート・ソース間の電圧。"
+    },
+    {
+      "term": "飽和領域（MOSFET）",
+      "definition": "V_DS を変えても電流がほぼ一定の領域。増幅に使う。BJT の「飽和」とは意味が逆に近いので注意。"
+    },
+    {
+      "term": "小信号",
+      "definition": "動作点のまわりの、特性を直線とみなせるほど小さい変化。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "ベース電流",
+      "expression": "I_B = (V_(CC) - 0.7)/R_B",
+      "meaning": "R_B を電源につなぐ固定バイアス。V_BE を 0.7 V とみなす。",
+      "layout": "I_B = \\frac{V_{CC} - 0.7}{R_B}"
+    },
+    {
+      "name": "コレクタ電流",
+      "expression": "I_C = β I_B",
+      "meaning": "能動領域のとき。上限は (V_CC − 0.2) ÷ R_C。",
+      "layout": "I_C = β I_B"
+    },
+    {
+      "name": "コレクタ・エミッタ間の電圧",
+      "expression": "V_(CE) = V_(CC) - I_C R_C",
+      "meaning": "この直線が負荷線。飽和では約 0.2 V とみなす。",
+      "layout": "V_{CE} = V_{CC} - I_C R_C"
+    },
+    {
+      "name": "小信号の電圧利得",
+      "expression": "A_v = - g_m R_C , g_m = I_C/V_T",
+      "meaning": "エミッタ接地。負の記号は、出力が逆向きに振れることを表す。V_T は約 25.9 mV。",
+      "layout": "A_v = - g_m R_C , g_m = \\frac{I_C}{V_T}"
+    },
+    {
+      "name": "MOSFET の電流（飽和領域）",
+      "expression": "I_D = K (V_(GS) - V_(th))^2",
+      "meaning": "V_DS が V_GS − V_th 以上のとき。K を 2 倍で定義し、式に 1/2 を付ける本もある。",
+      "layout": "I_D = K \\paren{V_{GS} - V_{th}}^2"
+    },
+    {
+      "name": "MOSFET の電流（線形領域）",
+      "expression": "I_D = K (2 (V_(GS) - V_(th)) V_(DS) - V_(DS)^2)",
+      "meaning": "V_DS が V_GS − V_th より小さいとき。",
+      "layout": "I_D = K \\paren{2 \\paren{V_{GS} - V_{th}} V_{DS} - V_{DS}^2}"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "固定バイアスの弱点",
+      "body": "同じ型番でも β は 2 倍以上ばらつき、温度でも変わる。固定バイアスでは I_C が β にそのまま比例するので、動作点が大きく動く。実際の回路では、エミッタに抵抗を入れるなどして、β の影響を小さくする。"
+    },
+    {
+      "heading": "スイッチとして使う",
+      "body": "遮断では電流が 0、飽和では電圧が約 0 になる。どちらも電圧 × 電流が小さいので、熱が少ない。確実に飽和させるには、必要な量より多めのベース電流を流す。論理回路は、MOSFET をこの使い方で組み合わせる。"
+    },
+    {
+      "heading": "波形が切れる理由",
+      "body": "出力の電圧は、V_CC より上にも、約 0.2 V より下にも行けない。動作点が片方に寄っていると、そちら側が先に切れる。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "トランジスタの種類と使い方。"
+    },
+    "vcc": {
+      "label": "電源の電圧",
+      "help": "5〜20 V。"
+    },
+    "base": {
+      "label": "ベース抵抗",
+      "help": "つなぐか、切り離すか。"
+    },
+    "rb": {
+      "label": "ベース抵抗 R_B",
+      "help": "10 kΩ〜1 MΩ。"
+    },
+    "rc": {
+      "label": "負荷の抵抗（R_C・R_D）",
+      "help": "100 Ω〜10 kΩ。"
+    },
+    "beta": {
+      "label": "β",
+      "help": "50〜300。"
+    },
+    "vin": {
+      "label": "入力の最大値",
+      "help": "0〜50 mV。"
+    },
+    "vgs": {
+      "label": "ゲート電圧 V_GS",
+      "help": "0〜10 V。"
+    },
+    "vth": {
+      "label": "しきい値 V_th",
+      "help": "1.0〜3.0 V。"
+    },
+    "k": {
+      "label": "係数 K",
+      "help": "1〜10 mA/V^2。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "BJT の動作点",
+    "option.mode.1": "BJT の増幅",
+    "option.mode.2": "MOSFET",
+    "option.base.0": "つなぐ",
+    "option.base.1": "切り離す",
+    "preset.active": "能動",
+    "preset.saturated": "飽和",
+    "preset.cutoff": "遮断",
+    "preset.amplify": "増幅",
+    "preset.clip": "波形が切れる",
+    "preset.mos": "MOS 飽和",
+    "preset.moson": "MOS 線形",
+    "preset.mosoff": "MOS 遮断",
+    "region.b0": "遮断領域",
+    "region.b1": "能動領域",
+    "region.b2": "飽和領域",
+    "region.m0": "遮断領域",
+    "region.m2": "飽和領域（電流が一定）",
+    "region.m3": "線形領域",
+    "result.mos": "{region}\nI_D = {i}、V_DS = {v}",
+    "result.bias": "{region}\nI_C = {i}、V_CE = {v}",
+    "result.amp": "電圧利得 {g}\nV_CE の動作点 {v}、出力の最大値 {x}",
+    "result.clip": "電圧利得 {g}（小信号）\n動作点 {v}。出力の波形が切れて、振れ幅の半分は {x}",
+    "result.noamp": "能動領域ではないので、増幅できない",
+    "step.overdrive.title": "1. しきい値をこえた分",
+    "step.overdrive.text": "V_GS − V_th = {x}",
+    "step.moscut.title": "2. 遮断",
+    "step.moscut.text": "しきい値をこえないので電流は 0。V_DS = {v}",
+    "step.square.title": "2. 飽和領域とみなした電流",
+    "step.square.text": "{k} × ({x})^2 = {i}",
+    "step.mossat.title": "3. 領域の確認",
+    "step.mossat.text": "V_DS = {try} は {x} 以上なので、飽和領域でよい\nI_D = {i}、V_DS = {v}",
+    "step.moslinear.title": "3. 領域の確認",
+    "step.moslinear.text": "飽和とみなすと V_DS = {try} で、{x} より小さい。線形領域の式と負荷線を連立する\nV_DS = {v}、I_D = {i}",
+    "step.open.title": "1. ベース電流",
+    "step.open.text": "ベースを切り離したので 0",
+    "step.ib.title": "1. ベース電流",
+    "step.ib.text": "({v} − 0.7 V) ÷ {r} = {i}",
+    "step.ic.title": "2. β 倍と上限を比べる",
+    "step.ic.text": "{beta} × I_B = {i}\n流せる上限は {max}",
+    "step.isactive.title": "3. 能動領域",
+    "step.isactive.text": "上限より小さいので I_C = {i}\nV_CE = V_CC − I_C R_C = {v}",
+    "step.issat.title": "3. 飽和領域",
+    "step.issat.text": "上限をこえるので I_C = {i} で止まる\nV_CE = {v}",
+    "step.iscut.title": "2. 遮断領域",
+    "step.iscut.text": "I_C = {i}、V_CE = 電源と同じ {v}",
+    "step.noamp.title": "4. 増幅",
+    "step.noamp.text": "入力が変わっても、コレクタ電流が変わらない",
+    "step.gm.title": "4. 相互コンダクタンス",
+    "step.gm.text": "g_m = {i} ÷ 25.9 mV = {g}\nベースから見た抵抗 β ÷ g_m = {rin}",
+    "step.gain.title": "5. 利得",
+    "step.gain.text": "−g_m R_C = {g}\n入力の最大値 {vin} → 直線とみなした出力の最大値 {vout}",
+    "step.clipped.title": "6. 切れるか",
+    "step.clipped.text": "切れない入力の最大値は {max}。今の入力はこれより大きい",
+    "step.clean.title": "6. 切れるか",
+    "step.clean.text": "入力の最大値が {max} までなら切れない",
+    "plot.now.mark": "今の設定",
+    "plot.transfer.title": "ゲート電圧と V_DS",
+    "plot.transfer.x": "V_GS（V）",
+    "plot.transfer.y": "V_DS（V）",
+    "plot.transfer.line": "V_DS",
+    "plot.inout.title": "入力と出力の電圧",
+    "plot.inout.x": "入力（mV）",
+    "plot.inout.y": "V_CE（V）",
+    "plot.inout.line": "電圧利得",
+    "plot.beta.title": "β がばらつくと",
+    "plot.beta.x": "β",
+    "plot.beta.y": "V_CE（V）",
+    "plot.beta.line": "V_CE",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.active": "能動領域",
+    "choice.saturation": "飽和領域",
+    "choice.cutoff": "遮断領域",
+    "choice.linear": "線形領域",
+    "board.load": "黄は負荷線、橙は今の特性",
+    "board.in": "入力（たて ±55 mV）",
+    "board.out": "出力 V_CE",
+    "ask.bjt": "NPN トランジスタで、ベース電流 {ib}、β = {beta}、負荷と電源で決まるコレクタ電流の上限が {max}",
+    "ask.mos": "N チャネル MOSFET で、V_GS = {vgs}、V_th = {vth}、V_DS = {vds}",
+    "predict.beta": "β が 1.5 倍の部品に取りかえる。コレクタ電流はどうなる？",
+    "predict.rcvce": "R_C を大きくする。V_CE はどうなる？",
+    "predict.rcic": "R_C を少し大きくする（能動領域のまま）。コレクタ電流はどうなる？",
+    "predict.connect": "ベース抵抗の接続を変える。V_CE はどうなる？",
+    "predict.gain": "R_C を小さくする。利得の大きさはどうなる？",
+    "predict.vgs": "ゲート電圧を 0.5 V 上げる。ドレイン電流はどうなる？",
+    "predict.mosrd": "R_D を大きくする。ドレイン電流はどうなる？",
+    "why.beta": "能動領域なら β に比例して増える。すでに飽和していれば、上限で止まっているので変わらない。",
+    "why.rcvce": "抵抗での電圧降下 I_C R_C が増え、残りの V_CE が減る。",
+    "why.rcic": "能動領域のコレクタ電流は β I_B で決まり、R_C によらない。",
+    "why.connect": "ベース電流が無いと遮断して V_CE は電源の電圧になり、流すと下がる。",
+    "why.gain": "利得の大きさは g_m R_C。I_C が同じなら R_C に比例する。",
+    "why.vgs": "しきい値をこえていれば、こえた分が増えて電流が増える。こえていなければ 0 のまま。",
+    "why.mosrd": "飽和領域にある間は、電流はゲート電圧だけで決まる。線形領域に入ると減る。",
+    "legend": "左が回路。右は、動作点なら特性の曲線（橙）と負荷線（黄）と動作点（水色の点）、増幅なら入力（水色）と出力（橙）の波形。灰色の曲線は、ベース電流やゲート電圧が違うときの特性。",
+    "ideal": "V_BE = 0.7 V、飽和の V_CE = 0.2 V で一定とし、電圧による電流のわずかな増加（アーリー効果など）は無視する。利得は小信号の直線の式で、入力の最大値が 25.9 mV に近づくと、実際の波形は切れる前からゆがむ。コンデンサの抵抗は 0 とみなす。",
+    "exercise.legend": "図は使わず、式で求める。",
+    "exercise.collector.title": "コレクタ電流を求める",
+    "exercise.collector.description": "固定バイアス、能動領域。",
+    "exercise.collector.prompt": "V_CC = {v}、R_B = {rb}、β = {beta} の固定バイアス回路。V_BE = 0.7 V で能動領域にあるとき、コレクタ電流は？",
+    "exercise.collector.hint1": "先にベース電流を求める。",
+    "exercise.collector.hint2": "R_B にかかる電圧は V_CC − 0.7 V。",
+    "exercise.collector.hint3": "ベース電流を β 倍する。",
+    "exercise.collector.mistake.nodrop": "V_BE の 0.7 V を引いていない。",
+    "exercise.collector.mistake.base": "これはベース電流。β 倍する。",
+    "exercise.collector.mistake.divide": "β で割っている。掛ける。",
+    "exercise.region.title": "どの領域か",
+    "exercise.region.description": "条件を順に確かめる。",
+    "exercise.region.prompt": "{ask} のとき、どの領域で動く？",
+    "exercise.region.hint1": "はじめに遮断かどうかを見る。BJT はベース電流、MOSFET はしきい値で決まる。",
+    "exercise.region.hint2": "BJT：β I_B が上限より小さければ能動、大きければ飽和。",
+    "exercise.region.hint3": "MOSFET：V_DS が V_GS − V_th より大きければ飽和、小さければ線形。",
+    "exercise.region.mistake.wrong": "条件を順に当てはめる。BJT と MOSFET では「飽和」の意味が違うことにも注意する。",
+    "exercise.vce.title": "V_CE を求める",
+    "exercise.vce.description": "負荷線の式を使う。",
+    "exercise.vce.prompt": "V_CC = {v}、R_C = {rc}、I_C = {i} のとき、V_CE は？",
+    "exercise.vce.hint1": "電源の電圧は、R_C とトランジスタに分かれる。",
+    "exercise.vce.hint2": "R_C の電圧降下は I_C × R_C。",
+    "exercise.vce.hint3": "電源の電圧から、電圧降下を引く。",
+    "exercise.vce.mistake.drop": "これは R_C の電圧降下。",
+    "exercise.vce.mistake.none": "R_C の電圧降下を引いていない。",
+    "exercise.vce.mistake.add": "電圧降下を足している。",
+    "exercise.gain.title": "小信号の電圧利得",
+    "exercise.gain.description": "g_m を求めてから計算する。",
+    "exercise.gain.prompt": "エミッタ接地回路で I_C = {i}、R_C = {rc}。V_T = 25.85 mV として、電圧利得は？",
+    "exercise.gain.hint1": "g_m = I_C ÷ V_T。",
+    "exercise.gain.hint2": "利得の大きさは g_m × R_C。",
+    "exercise.gain.hint3": "出力は入力と逆向きに振れるので、負になる。",
+    "exercise.gain.mistake.sign": "向きが逆。入力が上がると電流が増え、出力は下がる。",
+    "exercise.gain.mistake.scale": "kΩ を Ω に直すところで 1000 倍ずれている。",
+    "exercise.gain.mistake.noload": "I_C × R_C を計算している。V_T で割る。",
+    "exercise.mosfet.title": "MOSFET の電流",
+    "exercise.mosfet.description": "飽和領域の 2 乗の式を使う。",
+    "exercise.mosfet.prompt": "K = {k}、V_GS = {vgs}、V_th = {vth} の N チャネル MOSFET が飽和領域にある。I_D = K (V_GS − V_th)^2 とすると、ドレイン電流は？",
+    "exercise.mosfet.hint1": "しきい値をこえた分を求める。",
+    "exercise.mosfet.hint2": "こえた分を 2 乗する。",
+    "exercise.mosfet.hint3": "K を掛ける。",
+    "exercise.mosfet.mistake.linear": "2 乗していない。",
+    "exercise.mosfet.mistake.noth": "しきい値を引いていない。",
+    "exercise.mosfet.mistake.half": "1/2 を掛けている。この問題の K の定義では掛けない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "James M. Fiore「Semiconductor Devices: Theory and Application」：第 4〜7 章 BJT、第 12 章 MOSFET（式 12.5、12.6）",
+        "url": "https://www.dissidents.com/resources/SemiconductorDevices.pdf",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "NIST：CODATA 2022 ボルツマン定数 k・電気素量 e",
+        "url": "https://physics.nist.gov/cgi-bin/cuu/Value?k",
+        "checked": "2026-12-25"
+      }
+    ],
+    "prerequisites": [
+      "eng.semiconductor.diode"
+    ],
+    "related": [
+      "eng.semiconductor.opamp",
+      "eng.digital.logic"
+    ],
+    "simplifications": [
+      "V_BE = 0.7 V、飽和の V_CE = 0.2 V で一定とする",
+      "特性の曲線は、電圧による電流のわずかな増加を無視する",
+      "利得は小信号の直線の近似で、周波数による変化は扱わない"
+    ]
+  }
+}

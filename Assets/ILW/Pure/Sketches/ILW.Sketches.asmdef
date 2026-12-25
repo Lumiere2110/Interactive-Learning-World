@@ -1,0 +1,7 @@
+{
+    "name": "ILW.Sketches",
+    "rootNamespace": "ILW.Sketches",
+    "references": ["ILW.Learning.Core", "ILW.Assessment", "ILW.Experiments", "ILW.Plots"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

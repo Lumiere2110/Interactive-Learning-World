@@ -24,7 +24,8 @@ namespace ILW.Tests.Play
         private GameBootstrap game;
         private HashSet<GameObject> before;
         private static readonly string[] Ids = { PropositionLesson.IdText, FunctionLesson.IdText, ModularLesson.IdText, CountingLesson.IdText, ProbabilityLesson.IdText, GraphLesson.IdText, CodeLesson.IdText, AutomatonLesson.IdText,
-            NetworkLesson.IdText, TransientLesson.IdText, ImpedanceLesson.IdText, ResponseLesson.IdText };
+            NetworkLesson.IdText, TransientLesson.IdText, ImpedanceLesson.IdText, ResponseLesson.IdText,
+            DiodeLesson.IdText, TransistorLesson.IdText, OpAmpLesson.IdText, LogicLesson.IdText };
 
         [UnitySetUp]
         public IEnumerator SetUp()

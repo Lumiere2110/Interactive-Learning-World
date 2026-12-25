@@ -852,11 +852,14 @@ namespace ILW.Game
         /// <summary>キャンパスの部屋で開く「実験の教材」（情報数学）。</summary>
         private static IEnumerator CampusLabs(GameBootstrap game, string dir)
         {
+            // -ilw-autoshot-only eng.,math.calculus のように、撮る教材の ID の頭をしぼれる
+            var only = ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-only")?.Split(',');
+            var other = new[] { "math.sets.binary-relation", "eng.circuit.dc", "info.graph.shortest-path" };
             foreach (var room in game.Plan.Rooms)
-                foreach (var id in room.Lessons.Select(l => l.Value).Where(l => (l.StartsWith("math.") && l != "math.sets.binary-relation") || (l.StartsWith("eng.") && l != "eng.circuit.dc")))
+                foreach (var id in room.Lessons.Select(l => l.Value).Where(l => !other.Contains(l) && (only == null || only.Any(o => l.StartsWith(o)))))
                 {
                     game.UseTerminal(game.Campus.TerminalOf(room));
-                    yield return LabLesson(game, dir, id, (id.StartsWith("eng.") ? "47_" + id.Substring(4) : "46_" + id.Substring(5)).Replace('.', '_'));
+                    yield return LabLesson(game, dir, id, (id.StartsWith("eng.") ? "47_" + id.Substring(4) : id.StartsWith("info.") ? "48_" + id.Substring(5) : "46_" + id.Substring(5)).Replace('.', '_'));
                 }
         }
 

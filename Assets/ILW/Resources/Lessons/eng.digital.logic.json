@@ -1,0 +1,333 @@
+{
+  "id": "eng.digital.logic",
+  "unit": "論理回路",
+  "title": "論理回路",
+  "summary": "0 と 1 を扱う回路を、入力だけで出力が決まる組合せ回路と、前の状態を覚える順序回路に分けて調べる。カルノー図での式の簡単化、加算器の桁上げ、フリップフロップとカウンタの動きを、図とタイミング図で確かめる。",
+  "goals": [
+    "カルノー図を使って、3 変数の論理式を簡単にできる",
+    "全加算器をつないだ加算器で、桁上げの伝わり方と「あふれ」を説明できる",
+    "SR ラッチと D フリップフロップの動きを、タイミング図で追える",
+    "n ビットのカウンタが 2^n 回で元に戻る理由を説明できる"
+  ],
+  "terms": [
+    {
+      "term": "組合せ回路",
+      "definition": "今の入力だけで出力が決まる回路。加算器など。"
+    },
+    {
+      "term": "順序回路",
+      "definition": "今の入力と、覚えている状態の両方で出力が決まる回路。カウンタなど。"
+    },
+    {
+      "term": "カルノー図",
+      "definition": "隣り合うマスの入力が 1 桁だけ違うように並べた真理値表。1 のマスを 2 の累乗個の長方形でまとめて、式を簡単にする。"
+    },
+    {
+      "term": "全加算器（FA）",
+      "definition": "A・B と下からの桁上げの 3 つを足して、和 1 桁と上への桁上げを出す回路。桁上げの入力が無いものは半加算器。"
+    },
+    {
+      "term": "ラッチ",
+      "definition": "制御の信号が有効な間、入力がそのまま出力に伝わる記憶回路。"
+    },
+    {
+      "term": "フリップフロップ",
+      "definition": "クロックが変わる瞬間（この教材では立ち上がり）だけ、入力を取りこむ記憶回路。"
+    },
+    {
+      "term": "クロック",
+      "definition": "回路の動きをそろえるための、0 と 1 をくり返す信号。"
+    },
+    {
+      "term": "セットアップ時間",
+      "definition": "正しく取りこむために、クロックが変わる前に入力を一定に保っておく必要のある時間。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "ド・モルガンの法則",
+      "expression": "¬(A · B) = ¬A + ¬B , ¬(A + B) = ¬A · ¬B",
+      "meaning": "· は AND、+ は OR、¬ は NOT。教科書では、文字の上に線を引いて NOT を表すことが多い。",
+      "layout": "¬(A · B) = ¬A + ¬B , ¬(A + B) = ¬A · ¬B"
+    },
+    {
+      "name": "まとめて変数を消す",
+      "expression": "A · B + A · ¬B = A",
+      "meaning": "カルノー図で隣り合う 2 マスをまとめることに当たる。",
+      "layout": "A · B + A · ¬B = A"
+    },
+    {
+      "name": "半加算器",
+      "expression": "S = A ⊕ B , C = A · B",
+      "meaning": "⊕ は XOR（2 つが違うとき 1）。",
+      "layout": "S = A ⊕ B , C = A · B"
+    },
+    {
+      "name": "全加算器",
+      "expression": "S = A ⊕ B ⊕ C_(in) , C_(out) = A · B + C_(in) · (A ⊕ B)",
+      "meaning": "C_in は下の桁からの桁上げ。",
+      "layout": "S = A ⊕ B ⊕ C_{in} , C_{out} = A · B + C_{in} · (A ⊕ B)"
+    },
+    {
+      "name": "2 の補数のあふれ",
+      "expression": "V = C_n ⊕ C_(n-1)",
+      "meaning": "一番上の桁から出る桁上げと、一番上の桁に入る桁上げが違うとき、あふれている。",
+      "layout": "V = C_n ⊕ C_{n-1}"
+    },
+    {
+      "name": "カウンタ",
+      "expression": "Q = k mod 2^n",
+      "meaning": "n ビットのカウンタを 0 から始め、クロックを k 回入れたとき。",
+      "layout": "Q = k mod 2^n"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "端と端も隣",
+      "body": "カルノー図の列は 00・01・11・10 の順で、隣とは 1 桁しか違わない。左端の 00 と右端の 10 も 1 桁違いなので、隣としてまとめてよい。番号の順（00・01・10・11）に並べると、この性質が無くなる。"
+    },
+    {
+      "heading": "NAND だけで何でも作れる",
+      "body": "積の項の和は、ド・モルガンの法則で NAND だけの式に書き直せる。NOT も、NAND の 2 つの入力に同じ信号を入れれば作れる。1 種類の部品だけでどんな論理式も作れるので、回路を作るときに都合がよい。"
+    },
+    {
+      "heading": "桁上げが遅さを決める",
+      "body": "下の桁から順に桁上げが伝わる加算器では、一番長く伝わる場合の時間を待たないと、正しい答えにならない。桁を先に見て桁上げを計算する、速い加算器も使われている。"
+    },
+    {
+      "heading": "桁上げとあふれは別のこと",
+      "body": "符号なしの数では、桁上げが出ると正しい値が 4 桁に入らない。2 の補数で読むと、桁上げが出ても正しいことがあり、出なくても正と正を足して負になることがある。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "見るもの",
+      "help": "はじめの 2 つが組合せ回路、残りが順序回路。"
+    },
+    "table": {
+      "label": "カルノー図（ABC ごとの Y）",
+      "help": "マスを押すと 0 と 1 が変わる。"
+    },
+    "a": {
+      "label": "A",
+      "help": "0〜15。かっこの中は 2 進数。"
+    },
+    "b": {
+      "label": "B",
+      "help": "0〜15。かっこの中は 2 進数。"
+    },
+    "cin": {
+      "label": "一番下への桁上げ",
+      "help": "0 か 1。"
+    },
+    "ff": {
+      "label": "回路",
+      "help": "記憶のしかたの違い。"
+    },
+    "s": {
+      "label": "S（セット）",
+      "help": "1 にすると Q を 1 にする。"
+    },
+    "r": {
+      "label": "R（リセット）",
+      "help": "1 にすると Q を 0 にする。"
+    },
+    "d": {
+      "label": "D（前＝クロック 0、後＝クロック 1）",
+      "help": "6 周期ぶん。"
+    },
+    "n": {
+      "label": "桁の数",
+      "help": "1〜4 ビット。"
+    },
+    "clocks": {
+      "label": "クロックの回数",
+      "help": "0〜40 回。"
+    }
+  },
+  "texts": {
+    "group.setup": "回路",
+    "group.input": "入力",
+    "option.mode.0": "カルノー図",
+    "option.mode.1": "加算器",
+    "option.mode.2": "記憶",
+    "option.mode.3": "カウンタ",
+    "option.cin.0": "0",
+    "option.cin.1": "1",
+    "option.ff.0": "SR ラッチ",
+    "option.ff.1": "D フリップフロップ",
+    "preset.majority": "多数決",
+    "preset.wrap": "端と端",
+    "preset.parity": "まとまらない",
+    "preset.add": "6 + 7",
+    "preset.carry": "桁上げが続く",
+    "preset.latch": "SR ラッチ",
+    "preset.forbidden": "禁止の入力",
+    "preset.dff": "D-FF",
+    "preset.counter": "カウンタ",
+    "result.map": "Y = {x}\n項の数 {n}",
+    "result.add": "和 {s}（{x}）、桁上げ {c}\n2 の補数のあふれ：{o}",
+    "result.store": "最後の Q = {q}",
+    "result.badlatch": "最後の Q = {q}\nS = R = 1 の所がある（使ってはいけない）",
+    "result.count": "{b}（{x}）",
+    "step.canonical.title": "1. まとめない式",
+    "step.canonical.text": "1 の行は {n} 個\nY = {x}",
+    "step.groups.title": "2. まとまり",
+    "step.groups.text": "{x}",
+    "step.minimal.title": "3. 最も簡単な式",
+    "step.minimal.text": "Y = {x}",
+    "step.nand.title": "4. NAND だけの式",
+    "step.nand.text": "Y = {x}",
+    "step.unsigned.title": "符号なしの数として",
+    "step.unsigned.text": "{x}\n4 桁に残るのは {s}、桁上げ {c}（16 の位）",
+    "step.signed.title": "2 の補数として",
+    "step.signed.text": "A = {a}、B = {b}、和 = {s}。正しく表せている",
+    "step.overflow.title": "2 の補数として",
+    "step.overflow.text": "A = {a}、B = {b} なのに、和が {s} になる。−8〜7 に入らない「あふれ」",
+    "step.delay.title": "桁上げの伝わり",
+    "step.delay.text": "桁上げが続けて {n} 段出る。長く続くほど、答えが決まるまで時間がかかる",
+    "step.srrule.title": "決まり",
+    "step.srrule.text": "S = 1 で Q は 1、R = 1 で Q は 0、両方 0 なら前のまま",
+    "step.srlist.title": "時刻ごとの動き",
+    "step.srlist.text": "{x}",
+    "step.srbad.title": "禁止の入力",
+    "step.srbad.text": "S = R = 1 では、Q と ¬Q が両方 0 になる。その後で両方を同時に 0 に戻すと、どちらに落ち着くか決まらない",
+    "step.srgood.title": "禁止の入力",
+    "step.srgood.text": "S と R が同時に 1 になる所は無い",
+    "step.drule.title": "決まり",
+    "step.drule.text": "クロックが 0 から 1 になる瞬間の D を取りこみ、次の立ち上がりまで保つ",
+    "step.dlist.title": "立ち上がりごとの動き",
+    "step.dlist.text": "{x}",
+    "step.dcompare.title": "ラッチとの違い",
+    "step.dcompare.text": "D ラッチは、クロックが 1 の間は D をそのまま通す。今の入力では {n} 個の半周期で出力が違う",
+    "step.modulus.title": "1. 状態の数",
+    "step.modulus.text": "{n} ビットなので 2^{n} = {m} 通り",
+    "step.count.title": "2. 余りを求める",
+    "step.count.text": "{k} を {m} で割った余りは {x}、2 進数で {b}",
+    "step.divide.title": "3. 周波数を分ける",
+    "step.divide.text": "一番上の桁は、クロック {m} 回で 1 周期。周波数は 1/{m} になる",
+    "stage.title": "2^{i} の桁",
+    "stage.text": "A = {a}、B = {b}、下からの桁上げ {c}\n→ 和 {s}、上への桁上げ {o}",
+    "word.none": "1 のマスが無い",
+    "word.cells": "{n} マス",
+    "word.unknown": "不定",
+    "word.constant": "いつも同じ値なので、ゲートはいらない",
+    "word.yes": "あり",
+    "word.no": "なし",
+    "word.edge": "{n} 回目：D = {d} → Q = {d}",
+    "fact.literals": "式の中の文字の数 {n}",
+    "board.edge": "左端と右端も隣どうし",
+    "board.adder": "水色：A と B　橙：和　赤：桁上げ",
+    "board.carry": "桁上げ",
+    "board.overflow": "あふれ",
+    "board.fits": "正しい",
+    "board.clock": "クロック",
+    "board.edges": "立ち上がりで取りこむ",
+    "board.clk": "CLK",
+    "board.latch": "ラッチなら",
+    "board.counts": "クロック {a} 回目〜{b} 回目の後の値（左から右へ）",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.zero": "0 になる",
+    "choice.one": "1 になる",
+    "choice.neither": "どちらも起こらない",
+    "choice.carry": "桁上げだけ",
+    "choice.overflow": "あふれだけ",
+    "choice.both": "両方とも起こる",
+    "change.cell": "ABC = {row} の Y：{a} → {b}",
+    "change.time": "{name} の {t}：{a} → {b}",
+    "predict.terms": "1 のマスを増やす。最も簡単な式の、文字の数はどうなる？",
+    "predict.carryin": "一番下への桁上げを変える。4 桁からの桁上げは？",
+    "predict.operand": "B の一番上の桁を変える。桁上げと、2 の補数のあふれは？",
+    "predict.reset": "最後に R を 1 にする。最後の Q は？",
+    "predict.latchset": "t7 で S を 1 にする。最後の Q は？",
+    "predict.late": "6 回目のクロックが 1 の間に、D を変える。最後の Q は？",
+    "predict.early": "6 回目の立ち上がりの直前の D を変える。最後の Q は？",
+    "predict.clock": "クロックをもう 1 回入れる。値はどうなる？",
+    "predict.around": "クロックをさらに 16 回入れる。値はどうなる？",
+    "why.terms": "1 が増えると、より大きくまとめられて式が短くなることも、新しい項が必要になって長くなることもある。",
+    "why.carryin": "一番下の 1 が、桁上げを次々に伝えるかどうかで決まる。",
+    "why.operand": "桁上げは合計が 16 以上のとき、あふれは 2 の補数で −8〜7 をこえたときに起こる。",
+    "why.reset": "S = 0、R = 1 なので、前の値によらず Q は 0 になる。",
+    "why.latchset": "t7 でいったん 1 になっても、t8 の R = 1 で 0 に戻る。最後に効いた入力で決まる。",
+    "why.late": "立ち上がりの後で D が変わっても、次の立ち上がりまで取りこまない。",
+    "why.early": "立ち上がりの直前の D が、そのまま Q になる。",
+    "why.clock": "1 増える。すべての桁が 1 のときだけ、0 に戻る。",
+    "why.around": "4 ビットは 16 回で元に戻る。桁の数が少なくても、16 はその状態の数の倍数。",
+    "legend": "カルノー図は、同じ色の枠が 1 つの項を表す。最も簡単な式が 2 通り以上ある表では、そのうちの 1 つを出す。タイミング図は、左から右へ時間が進み、上が 1、下が 0。赤い点線は「どちらになるか決まらない」。",
+    "ideal": "ゲートの遅れは 0 とし、信号はちょうど 0 か 1 とする。実際の回路では遅れがあり、入力がそろわない短い間に、まちがった値（ハザード）が出ることがある。クロックの直前直後に入力が変わると、正しく取りこめないことがある。",
+    "exercise.legend": "図は使わず、表や式で考える。",
+    "exercise.simplify.title": "論理式を簡単にする",
+    "exercise.simplify.description": "カルノー図でまとめる。",
+    "exercise.simplify.prompt": "ABC が次の組のときだけ Y = 1 になる：{rows}\n最も簡単な式は？",
+    "exercise.simplify.hint1": "カルノー図に 1 を書き入れる。列は 00・01・11・10 の順。",
+    "exercise.simplify.hint2": "1 のマスを、できるだけ大きな 1・2・4・8 個の長方形でまとめる。端と端も隣。",
+    "exercise.simplify.hint3": "まとまりの中で変わらない変数だけが、項に残る。",
+    "exercise.simplify.mistake.canonical": "正しい関数だが、まだまとめられる。",
+    "exercise.simplify.mistake.partial": "1 になるはずの行が足りない。",
+    "exercise.simplify.mistake.flip": "NOT の付け方が違う。0 のまま変わらない変数に ¬ を付ける。",
+    "exercise.add.title": "4 桁の加算器の出力",
+    "exercise.add.description": "はみ出した桁の扱いに注意する。",
+    "exercise.add.prompt": "4 桁の加算器に A = {a}、B = {b} を入れる（下からの桁上げは 0）。4 桁の和の出力は？",
+    "exercise.add.hint1": "右の桁から順に、桁上げも入れて足す。",
+    "exercise.add.hint2": "1 + 1 は、和が 0 で桁上げが 1。",
+    "exercise.add.hint3": "5 桁目は桁上げの出力に出る。和には 4 桁だけが残る。",
+    "exercise.add.mistake.wide": "5 桁目は和ではなく、桁上げの出力に出る。",
+    "exercise.add.mistake.digit": "桁上げを足していない（桁ごとの XOR になっている）。",
+    "exercise.add.mistake.carry": "桁ごとの OR になっている。",
+    "exercise.overflow.title": "桁上げとあふれを見分ける",
+    "exercise.overflow.description": "同じ計算を 2 通りに読む。",
+    "exercise.overflow.prompt": "4 桁の加算器に A = {a}、B = {b} を入れる。一番上からの桁上げと、2 の補数として読んだときのあふれは？",
+    "exercise.overflow.hint1": "符号なしの数として足し、16 以上なら桁上げが出る。",
+    "exercise.overflow.hint2": "2 の補数では、一番上の桁が 1 なら、16 を引いた負の数になる。",
+    "exercise.overflow.hint3": "2 の補数として足した結果が −8〜7 に入らなければ、あふれ。",
+    "exercise.overflow.mistake.wrong": "符号なしの合計が 16 以上かと、2 の補数の合計が −8〜7 に入るかを、別々に確かめる。",
+    "exercise.flipflop.title": "D フリップフロップの出力",
+    "exercise.flipflop.description": "取りこむ瞬間だけを見る。",
+    "exercise.flipflop.prompt": "立ち上がりで動く D フリップフロップがある。立ち上がりの直前の D が、順に {d} だった。それぞれの立ち上がりの直後の Q は？",
+    "exercise.flipflop.hint1": "D フリップフロップは、立ち上がりの瞬間の D を取りこむ。",
+    "exercise.flipflop.hint2": "次の立ち上がりまでは、値を保つ。",
+    "exercise.flipflop.hint3": "直後の Q は、直前の D と同じになる。",
+    "exercise.flipflop.mistake.late": "1 回分遅れている。これは立ち上がりの直前の Q。",
+    "exercise.flipflop.mistake.flip": "0 と 1 が逆。これは ¬Q。",
+    "exercise.flipflop.mistake.copy": "D が 1 のたびに反転する動き（T フリップフロップ）になっている。",
+    "exercise.counter.title": "カウンタの値",
+    "exercise.counter.description": "余りで求める。",
+    "exercise.counter.prompt": "0 から始まる {n} ビットの 2 進カウンタに、クロックを {k} 回入れた。カウンタの値は（10 進数で）？",
+    "exercise.counter.hint1": "状態の数は 2 の「桁の数」乗。",
+    "exercise.counter.hint2": "その回数ごとに 0 に戻る。",
+    "exercise.counter.hint3": "回数を状態の数で割った余りを求める。",
+    "exercise.counter.mistake.real": "桁の数で表せる範囲をこえている。",
+    "exercise.counter.mistake.off": "1 回ずれている。",
+    "exercise.counter.mistake.limit": "割る数が違う。0 も 1 つの状態なので、最大の値に 1 を足した数で割る。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "MIT OpenCourseWare 6.004 Computation Structures：4 組合せ回路",
+        "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c4/",
+        "checked": "2026-12-26"
+      },
+      {
+        "name": "MIT OpenCourseWare 6.004 Computation Structures：5 順序回路",
+        "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c5/",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "math.logic.propositional",
+      "eng.semiconductor.transistor"
+    ],
+    "related": [
+      "math.language.automata",
+      "math.number.modular"
+    ],
+    "simplifications": [
+      "ゲートの遅れを 0 とする",
+      "信号は 0 か 1 のどちらかで、途中の電圧は考えない",
+      "3 変数のカルノー図と 4 桁までの回路に限る"
+    ]
+  }
+}

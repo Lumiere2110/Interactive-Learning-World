@@ -24,7 +24,7 @@ namespace ILW.Tests.Play
             CollectionAssert.AreEquivalent(
                 new[]
                 {
-                    "math.sets.binary-relation", "math.logic.propositional", "math.logic.quantifiers-functions", "math.number.modular", "math.counting.basics", "math.probability.bayes", "math.graph.basics", "math.information.codes", "math.language.automata", "info.graph.shortest-path", "eng.circuit.dc", "eng.circuit.theorems", "eng.circuit.transient", "eng.ac.impedance", "eng.ac.response",
+                    "math.sets.binary-relation", "math.logic.propositional", "math.logic.quantifiers-functions", "math.number.modular", "math.counting.basics", "math.probability.bayes", "math.graph.basics", "math.information.codes", "math.language.automata", "info.graph.shortest-path", "eng.circuit.dc", "eng.circuit.theorems", "eng.circuit.transient", "eng.ac.impedance", "eng.ac.response", "eng.semiconductor.diode", "eng.semiconductor.transistor", "eng.semiconductor.opamp", "eng.digital.logic",
                     "physics.electrostatics.coulomb", "physics.electrostatics.field", "physics.electrostatics.superposition",
                 }.Concat(ILW.EMBuilding.Layout.EMBuildingLayout.FloorLessons.Where(f => f.Key > 1).SelectMany(f => f.Value)),
                 c.Lessons.Select(l => l.Id.Value));

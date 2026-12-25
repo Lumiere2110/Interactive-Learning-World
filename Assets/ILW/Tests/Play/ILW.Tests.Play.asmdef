@@ -42,6 +42,7 @@
         "ILW.Models.Eng",
         "ILW.Lessons.Eng.Circuit",
         "ILW.Lessons.Eng.Electric",
+        "ILW.Sketches",
         "ILW.LessonViews.Eng.Circuit",
         "ILW.LessonViews.Eng.Electric",
         "ILW.Models.Physics",

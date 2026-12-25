@@ -20,13 +20,13 @@ namespace ILW.Tests.Pure.Learning
             return l;
         }
 
-        private static void Prepare(LabLesson l)
+        internal static void Prepare(LabLesson l)
         {
             l.Initialize(new LessonContext());
             l.Load(LessonTestData.Load(l.Id.Value));
         }
 
-        private static IEnumerable<Type> Types() => AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("ILW", StringComparison.Ordinal))
+        internal static IEnumerable<Type> Types() => AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("ILW", StringComparison.Ordinal))
             .SelectMany(a => a.GetTypes()).Where(t => typeof(LabLesson).IsAssignableFrom(t) && !t.IsAbstract).OrderBy(t => t.Name);
 
         internal static IEnumerable<LabLesson> All()

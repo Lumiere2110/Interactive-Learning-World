@@ -1,0 +1,258 @@
+{
+  "id": "eng.semiconductor.opamp",
+  "unit": "半導体",
+  "title": "オペアンプ回路",
+  "summary": "2 つの入力の差を非常に大きく増幅するオペアンプに、出力の一部を戻す負帰還をかける。すると利得が抵抗の比だけで決まる。反転・非反転・ボルテージフォロワ・加算の回路と、出力の限界を確かめる。",
+  "goals": [
+    "仮想短絡を使って、反転・非反転増幅の利得を導ける",
+    "加算回路の出力を、重ね合わせで計算できる",
+    "仮想短絡が成り立つ条件と、成り立たない場合を説明できる",
+    "開ループ利得が有限のときの、理想からのずれを見積もれる"
+  ],
+  "terms": [
+    {
+      "term": "オペアンプ",
+      "definition": "反転入力（−）と非反転入力（+）の電圧の差を、非常に大きく増幅する集積回路。"
+    },
+    {
+      "term": "開ループ利得 A",
+      "definition": "帰還をかけないときの利得。実物では 10^5 くらいのものが多く、周波数が高いと下がる。"
+    },
+    {
+      "term": "負帰還",
+      "definition": "出力の一部を反転入力に戻すこと。出力が増えすぎると、それを抑える向きに働く。"
+    },
+    {
+      "term": "仮想短絡",
+      "definition": "負帰還が働いているとき、2 つの入力の電圧がほぼ等しくなること。実際につながっているわけではない。"
+    },
+    {
+      "term": "飽和",
+      "definition": "出力が、電源の電圧で決まる限界に達して、それ以上変わらないこと。"
+    },
+    {
+      "term": "ボルテージフォロワ",
+      "definition": "出力をそのまま反転入力に戻した、利得 1 の回路。前の回路から電流をほとんど取らずに、電圧を伝える。"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "反転増幅",
+      "expression": "V_o = - R_f/R_1 V_1",
+      "meaning": "V+ を 0 V につなぐ。入力から見た抵抗は R_1。",
+      "layout": "V_o = - \\frac{R_f}{R_1} V_1"
+    },
+    {
+      "name": "非反転増幅",
+      "expression": "V_o = (1 + R_f/R_1) V_1",
+      "meaning": "入力から見た抵抗は非常に大きい。利得は 1 以上。",
+      "layout": "V_o = \\paren{1 + \\frac{R_f}{R_1}} V_1"
+    },
+    {
+      "name": "加算回路（反転形）",
+      "expression": "V_o = - (R_f/R_1 V_1 + R_f/R_2 V_2)",
+      "meaning": "入力ごとの重みを、抵抗で決められる。",
+      "layout": "V_o = - \\paren{\\frac{R_f}{R_1} V_1 + \\frac{R_f}{R_2} V_2}"
+    },
+    {
+      "name": "開ループ利得が有限のとき",
+      "expression": "V_o = V_(理想)/(1 + N/A)",
+      "meaning": "N は、出力が反転入力に戻る割合の逆数。反転・非反転では 1 + R_f/R_1、フォロワでは 1。",
+      "layout": "V_o = \\frac{V_{理想}}{1 + \\frac{N}{A}}"
+    },
+    {
+      "name": "出力の範囲",
+      "expression": "-V_s ≤ V_o ≤ V_s",
+      "meaning": "これをこえる計算結果になると飽和する。実物の限界は、電源の電圧より少し内側のことが多い。",
+      "layout": "-V_s ≤ V_o ≤ V_s"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "なぜ抵抗の比だけで決まるのか",
+      "body": "出力が少しでもずれると、反転入力の電圧が V+ からずれ、その差が大きく増幅されて出力を戻す。A が十分に大きければ、差はほぼ 0 でつり合う。だから、ばらつきの大きい A ではなく、正確に作れる抵抗の比で利得が決まる。"
+    },
+    {
+      "heading": "飽和すると約束が破れる",
+      "body": "仮想短絡は、出力を自由に動かせるときだけ成り立つ。飽和した出力はもう動けないので、2 つの入力の差は 0 に戻らない。計算の最後に、必ず出力が範囲に入っているかを確かめる。"
+    },
+    {
+      "heading": "反転と非反転の使い分け",
+      "body": "反転増幅では、入力から R_1 を通って電流が流れる。抵抗の大きい信号源につなぐと、それだけで電圧が下がる。電流を取りたくないときは、非反転増幅やボルテージフォロワを使う。"
+    }
+  ],
+  "parameters": {
+    "mode": {
+      "label": "回路",
+      "help": "どれも負帰還をかけた回路。"
+    },
+    "v1": {
+      "label": "入力 V_1",
+      "help": "−10.0〜10.0 V。"
+    },
+    "v2": {
+      "label": "入力 V_2",
+      "help": "加算回路の 2 つ目の入力。"
+    },
+    "r1": {
+      "label": "抵抗 R_1",
+      "help": "1〜100 kΩ。"
+    },
+    "r2": {
+      "label": "抵抗 R_2",
+      "help": "1〜100 kΩ。"
+    },
+    "rf": {
+      "label": "帰還抵抗 R_f",
+      "help": "1〜100 kΩ。"
+    },
+    "vs": {
+      "label": "出力の限界",
+      "help": "±5〜±15 V。"
+    },
+    "a": {
+      "label": "開ループ利得 A",
+      "help": "差の電圧を何倍にするか。"
+    }
+  },
+  "texts": {
+    "group.setup": "設定",
+    "option.mode.0": "反転増幅",
+    "option.mode.1": "非反転増幅",
+    "option.mode.2": "フォロワ",
+    "option.mode.3": "加算",
+    "option.a.0": "10^2",
+    "option.a.1": "10^3",
+    "option.a.2": "10^4",
+    "option.a.3": "10^5",
+    "option.a.4": "10^6",
+    "option.a.5": "理想",
+    "preset.inverting": "反転増幅",
+    "preset.noninverting": "非反転増幅",
+    "preset.follower": "フォロワ",
+    "preset.summing": "加算",
+    "preset.saturated": "飽和",
+    "preset.finite": "A が小さい",
+    "result.linear": "出力 {x}\nV+ − V− = {d}",
+    "result.saturated": "出力 {x} で飽和\nV+ − V− = {d}（仮想短絡は成り立たない）",
+    "step.inverting.title": "1. 反転増幅",
+    "step.inverting.text": "利得 −R_f ÷ R_1 = −{rf} ÷ {r1} = {g}\n{v1} を入れると {x}",
+    "step.noninverting.title": "1. 非反転増幅",
+    "step.noninverting.text": "利得 1 + R_f ÷ R_1 = 1 + {rf} ÷ {r1} = {g}\n{v1} を入れると {x}",
+    "step.follower.title": "1. ボルテージフォロワ",
+    "step.follower.text": "利得は 1。出力は {x}",
+    "step.summing.title": "1. 重ね合わせ",
+    "step.summing.text": "V_1 だけの出力 {a}\nV_2 だけの出力 {b}\n合わせて {x}",
+    "step.finite.title": "2. 有限の開ループ利得",
+    "step.finite.text": "A = {a}、N = {n}\n1 + N ÷ A で割って {x}（理想より {e} 小さい）",
+    "step.saturated.title": "出力の範囲",
+    "step.saturated.text": "限界 {vs} をこえるので、{x} で止まる",
+    "step.within.title": "出力の範囲",
+    "step.within.text": "限界 {vs} の内側なので、そのまま {x}",
+    "step.short.title": "仮想短絡の確認",
+    "step.short.text": "V+ = {p}、V− = {m}、差は {d}",
+    "step.noshort.title": "仮想短絡の確認",
+    "step.noshort.text": "V+ = {p}、V− = {m}。差が {d} もあり、仮想短絡は成り立たない",
+    "step.current.title": "帰還抵抗の電流",
+    "step.current.text": "大きさ {i}。オペアンプの入力には流れこまない",
+    "plot.now.mark": "今の設定",
+    "plot.transfer.title": "入力と出力の関係",
+    "plot.transfer.x": "入力 V_1（V）",
+    "plot.transfer.y": "出力（V）",
+    "plot.transfer.line": "出力",
+    "choice.up": "大きくなる",
+    "choice.same": "変わらない",
+    "choice.down": "小さくなる",
+    "choice.plus": "正になる",
+    "choice.minus": "負になる",
+    "choice.zero": "0 になる",
+    "board.range": "出力の範囲",
+    "board.short": "V+ − V− = {d}（ほぼ 0：仮想短絡）",
+    "board.noshort": "V+ − V− = {d}（飽和：仮想短絡は成り立たない）",
+    "predict.rf": "出力の大きさは、何倍になる？",
+    "predict.rfnon": "出力の大きさはどうなる？",
+    "predict.bigger": "入力の大きさをさらに 2 V 増やす。出力の大きさはどうなる？",
+    "predict.supply": "出力の限界を変える。出力の大きさはどうなる？",
+    "predict.sign": "同じ部品で非反転増幅に変える。出力の符号は？",
+    "predict.second": "V_2 を 1 V 上げる。出力はどうなる？",
+    "predict.loop": "開ループ利得を 100 倍にする。出力の大きさはどうなる？",
+    "why.rf": "飽和していなければ、出力は R_f ÷ R_1 に比例する。",
+    "why.rfnon": "利得は 1 + R_f ÷ R_1。R_f を増やせば大きく、減らせば小さくなる。",
+    "why.bigger": "すでに飽和しているので、限界より大きくはならない。",
+    "why.supply": "飽和していなければ、出力は抵抗の比と入力だけで決まる。飽和していれば、限界と一緒に変わる。",
+    "why.sign": "非反転増幅の利得は正なので、出力は入力と同じ符号になる。",
+    "why.second": "V_2 の利得は −R_f ÷ R_2 で負。入力を上げると出力は下がる。",
+    "why.loop": "開ループ利得が大きいほど、理想の値に近づく。",
+    "legend": "緑が帰還の道。下の棒は出力の電圧で、赤い線が出力の限界。その下に、2 つの入力の電圧の差を示す。",
+    "ideal": "オペアンプの入力には電流が流れず、出力の抵抗は 0 とする。実物では、出力の限界は電源の電圧より少し内側にあり、入力のずれ（オフセット電圧）や、周波数が高いと利得が下がる性質もある。",
+    "exercise.legend": "図は使わず、式で求める。",
+    "exercise.inverting.title": "反転増幅の出力",
+    "exercise.inverting.description": "抵抗の比と符号に注意する。",
+    "exercise.inverting.prompt": "理想オペアンプの反転増幅回路。R_1 = {r1}、R_f = {rf}、入力 {v} のとき、出力は？（飽和しない）",
+    "exercise.inverting.hint1": "V− は仮想短絡で 0 V になる。",
+    "exercise.inverting.hint2": "R_1 を流れる電流が、そのまま R_f を流れる。",
+    "exercise.inverting.hint3": "利得は −R_f ÷ R_1。",
+    "exercise.inverting.mistake.sign": "符号が逆。反転増幅の利得は負。",
+    "exercise.inverting.mistake.plus": "1 を足している。1 + R_f ÷ R_1 は非反転増幅の式。",
+    "exercise.inverting.mistake.inverse": "抵抗の比が逆になっている。",
+    "exercise.noninverting.title": "非反転増幅の出力",
+    "exercise.noninverting.description": "1 を足すのを忘れない。",
+    "exercise.noninverting.prompt": "理想オペアンプの非反転増幅回路。R_1 = {r1}、R_f = {rf}、入力 {v} のとき、出力は？（飽和しない）",
+    "exercise.noninverting.hint1": "V− は V+ と同じ電圧になる。",
+    "exercise.noninverting.hint2": "V− は、出力を R_f と R_1 で分けた電圧。",
+    "exercise.noninverting.hint3": "利得は 1 + R_f ÷ R_1。",
+    "exercise.noninverting.mistake.plain": "1 を足していない。",
+    "exercise.noninverting.mistake.sign": "符号が逆。非反転増幅の利得は正。",
+    "exercise.noninverting.mistake.inverse": "抵抗の比が逆になっている。",
+    "exercise.summing.title": "加算回路の出力",
+    "exercise.summing.description": "入力ごとに計算して足す。",
+    "exercise.summing.prompt": "反転形の加算回路。R_1 = {r1}、R_2 = {r2}、R_f = {rf}、V_1 = {v1}、V_2 = {v2} のとき、出力は？（飽和しない）",
+    "exercise.summing.hint1": "V_1 だけのときと、V_2 だけのときを別々に考える。",
+    "exercise.summing.hint2": "それぞれの利得は −R_f ÷ R_1 と −R_f ÷ R_2。",
+    "exercise.summing.hint3": "2 つを足す。",
+    "exercise.summing.mistake.sign": "全体の符号が逆。",
+    "exercise.summing.mistake.swap": "R_1 と R_2 を取り違えている。",
+    "exercise.summing.mistake.first": "V_2 の分を足していない。",
+    "exercise.clip.title": "出力の限界",
+    "exercise.clip.description": "計算した値が範囲に入るか確かめる。",
+    "exercise.clip.prompt": "利得 {g} の反転増幅回路に {v} を入れる。出力の限界が {vs} のとき、出力は？",
+    "exercise.clip.hint1": "はじめに、限界が無いとして計算する。",
+    "exercise.clip.hint2": "計算した値が限界をこえていたら、そこで止まる。",
+    "exercise.clip.hint3": "符号は、計算した値と同じ側。",
+    "exercise.clip.mistake.free": "限界をこえている。",
+    "exercise.clip.mistake.sign": "反対側の限界になっている。",
+    "exercise.clip.mistake.input": "入力の値のまま。",
+    "exercise.design.title": "抵抗を選ぶ",
+    "exercise.design.description": "利得から R_f を決める。",
+    "exercise.design.prompt": "利得 {g} の非反転増幅回路を作る。R_1 = {r1} のとき、R_f は？",
+    "exercise.design.hint1": "利得の式は 1 + R_f ÷ R_1。",
+    "exercise.design.hint2": "R_f ÷ R_1 は、利得から 1 を引いた値。",
+    "exercise.design.hint3": "それに R_1 を掛ける。",
+    "exercise.design.mistake.inverse": "R_1 を割っている。掛ける。",
+    "exercise.design.mistake.plus": "1 を引くところで足している。",
+    "exercise.design.mistake.same": "1 を引いていない。"
+  },
+  "about": {
+    "updated": "2026-12-26",
+    "sources": [
+      {
+        "name": "James M. Fiore「Operational Amplifiers & Linear Integrated Circuits」第3版：第 3・4 章 負帰還と基本の増幅回路",
+        "url": "https://www.dissidents.com/resources/OperationalAmplifiersAndLinearICs_3E.pdf",
+        "checked": "2026-12-26"
+      }
+    ],
+    "prerequisites": [
+      "eng.circuit.dc",
+      "eng.semiconductor.transistor"
+    ],
+    "related": [
+      "eng.circuit.theorems",
+      "eng.ac.response"
+    ],
+    "simplifications": [
+      "入力の電流とオフセット電圧を 0、出力の抵抗を 0 とする",
+      "出力の限界は、設定した電圧ちょうどとする",
+      "周波数による利得の変化や、出力の変わる速さの限界は扱わない"
+    ]
+  }
+}
