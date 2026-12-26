@@ -1235,7 +1235,7 @@ namespace ILW.Game
                 Hud.SetPrompt(Interactor.Current != null ? Interactor.Current.Prompt : null);
             }
             // Windows 版は歩いている間マウスを閉じ込める。Web 版は画面をクリックしたときに閉じ込める（Update）
-            var lockNow = exploring && !BrowserBridge.IsWeb && Touch == null;
+            var lockNow = exploring && !BrowserBridge.IsWeb && Touch == null && !autoShot; // 自動撮影では、人のマウスをつかまない
             Cursor.lockState = lockNow ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockNow;
             lockedSince = -1f;

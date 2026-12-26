@@ -21,6 +21,13 @@ namespace ILW.Game
     {
         public const string Argument = "-ilw-autoshot";
 
+        /// <summary>テスト（-batchmode）では、人の邪魔にならないよう音を出さない。</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void MuteInBatchMode()
+        {
+            if (Application.isBatchMode) AudioListener.volume = 0f;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {
@@ -28,6 +35,7 @@ namespace ILW.Game
             if (dir == null) return;
             // ほかのウィンドウが前に出ても撮影を続ける（ふつうに遊ぶときは、切り替えると止まる＝Unity の標準のまま）
             Application.runInBackground = true;
+            AudioListener.volume = 0f; // 見えない画面で動かすので、音も出さない
             var game = FindAnyObjectByType<GameBootstrap>();
             if (game == null) { Debug.LogError("[ILW] AutoShot: GameBootstrap が無い"); Application.Quit(1); return; }
             // シーンを切り替えても撮影を続けるよう、自分の GameObject に置いて残す

@@ -25,6 +25,8 @@ Unity 6（6000.6.3f1）製の 3D 学習ゲーム。返答・文書・コミッ�
 ## テスト
 - 純 C#（まずこれ）：`dotnet test Tests.DotNet/ILW.PureTests.csproj`（一部だけなら `--filter "FullyQualifiedName~名前"`）
 - 全部（純 C#・EditMode・PlayMode）：`tools/run-tests.ps1`。Unity エディタでこのプロジェクトを開いていると動かない
+- 見た目の確認（自動撮影）：`tools/play-check.sh`（撮影だけなら `--skip-build`、一部だけなら `-ilw-autoshot-part em` など）
+- Unity 本体（`-batchmode` でも）とゲームの exe は人の画面とマウスを奪うので、直接起動せず `tools/run-hidden.ps1 制限秒数 exe 引数…` を通す
 - Unity はリポジトリの直下で起動する
 
 ## つまずきやすい点

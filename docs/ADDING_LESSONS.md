@@ -126,7 +126,7 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 - 純C#：計算・教材の操作（拒否を含む）・解説の文が計算結果と一致・練習問題の正解（別の計算で照合）・復元
 - PlayMode：画面のボタンを押して「操作 → 計算 → 表示」が一致すること
 - できればテストがバグを見つけられるか、わざと計算を壊して失敗することを確かめる（変異チェック）
-- 見た目は Windows ビルドの自動撮影で確認する：`InteractiveLearningWorld.exe -ilw-autoshot <フォルダ>`
+- 見た目は Windows ビルドの自動撮影で確認する：`tools/play-check.sh`（Git Bash。撮影だけなら `--skip-build`）。見えないデスクトップで動き、画面もマウスも奪わない。exe を直接起動しない
 
 ## 7. 配置について
 
