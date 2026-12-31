@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ILW.Learning.Core.Guided
 {
@@ -90,6 +91,115 @@ namespace ILW.Learning.Core.Guided
             records.Clear(); instances.Clear(); history.Clear(); mode = LearningMode.Guided;
             step = definition.StepsById[definition.StartStepId]; phaseIndex = 0; recovery = null;
             EnterPhase();
+        }
+
+        // 現在の評価単位は採点ブリッジだけが利用する。表示履歴からは発行しない。
+        public LearningAssessmentKey? CurrentAssessmentKey => !started || finished || reviewIndex >= 0 ||
+            recovery != null || mode == LearningMode.FreeExperiment || Assessment == null ? (LearningAssessmentKey?)null :
+            new LearningAssessmentKey(definition.Id, runId, step.Id, Assessment.QuestionGroupId, MainPhase.Phase);
+
+        public GuidedAssessmentDefinition CurrentAssessmentDefinition => CurrentAssessmentKey.HasValue ? Assessment : null;
+
+        public bool TryGetFirstAssessment(LearningAssessmentKey key, out bool correct)
+        {
+            correct = false;
+            if (!started || !key.IsValid || !definition.Id.Equals(key.Lesson) || key.Run != runId ||
+                !records.TryGetValue((key.Step, key.Group, key.Phase), out var record) || !record.FirstCorrect.HasValue) return false;
+            correct = record.FirstCorrect.Value;
+            return true;
+        }
+
+        public LearningCheckpoint Checkpoint(string inputFingerprint, bool phasePrepared = true)
+        {
+            if (!started || reviewIndex >= 0 || mode == LearningMode.FreeExperiment || failure != null)
+                throw new InvalidOperationException("自由実験・履歴・同期失敗中は確定位置を保存しない。");
+            if (!phasePrepared && (recovery == null || pending != Phase.WaitFor || question != null || grade.HasValue))
+                throw new InvalidOperationException("準備前の保存は最終問題中断後の復習開始位置だけに限定する。");
+            return new LearningCheckpoint(definition.Id, runId, step.Id, phaseIndex, Phase.Phase, recovery?.Id, source,
+                inputFingerprint, generation, mode, presentation, pacing, pending, finished, question, grade, mistake,
+                hintNumber, instances.OrderBy(x => x, StringComparer.Ordinal), records.Select(kv =>
+                    new LearningAssessmentCheckpoint(kv.Key.step, kv.Key.group, kv.Key.phase, kv.Value.Attempts,
+                        kv.Value.FirstCorrect, kv.Value.EventuallyCorrect, kv.Value.Hints, kv.Value.Fingerprints.OrderBy(x => x, StringComparer.Ordinal))), phasePrepared);
+        }
+
+        /// <summary>
+        /// 現在の入力指紋と論理位置をAdapterで検証した後だけ復元する。旧通知を拒否し、自動進行は一時停止から再開。
+        /// 履歴や補間途中の姿勢は復元しない。不正な保存は既存のrunを変更しない。
+        /// </summary>
+        public bool TryRestore(LearningCheckpoint saved, LearningSourcePosition current, string currentFingerprint)
+        {
+            if (saved == null || !saved.Lesson.Equals(definition.Id) || !current.IsValid ||
+                !string.Equals(saved.InputFingerprint, currentFingerprint, StringComparison.Ordinal) ||
+                saved.Source.Position != current.Position || !definition.StepsById.TryGetValue(saved.StepId, out var savedStep) ||
+                saved.PhaseIndex >= savedStep.Phases.Count) return false;
+            var main = savedStep.Phases[saved.PhaseIndex];
+            var a = main.AssessmentRef == null ? null : definition.Assessments[main.AssessmentRef];
+            GuidedRecoveryDefinition savedRecovery = null;
+            if (saved.RecoveryRef != null &&
+                (a == null || !a.RecoveryRefs.Values.Contains(saved.RecoveryRef) ||
+                 !definition.Recoveries.TryGetValue(saved.RecoveryRef, out savedRecovery))) return false;
+            var phase = savedRecovery?.Phase ?? main;
+            if (saved.Phase != phase.Phase || (saved.Pending & ~phase.WaitFor) != 0 ||
+                (!saved.PhasePrepared && (savedRecovery == null || saved.Pending != phase.WaitFor || saved.Finished || saved.Question != null || saved.Grade.HasValue)) ||
+                (savedRecovery != null && (saved.Question != null || saved.Grade.HasValue)) ||
+                (saved.Finished && (savedRecovery != null || savedStep.Next != null || saved.PhaseIndex != savedStep.Phases.Count - 1)) ||
+                (a == null && (saved.Question != null || saved.Grade.HasValue || saved.HintNumber != 0))) return false;
+            var loadedRecords = new Dictionary<(string, string, LearningPhase), AssessmentRecord>();
+            foreach (var r in saved.Assessments)
+            {
+                if (!definition.StepsById.TryGetValue(r.Step, out var rs) ||
+                    !rs.Phases.Any(p => p.Phase == r.Phase && p.AssessmentRef != null &&
+                        definition.Assessments[p.AssessmentRef].QuestionGroupId == r.Group)) return false;
+                var loaded = new AssessmentRecord { Attempts = r.Attempts, FirstCorrect = r.FirstCorrect,
+                    EventuallyCorrect = r.EventuallyCorrect, Hints = r.Hints };
+                foreach (var fingerprint in r.Fingerprints) loaded.Fingerprints.Add(fingerprint);
+                loadedRecords.Add((r.Step, r.Group, r.Phase), loaded);
+            }
+            if (a != null)
+            {
+                loadedRecords.TryGetValue((savedStep.Id, a.QuestionGroupId, main.Phase), out var record);
+                var answerWait = phase.WaitFor & (LearningCondition.AnswerSubmitted | LearningCondition.PredictionSubmitted);
+                if (saved.Question != null && (record == null || !record.Fingerprints.Contains(saved.Question.Fingerprint))) return false;
+                if (savedRecovery == null && answerWait != 0 && (saved.Pending & answerWait) == 0 &&
+                    (saved.Question == null || !saved.Grade.HasValue || record == null || record.Attempts == 0)) return false;
+                if (savedRecovery == null && saved.Grade.HasValue &&
+                    ((saved.Pending & answerWait) != 0 || saved.Question == null || record == null || record.Attempts == 0)) return false;
+                if (savedRecovery == null && main.Phase == LearningPhase.Check && saved.Pending == LearningCondition.None && saved.Grade != true) return false;
+                if (saved.HintNumber > (record?.Hints ?? 0)) return false;
+            }
+            // 先行する確認問題が未到達なのに後の段階・修了へ飛ぶ保存は認めない。
+            var priorSteps = new HashSet<string>(StringComparer.Ordinal);
+            var cursor = definition.StartStepId;
+            while (cursor != null)
+            {
+                var prior = definition.StepsById[cursor];
+                priorSteps.Add(cursor);
+                var limit = cursor == saved.StepId ? saved.PhaseIndex : prior.Phases.Count;
+                for (var i = 0; i < limit; i++)
+                {
+                    var p = prior.Phases[i];
+                    if (p.Phase == LearningPhase.Check && p.AssessmentRef != null)
+                    {
+                        var requirement = definition.Assessments[p.AssessmentRef];
+                        if (!loadedRecords.TryGetValue((prior.Id, requirement.QuestionGroupId, p.Phase), out var completed) ||
+                            !completed.EventuallyCorrect) return false;
+                    }
+                }
+                if (cursor == saved.StepId) break;
+                cursor = prior.Next;
+            }
+            if (!priorSteps.Contains(saved.StepId) || loadedRecords.Keys.Any(k => !priorSteps.Contains(k.Item1))) return false;
+            // 読み込み途中の例外や不正で現在のrunを壊さないよう、ここから確定する。
+            generation = Math.Max(generation, saved.Generation) + 1;
+            runId = saved.RunId; started = true; finished = saved.Finished; paused = true;
+            step = savedStep; phaseIndex = saved.PhaseIndex; recovery = savedRecovery; source = before = current;
+            mode = saved.Mode; presentation = saved.Presentation; pacing = saved.Pacing; pending = saved.Pending;
+            question = saved.Question; grade = saved.Grade; mistake = saved.MistakeId; hintNumber = saved.HintNumber;
+            failure = null; reviewIndex = -1; history.Clear(); records.Clear(); instances.Clear();
+            foreach (var kv in loadedRecords) records.Add(kv.Key, kv.Value);
+            foreach (var id in saved.QuestionIds) instances.Add(id);
+            narrationArgs = GuidedLessonDefinition.Freeze(new Dictionary<string, string>());
+            return true;
         }
 
         private void EnterPhase()

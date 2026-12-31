@@ -13,12 +13,14 @@ namespace ILW.LearningUI.Guided
         private LearningFlowController flow;
         private ILearningSourceAdapter adapter;
         private ILearningPresenter presenter;
+        private GuidedProgressBridge progress;
+        private ILearningCheckpointSource checkpointSource;
         private IReadOnlyDictionary<string, string> texts;
         private readonly LearningFocusOverlay focus = new LearningFocusOverlay();
         private readonly Queue<LearningFlowSignal> queued = new Queue<LearningFlowSignal>();
         private PresentationStyle currentStyle;
         private (Guid run, string step, int phase, string recovery)? entered;
-        private bool syncing, closed, detailFailure, autoReady;
+        private bool syncing, closed, detailFailure, autoReady, interruptedFinalNotSaved;
         private bool queuedRefresh;
         private float autoElapsed;
         private string error;
@@ -27,19 +29,30 @@ namespace ILW.LearningUI.Guided
         public event Action CloseRequested;
 
         public static GuidedLessonCoordinator Create(GuidedLessonDefinition definition, IReadOnlyDictionary<string, string> texts,
-            ILearningSourceAdapter adapter)
+            ILearningSourceAdapter adapter, GuidedProgressBridge progress = null, bool resumeExisting = true)
         {
             if (definition == null) throw new ArgumentNullException(nameof(definition));
             if (texts == null) throw new ArgumentNullException(nameof(texts));
             if (adapter == null) throw new ArgumentNullException(nameof(adapter));
+            if (progress != null && !(adapter is ILearningCheckpointSource))
+                throw new ArgumentException("保存を有効にするには入力指紋を提供するAdapterが必要。", nameof(adapter));
             var canvas = UiKit.CreateCanvas("GuidedLesson", 35, compact: true);
             var coordinator = canvas.gameObject.AddComponent<GuidedLessonCoordinator>();
             coordinator.flow = new LearningFlowController(definition);
             coordinator.texts = texts;
             coordinator.adapter = adapter;
+            coordinator.progress = progress;
+            coordinator.checkpointSource = adapter as ILearningCheckpointSource;
             try
             {
-                coordinator.flow.Start(adapter.Position);
+                if (progress != null && resumeExisting && progress.Journal.Record.Lessons.TryGetValue(definition.Id, out var saved))
+                {
+                    if (!coordinator.flow.TryRestore(saved, adapter.Position, coordinator.checkpointSource.InputFingerprint))
+                        throw new InvalidOperationException("前回の入力・教材・論理位置と一致しません。既存の保存は変更しません。再開または新規開始を明示的に選んでください。");
+                    var restored = coordinator.flow.State.Frame;
+                    if (saved.PhasePrepared) coordinator.entered = (restored.RunId, restored.StepId, restored.PhaseIndex, restored.RecoveryRef);
+                }
+                else coordinator.flow.Start(adapter.Position);
                 coordinator.Refresh();
                 return coordinator;
             }
@@ -53,6 +66,24 @@ namespace ILW.LearningUI.Guided
         public void RequestClose()
         {
             if (closed) return;
+            // 通常画面に戻ると答えが見える可能性がある。旧出題は復元しない。
+            if (progress != null && flow.State.Mode != LearningMode.FreeExperiment && !flow.State.Frame.IsReviewing &&
+                flow.State.Status != LearningRunStatus.Finished && flow.State.Frame.HideAnswerAids &&
+                flow.State.Frame.PendingConditions != LearningCondition.None)
+            {
+                if (flow.Back()) interruptedFinalNotSaved = true;
+            }
+            if (interruptedFinalNotSaved)
+            {
+                try
+                {
+                    if (!adapter.Position.Equals(flow.State.LiveSource) ||
+                        !progress.Journal.SaveCheckpoint(flow.Checkpoint(checkpointSource.InputFingerprint, phasePrepared: false)))
+                    { Fail("最終問題の中断状態を安全に保存できません。通常画面へ戻ることを停止します。"); PaintChrome(); return; }
+                    interruptedFinalNotSaved = false;
+                }
+                catch (Exception e) { Fail("最終問題の中断を保存できません：" + e.Message); PaintChrome(); return; }
+            }
             closed = true;
             gameObject.SetActive(false);
             try { CloseRequested?.Invoke(); }
@@ -116,6 +147,15 @@ namespace ILW.LearningUI.Guided
         public void SetMode(LearningMode mode)
         {
             if (!Active) return;
+            if (mode == LearningMode.FreeExperiment && progress != null && error != null) return;
+            // 最終問題中に答えが見える自由実験へ直接移ると、保存した同じ問題へ戻れてしまう。
+            // 復習へ一旦移行し、確認済みの復習位置を保存してから明示的な再切替を許可する。
+            if (mode == LearningMode.FreeExperiment && flow.State.Mode != mode &&
+                flow.State.Frame.HideAnswerAids && flow.State.Frame.PendingConditions != LearningCondition.None)
+            {
+                if (flow.Back()) Refresh();
+                return;
+            }
             if (flow.State.Mode == LearningMode.FreeExperiment && mode != LearningMode.FreeExperiment)
             {
                 if (!flow.ReturnFromFreeExperiment(mode, adapter.Position))
@@ -155,8 +195,11 @@ namespace ILW.LearningUI.Guided
             { Fail("受理済み操作と計算位置が一致しません。"); PaintChrome(); return; }
             if (signal.Kind != LearningSignalKind.AcceptedOperation && !adapter.Position.Equals(state.LiveSource))
             { Fail("計算位置が変更されています。"); PaintChrome(); return; }
-            var result = flow.Accept(signal);
-            if (result.Accepted) Refresh();
+            string recordError = null;
+            var result = progress == null ? flow.Accept(signal) : progress.Accept(flow, signal, out recordError);
+            if (!result.Accepted) return;
+            if (recordError != null) Fail(recordError);
+            Refresh();
         }
 
         private void Refresh()
@@ -221,8 +264,9 @@ namespace ILW.LearningUI.Guided
             focus.Clear();
             // 最終確認では古い結果の内容を一旦隠してから投影を再構築する。
             presenter.SetContentVisible(!frame.HideAnswerAids);
+            var frameToken = frame.Token;
             var projection = adapter.Render(new LearningRenderContext(state, presenter.Model, presenter.Operations,
-                presenter.Assessment, Receive));
+                presenter.Assessment, Receive, flow.CurrentAssessmentKey, key => VerifyPrediction(frameToken, key)));
             if (projection == null || (frame.HideAnswerAids && state.Mode != LearningMode.FreeExperiment && !projection.FinalMaskApplied))
             { Fail("安全な最終問題の表示を準備できません。"); detailFailure = true; PaintChrome(); return; }
             presenter.SetContentVisible(true);
@@ -230,10 +274,36 @@ namespace ILW.LearningUI.Guided
                 !focus.Show(frame.FocusIds, projection.FocusTargets, out var missing))
             { Fail("強調する対象を解決できません：" + missing); detailFailure = true; PaintChrome(); return; }
             detailFailure = false;
-            adapter.SetAnimationPaused(state.IsPaused || frame.IsReviewing || state.Mode == LearningMode.FreeExperiment ||
+            adapter.SetAnimationPaused(error != null || flow.State.IsPaused || frame.IsReviewing || state.Mode == LearningMode.FreeExperiment ||
                 (frame.PendingConditions & LearningCondition.AnimationCompleted) == 0 ||
                 (frame.PendingConditions & LearningCondition.AcceptedOperation) != 0);
             PaintChrome();
+            SaveCheckpoint();
+        }
+
+        private void VerifyPrediction(LearningFrameToken token, LearningAssessmentKey key)
+        {
+            if (!Active || progress == null || error != null) return;
+            var state = flow.State;
+            if (state.Mode == LearningMode.FreeExperiment || state.Frame.IsReviewing || state.Frame.Phase != LearningPhase.Reveal ||
+                !state.Frame.Token.Equals(token) || key.Step != state.Frame.StepId || !adapter.Position.Equals(state.LiveSource)) return;
+            var issue = progress.VerifyPrediction(flow, key);
+            if (issue != null) { Fail(issue); PaintChrome(); }
+        }
+
+        private void SaveCheckpoint()
+        {
+            if (progress == null || error != null || flow.State.Failure != null ||
+                flow.State.Mode == LearningMode.FreeExperiment || flow.State.Frame.IsReviewing) return;
+            if (!adapter.Position.Equals(flow.State.LiveSource))
+            { Fail("計算位置が変化したため保存しません。"); PaintChrome(); return; }
+            try
+            {
+                if (!progress.Journal.SaveCheckpoint(flow.Checkpoint(checkpointSource.InputFingerprint)))
+                { Fail(progress.Journal.Error ?? "ガイドの学習状態を保存できません。"); PaintChrome(); }
+                else interruptedFinalNotSaved = false;
+            }
+            catch (Exception e) { Fail("ガイドの保存状態が不正：" + e.Message); PaintChrome(); }
         }
 
         private void PaintChrome()
