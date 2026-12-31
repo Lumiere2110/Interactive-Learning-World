@@ -119,3 +119,6 @@
 - 変更：`Runtime/LearningUI/Guided/GuidedProgressBridge.cs` に任意のIGuidedExerciseProgressを追加し、成否付き経路を要求（UnsavedExerciseProgressは明示されたメモリ用）。`Runtime/Game/{GameBootstrap,GameBootstrap.Study}.cs` のガイド専用メソッドから既存の保存/履歴機能を呼び、両方の成功を確認する。従来のIExerciseProgress経路とその動作は維持。旧データの形式・ID・ロードは変更なし。
 - `Pure/Save/GuidedProgressRecord.cs`：既存APIが一部書込み後に例外/失敗を通知した場合、同じJournal内の追加保存を停止する。既存成績の自動再送なし。 `Tests/Pure/Save/GuidedProgressTests.cs` に停止とPendingの検証を追加。 `Tests/Play/GuidedLessonPresenterTests.cs` に成否付きFake失敗時の停止・二重記録なしのテストを追加（合計7件、Unity未実行）。
 - この補強はPhase 2の実教材の接続前に必要なため、Phase 2ブランチ内の独立コミットとして記録。実教材の有効化はまだ行わない。Unityコンパイル・ゲーム内実保存の部分成功時の動作は確認必須。真の原子的な複数ファイル保存や自動再送は実装していない。
+
+- データ追加コミット `bf15b83da7c03ced3bfd3a51f54f0d0498f84f2c`、[Run 52957545410](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52957545410) は1315件中1313成功、失敗2。失敗は旧テストの破損データ合成でコピーしたtextsに対しGuidedLearning参照を渡さず、参照済みガイド文章が未知キー扱いになったため。教材の14ステップ読み込みテスト自体は成功。既存の意図したエラー個数2/3と未知キー拒否を維持し、`Tests/Pure/Learning/{BinaryRelationLessonTests,RelationExplanationTests}.cs` のテスト用LessonDefinitionコピーに元ガイドを引き継ぐ。製品側の検証条件は変更しない。
+- 保存成否補強コミット `d651b9153555e1d4425ac67a8f29260b32c2075b`、[Run 52958102295](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52958102295) は修正前の旧テスト2件を含むため、最新コミットで再実行する。Unityは未実行。

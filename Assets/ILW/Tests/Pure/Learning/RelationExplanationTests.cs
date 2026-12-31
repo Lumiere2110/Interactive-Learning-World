@@ -146,7 +146,7 @@ namespace ILW.Tests.Pure.Learning
             texts["property.Transitive.fails"] = "{first} と {secnd}";          // 打ち間違い
             texts["unused.key"] = "どこでも使わない";                             // 余分
             var broken = new LessonDefinition(good.Id, good.Unit, good.Title, good.Summary, good.Goals, good.Terms,
-                good.Formulas, good.Sections, good.Parameters.Values, texts);
+                good.Formulas, good.Sections, good.Parameters.Values, texts, guidedLearning: good.GuidedLearning);
             var l = new BinaryRelationLesson();
             l.Initialize(new LessonContext());
             var e = Assert.Throws<LessonDataException>(() => l.Load(broken));
