@@ -616,7 +616,7 @@
 - 目標：点 P の電場 E を、そこに置いた試験電荷 q が受ける力 F を使って E = F/q と定義できる／試験電荷 q を2倍にすると F は2倍になるが E は変わらないこと（E は P の場所と源の電荷だけで決まる）を説明できる／点電荷 Q がつくる電場の大きさ E = k|Q|/r² を、単位を SI にそろえて計算できる／正の電荷の電場は外向き、負の電荷の電場は内向きであり、負の試験電荷は電場と逆向きの力を受けることを示せる
 - 前提：physics.electrostatics.coulomb
 - 操作：値の増減
-- 図：CoulombStage（3D の盤）／計算：`FieldLesson`、`ILW.Models.Physics`、`ILW.Models.Physics.Display`
+- 図：ExperimentFlowView＋BoardStage（3D の盤）／計算：`FieldLesson`、`ILW.Models.Physics`、`ILW.Models.Physics.Display`
 - 問題：倍率、E と F、力の向き、大きさ（予測の文 8、誤答の説明 3）
 - 誤解 → 復習：試験電荷を大きくすると電場も強くなる → F と E の矢印を別々に出す
 - 予測の案：試験電荷を 2 倍にすると E は？
