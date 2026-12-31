@@ -326,6 +326,8 @@ namespace ILW.LessonViews.Eng.Circuit
             var t = Fonts.CreateWorldText("Label", text, content, at, size, color);
             t.outlineWidth = 0.3f;
             t.outlineColor = new Color32(10, 20, 40, 255);
+            // 抵抗の箱の後ろに回っても読めるように、部品より手前に描く（文字ごとの材質なので、ほかの文字は変わらない）
+            t.fontMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
             labels.Add(t);
         }
     }

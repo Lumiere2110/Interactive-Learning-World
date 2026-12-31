@@ -43,7 +43,7 @@ namespace ILW.Lab.Runtime
             var d = go.AddComponent<CallTreeDevice>();
             var x = new MeshBuilder();
             x.Box(Vector3.zero, Vector3.one);
-            d.box = x.Build("CallBox");
+            d.box = OwnedMeshes.Own(go, x.Build("CallBox"));
             return d;
         }
 

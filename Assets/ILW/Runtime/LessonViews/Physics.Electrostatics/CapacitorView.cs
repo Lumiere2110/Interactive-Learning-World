@@ -66,7 +66,8 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 Stage.Tube(name + "_WirePlus", new[] { new Vector3(bx - 0.03f, 0.025f, bz), new Vector3(left - 0.03f, 0.025f, bz), new Vector3(left - 0.03f, 0.025f, c.z), new Vector3(left - 0.03f, high, c.z), new Vector3(left, high, c.z) }, 0.004f, BoardStyle.Positive);
                 Stage.Tube(name + "_WireMinus", new[] { new Vector3(x + 0.06f, 0.025f, bz), new Vector3(x + side / 2f + 0.03f, 0.025f, bz), new Vector3(x + side / 2f + 0.03f, low, c.z), new Vector3(x + side / 2f, low, c.z) }, 0.004f, WireColor);
             }
-            Stage.LabelAt(name + "_Title", title, new Vector3(x, 0.004f, 0.33f));
+            // 題名は上の極板と同じ高さで、奥の縁の外側に置く（盤の面に置くと、間隔を広げたときに極板の後ろへ隠れる）
+            Stage.LabelAt(name + "_Title", title, new Vector3(x, high + Plate / 2f, c.z + side / 2f + 0.06f));
             if (!answers) return;
 
             // 電荷の玉（数は電気量の対数の目安）と、手前の縁の電場の矢印

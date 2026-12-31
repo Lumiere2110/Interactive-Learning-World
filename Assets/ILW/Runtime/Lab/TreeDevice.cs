@@ -73,10 +73,10 @@ namespace ILW.Lab.Runtime
             var d = go.AddComponent<TreeDevice>();
             var b = new MeshBuilder();
             b.Sphere(Vector3.zero, 0.5f, 8, 16);
-            d.ball = b.Build("NodeBall");
+            d.ball = OwnedMeshes.Own(go, b.Build("NodeBall"));
             var x = new MeshBuilder();
             x.Box(Vector3.zero, Vector3.one);
-            d.box = x.Build("TreeBox");
+            d.box = OwnedMeshes.Own(go, x.Build("TreeBox"));
             return d;
         }
 
