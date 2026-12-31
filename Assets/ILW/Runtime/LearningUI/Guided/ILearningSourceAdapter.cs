@@ -29,8 +29,12 @@ namespace ILW.LearningUI.Guided
     public sealed class LearningRenderContext
     {
         internal LearningRenderContext(LearningRunState state, RectTransform model, RectTransform operations,
-            RectTransform assessment, Action<LearningFlowSignal> emit)
-        { State = state; Model = model; Operations = operations; Assessment = assessment; Emit = emit; }
+            RectTransform assessment, Action<LearningFlowSignal> emit, LearningAssessmentKey? assessmentKey,
+            Action<LearningAssessmentKey> predictionVerified)
+        {
+            State = state; Model = model; Operations = operations; Assessment = assessment; Emit = emit;
+            AssessmentKey = assessmentKey; PredictionVerified = predictionVerified;
+        }
 
         public LearningRunState State { get; }
         public LearningFrame Frame => State.Frame;
@@ -38,6 +42,9 @@ namespace ILW.LearningUI.Guided
         public RectTransform Operations { get; }
         public RectTransform Assessment { get; }
         public Action<LearningFlowSignal> Emit { get; }
+        public LearningAssessmentKey? AssessmentKey { get; }
+        // 予測の結果を実験で確認したRevealでだけ呼ぶ。提出時には呼ばない。
+        public Action<LearningAssessmentKey> PredictionVerified { get; }
         public bool ReadOnly => State.Frame.IsReviewing || State.Status == LearningRunStatus.Finished;
         public bool AllowsGuidedOperation => !ReadOnly && State.Mode == LearningMode.Guided &&
             (Frame.PendingConditions & LearningCondition.AcceptedOperation) != 0;

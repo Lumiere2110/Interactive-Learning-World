@@ -6,6 +6,7 @@ using ILW.Learning.Core;
 using ILW.Learning.Core.Guided;
 using ILW.LearningUI;
 using ILW.LearningUI.Guided;
+using ILW.Save;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -36,9 +37,10 @@ namespace ILW.Tests.Play
         private Fake adapter;
         private bool oldSmall;
 
-        private sealed class Fake : ILearningSourceAdapter
+        private sealed class Fake : ILearningSourceAdapter, ILearningCheckpointSource
         {
             public LearningSourcePosition Position { get; private set; } = new LearningSourcePosition("fake", 1, 0);
+            public string InputFingerprint => "fake-v1:" + Position.Position;
             public int EnterCount { get; private set; }
             public bool Paused { get; private set; }
             public bool MaskAllowed = true;
@@ -82,7 +84,7 @@ namespace ILW.Tests.Play
                     if (context.State.Question == null)
                     {
                         questions++;
-                        context.Emit(LearningFlowSignal.QuestionReady(token, new LearningQuestion("q" + questions, questions, "input" + questions)));
+                        context.Emit(LearningFlowSignal.QuestionReady(token, new LearningQuestion(Guid.NewGuid().ToString("N"), questions, Guid.NewGuid().ToString("N"))));
                     }
                 }
                 return new LearningProjection(new Dictionary<string, RectTransform> { ["value"] = label.rectTransform },
@@ -204,6 +206,68 @@ namespace ILW.Tests.Play
             Assert.AreEqual(0, adapter.Position.Position);
             Assert.IsNull(coordinator.Error);
             Assert.IsNotNull(Find<Button>("FakeOperate"));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 保存と再挑戦の初回成績は画面を閉じても二重計上しない()
+        {
+            coordinator.RequestClose();
+            var store = new MemoryGuidedProgressStore();
+            var score = new UnsavedExerciseProgress();
+            adapter = new Fake();
+            var definition = GuidedLessonParser.Parse(Guide, LessonId.Parse("math.test.guide"), Texts, "fake");
+            coordinator = GuidedLessonCoordinator.Create(definition, Texts, adapter, new GuidedProgressBridge(store, score));
+            OperateAndComplete();
+            Press("GuideNext");
+            Press("GuideNext");
+            var run = coordinator.State.RunId;
+            coordinator.Receive(LearningFlowSignal.Answer(coordinator.State.Frame.Token, coordinator.State.Question.InstanceId, false));
+            Assert.AreEqual(1, score.Score("fake").Attempts);
+            Assert.AreEqual(LearningPhase.Remedy, coordinator.State.Frame.Phase);
+            var at = adapter.Position;
+            coordinator.RequestClose();
+            adapter = new Fake();
+            Assert.IsTrue(adapter.TryRestore(at, out _));
+            coordinator = GuidedLessonCoordinator.Create(definition, Texts, adapter, new GuidedProgressBridge(store, score));
+            Assert.AreEqual(run, coordinator.State.RunId);
+            Assert.AreEqual(LearningPhase.Remedy, coordinator.State.Frame.Phase);
+            Assert.AreEqual(0, adapter.EnterCount, "復元時にシナリオを再実行しない");
+            Press("GuideRetry");
+            coordinator.Receive(LearningFlowSignal.Answer(coordinator.State.Frame.Token, coordinator.State.Question.InstanceId, true));
+            Assert.AreEqual(1, score.Score("fake").Attempts);
+            Assert.AreEqual(0, score.Score("fake").Correct);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 最終問題中断の復元では復習を準備して別問題を出す()
+        {
+            coordinator.RequestClose();
+            var store = new MemoryGuidedProgressStore();
+            var score = new UnsavedExerciseProgress();
+            adapter = new Fake();
+            var id = LessonId.Parse("math.test.guide");
+            var definition = GuidedLessonParser.Parse(Guide, id, Texts, "fake");
+            coordinator = GuidedLessonCoordinator.Create(definition, Texts, adapter, new GuidedProgressBridge(store, score));
+            OperateAndComplete();
+            Press("GuideNext");
+            Press("GuideNext");
+            var original = coordinator.State.Question.Fingerprint;
+            var at = adapter.Position;
+            coordinator.RequestClose();
+            var saved = store.Load().Lessons[id];
+            Assert.IsFalse(saved.PhasePrepared);
+            Assert.AreEqual(LearningPhase.Remedy, saved.Phase);
+            Assert.IsNull(saved.Question);
+            adapter = new Fake();
+            Assert.IsTrue(adapter.TryRestore(at, out _));
+            coordinator = GuidedLessonCoordinator.Create(definition, Texts, adapter, new GuidedProgressBridge(store, score));
+            Assert.AreEqual(1, adapter.EnterCount);
+            Assert.IsTrue(store.Load().Lessons[id].PhasePrepared);
+            Press("GuideRetry");
+            Assert.AreNotEqual(original, coordinator.State.Question.Fingerprint);
+            Assert.AreEqual(0, score.Score("fake").Attempts);
             yield return null;
         }
 

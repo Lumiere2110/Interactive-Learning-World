@@ -68,7 +68,7 @@ namespace ILW.Learning.Core.Guided
             string recoveryRef, LearningSourcePosition source, string inputFingerprint, long generation,
             LearningMode mode, PresentationStyle presentation, PacingMode pacing, LearningCondition pending,
             bool finished, LearningQuestion question, bool? grade, string mistakeId, int hintNumber,
-            IEnumerable<string> questionIds, IEnumerable<LearningAssessmentCheckpoint> assessments)
+            IEnumerable<string> questionIds, IEnumerable<LearningAssessmentCheckpoint> assessments, bool phasePrepared = true)
         {
             var all = LearningCondition.AcceptedOperation | LearningCondition.PredictionSubmitted |
                 LearningCondition.AnswerSubmitted | LearningCondition.AnimationCompleted;
@@ -82,7 +82,7 @@ namespace ILW.Learning.Core.Guided
             Lesson = lesson; RunId = runId; StepId = stepId; PhaseIndex = phaseIndex; Phase = phase;
             RecoveryRef = recoveryRef; Source = source; InputFingerprint = inputFingerprint; Generation = generation;
             Mode = mode; Presentation = presentation; Pacing = pacing; Pending = pending; Finished = finished;
-            Question = question; Grade = grade; MistakeId = mistakeId; HintNumber = hintNumber;
+            Question = question; Grade = grade; MistakeId = mistakeId; HintNumber = hintNumber; PhasePrepared = phasePrepared;
             QuestionIds = LearningAssessmentCheckpoint.Unique(questionIds);
             Assessments = (assessments ?? throw new ArgumentNullException(nameof(assessments))).ToList().AsReadOnly();
             if (Assessments.Any(x => x == null) || Assessments.GroupBy(x => (x.Step, x.Group, x.Phase)).Any(g => g.Count() != 1) ||
@@ -103,6 +103,8 @@ namespace ILW.Learning.Core.Guided
         public PacingMode Pacing { get; }
         public LearningCondition Pending { get; }
         public bool Finished { get; }
+        // 最終問題を中断して閉じる場合だけ、復習シナリオの準備前の安全な論理状態を保存。
+        public bool PhasePrepared { get; }
         public LearningQuestion Question { get; }
         public bool? Grade { get; }
         public string MistakeId { get; }

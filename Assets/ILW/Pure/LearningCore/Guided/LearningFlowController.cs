@@ -109,15 +109,17 @@ namespace ILW.Learning.Core.Guided
             return true;
         }
 
-        public LearningCheckpoint Checkpoint(string inputFingerprint)
+        public LearningCheckpoint Checkpoint(string inputFingerprint, bool phasePrepared = true)
         {
             if (!started || reviewIndex >= 0 || mode == LearningMode.FreeExperiment || failure != null)
                 throw new InvalidOperationException("自由実験・履歴・同期失敗中は確定位置を保存しない。");
+            if (!phasePrepared && (recovery == null || pending != Phase.WaitFor || question != null || grade.HasValue))
+                throw new InvalidOperationException("準備前の保存は最終問題中断後の復習開始位置だけに限定する。");
             return new LearningCheckpoint(definition.Id, runId, step.Id, phaseIndex, Phase.Phase, recovery?.Id, source,
                 inputFingerprint, generation, mode, presentation, pacing, pending, finished, question, grade, mistake,
                 hintNumber, instances.OrderBy(x => x, StringComparer.Ordinal), records.Select(kv =>
                     new LearningAssessmentCheckpoint(kv.Key.step, kv.Key.group, kv.Key.phase, kv.Value.Attempts,
-                        kv.Value.FirstCorrect, kv.Value.EventuallyCorrect, kv.Value.Hints, kv.Value.Fingerprints.OrderBy(x => x, StringComparer.Ordinal))));
+                        kv.Value.FirstCorrect, kv.Value.EventuallyCorrect, kv.Value.Hints, kv.Value.Fingerprints.OrderBy(x => x, StringComparer.Ordinal))), phasePrepared);
         }
 
         /// <summary>
@@ -138,6 +140,7 @@ namespace ILW.Learning.Core.Guided
                  !definition.Recoveries.TryGetValue(saved.RecoveryRef, out savedRecovery))) return false;
             var phase = savedRecovery?.Phase ?? main;
             if (saved.Phase != phase.Phase || (saved.Pending & ~phase.WaitFor) != 0 ||
+                (!saved.PhasePrepared && (savedRecovery == null || saved.Pending != phase.WaitFor || saved.Finished || saved.Question != null || saved.Grade.HasValue)) ||
                 (savedRecovery != null && (saved.Question != null || saved.Grade.HasValue)) ||
                 (saved.Finished && (savedRecovery != null || savedStep.Next != null || saved.PhaseIndex != savedStep.Phases.Count - 1)) ||
                 (a == null && (saved.Question != null || saved.Grade.HasValue || saved.HintNumber != 0))) return false;

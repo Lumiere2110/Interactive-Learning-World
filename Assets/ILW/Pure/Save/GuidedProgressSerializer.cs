@@ -32,7 +32,7 @@ namespace ILW.Save
             ("source", Object(("id", Q(c.Source.SourceId)), ("revision", L(c.Source.Revision)), ("position", N(c.Source.Position)))),
             ("fingerprint", Q(c.InputFingerprint)), ("generation", L(c.Generation)), ("mode", Q(c.Mode.ToString())),
             ("presentation", Q(c.Presentation.ToString())), ("pacing", Q(c.Pacing.ToString())), ("pending", N((int)c.Pending)),
-            ("finished", B(c.Finished)),
+            ("finished", B(c.Finished)), ("phasePrepared", B(c.PhasePrepared)),
             ("question", c.Question == null ? "null" : Object(("instance", Q(c.Question.InstanceId)), ("seed", N(c.Question.Seed)), ("fingerprint", Q(c.Question.Fingerprint)))),
             ("grade", B(c.Grade)), ("mistake", Q(c.MistakeId)), ("hintNumber", N(c.HintNumber)),
             ("questionIds", A(c.QuestionIds.Select(Q))), ("assessments", A(c.Assessments.Select(Assessment))));
@@ -68,14 +68,18 @@ namespace ILW.Save
                 }
                 return new GuidedProgressRecord(lessons, intents);
             }
-            catch (Exception e) when (e is ArgumentException || e is FormatException || e is InvalidOperationException || e is JsonFormatException)
+            catch (Exception e) when (e is ArgumentException || e is FormatException || e is InvalidOperationException)
             { throw new SaveDataException(new[] { "ガイド保存を読み込めない（元ファイルは変更しない）：" + e.Message }); }
         }
 
         private static LearningCheckpoint ReadCheckpoint(JsonValue v)
         {
-            Fields(v, "lesson", "run", "step", "phaseIndex", "phase", "recovery", "source", "fingerprint", "generation", "mode",
-                "presentation", "pacing", "pending", "finished", "question", "grade", "mistake", "hintNumber", "questionIds", "assessments");
+            var fields = new[] { "lesson", "run", "step", "phaseIndex", "phase", "recovery", "source", "fingerprint", "generation", "mode",
+                "presentation", "pacing", "pending", "finished", "question", "grade", "mistake", "hintNumber", "questionIds", "assessments" };
+            if (v.Kind != JsonKind.Object) throw new FormatException("ガイド保存のチェックポイントはオブジェクト。");
+            var prepared = v["phasePrepared"];
+            // 最初のレビュー用format1にも互換。準備前状態だけ明示的なfalseが必要。
+            Fields(v, prepared == null ? fields : fields.Concat(new[] { "phasePrepared" }).ToArray());
             var src = v["source"]; Fields(src, "id", "revision", "position");
             LearningQuestion q = null;
             if (v["question"].Kind != JsonKind.Null)
@@ -92,7 +96,7 @@ namespace ILW.Save
                 E<LearningPhase>(v, "phase"), S(v, "recovery", true), new LearningSourcePosition(S(src, "id"), Long(src, "revision"), Int(src, "position")),
                 S(v, "fingerprint"), Long(v, "generation"), E<LearningMode>(v, "mode"), E<PresentationStyle>(v, "presentation"),
                 E<PacingMode>(v, "pacing"), (LearningCondition)Int(v, "pending"), v["finished"].AsBoolean, q, BoolOrNull(v, "grade"),
-                S(v, "mistake", true), Int(v, "hintNumber"), v["questionIds"].Items.Select(x => x.AsString), records);
+                S(v, "mistake", true), Int(v, "hintNumber"), v["questionIds"].Items.Select(x => x.AsString), records, prepared == null || prepared.AsBoolean);
         }
 
         private static void Fields(JsonValue o, params string[] names)

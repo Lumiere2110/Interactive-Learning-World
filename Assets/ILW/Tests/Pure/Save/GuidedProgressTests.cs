@@ -248,6 +248,30 @@ namespace ILW.Tests.Pure.Save
             Assert.Throws<SaveDataException>(() => GuidedProgressSerializer.FromJson(json.Replace("\"format\":1", "\"format\":1,\"other\":true")));
             Assert.Throws<SaveDataException>(() => GuidedProgressSerializer.FromJson("not json"));
             Assert.Throws<SaveDataException>(() => GuidedProgressSerializer.FromJson(json.Replace("\"mode\":\"Guided\"", "\"mode\":\"FreeExperiment\"")));
+            var journal = new GuidedProgressJournal(new MemoryGuidedProgressStore());
+            journal.RecordFirst(Start().CurrentAssessmentKey.Value, () => { });
+            var withIntent = GuidedProgressSerializer.ToJson(journal.Record);
+            var marker = "\"intents\":[";
+            var item = withIntent.Substring(withIntent.IndexOf(marker, StringComparison.Ordinal) + marker.Length).TrimEnd('}', ']') + "}";
+            Assert.Throws<SaveDataException>(() => GuidedProgressSerializer.FromJson(withIntent.Replace(marker, marker + item + ",")));
+        }
+
+        [Test]
+        public void 最終問題中断の保存からは同じ出題を復元しない()
+        {
+            var flow = Start();
+            AdvanceToFinal(flow);
+            Question(flow, "f1", "original");
+            Assert.IsTrue(flow.Back());
+            var saved = flow.Checkpoint("prior-input", phasePrepared: false);
+            var roundTrip = GuidedProgressSerializer.FromJson(GuidedProgressSerializer.ToJson(new GuidedProgressRecord().WithCheckpoint(saved))).Lessons[Id];
+            Assert.IsFalse(roundTrip.PhasePrepared);
+            var fresh = new LearningFlowController(Definition());
+            Assert.IsTrue(fresh.TryRestore(roundTrip, Position(1), "prior-input"));
+            Assert.AreEqual(LearningPhase.Remedy, fresh.State.Frame.Phase);
+            Assert.IsNull(fresh.State.Question);
+            Assert.IsTrue(fresh.Retry());
+            Assert.IsFalse(fresh.Accept(LearningFlowSignal.QuestionReady(Token(fresh), new LearningQuestion("f2", 20, "original"))).Accepted);
         }
 
         [Test]
