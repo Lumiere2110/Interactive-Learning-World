@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using ILW.Learning.Core.Data;
+using ILW.Learning.Core.Guided;
 
 namespace ILW.Lab.Content
 {
@@ -126,6 +127,8 @@ namespace ILW.Lab.Content
         public IReadOnlyList<QuizItemData> Quiz;
         /// <summary>回数の名前（教材の既定。書き方ごとに上書きできる）。</summary>
         public CountNames Counts;
+        /// <summary>ガイド無しの既存教材では null。</summary>
+        public GuidedLessonDefinition GuidedLearning { get; private set; }
 
         /// <summary>書き方 variant の回数の名前。</summary>
         public CountNames CountsFor(string variant)
@@ -172,7 +175,7 @@ namespace ILW.Lab.Content
             try { root = JsonValue.Parse(json); }
             catch (JsonFormatException e) { throw new LabContentException(new[] { source + "：JSON の書き方が正しくない：" + e.Message }); }
             if (root.Kind != JsonKind.Object) throw new LabContentException(new[] { source + "：一番外側はオブジェクトであること。" });
-            Known(root, source, p, "format", "id", "room", "title", "summary", "status", "variants", "theory", "experiment", "texts", "variables", "lineNotes", "quiz", "counts");
+            Known(root, source, p, "format", "id", "room", "title", "summary", "status", "variants", "theory", "experiment", "texts", "variables", "lineNotes", "quiz", "counts", "guidedLearning");
             var f = root["format"];
             if (f == null || f.Kind != JsonKind.Number || f.AsNumber != Format) p.Add(source + "：format は " + Format + " であること。");
 
@@ -250,6 +253,7 @@ namespace ILW.Lab.Content
 
             // 処理の説明の文章：表示側が使う鍵がすべてあり、{名前} は渡す値だけ
             c.Texts = StringMap(root, "texts", source, p);
+            c.GuidedLearning = GuidedLessonParser.ParseOptional(root["guidedLearning"], c.Id, c.Texts, p);
             if (requiredTexts != null && c.Texts != null)
                 foreach (var kv in requiredTexts)
                 {

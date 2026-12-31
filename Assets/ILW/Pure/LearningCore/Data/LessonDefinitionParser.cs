@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using ILW.Learning.Core.Guided;
 
 namespace ILW.Learning.Core.Data
 {
@@ -26,7 +27,7 @@ namespace ILW.Learning.Core.Data
     /// </summary>
     public static class LessonDefinitionParser
     {
-        private static readonly string[] TopKeys = { "id", "unit", "title", "summary", "goals", "terms", "formulas", "sections", "parameters", "texts", "about" };
+        private static readonly string[] TopKeys = { "id", "unit", "title", "summary", "goals", "terms", "formulas", "sections", "parameters", "texts", "about", "guidedLearning" };
 
         public static LessonDefinition Parse(string json, string sourceName)
         {
@@ -139,8 +140,9 @@ namespace ILW.Learning.Core.Data
 
             var about = root["about"] == null ? null : About(root["about"], idText, p);
 
+            var guided = GuidedLessonParser.ParseOptional(root["guidedLearning"], idText, texts, p);
             if (p.Count > 0) throw new LessonDataException(sourceName, p);
-            return new LessonDefinition(id, unit, title, summary, goals, terms, formulas, sections, parameters, texts, about);
+            return new LessonDefinition(id, unit, title, summary, goals, terms, formulas, sections, parameters, texts, about, guided);
         }
 
         private static LessonAbout About(JsonValue v, string selfId, List<string> p)

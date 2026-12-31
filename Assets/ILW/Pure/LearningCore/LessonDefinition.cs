@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
+using ILW.Learning.Core.Guided;
 
 namespace ILW.Learning.Core
 {
@@ -14,9 +16,10 @@ namespace ILW.Learning.Core
             LessonId id, string unit, string title, string summary,
             IEnumerable<string> goals, IEnumerable<LessonTerm> terms, IEnumerable<LessonFormula> formulas,
             IEnumerable<LessonSection> sections, IEnumerable<ParameterText> parameters,
-            IDictionary<string, string> texts = null, LessonAbout about = null)
+            IDictionary<string, string> texts = null, LessonAbout about = null, GuidedLessonDefinition guidedLearning = null)
         {
             About = about;
+            GuidedLearning = guidedLearning;
             Id = id;
             Unit = unit ?? throw new ArgumentNullException(nameof(unit));
             Title = title ?? throw new ArgumentNullException(nameof(title));
@@ -28,13 +31,16 @@ namespace ILW.Learning.Core
             var dict = new Dictionary<string, ParameterText>(StringComparer.Ordinal);
             foreach (var p in parameters ?? throw new ArgumentNullException(nameof(parameters))) dict.Add(p.ParameterId, p);
             Parameters = dict;
-            Texts = new Dictionary<string, string>(texts ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+            var textCopy = new Dictionary<string, string>(texts ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+            Texts = guidedLearning == null ? textCopy : new GuidedTextDictionary(textCopy, guidedLearning);
         }
 
         public LessonId Id { get; }
         public Subject Subject => Id.Subject;
         /// <summary>更新日・出典など（古い教材データには無い：null）。</summary>
         public LessonAbout About { get; }
+        /// <summary>ガイド無しの既存教材では null。</summary>
+        public GuidedLessonDefinition GuidedLearning { get; }
         /// <summary>単元の表示名（例：Sets）。</summary>
         public string Unit { get; }
         public string Title { get; }
@@ -90,6 +96,24 @@ namespace ILW.Learning.Core
                     problems.Add("教材データのパラメータ \"" + id + "\" はコードに存在しない。");
             return problems;
         }
+    }
+
+    // 従来の TextRequirement.Check に、ガイドで検証済みの追加文章キーだけを知らせる。
+    // ガイドがない場合の辞書・検証ルールは変えない。旧教材の個別コードにも変更不要。
+    internal sealed class GuidedTextDictionary : ReadOnlyDictionary<string, string>
+    {
+        private readonly HashSet<string> guideKeys = new HashSet<string>(StringComparer.Ordinal);
+
+        internal GuidedTextDictionary(IDictionary<string, string> texts, GuidedLessonDefinition guide) : base(texts)
+        {
+            foreach (var phase in guide.Steps.SelectMany(s => s.Phases).Concat(guide.Recoveries.Values.Select(r => r.Phase)))
+            {
+                guideKeys.Add(phase.ExplanationKey);
+                if (phase.DetailKey != null) guideKeys.Add(phase.DetailKey);
+            }
+        }
+
+        internal bool UsedByGuide(string key) => guideKeys.Contains(key);
     }
 
     public sealed class LessonTerm
