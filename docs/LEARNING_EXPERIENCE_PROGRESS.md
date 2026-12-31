@@ -14,9 +14,9 @@
 | Phase 1-B 学習画面 | 共通UI実装・純C#合格、Unityコンパイル/実機未検証 | [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3) |
 | Phase 1-C 採点・保存 | Pure・任意Runtimeブリッジ実装、純C#合格、実教材・Unity未検証 | [#4](https://github.com/Lumiere2110/Interactive-Learning-World/pull/4) |
 | Phase 1-D 共通検証 | Pure回帰1295件合格、Unity検証待ち | [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5) |
-| Phase 2 集合と二項関係 | Pureシナリオ・採点合格、14ステップデータ追加、Unity未接続 | [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6) |
-| Phase 3-A バブルソート | 未実装 | — |
-| Phase 3-B クーロンの法則 | 未実装 | — |
+| Phase 2 集合と二項関係 | 14ステップデータ・採点Pure 1315件合格、Unity未接続 | [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6) |
+| Phase 3-A バブルソート | 独立Pure識別追跡を先行、CI待ち | [#8](https://github.com/Lumiere2110/Interactive-Learning-World/pull/8) |
+| Phase 3-B クーロンの法則 | 独立Pure倍率比較を先行、CI待ち | [#9](https://github.com/Lumiere2110/Interactive-Learning-World/pull/9) |
 | Phase 4 試験教材統合・移植計画 | 未実施 | — |
 
 ## Phase 0
@@ -122,3 +122,15 @@
 
 - データ追加コミット `bf15b83da7c03ced3bfd3a51f54f0d0498f84f2c`、[Run 52957545410](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52957545410) は1315件中1313成功、失敗2。失敗は旧テストの破損データ合成でコピーしたtextsに対しGuidedLearning参照を渡さず、参照済みガイド文章が未知キー扱いになったため。教材の14ステップ読み込みテスト自体は成功。既存の意図したエラー個数2/3と未知キー拒否を維持し、`Tests/Pure/Learning/{BinaryRelationLessonTests,RelationExplanationTests}.cs` のテスト用LessonDefinitionコピーに元ガイドを引き継ぐ。製品側の検証条件は変更しない。
 - 保存成否補強コミット `d651b9153555e1d4425ac67a8f29260b32c2075b`、[Run 52958102295](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52958102295) は修正前の旧テスト2件を含むため、最新コミットで再実行する。Unityは未実行。
+
+### Phase 2 最新Pure実測
+
+- 修正コミット `a6b827f155f6f1903b60e9f28efd345cc87cf1c5`、[Run 52958210831](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52958210831) 1315/1315件合格、失敗0、約3.13分。教材14ステップ読み込み・既存授業と演習・破損データの検証・保存意図の障害注入を含む。前コミットの [Run 52958102295](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52958102295) 1313/1315成功、同じ旧テスト2件失敗。その後解消した。
+- Phase 2のUnity Adapter、画面入口、全表示経路のNo-Hint、復元順序は未実装/未検証。既存のRelationGraphMapperとLessonSessionを接続する際、問題プールの既出指紋をController/復元状態から読める契約が必要。Warshallの処理済み個数を位置に使い、0は元の関係、k>0はTransitiveSteps[k-1].After。以後の段階でシナリオを再適用して操作結果を消さないこと。実教材のUI有効化前にUnity 6000.6.3f1の検証必須。
+- 他AIのDraft PR [#7](https://github.com/Lumiere2110/Interactive-Learning-World/pull/7)（fix/claude-save-and-answers）を確認。SafeFile/SaveStores/StudyStores/ExercisePanelの修正を含む。ブランチ・PRは変更していない。ガイド保存と既存演習の統合検証ではこの変更を取り込む際の相互影響・競合を確認する。勝手なマージはしない。
+
+## 独立Pure部分の先行（Phase 3）
+
+Unityの実行不能によりPhase 2全体を完了扱いしない。依存しない既存エンジンの参照部分をPhase 1-Dの検証済みブランチをbaseとする別のDraft PRへ保存した。Phase 2/3のUnity統合を順次実装し、共通検証・他AI修正の取り込み後に統合する。
+- Phase 3-A: [#8](https://github.com/Lumiere2110/Interactive-Learning-World/pull/8) `2634184cfe1dd80d9f1c71fec78e572b405e3f8a`、feature/guided-learning-phase3a。BubbleOriginTrace.cs/BubbleOriginTraceTests.csと.meta。既存TraceのSwapだけから元IDを追跡、比較数/交換数・基本形/早期終了回数を確認。CI実測後に各PRの進捗を更新。
+- Phase 3-B: [#9](https://github.com/Lumiere2110/Interactive-Learning-World/pull/9) `e6cccb0bdd6f430f0ee3b039f0c0e8e06b4b0eb2`、feature/guided-learning-phase3b。CoulombForceComparison.cs/CoulombForceComparisonTests.csと.meta。既存力の倍率参照、ゼロ基準、方向と大きさの区別。対数矢印は維持。CI実測後に各PRの進捗を更新。
