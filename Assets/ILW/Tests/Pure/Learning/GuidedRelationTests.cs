@@ -1,0 +1,137 @@
+using System;
+using System.Linq;
+using ILW.Learning.Core;
+using ILW.Learning.Core.Data;
+using ILW.Lessons.Math.Sets;
+using ILW.Models.Math.Sets;
+using NUnit.Framework;
+
+namespace ILW.Tests.Pure.Learning
+{
+    public sealed class GuidedRelationTests
+    {
+        private static GuidedRelationScenario Custom(string pairs) => GuidedRelationScenario.Parse(
+            JsonValue.Parse("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"custom\",\"pairs\":" + pairs + "}"));
+        private static OrderedPair P(int a, int b) => new OrderedPair(a, b);
+        private static BinaryRelationResult Example() => Custom("[[0,0],[1,1],[2,2],[0,1],[1,0]]").Result;
+
+        [Test]
+        public void 既存セッションに一回で反映し1始まりの関係行列と対を同期する()
+        {
+            var guide = Custom("[[0,1],[1,2]]");
+            var session = new LessonSession(new BinaryRelationLesson(), LessonTestData.Load(BinaryRelationLesson.IdText), new LessonContext());
+            try
+            {
+                int changes = 0;
+                session.SnapshotChanged += _ => changes++;
+                Assert.IsTrue(guide.Apply(session).Accepted);
+                Assert.AreEqual(1, changes);
+                var current = session.Snapshot.ResultAs<BinaryRelationResult>();
+                CollectionAssert.AreEqual(new[] { "1", "2", "3" }, current.Set.Labels);
+                CollectionAssert.AreEqual(new[] { "(1,2)", "(2,3)" }, current.Relation.Pairs.Select(p => p.ToString(current.Set)));
+                Assert.AreEqual(guide.Result.Relation, current.Relation);
+                var matrix = session.Snapshot.Parameters[BinaryRelationLesson.RelationParameter];
+                for (int a = 0; a < current.Set.Size; a++)
+                    for (int b = 0; b < current.Set.Size; b++)
+                        Assert.AreEqual(current.Relation.Contains(a, b), matrix.Cell(a, b));
+            }
+            finally { session.End(); }
+        }
+
+        [TestCase("{\"adapter\":\"relation\",\"size\":0,\"preset\":\"identity\"}")]
+        [TestCase("{\"adapter\":\"relation\",\"size\":3.5,\"preset\":\"identity\"}")]
+        [TestCase("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"identity\",\"labels\":[\"0\",\"1\",\"2\"]}")]
+        [TestCase("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"custom\",\"pairs\":[[0,3]]}")]
+        [TestCase("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"custom\",\"pairs\":[[1,0],[1,0]]}")]
+        [TestCase("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"identity\",\"pairs\":[]}")]
+        [TestCase("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"custom\"}")]
+        [TestCase("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"unknown\"}")]
+        public void 不正シナリオを拒否する(string json) =>
+            Assert.Throws<FormatException>(() => GuidedRelationScenario.Parse(JsonValue.Parse(json)));
+
+        [Test]
+        public void 相等関係は対称かつ反対称()
+        {
+            var example = Custom("[[0,0],[1,1],[2,2]]").Result;
+            Assert.IsTrue(GuidedRelationAssessment.GradeProperties(example, GuidedRelationAssessment.Properties));
+            Assert.IsTrue(GuidedRelationAssessment.Property(example, RelationProperty.Symmetric).Holds);
+            Assert.IsTrue(GuidedRelationAssessment.Property(example, RelationProperty.Antisymmetric).Holds);
+        }
+
+        [Test]
+        public void 対称でないだけでは反対称といえない()
+        {
+            var example = Custom("[[0,1],[1,0],[1,2]]").Result;
+            var symmetric = GuidedRelationAssessment.Property(example, RelationProperty.Symmetric);
+            var antisymmetric = GuidedRelationAssessment.Property(example, RelationProperty.Antisymmetric);
+            Assert.IsFalse(symmetric.Holds);
+            Assert.IsFalse(antisymmetric.Holds);
+            CollectionAssert.AreEqual(new[] { P(2,1) }, symmetric.Counterexample.Missing);
+            CollectionAssert.AreEqual(new[] { P(0,1), P(1,0) }, antisymmetric.Counterexample.Present);
+            Assert.IsFalse(GuidedRelationAssessment.GradeProperties(example, new[] { RelationProperty.Antisymmetric }));
+        }
+
+        [Test]
+        public void 一始まりの同値類は正しい分割だけ受理する()
+        {
+            var result = Example();
+            Assert.IsTrue(result.Equivalence.IsEquivalence);
+            CollectionAssert.AreEqual(new[] { "{1, 2}", "{3}" }, result.Equivalence.Classes.Select(c => c.ToString()));
+            Assert.IsTrue(GuidedRelationAssessment.GradeProperties(result, new[] { RelationProperty.Reflexive, RelationProperty.Symmetric, RelationProperty.Transitive }));
+            var a = FiniteSet.Of(result.Set, 1, 0);
+            var b = FiniteSet.Of(result.Set, 2);
+            Assert.IsTrue(GuidedRelationAssessment.GradePartition(result, true, new[] { b, a }));
+            Assert.IsFalse(GuidedRelationAssessment.GradePartition(result, true, new[] { a }));
+            Assert.IsFalse(GuidedRelationAssessment.GradePartition(result, true, new[] { a, b, a }));
+            Assert.IsFalse(GuidedRelationAssessment.GradePartition(result, true, new[] { FiniteSet.All(result.Set) }));
+            Assert.IsFalse(GuidedRelationAssessment.GradePartition(result, false, null));
+        }
+
+        [Test]
+        public void ゼロ始まりの承認済み数学例は検証専用()
+        {
+            var u = Universe.OfSize(3);
+            var relation = BinaryRelation.FromPairs(u, new[] { P(0,0), P(1,1), P(2,2), P(0,1), P(1,0) });
+            var eq = EquivalenceAnalysis.Analyze(relation);
+            Assert.IsTrue(eq.IsEquivalence);
+            CollectionAssert.AreEqual(new[] { "{0, 1}", "{2}" }, eq.Classes.Select(c => c.ToString()));
+        }
+
+        [Test]
+        public void 非同値では類を提示せず非同値の回答のみ受理する()
+        {
+            var result = Custom("[[0,1]]").Result;
+            Assert.IsFalse(result.Equivalence.IsEquivalence);
+            Assert.IsEmpty(result.Equivalence.Classes);
+            Assert.IsTrue(GuidedRelationAssessment.GradePartition(result, false, null));
+            Assert.IsFalse(GuidedRelationAssessment.GradePartition(result, false, new[] { FiniteSet.All(result.Set) }));
+        }
+
+        [Test]
+        public void 推移閉包の追加対は既存記録から取得し完全一致で採点する()
+        {
+            var chain = Custom("[[0,1],[1,2]]").Result;
+            CollectionAssert.AreEqual(new[] { P(0,2) }, GuidedRelationAssessment.TransitiveAdditions(chain));
+            Assert.IsTrue(GuidedRelationAssessment.GradeTransitiveAdditions(chain, new[] { P(0,2) }));
+            Assert.IsFalse(GuidedRelationAssessment.GradeTransitiveAdditions(chain, new[] { P(0,2), P(0,1) }));
+            Assert.IsFalse(GuidedRelationAssessment.GradeTransitiveAdditions(chain, new OrderedPair[0]));
+            var cycle = Custom("[[0,1],[1,0]]").Result;
+            CollectionAssert.AreEqual(new[] { P(0,0), P(1,1) }, GuidedRelationAssessment.TransitiveAdditions(cycle));
+            Assert.IsTrue(GuidedRelationAssessment.GradeTransitiveAdditions(cycle, new[] { P(1,1), P(0,0) }));
+            Assert.IsEmpty(GuidedRelationAssessment.TransitiveAdditions(Example()));
+        }
+
+        [Test]
+        public void 問題指紋は対の並びやプリセット名では変わらない()
+        {
+            var a = Custom("[[0,1],[1,2]]").Result.Relation;
+            var b = Custom("[[1,2],[0,1]]").Result.Relation;
+            var c = Custom("[[0,1],[2,1]]").Result.Relation;
+            Assert.AreEqual(GuidedRelationScenario.Fingerprint(a), GuidedRelationScenario.Fingerprint(b));
+            Assert.AreNotEqual(GuidedRelationScenario.Fingerprint(a), GuidedRelationScenario.Fingerprint(c));
+            var preset = GuidedRelationScenario.Parse(JsonValue.Parse("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"identity\"}"));
+            Assert.AreEqual(GuidedRelationScenario.Fingerprint(preset.Result.Relation),
+                GuidedRelationScenario.Fingerprint(Custom("[[0,0],[1,1],[2,2]]").Result.Relation));
+        }
+    }
+}
