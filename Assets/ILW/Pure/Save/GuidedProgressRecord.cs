@@ -64,9 +64,11 @@ namespace ILW.Save
         public bool SaveCheckpoint(LearningCheckpoint checkpoint)
         {
             if (blocked) return false;
-            var next = Record.WithCheckpoint(checkpoint);
-            if (GuidedProgressSerializer.ToJson(next) == GuidedProgressSerializer.ToJson(Record)) return true;
-            return Commit(next);
+            if (checkpoint == null) throw new ArgumentNullException(nameof(checkpoint));
+            // 記録意図はここでは変化しない。全意図を2回シリアライズする必要はない。
+            if (Record.Lessons.TryGetValue(checkpoint.Lesson, out var old) &&
+                GuidedProgressSerializer.Checkpoint(checkpoint) == GuidedProgressSerializer.Checkpoint(old)) return true;
+            return Commit(Record.WithCheckpoint(checkpoint));
         }
 
         public GuidedRecordOutcome RecordFirst(LearningAssessmentKey key, Action writeExisting)

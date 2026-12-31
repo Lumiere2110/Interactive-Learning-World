@@ -320,5 +320,36 @@ namespace ILW.Tests.Pure.Save
             finally { Directory.Delete(dir, true); }
         }
 
+        [TestCase(100)]
+        [TestCase(1000)]
+        [TestCase(2000)]
+        public void QA14_確定位置が同じときは過去の成績意図を再書込みしない(int count)
+        {
+            var flow = Start();
+            var checkpoint = flow.Checkpoint("input");
+            var json = GuidedProgressSerializer.ToJson(new GuidedProgressRecord().WithCheckpoint(checkpoint));
+            var intents = new List<string>();
+            for (int i = 0; i < count; i++)
+                intents.Add("{\"lesson\":\"math.test.sample\",\"run\":\"" + Guid.NewGuid().ToString("D") +
+                    "\",\"step\":\"demo.predict\",\"group\":\"p\",\"phase\":\"Predict\",\"intent\":\"Completed\"}");
+            json = json.Replace("\"intents\":[]", "\"intents\":[" + string.Join(",", intents) + "]");
+            var store = new FaultStore { Json = json };
+            var journal = new GuidedProgressJournal(store);
+            Assert.AreEqual(count, journal.Record.Intents.Count);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 100; i++) Assert.IsTrue(journal.SaveCheckpoint(checkpoint));
+            watch.Stop();
+            var unchangedMs = watch.Elapsed.TotalMilliseconds;
+            Assert.AreEqual(0, store.Saves);
+            flow.SetPacing(PacingMode.Auto);
+            watch.Restart();
+            Assert.IsTrue(journal.SaveCheckpoint(flow.Checkpoint("input")));
+            watch.Stop();
+            Assert.AreEqual(1, store.Saves);
+            Assert.AreEqual(count, journal.Record.Intents.Count);
+            TestContext.Progress.WriteLine("QA14 intents=" + count + " jsonChars=" + store.Json.Length +
+                " unchanged100ms=" + unchangedMs + " changedMemorySaveMs=" + watch.Elapsed.TotalMilliseconds);
+        }
+
     }
 }

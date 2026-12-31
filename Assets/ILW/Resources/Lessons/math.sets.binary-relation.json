@@ -218,15 +218,15 @@
     "guide.symmetric.review": "矢印があるとき逆向きもあるかを調べる。",
     "guide.symmetric.review.detail": "対角線を軸に、行列の対応する2セルを比べる。",
     "guide.symmetric.predict": "今の関係に対称律は成り立つか。",
-    "guide.symmetric.act": "1→2 に対応する逆向きの対を追加する。",
-    "guide.symmetric.reveal": "行きと帰りがそろったことを確認する。",
+    "guide.symmetric.act": "対応する2→1 の対を取り除くとどうなるか確かめよう。",
+    "guide.symmetric.reveal": "行きと帰りがそろっているかを確認する。",
     "guide.symmetric.reveal.detail": "対称律は一方の向きがあれば逆向きも必要。",
     "guide.symmetric.check": "操作後の関係に対称律は成り立つか。",
     "guide.antisymmetric.review": "異なる要素間の双方向の対を探す。",
     "guide.antisymmetric.review.detail": "自己ループは反対称律に違反しない。",
     "guide.antisymmetric.predict": "今の関係に反対称律は成り立つか。",
-    "guide.antisymmetric.act": "2→1 を取り除いて双方向の関係を解消する。",
-    "guide.antisymmetric.reveal": "異なる頂点の双方向の対がなくなった。",
+    "guide.antisymmetric.act": "2→1 の対を追加し、異なる頂点どうしの関係を観察しよう。",
+    "guide.antisymmetric.reveal": "異なる頂点どうしの双方向の対に注目する。",
     "guide.antisymmetric.reveal.detail": "aRbかつbRaならa=bである必要がある。",
     "guide.antisymmetric.check": "操作後の関係に反対称律は成り立つか。",
     "guide.identity.review": "自己ループだけを持つ関係を観察する。",
@@ -239,8 +239,8 @@
     "guide.not-symmetric.review.detail": "対称律の否定と反対称律は同じではない。",
     "guide.not-symmetric.act": "2→3 と、1↔2 の違いを観察しよう。",
     "guide.not-symmetric.reveal": "対称律と反対称律の反例は別々に確認できる。",
-    "guide.not-symmetric.reveal.detail": "3→2 がなく対称律は不成立、1↔2 があり反対称律も不成立。",
-    "guide.not-symmetric.check": "対称律・反対称律のうち成立するものをすべて選ぶ。",
+    "guide.not-symmetric.reveal.detail": "逆向きがない対と、異なる頂点間の双方向を別々に探す。",
+    "guide.not-symmetric.check": "別の関係で対称律・反対称律のうち成立するものをすべて選ぶ。",
     "guide.transitive.review": "2本の矢印から到達できる先を探す。",
     "guide.transitive.review.detail": "1→2 と 2→3 があるなら 1→3 が必要。",
     "guide.transitive.predict": "今の関係に推移律は成り立つか。",
@@ -265,8 +265,8 @@
     "guide.classes.review.detail": "同値類は同値関係のときだけ定義し、集合全体を分割する。",
     "guide.classes.act": "1と3の仲間をそれぞれ調べよう。",
     "guide.classes.reveal": "同値類を互いに交わらないグループで表示する。",
-    "guide.classes.reveal.detail": "1と2が同じ類、3が別の類。",
-    "guide.classes.check": "同値関係か判定し、同値ならすべての類を答える。",
+    "guide.classes.reveal.detail": "同値類は同じ類どうしをまとめ、異なる類と区別する。",
+    "guide.classes.check": "4要素の別の関係で、同値関係か判定し、同値ならすべての類を答える。",
     "guide.final.properties.review": "各性質を、前提を満たす対と反例から個別に確認しよう。",
     "guide.final.properties.review.detail": "例：対称でないことは反対称を意味しない。",
     "guide.final.properties.check": "成り立つ4性質をすべて選ぶ。",
@@ -594,6 +594,110 @@
             1
           ]
         ]
+      },
+      "not-symmetric-check": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "classes-check": {
+        "adapter": "relation",
+        "size": 4,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            2
+          ]
+        ]
+      },
+      "classes-no-a": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ]
+        ]
+      },
+      "classes-no-b": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            2
+          ]
+        ]
       }
     },
     "assessments": {
@@ -705,7 +809,8 @@
         "visibility": "guided",
         "recoveryRefs": {
           "unknown": "relation.not-symmetric.review"
-        }
+        },
+        "scenarioRef": "not-symmetric-check"
       },
       "relation.transitive.predict": {
         "evaluatorId": "relation.transitive",
@@ -772,7 +877,8 @@
         "visibility": "guided",
         "recoveryRefs": {
           "unknown": "relation.classes.review"
-        }
+        },
+        "scenarioRef": "classes-check"
       },
       "relation.final.properties.check": {
         "evaluatorId": "relation.properties",
@@ -960,7 +1066,9 @@
         "generatorId": "relation.partition",
         "scenarioRefs": [
           "classes-a",
-          "classes-b"
+          "classes-b",
+          "classes-no-a",
+          "classes-no-b"
         ]
       }
     },
@@ -1099,7 +1207,7 @@
       },
       {
         "id": "relation.symmetric",
-        "scenarioRef": "symmetric",
+        "scenarioRef": "mutual",
         "phases": [
           {
             "phase": "predict",
@@ -1126,7 +1234,7 @@
                 1,
                 0
               ],
-              "present": true
+              "present": false
             }
           },
           {
@@ -1150,7 +1258,7 @@
       },
       {
         "id": "relation.antisymmetric",
-        "scenarioRef": "mutual",
+        "scenarioRef": "symmetric",
         "phases": [
           {
             "phase": "predict",
@@ -1177,7 +1285,7 @@
                 1,
                 0
               ],
-              "present": false
+              "present": true
             }
           },
           {

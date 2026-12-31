@@ -43,10 +43,14 @@ namespace ILW.Lessons.Math.Sets
                     throw new FormatException("同等問題プールに未知のシナリオ参照。");
                 if (!fingerprints.Add(GuidedRelationScenario.Fingerprint(scenario.Result.Relation)))
                     throw new FormatException("同等問題プールが同じ入力を含んでいる。");
-                if (candidates.Count > 0 && !Comparable(kind, candidates[0].Result, scenario.Result))
+                if (candidates.Any(c => !Comparable(kind, c.Result, scenario.Result)))
                     throw new FormatException("同等問題プールの機械的な難度条件が一致しない。");
                 candidates.Add(scenario);
             }
+            // 判定を含む最終問題は真偽が混ざることを認めるが、各種別内で別問を確保する。
+            if (kind == GuidedRelationQuestionKind.Partition && candidates.Select(c => c.Result.Equivalence.IsEquivalence).Distinct().Count() == 2 &&
+                candidates.GroupBy(c => c.Result.Equivalence.IsEquivalence).Any(group => group.Count() < 2))
+                throw new FormatException("同値・非同値それぞれに別問題候補が必要。");
             if (candidates.Count < 2) throw new FormatException("別問題での再挑戦には2種類以上の候補が必要。");
             return new GuidedRelationQuestionPool(kind, candidates.AsReadOnly());
         }
@@ -61,7 +65,8 @@ namespace ILW.Lessons.Math.Sets
                 case GuidedRelationQuestionKind.TransitiveAdditions:
                     return GuidedRelationAssessment.TransitiveAdditions(a).Count == GuidedRelationAssessment.TransitiveAdditions(b).Count;
                 case GuidedRelationQuestionKind.Partition:
-                    if (a.Equivalence.IsEquivalence != b.Equivalence.IsEquivalence) return false;
+                    // 両者とも同一要素数・対数。まず同値判定を必ず行う問題として扱う。
+                    if (a.Equivalence.IsEquivalence != b.Equivalence.IsEquivalence) return true;
                     return a.Equivalence.IsEquivalence
                         ? a.Equivalence.Classes.Select(c => c.Count).OrderBy(n => n).SequenceEqual(
                           b.Equivalence.Classes.Select(c => c.Count).OrderBy(n => n))

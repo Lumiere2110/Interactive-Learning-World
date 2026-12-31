@@ -204,5 +204,38 @@ namespace ILW.Tests.Pure.Learning
             Assert.AreEqual(GuidedRelationScenario.Fingerprint(preset.Result.Relation),
                 GuidedRelationScenario.Fingerprint(Custom("[[0,0],[1,1],[2,2]]").Result.Relation));
         }
+        [Test]
+        public void QA16_四性質の予測確認の真偽が偏らず最終同値問題に非同値もある()
+        {
+            var content = GuidedRelationContent.Parse(LessonTestData.Load(BinaryRelationLesson.IdText).GuidedLearning);
+            var beforeAnswers = new List<bool>();
+            var afterAnswers = new List<bool>();
+            foreach (var name in new[] { "reflexive", "symmetric", "antisymmetric", "transitive" })
+            {
+                var step = content.Definition.StepsById["relation." + name];
+                var result = content.Scenarios[step.ScenarioRef].Result;
+                var operation = step.Phases.Single(x => x.Phase == LearningPhase.Act).Operation;
+                var pair = operation["pair"].Items;
+                var a = (int)pair[0].AsNumber; var b = (int)pair[1].AsNumber;
+                var changed = new BinaryRelationResult(operation["present"].AsBoolean ? result.Relation.With(a,b) : result.Relation.Without(a,b));
+                beforeAnswers.Add(GuidedRelationAssessment.GradeBoolean(result, "relation." + name, true));
+                afterAnswers.Add(GuidedRelationAssessment.GradeBoolean(changed, "relation." + name, true));
+            }
+            Assert.AreEqual(2, beforeAnswers.Count(x => x));
+            Assert.AreEqual(2, afterAnswers.Count(x => x));
+            var pool = content.Pools["classes-pool"];
+            Assert.AreEqual(2, pool.Candidates.Count(x => x.Result.Equivalence.IsEquivalence));
+            Assert.AreEqual(2, pool.Candidates.Count(x => !x.Result.Equivalence.IsEquivalence));
+            Assert.IsTrue(pool.Candidates.Where(x => !x.Result.Equivalence.IsEquivalence)
+                .All(x => GuidedRelationAssessment.GradePartition(x.Result, false, null)));
+            foreach (var name in new[] { "not-symmetric", "classes" })
+            {
+                var step = content.Definition.StepsById["relation." + name];
+                var assessment = content.Definition.Assessments["relation." + name + ".check"];
+                Assert.AreNotEqual(GuidedRelationScenario.Fingerprint(content.Scenarios[step.ScenarioRef].Result.Relation),
+                    GuidedRelationScenario.Fingerprint(content.Scenarios[assessment.ScenarioRef].Result.Relation));
+            }
+        }
+
     }
 }

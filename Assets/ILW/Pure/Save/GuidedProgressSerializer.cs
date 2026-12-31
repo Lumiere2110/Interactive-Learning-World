@@ -26,7 +26,7 @@ namespace ILW.Save
             ("step", Q(a.Step)), ("group", Q(a.Group)), ("phase", Q(a.Phase.ToString())), ("attempts", N(a.Attempts)),
             ("firstCorrect", B(a.FirstCorrect)), ("eventuallyCorrect", B(a.EventuallyCorrect)), ("hints", N(a.Hints)),
             ("fingerprints", A(a.Fingerprints.Select(Q))));
-        private static string Checkpoint(LearningCheckpoint c) => Object(
+        internal static string Checkpoint(LearningCheckpoint c) => Object(
             ("lesson", Q(c.Lesson.Value)), ("run", Q(c.RunId.ToString("D"))), ("step", Q(c.StepId)), ("phaseIndex", N(c.PhaseIndex)),
             ("phase", Q(c.Phase.ToString())), ("recovery", Q(c.RecoveryRef)),
             ("source", Object(("id", Q(c.Source.SourceId)), ("revision", L(c.Source.Revision)), ("position", N(c.Source.Position)))),
