@@ -58,6 +58,8 @@ namespace ILW.LessonViews.Eng.Circuit
 
         private readonly List<Flow> flows = new List<Flow>();
         private readonly List<TextMeshPro> labels = new List<TextMeshPro>();
+        private readonly List<Vector3> labelHomes = new List<Vector3>();
+        private const float LabelNearness = 0.5f;
         private readonly Dictionary<string, string> elementLabels = new Dictionary<string, string>();
         private readonly Dictionary<int, float> nodeHeights = new Dictionary<int, float>();
         private readonly Dictionary<string, string> nodeLabels = new Dictionary<string, string>();
@@ -105,6 +107,7 @@ namespace ILW.LessonViews.Eng.Circuit
             if (content != null) Destroy(content.gameObject);
             flows.Clear();
             labels.Clear();
+            labelHomes.Clear();
             bodies.Clear();
             elementLabels.Clear();
             nodeHeights.Clear();
@@ -236,7 +239,7 @@ namespace ILW.LessonViews.Eng.Circuit
                 Place(f);
             }
             var cam = UnityEngine.Camera.main;
-            if (cam != null) foreach (var l in labels) l.transform.rotation = cam.transform.rotation;
+            for (var i = 0; i < labels.Count; i++) FaceCamera(i, cam);
             if (shake >= 0f)
             {
                 shake += dt;
@@ -324,11 +327,36 @@ namespace ILW.LessonViews.Eng.Circuit
         private void Label(string text, Vector3 at, Color color, float size)
         {
             var t = Fonts.CreateWorldText("Label", text, content, at, size, color);
-            t.outlineWidth = 0.3f;
-            t.outlineColor = new Color32(10, 20, 40, 255);
-            // 抵抗の箱の後ろに回っても読めるように、部品より手前に描く（文字ごとの材質なので、ほかの文字は変わらない）
-            t.fontMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+            // 暗い縁（明るい抵抗の上でも読めるように）。TextMeshPro の outlineWidth は、このシェーダーでは
+            // OUTLINE_ON が有効な材質が要り、実行時に作った文字には描かれない。暗い同じ文字を少しずらして後ろに重ねる
+            t.renderer.sortingOrder = 1;
+            foreach (var shift in EdgeShifts)
+            {
+                var edge = Fonts.CreateWorldText("LabelEdge", text, t.transform, shift * size, size, EdgeColor);
+                edge.renderer.sortingOrder = 0;
+            }
             labels.Add(t);
+            labelHomes.Add(at);
+            FaceCamera(labels.Count - 1, UnityEngine.Camera.main);
         }
+
+        /// <summary>
+        /// 文字をカメラへ向け、部品の箱に隠れないように、カメラと元の場所の間まで寄せる。
+        /// 寄せた分だけ小さくするので、画面での位置と大きさは変わらない。
+        /// </summary>
+        private void FaceCamera(int i, UnityEngine.Camera cam)
+        {
+            if (cam == null) return;
+            var t = labels[i].transform;
+            t.rotation = cam.transform.rotation;
+            t.position = Vector3.Lerp(cam.transform.position, content.TransformPoint(labelHomes[i]), LabelNearness);
+            t.localScale = Vector3.one * LabelNearness;
+        }
+
+        private static readonly Color EdgeColor = new Color32(10, 20, 40, 255);
+        private static readonly Vector3[] EdgeShifts =
+        {
+            new Vector3(0.35f, 0.35f), new Vector3(0.35f, -0.35f), new Vector3(-0.35f, 0.35f), new Vector3(-0.35f, -0.35f),
+        };
     }
 }

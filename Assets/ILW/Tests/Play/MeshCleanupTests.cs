@@ -13,7 +13,7 @@ using UnityEngine.UI;
 
 namespace ILW.Tests.Play
 {
-    /// <summary>教材を閉じたら、コードで作った Mesh も消えること。3D の文字が部品に隠れないこと。</summary>
+    /// <summary>教材を閉じたら、コードで作った Mesh も消えること。3D の文字が部品の上でも読めること。</summary>
     [Timeout(120000)]
     public class MeshCleanupTests
     {
@@ -80,17 +80,45 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
-        public IEnumerator 回路の文字は部品に隠れない()
+        public IEnumerator 回路の文字は部品に隠れず_明るい部品の上でも読める()
         {
             Begin(GameBootstrap.Facility.Campus);
             game.StartGame();
             yield return null;
             game.OpenLesson(LessonId.Parse("eng.circuit.dc"));
             yield return null;
-            var labels = game.Stage.GetComponentsInChildren<TextMeshPro>();
-            Assert.Greater(labels.Length, 5);
+            var texts = game.Stage.GetComponentsInChildren<TextMeshPro>();
+            var labels = texts.Where(x => x.name == "Label").ToList();
+            Assert.Greater(labels.Count, 5);
+            var cam = UnityEngine.Camera.main;
+            var parts = game.Stage.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Part").ToList();
+            Assert.IsNotEmpty(parts);
             foreach (var l in labels)
-                Assert.AreEqual((int)UnityEngine.Rendering.CompareFunction.Always, l.fontMaterial.GetInt("unity_GUIZTestMode"), l.text);
+            {
+                // 文字の四隅と中央へカメラから線を引き、その手前に部品の箱が無いことを見る
+                l.ForceMeshUpdate();
+                var b = l.textBounds;
+                foreach (var corner in new[] { b.center, b.min, b.max, new Vector3(b.min.x, b.max.y), new Vector3(b.max.x, b.min.y) })
+                {
+                    var at = l.transform.TransformPoint(corner);
+                    foreach (var p in parts)
+                    {
+                        // 箱（1 辺 1 の立方体を伸ばしたもの）の中の座標で調べる。傾いた箱でも正しく当たる
+                        var o = p.transform.InverseTransformPoint(cam.transform.position);
+                        var d = p.transform.InverseTransformPoint(at) - o;
+                        var hit = new Bounds(Vector3.zero, Vector3.one).IntersectRay(new Ray(o, d), out var distance) && distance < d.magnitude;
+                        Assert.IsFalse(hit, "「" + l.text + "」が部品に隠れている");
+                    }
+                }
+                var edges = texts.Where(x => x.name == "LabelEdge" && x.transform.parent == l.transform).ToList();
+                Assert.GreaterOrEqual(edges.Count, 4, l.text);
+                foreach (var e in edges)
+                {
+                    Assert.AreEqual(l.text, e.text);
+                    Assert.Less(e.color.grayscale, 0.15f);
+                    Assert.Less(e.renderer.sortingOrder, l.renderer.sortingOrder, "縁は文字より先に描く");
+                }
+            }
         }
 
         [UnityTest]
