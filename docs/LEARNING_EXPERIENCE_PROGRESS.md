@@ -13,7 +13,7 @@
 | Phase 1-A 学習共通基盤 | 実装済・純C#全件合格・レビュー用Draft | [#2](https://github.com/Lumiere2110/Interactive-Learning-World/pull/2) |
 | Phase 1-B 学習画面 | 共通UI実装・純C#合格、Unityコンパイル/実機未検証 | [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3) |
 | Phase 1-C 採点・保存 | Pure・任意Runtimeブリッジ実装、純C#合格、実教材・Unity未検証 | [#4](https://github.com/Lumiere2110/Interactive-Learning-World/pull/4) |
-| Phase 1-D 共通検証 | Pure回帰の確認・追加CI実行、Unity検証待ち | Draft PR予定 |
+| Phase 1-D 共通検証 | Pure回帰1295件合格、Unity検証待ち | [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5) |
 | Phase 2 集合と二項関係 | 未実装 | — |
 | Phase 3-A バブルソート | 未実装 | — |
 | Phase 3-B クーロンの法則 | 未実装 | — |
@@ -84,7 +84,7 @@
 ## Phase 1-D
 
 - ブランチ：`feature/guided-learning-phase1d`（Phase 1-Cをbase）。Unityの実測がないため工程全体の完了とはしない。
-- Phase 1-Cの最終実装CIで旧教材・保存・履歴を含むPure 1294件全件成功。追加回帰：`Assets/ILW/Tests/Pure/Architecture/ArchitectureRulesTests.cs` に共通LearningUI/Saveから教材固有実装やGame Coreへの禁止依存を明示。最新CIは実測後に追記。
+- Phase 1-Cの最終実装CIで旧教材・保存・履歴を含むPure 1294件全件成功。追加回帰：`Assets/ILW/Tests/Pure/Architecture/ArchitectureRulesTests.cs` に共通LearningUI/Saveから教材固有実装やGame Coreへの禁止依存を明示。実測：追加後のCI [Run 52956557482](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52956557482) 1295/1295合格・失敗0・2.30分、[Run 52956645246](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52956645246) 1295/1295合格・失敗0・3.08分。実装コミット `a449d6f80f5322dfc264fa0065a9d4d847d4ad54`。
 - 静的確認：既存 asmdef の Learning.Core は参照なし、Save は Learning.Core のみ、LearningUI は共通層のみ、Tests/Play は必要なLearningUI/Save/Studyを参照。Pure側にはUnity依存を加えていない。
 - Unity 6000.6.3f1 のプロジェクト。現環境はUnity Editor・dotnet CLIなし。純C# CIはGitHub Actionsで実行。Unityのインストール・有料サービス・ライセンス追加は行わない。
 - **Unity側の未実施検証（実行環境が利用可能になったら）**：既存 `tools/run-tests.ps1` でPure・EditMode・PlayModeを実施し、Logs内のXMLとEditorログで実測件数・失敗・未実行・コンパイルエラーを確認。
