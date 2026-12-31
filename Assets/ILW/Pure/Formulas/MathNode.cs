@@ -61,6 +61,8 @@ namespace ILW.Formulas
         public MathNode Top { get; }
         public MathNode Bottom { get; }
         public bool Bar { get; }
+        /// <summary>1 行にすると横棒のまとまりが消えるので、指数・根号・分母の中ではかっこで囲む（2^(n/2) と 2^n/2 は違う値）。</summary>
+        internal override bool NeedsParens => Bar;
         public override string ToPlain() => Bar ? Top.Grouped + "/" + Bottom.Grouped : "C(" + Top.ToPlain() + ", " + Bottom.ToPlain() + ")";
     }
 

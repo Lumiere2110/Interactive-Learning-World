@@ -124,6 +124,20 @@ namespace ILW.Tests.Play
         }
 
         [Test]
+        public void 一つ選ぶ問題は_選ばずに答え合わせしても採点も成績の記録もしない()
+        {
+            panel.Start("SingleChoice", 1);
+            panel.Check();
+            Assert.IsNull(panel.LastGrade);
+            Assert.AreEqual(0, graded);
+            Assert.AreEqual(new ILW.Save.ExerciseScore(0, 0), progress.Score("SingleChoice"));
+            StringAssert.Contains("まだ選んでいない", panel.FeedbackText);
+            panel.ToggleChoice("b");
+            panel.Check();
+            Assert.AreEqual(new ILW.Save.ExerciseScore(1, 1), progress.Score("SingleChoice"), "選び直した答えが 1 回目になる");
+        }
+
+        [Test]
         public void 数の答えは範囲に収め_数で答えられないも選べる()
         {
             panel.Start("Integer", 1);

@@ -7,7 +7,7 @@ namespace ILW.CLang
     {
         public CodeSample(string id, string title, string note, string source, CErrorKind? stops = null)
         {
-            Id = id; Title = title; Note = note; Source = source; Stops = stops;
+            Id = id; Title = title; Note = note; Source = source.Replace("\r\n", "\n"); Stops = stops; // Windows で取り出したソースでも、打てる文字（\n）だけにする
         }
 
         public string Id { get; }

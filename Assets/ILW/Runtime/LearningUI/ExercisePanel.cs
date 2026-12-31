@@ -350,6 +350,12 @@ namespace ILW.LearningUI
         public void Check()
         {
             if (Current == null) return;
+            if (Current.Format == AnswerFormat.SingleChoice && selected.Count == 0)
+            {
+                // 押し間違いを誤答 1 問として成績に残さない
+                UiKit.SetWrapped(feedback, "まだ選んでいない。選択肢を 1 つ選んでから「答え合わせ」を押す（成績には数えていない）。");
+                return;
+            }
             LastGrade = Current.Grade(CurrentAnswer());
             hooks.Graded(LastGrade);
             Sfx.Play(LastGrade.Correct ? Sfx.Kind.Correct : Sfx.Kind.Wrong);

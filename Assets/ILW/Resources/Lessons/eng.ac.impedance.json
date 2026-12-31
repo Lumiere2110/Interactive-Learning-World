@@ -88,7 +88,7 @@
     },
     {
       "name": "共振の鋭さ",
-      "expression": "Q_0 = 1/R √L/C",
+      "expression": "Q_0 = 1/R √(L/C)",
       "meaning": "共振のときの V_L は、電源の電圧の Q_0 倍になる。無効電力の Q とは別の量。",
       "layout": "Q_0 = \\frac{1}{R} \\sqrt{\\frac{L}{C}}"
     }

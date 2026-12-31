@@ -29,31 +29,53 @@ namespace ILW.Save
 
         public string Path { get; }
 
+        /// <summary>中身を受け取れなかったファイルが Path に残っている。次に保存する前に控えを取る（正常かもしれない進捗を上書きで消さない）。</summary>
+        private bool unreadRemains;
+
         public ProgressRecord Load(out IReadOnlyList<string> problems)
         {
             problems = new string[0];
-            if (!File.Exists(Path)) return new ProgressRecord();
+            unreadRemains = false;
             string text;
-            try { text = File.ReadAllText(Path); }
-            catch (IOException e) { problems = new[] { "保存データを読めなかった：" + e.Message }; return new ProgressRecord(); }
-            catch (UnauthorizedAccessException e) { problems = new[] { "保存データを読めなかった：" + e.Message }; return new ProgressRecord(); }
+            try
+            {
+                SafeFile.RecoverInterrupted(Path);
+                if (!File.Exists(Path)) return new ProgressRecord();
+                text = File.ReadAllText(Path);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                unreadRemains = true;
+                problems = new[] { "保存データを読めなかった（元のファイルは、次に保存するときに控えを残す）：" + e.Message };
+                return new ProgressRecord();
+            }
             try
             {
                 return ProgressSerializer.FromJson(text);
             }
             catch (SaveDataException e)
             {
-                var backup = Path + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                var backup = SafeFile.AsideName(Path, ".broken-");
                 var list = new List<string> { "保存データが壊れていたので、最初から始める（元のファイルは " + System.IO.Path.GetFileName(backup) + " として残した）。" };
                 list.AddRange(e.Problems);
                 try { File.Move(Path, backup); }
-                catch (IOException io) { list.Add("壊れたファイルを残せなかった：" + io.Message); }
+                catch (Exception io) when (io is IOException || io is UnauthorizedAccessException)
+                {
+                    unreadRemains = true;
+                    list.Add("壊れたファイルを残せなかった：" + io.Message);
+                }
                 problems = list;
                 return new ProgressRecord();
             }
         }
 
-        public void Save(ProgressRecord record) => SafeFile.Write(Path, ProgressSerializer.ToJson(record));
+        /// <summary>控えを残せないうちは例外にして上書きしない（呼び出し側が保存の失敗として知らせる）。</summary>
+        public void Save(ProgressRecord record)
+        {
+            if (unreadRemains && File.Exists(Path)) File.Copy(Path, SafeFile.AsideName(Path, ".unread-"));
+            unreadRemains = false;
+            SafeFile.Write(Path, ProgressSerializer.ToJson(record));
+        }
     }
 
     /// <summary>メモリに置くだけ（テストや自動撮影用。ファイルを汚さない）。</summary>
