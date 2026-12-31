@@ -46,7 +46,7 @@
   "formulas": [
     {
       "name": "ショックレーの式",
-      "expression": "I = I_S (e^V_D/(n V_T) - 1)",
+      "expression": "I = I_S (e^(V_D/(n V_T)) - 1)",
       "meaning": "I_S は逆方向飽和電流、n は 1〜2 の係数、V_T = kT/q は熱電圧（300 K で約 25.9 mV）。逆方向の降伏は表さない。",
       "layout": "I = I_S \\paren{e^{\\frac{V_D}{n V_T}} - 1}"
     },
