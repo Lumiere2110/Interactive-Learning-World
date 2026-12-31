@@ -13,7 +13,7 @@
 | Phase 1-A 学習共通基盤 | 実装済・純C#全件合格・レビュー用Draft | [#2](https://github.com/Lumiere2110/Interactive-Learning-World/pull/2) |
 | Phase 1-B 学習画面 | 共通UI実装・純C#合格、Unityコンパイル/実機未検証 | [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3) |
 | Phase 1-C 採点・保存 | Pure・任意Runtimeブリッジ実装、純C#合格、実教材・Unity未検証 | [#4](https://github.com/Lumiere2110/Interactive-Learning-World/pull/4) |
-| Phase 1-D 共通検証 | 未実施 | — |
+| Phase 1-D 共通検証 | Pure回帰の確認・追加CI実行、Unity検証待ち | Draft PR予定 |
 | Phase 2 集合と二項関係 | 未実装 | — |
 | Phase 3-A バブルソート | 未実装 | — |
 | Phase 3-B クーロンの法則 | 未実装 | — |
@@ -80,3 +80,15 @@
 - 設計判断：従来の保存ファイルを変更せず、別ファイル guided-progress.json（format 1）に確定位置と書込み意図を保存する。意図を保存してから既存成績APIを呼び、完了意図を確定。書込み結果が曖昧な場合は二重計上を防ぐため再送しない。障害発生時には記録の取りこぼしが残り得る（既存の異なる保存先への完全な原子性は保証しない）。ガイド保存の破損/競合時には上書きしない。従来教材の保存と進捗は直接変更しない。
 - 未検証：Unityコンパイル、EditMode、PlayMode（共通Fakeテスト6件）、実際の既存Game Coreの保存API・起動時の復元順序・実教材の出題/ヒント/反例UI・No-Hintの全表示経路、WebGL永続化。復元には教材Adapterが同じ入力状態と位置を復元済みであることが必要。互換性検証前に全教材へ適用しない。
 - 次工程：Phase 1-D。Unityが無い環境ではPure回帰・asmdef依存関係を確認し、Unityの実測は保留。影響のないPhase 2のシナリオ/採点Pure層を独立して実装する。
+
+## Phase 1-D
+
+- ブランチ：`feature/guided-learning-phase1d`（Phase 1-Cをbase）。Unityの実測がないため工程全体の完了とはしない。
+- Phase 1-Cの最終実装CIで旧教材・保存・履歴を含むPure 1294件全件成功。追加回帰：`Assets/ILW/Tests/Pure/Architecture/ArchitectureRulesTests.cs` に共通LearningUI/Saveから教材固有実装やGame Coreへの禁止依存を明示。最新CIは実測後に追記。
+- 静的確認：既存 asmdef の Learning.Core は参照なし、Save は Learning.Core のみ、LearningUI は共通層のみ、Tests/Play は必要なLearningUI/Save/Studyを参照。Pure側にはUnity依存を加えていない。
+- Unity 6000.6.3f1 のプロジェクト。現環境はUnity Editor・dotnet CLIなし。純C# CIはGitHub Actionsで実行。Unityのインストール・有料サービス・ライセンス追加は行わない。
+- **Unity側の未実施検証（実行環境が利用可能になったら）**：既存 `tools/run-tests.ps1` でPure・EditMode・PlayModeを実施し、Logs内のXMLとEditorログで実測件数・失敗・未実行・コンパイルエラーを確認。
+  - `GuidedLessonPresenterTests` 6ケース：操作/アニメーション・旧通知・形式・履歴・自由実験・最終マスク・保存復元/中断。加えて旧ExercisePanel、LessonPanel、BinaryRelationView、GraphMapperなど全既存テストの回帰。
+  - 最終確認はいずれの形式/モードでも必要な入力表示を残して答え/ヒント/判定を隠す。Esc・AI質問・通常画面への戻りも実際の教材入口で確認。
+  - 失敗時は該当工程の修正を優先。Windows/WebGLビルドと保存の実機検証はPhase 4で実施。既存のWindows/WebGLビルド方法を維持。
+- 次工程：独立したPhase 2のPure部分のみ（教材固有シナリオと採点）。Unityのコンパイル・実機依存の統合は未検証と区別し、旧教材入口には無断で適用しない。

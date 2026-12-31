@@ -142,6 +142,21 @@ namespace ILW.Tests.Pure.Architecture
         }
 
         [Test]
+        public void ガイド共通UIと保存は個別教材や計算エンジンに依存しない()
+        {
+            var ui = all.Single(a => a.Name == "ILW.LearningUI");
+            var save = all.Single(a => a.Name == "ILW.Save");
+            CollectionAssert.IsEmpty(ui.References.Where(r =>
+                r.StartsWith("ILW.Lessons.", StringComparison.Ordinal) ||
+                r.StartsWith("ILW.LessonViews.", StringComparison.Ordinal) ||
+                r.StartsWith("ILW.Models.", StringComparison.Ordinal) ||
+                r.StartsWith("ILW.Algo.", StringComparison.Ordinal) ||
+                r == "ILW.Game"));
+            CollectionAssert.AreEqual(new[] { "ILW.Learning.Core" }, save.References);
+            Assert.IsTrue(save.NoEngineReferences);
+        }
+
+        [Test]
         public void 教材どうしは互いに参照しない()
         {
             var lessons = all.Where(a => a.Name.StartsWith("ILW.Lessons.", System.StringComparison.Ordinal)).ToList();
