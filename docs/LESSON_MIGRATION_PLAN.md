@@ -658,7 +658,7 @@
 - 目標：いくつかの電荷がつくる電場は、各電荷がつくる電場のベクトルの和（重ね合わせ）であることを説明できる／2つの電荷の間の点の電場を、向きを考えて足し合わせて求められる／電気力線は正の電荷から出て負の電荷に入り、交わらず、密なところほど電場が強いことを読み取れる／双極子・同符号の2つの電荷の電気力線の形の違いを説明できる
 - 前提：physics.electrostatics.field
 - 操作：値の増減
-- 図：CoulombStage（3D の盤）／計算：`SuperpositionLesson`、`ILW.Models.Physics`、`ILW.Models.Physics.Display`、`ILW.Models.Physics.Electrostatics`
+- 図：ExperimentFlowView＋BoardStage（3D の盤）／計算：`SuperpositionLesson`、`ILW.Models.Physics`、`ILW.Models.Physics.Display`、`ILW.Models.Physics.Electrostatics`
 - 問題：向き、大きさ（予測の文 2、誤答の説明 4）
 - 誤解 → 復習：大きさだけを足す → 矢印をつなげて足す
 - 予測の案：真ん中の点の電場は（同じ符号・違う符号）？
