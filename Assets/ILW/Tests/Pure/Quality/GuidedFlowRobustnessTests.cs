@@ -132,7 +132,7 @@ namespace ILW.Tests.Pure.Quality
         }
 
         [Test]
-        [Explicit("既知の不具合：PR 2 の指摘 2")]
+
         public void 既知の不具合_最終確認に正解した後の演出中に戻っても復習へ送らない()
         {
             var c = AtFinal(GuidedLearningTests.Guide.Replace(AnswerOnly, AnswerThenAnimation));
@@ -142,12 +142,12 @@ namespace ILW.Tests.Pure.Quality
         }
 
         [Test]
-        [Explicit("既知の不具合：PR 2 の指摘 4")]
+
         public void 既知の不具合_通常の段階にremedyは書けない() =>
             Assert.Throws<LessonDataException>(() => Parse(GuidedLearningTests.Guide.Replace("\"phase\":\"reveal\"", "\"phase\":\"remedy\"")));
 
         [Test]
-        [Explicit("既知の不具合：PR 2 の指摘 5")]
+
         public void 既知の不具合_回答前の演出完了通知を_回答後に受理しない()
         {
             var c = AtFinal(GuidedLearningTests.Guide.Replace(AnswerOnly, AnswerThenAnimation));

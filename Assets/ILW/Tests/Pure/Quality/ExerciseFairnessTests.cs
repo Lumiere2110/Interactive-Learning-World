@@ -122,7 +122,7 @@ namespace ILW.Tests.Pure.Quality
         [TestCase(@"2^{\frac{n}{2}}", "2^(n/2)")]
         [TestCase(@"\sqrt{\frac{L}{C}}", "√(L/C)")]
         [TestCase(@"\frac{\frac{a}{b}}{c}", "(a/b)/c")]
-        [Explicit("既知の不具合 QA-04：MathFraction.NeedsParens が無く、1 行にした式の意味が変わる（docs/CLAUDE_QUALITY_AUDIT.md）")]
+
         public void 既知の不具合_1行にした式でも分数のまとまりが分かる(string layout, string plain) =>
             Assert.AreEqual(plain, MathParser.Parse(layout).ToPlain());
     }

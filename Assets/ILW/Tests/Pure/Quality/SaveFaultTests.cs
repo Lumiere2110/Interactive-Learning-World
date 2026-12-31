@@ -66,7 +66,7 @@ namespace ILW.Tests.Pure.Quality
         }
 
         [Test]
-        [Explicit("既知の不具合 QA-01：読めなかったときに空の進捗で上書きする（docs/CLAUDE_QUALITY_AUDIT.md）")]
+
         public void 既知の不具合_一時的に読めなかった進捗を_次の保存で失わない()
         {
             new FileSaveStore(path).Save(Sample());
