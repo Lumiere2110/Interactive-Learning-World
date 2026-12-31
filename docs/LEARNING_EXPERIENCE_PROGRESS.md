@@ -14,7 +14,7 @@
 | Phase 1-B 学習画面 | 共通UI実装・純C#合格、Unityコンパイル/実機未検証 | [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3) |
 | Phase 1-C 採点・保存 | Pure・任意Runtimeブリッジ実装、純C#合格、実教材・Unity未検証 | [#4](https://github.com/Lumiere2110/Interactive-Learning-World/pull/4) |
 | Phase 1-D 共通検証 | Pure回帰1295件合格、Unity検証待ち | [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5) |
-| Phase 2 集合と二項関係 | 未実装 | — |
+| Phase 2 集合と二項関係 | 別ブランチで開発中、Unity統合未完了 | [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6) |
 | Phase 3-A バブルソート | 未実装 | — |
 | Phase 3-B クーロンの法則 | 未実装 | — |
 | Phase 4 試験教材統合・移植計画 | 未実施 | — |
@@ -92,3 +92,12 @@
   - 最終確認はいずれの形式/モードでも必要な入力表示を残して答え/ヒント/判定を隠す。Esc・AI質問・通常画面への戻りも実際の教材入口で確認。
   - 失敗時は該当工程の修正を優先。Windows/WebGLビルドと保存の実機検証はPhase 4で実施。既存のWindows/WebGLビルド方法を維持。
 - 次工程：独立したPhase 2のPure部分のみ（教材固有シナリオと採点）。Unityのコンパイル・実機依存の統合は未検証と区別し、旧教材入口には無断で適用しない。
+
+## Phase 3-B: クーロンの法則の力の倍率比較（Pure先行）
+
+- ブランチ：`feature/guided-learning-phase3b`（Phase 1-DのPure回帰確認済みHEAD `aeb4474a67c016647a27e3ba6a83b3283240ca91` がbase）。Phase 2は別ブランチで未完了。Unity依存工程が完了したとは扱わず、影響を受けないPure計算結果の参照・回帰テストを独立して保存する。mainにマージしない。
+- 新規ファイル（Assets/ILW起点）：Pure/Lessons/Physics.Electrostatics/CoulombForceComparison.cs, Tests/Pure/Learning/CoulombForceComparisonTests.cs と.meta。
+- 既存CoulombResultの大きさを比較し、既存CoulombPredictionの倍率選択肢で一致時の分数表示、その他の比は丸めを明示。基準力0なら未定義、現在力0なら0倍。向き・SI換算・距離範囲の既存仕様と対数矢印は変更せず、比の教育例を純C#テスト。
+- 実装コミット `e6cccb0bdd6f430f0ee3b039f0c0e8e06b4b0eb2`、Draft PR [#9](https://github.com/Lumiere2110/Interactive-Learning-World/pull/9)。[Run 52958787662](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52958787662) 1305/1305件合格、失敗0、約2.38分。
+-Unityの実機・各教材のアダプター・実際の授業/演習UI・学習状態の復元・問題データは未検証/未実装。Phase 2の統合が済む前に全体を完了とは扱わない。
+- 次：独立CIとレビュー。共通基盤・Phase 2の実教材統合を済ませた後に本ブランチのPure成果を接続・統合する。全教材展開は行わない。
