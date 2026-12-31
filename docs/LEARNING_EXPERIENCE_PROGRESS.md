@@ -11,8 +11,8 @@
 |---|---|---|
 | Phase 0 詳細設計 | 条件付き承認済・設計PR未マージ | [#1](https://github.com/Lumiere2110/Interactive-Learning-World/pull/1) |
 | Phase 1-A 学習共通基盤 | 実装済・純C#全件合格・レビュー用Draft | [#2](https://github.com/Lumiere2110/Interactive-Learning-World/pull/2) |
-| Phase 1-B 学習画面 | 次工程・未実装 | — |
-| Phase 1-C 採点・保存 | 未実装 | — |
+| Phase 1-B 学習画面 | 共通UI実装・純C#合格、Unityコンパイル/実機未検証 | [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3) |
+| Phase 1-C 採点・保存 | Unityに依存しない基盤から作業開始 | — |
 | Phase 1-D 共通検証 | 未実施 | — |
 | Phase 2 集合と二項関係 | 未実装 | — |
 | Phase 3-A バブルソート | 未実装 | — |
@@ -58,3 +58,13 @@
 - 最終確認の別問題は指紋と出題IDの重複を拒否するが、同等難度の生成器、必要な問題データの可視性、ヒントの実際の内容は後続で実装・検証する。
 - 初回答の識別は同一run内のみ。永続化と既存Progress/StudyLogへの接続はPhase 1-C。
 - 次工程：Phase 1-B。RuntimeのILearningSourceAdapter、GuidedLessonCoordinator、ILearningPresenter、両形式、操作バー、焦点とFake教材の同期・検証。既存ゲーム入口は任意導入とし旧教材を壊さない。
+
+## Phase 1-B
+- ブランチ：`feature/guided-learning-phase1b`、baseはPhase 1-A。Draft PR [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3)。
+- 実装コミット：`db01ca577a06481d52f660d5eab065f77fe5c7e0`。
+- 実装：ILearningSourceAdapter、GuidedLessonCoordinator、ILearningPresenter、シミュレーター・黒板形式、状態と操作・同期解説・確認パネル、焦点枠、モード・ペース変更・停止・履歴・自由実験復帰の明示的選択。形式変更でシナリオ再適用をしない契約。No-Hint表示マスクが安全でない場合は停止。
+- 変更：`Assets/ILW/Runtime/LearningUI/Guided/{ILearningSourceAdapter,ILearningPresenter,GuidedLessonCoordinator,LearningFocusOverlay}.cs` と.meta、`Pure/LearningCore/Guided/LearningFlowController.cs`（CanBack）、`Tests/Pure/Learning/GuidedLearningTests.cs`（1ケース追加）、`Tests/Play/GuidedLessonPresenterTests.cs` と.meta（4ケース）。
+- 実測：GitHub Actions [Run 52937819144](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52937819144) 1282/1282成功、失敗0、約3.03分。既存計算・旧教材・保存は変更していない。Node.jsの非推奨警告あり。
+- 未検証：UnityエディターがないためPlayMode 4件、Unity側のコンパイルと実機レイアウトは未実行。Fakeアダプター以外の実際の教材接続は未実装。Phase 1-BのUnity検証を完了とは扱わない。
+- 判断：自動の説明待ちは1.5秒、実際の演出完了はAdapter通知のみ。黒板はモデル背景と説明配置を変え、実教材固有の図や式の投影はAdapter側で実装。従来の表示を破壊する全教材改修は行っていない。
+- 次工程：Unityに依存しないPhase 1-Cの保存、評価単位、書込み意図、障害注入テストを独立して進める。Unity依存の評価/保存接続の実機検証は保留。Phase 1-Dで再検証。
