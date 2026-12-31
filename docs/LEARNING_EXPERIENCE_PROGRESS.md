@@ -13,8 +13,8 @@
 | Phase 1-A 学習共通基盤 | 実装済・純C#全件合格・レビュー用Draft | [#2](https://github.com/Lumiere2110/Interactive-Learning-World/pull/2) |
 | Phase 1-B 学習画面 | 共通UI実装・純C#合格、Unityコンパイル/実機未検証 | [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3) |
 | Phase 1-C 採点・保存 | Pure・任意Runtimeブリッジ実装、純C#合格、実教材・Unity未検証 | [#4](https://github.com/Lumiere2110/Interactive-Learning-World/pull/4) |
-| Phase 1-D 共通検証 | Pure回帰の確認・追加CI実行、Unity検証待ち | Draft PR予定 |
-| Phase 2 集合と二項関係 | 未実装 | — |
+| Phase 1-D 共通検証 | Pure回帰の確認・追加CI実行、Unity検証待ち | [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5) |
+| Phase 2 集合と二項関係 | Pureシナリオ・採点のみ実装、CI待ち、Unity/教材JSON未接続 | Draft PR予定 |
 | Phase 3-A バブルソート | 未実装 | — |
 | Phase 3-B クーロンの法則 | 未実装 | — |
 | Phase 4 試験教材統合・移植計画 | 未実施 | — |
@@ -92,3 +92,15 @@
   - 最終確認はいずれの形式/モードでも必要な入力表示を残して答え/ヒント/判定を隠す。Esc・AI質問・通常画面への戻りも実際の教材入口で確認。
   - 失敗時は該当工程の修正を優先。Windows/WebGLビルドと保存の実機検証はPhase 4で実施。既存のWindows/WebGLビルド方法を維持。
 - 次工程：独立したPhase 2のPure部分のみ（教材固有シナリオと採点）。Unityのコンパイル・実機依存の統合は未検証と区別し、旧教材入口には無断で適用しない。
+
+- Phase 1-D 実装コミット `a449d6f80f5322dfc264fa0065a9d4d847d4ad54`、Draft PR [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5)。
+
+## Phase 2（独立したPure部分から開始）
+
+- ブランチ：`feature/guided-learning-phase2`、base Phase 1-D。Unityに依存する工程の完了扱いはしない。
+- `Assets/ILW/Pure/Lessons/Math.Sets/GuidedRelationScenario.cs`：教材固有JSONの入力検査、1始まりラベル（pairsは0始まりindex）、既存BinaryRelationResultによる計算、LessonSession.Restoreに一括適用、対集合の指紋。
+- `Assets/ILW/Pure/Lessons/Math.Sets/GuidedRelationAssessment.cs`：四性質の完全一致採点、既存PropertyCheckの反例、WarshallStep.Addedの集合で採点、EquivalenceAnalysis.FromPartitionで分割の妥当性を採点。既存6性質演習、半順序、ハッセ図、計算エンジンは変更しない。
+- `Assets/ILW/Tests/Pure/Learning/GuidedRelationTests.cs`：1始まりの同期・正しい同値類、0始まり例の検証専用テスト、対称と反対称の両立/両方不成立、非同値の類、推移閉包、入力不正、指紋。新規.csは.meta同梱。
+- 設計判断：シナリオの labels は省略可、指定時は既存Universeと一致。ガイドの入力はcustomの対または既存プリセットのどちらか。採点に新アルゴリズムを追加しない。単なる誤答を心理的原因に分類しない。
+- 実測未確認：このコードのCIは実行後に追記。旧教材JSON・保存・通常表示は未変更。
+- 残作業：14安定ステップをJSONに実装、同等問題プール・ヒントと復習・Adapterでの出題と既存成績接続、順序対/行列/有向グラフの同期・Warshallの論理再生、Unity・PlayMode・実機回帰。旧教材入口を有効化する前にNo-Hintと保存復帰の実動作を確認。
