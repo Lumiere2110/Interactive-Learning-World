@@ -368,14 +368,14 @@ namespace ILW.Tests.Pure.Learning
         [Test]
         public void LABの任意ガイドを結合する()
         {
-            var path = Path.Combine(AsmdefCatalog.FindProjectRoot(), "Assets", "ILW", "Resources", "Lab", "Algorithms", "info.sort.bubble", "content.json");
+            var path = Path.Combine(AsmdefCatalog.FindProjectRoot(), "Assets", "ILW", "Resources", "Lab", "Algorithms", "info.sort.insertion", "content.json");
             var source = File.ReadAllText(path).TrimEnd();
             var textStart = source.IndexOf("\"texts\"", StringComparison.Ordinal);
             var brace = source.IndexOf('{', textStart);
             var added = source.Insert(brace + 1, @"""short"":""説明"",""detail"":""詳細"",""review"":""復習"",");
             added = added.Substring(0, added.LastIndexOf('}')) + ",\"guidedLearning\":" + Guide + "}";
             var d = AlgorithmContent.Parse(added, path, null, null);
-            Assert.AreEqual("info.sort.bubble", d.GuidedLearning.Id.Value);
+            Assert.AreEqual("info.sort.insertion", d.GuidedLearning.Id.Value);
             Assert.AreEqual("demo.predict", d.GuidedLearning.StartStepId);
             Assert.Throws<LabContentException>(() => AlgorithmContent.Parse(added.Replace(Guide, "null"), path, null, null));
         }

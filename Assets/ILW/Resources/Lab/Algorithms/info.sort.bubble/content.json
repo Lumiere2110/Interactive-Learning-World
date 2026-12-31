@@ -105,7 +105,41 @@
     "q_next_yes": "a[{j}] と a[{j1}] を入れ替える",
     "q_next_no": "入れ替えずに次へ進む",
     "pass_word": "パス",
-    "q_compare": "a[{j}] = {a} と a[{j1}] = {b} を比べる"
+    "q_compare": "a[{j}] = {a} と a[{j1}] = {b} を比べる",
+    "guide.bubble.compare.review": "隣接する2値の大小を確かめよう。",
+    "guide.bubble.compare.predict": "左と右の隣り合う値を比べる。交換するか予測しよう。",
+    "guide.bubble.compare.act": "最初の比較まで記録を進めよう。",
+    "guide.bubble.compare.reveal": "比較は、左の値が右より大きいかを調べる処理。比較しただけでは配列を変更しない。",
+    "guide.bubble.swap.review": "交換の前後の値と位置を比べよう。",
+    "guide.bubble.swap.act": "比較後、最初の交換へ進める。",
+    "guide.bubble.swap.reveal": "交換では2つの要素だけが移動する。比較回数と交換回数は別に記録する。",
+    "guide.bubble.swap.check": "最初の交換を終えた時点の配列を、左から順に答えよう。",
+    "guide.bubble.keep.review": "比較結果と交換記録が別であることを確認。",
+    "guide.bubble.keep.predict": "左が右以下なら交換するか。",
+    "guide.bubble.keep.act": "比較の実行記録を確認する。",
+    "guide.bubble.keep.reveal": "左が右以下なら交換しない。同じ値どうしも交換しない。",
+    "guide.bubble.pass.review": "最後に確定した位置を記録から探そう。",
+    "guide.bubble.pass.act": "最初のパスが完了するまで記録を進めよう。",
+    "guide.bubble.pass.reveal": "最大の値が末尾の確定位置に来る。次のパスでは比較する範囲が狭まる。",
+    "guide.bubble.pass.check": "最初に確定した配列の位置を0始まりで答えよう。",
+    "guide.bubble.early.review": "早期終了の条件は交換が無いパス。",
+    "guide.bubble.early.act": "整列済み入力で、交換の有無を確認する処理まで進めよう。",
+    "guide.bubble.early.reveal": "交換が一度もないパスで早期終了する。基本形は同じ入力でも残りのパスを続ける。",
+    "guide.bubble.early.check": "早期終了形の全比較回数と交換回数を答えよう。",
+    "guide.bubble.stable.review": "同じ値の印を追い、相対順序を確認する。",
+    "guide.bubble.stable.predict": "同じ値にも初期位置の印を付ける。並べ替え後の印の順序を予測しよう。",
+    "guide.bubble.stable.act": "記録を最後まで進め、元の要素IDを追跡する。",
+    "guide.bubble.stable.reveal": "同じ値では交換しないため、元の出現順が保たれる（安定ソート）。",
+    "guide.bubble.cost.review": "基本形と早期終了形の違いを、同じ入力で見比べよう。",
+    "guide.bubble.cost.act": "逆順配列の基本形の全処理を観察しよう。",
+    "guide.bubble.cost.reveal": "基本形の最良計算量はO(n²)。早期終了形では整列済みならO(n)。比較数と交換数を分けて数える。",
+    "guide.bubble.cost.check": "記録全体の比較・交換回数を答えよう。",
+    "guide.bubble.final.next.review": "隣り合う2値の大小を比べる。",
+    "guide.bubble.final.next.check": "指定された比較で交換するか。",
+    "guide.bubble.final.stable.review": "等しい要素の元IDの相対順を保つ。",
+    "guide.bubble.final.stable.check": "昇順に並べ替えた後の元IDを答えよう。",
+    "guide.bubble.final.cost.review": "交換がなければ次のパスは不要。",
+    "guide.bubble.final.cost.check": "早期終了形での全比較回数と交換回数を答えよう。"
   },
   "variables": {
     "a": "並べ替える配列（int の配列）。関数の中で書き換えると、呼び出した側の配列が変わる。",
@@ -589,5 +623,733 @@
         }
       ]
     }
-  ]
+  ],
+  "guidedLearning": {
+    "format": 1,
+    "startStepId": "bubble.compare",
+    "scenarios": {
+      "compare": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          3,
+          1,
+          2
+        ],
+        "eventKind": "Compare",
+        "occurrence": 1
+      },
+      "swap": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          3,
+          1,
+          2
+        ],
+        "eventKind": "Swap",
+        "occurrence": 1
+      },
+      "keep": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          1,
+          2,
+          3
+        ],
+        "eventKind": "Compare",
+        "occurrence": 1
+      },
+      "pass": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          3,
+          1,
+          2
+        ],
+        "eventKind": "Fix",
+        "occurrence": 1
+      },
+      "early": {
+        "adapter": "bubble",
+        "variant": "early",
+        "input": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "eventKind": "CheckSwapped",
+        "occurrence": 1
+      },
+      "stable": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          2,
+          1,
+          2,
+          1
+        ],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "cost": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          4,
+          3,
+          2,
+          1
+        ],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "next-a": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          4,
+          1,
+          2
+        ],
+        "eventKind": "Compare",
+        "occurrence": 1
+      },
+      "next-b": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          1,
+          4,
+          2
+        ],
+        "eventKind": "Compare",
+        "occurrence": 1
+      },
+      "next-c": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          3,
+          2,
+          1
+        ],
+        "eventKind": "Compare",
+        "occurrence": 1
+      },
+      "next-d": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          2,
+          3,
+          1
+        ],
+        "eventKind": "Compare",
+        "occurrence": 1
+      },
+      "stable-a": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          5,
+          4,
+          5,
+          4
+        ],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "stable-b": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          7,
+          3,
+          3,
+          7
+        ],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "stable-c": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [
+          4,
+          8,
+          4,
+          8
+        ],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "cost-a": {
+        "adapter": "bubble",
+        "variant": "early",
+        "input": [
+          2,
+          4,
+          3,
+          8
+        ],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "cost-b": {
+        "adapter": "bubble",
+        "variant": "early",
+        "input": [
+          0,
+          -4,
+          -2,
+          2
+        ],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "cost-c": {
+        "adapter": "bubble",
+        "variant": "early",
+        "input": [
+          9,
+          7,
+          5,
+          3
+        ],
+        "eventKind": "Done",
+        "occurrence": 1
+      }
+    },
+    "assessments": {
+      "bubble.compare.predict": {
+        "evaluatorId": "bubble.next",
+        "kindId": "guided-next",
+        "questionGroupId": "bubble.compare.predict",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "bubble.compare.review"
+        }
+      },
+      "bubble.swap.check": {
+        "evaluatorId": "bubble.state",
+        "kindId": "guided-state",
+        "questionGroupId": "bubble.swap.check",
+        "inputFormat": "integer-sequence",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "bubble.swap.review"
+        }
+      },
+      "bubble.keep.predict": {
+        "evaluatorId": "bubble.next",
+        "kindId": "guided-next",
+        "questionGroupId": "bubble.keep.predict",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "bubble.keep.review"
+        }
+      },
+      "bubble.pass.check": {
+        "evaluatorId": "bubble.fixed-index",
+        "kindId": "guided-fixed-index",
+        "questionGroupId": "bubble.pass.check",
+        "inputFormat": "integer",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "bubble.pass.review"
+        }
+      },
+      "bubble.early.check": {
+        "evaluatorId": "bubble.counts",
+        "kindId": "guided-counts",
+        "questionGroupId": "bubble.early.check",
+        "inputFormat": "integer-pair",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "bubble.early.review"
+        }
+      },
+      "bubble.stable.predict": {
+        "evaluatorId": "bubble.origin-order",
+        "kindId": "guided-origin-order",
+        "questionGroupId": "bubble.stable.predict",
+        "inputFormat": "origin-sequence",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "bubble.stable.review"
+        }
+      },
+      "bubble.cost.check": {
+        "evaluatorId": "bubble.counts",
+        "kindId": "guided-counts",
+        "questionGroupId": "bubble.cost.check",
+        "inputFormat": "integer-pair",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "bubble.cost.review"
+        }
+      },
+      "bubble.final.next.check": {
+        "evaluatorId": "bubble.next",
+        "kindId": "guided-next",
+        "questionGroupId": "bubble.final.next.check",
+        "inputFormat": "boolean",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "bubble.final.next.review"
+        },
+        "equivalentPoolRef": "next"
+      },
+      "bubble.final.stable.check": {
+        "evaluatorId": "bubble.origin-order",
+        "kindId": "guided-origin-order",
+        "questionGroupId": "bubble.final.stable.check",
+        "inputFormat": "origin-sequence",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "bubble.final.stable.review"
+        },
+        "equivalentPoolRef": "origins"
+      },
+      "bubble.final.cost.check": {
+        "evaluatorId": "bubble.counts",
+        "kindId": "guided-counts",
+        "questionGroupId": "bubble.final.cost.check",
+        "inputFormat": "integer-pair",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "bubble.final.cost.review"
+        },
+        "equivalentPoolRef": "counts"
+      }
+    },
+    "recoveries": {
+      "bubble.compare.review": {
+        "scenarioRef": "compare",
+        "explanationKey": "guide.bubble.compare.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.swap.review": {
+        "scenarioRef": "swap",
+        "explanationKey": "guide.bubble.swap.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.keep.review": {
+        "scenarioRef": "keep",
+        "explanationKey": "guide.bubble.keep.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.pass.review": {
+        "scenarioRef": "pass",
+        "explanationKey": "guide.bubble.pass.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.early.review": {
+        "scenarioRef": "early",
+        "explanationKey": "guide.bubble.early.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.stable.review": {
+        "scenarioRef": "stable",
+        "explanationKey": "guide.bubble.stable.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.cost.review": {
+        "scenarioRef": "cost",
+        "explanationKey": "guide.bubble.cost.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.final.next.review": {
+        "scenarioRef": "compare",
+        "explanationKey": "guide.bubble.final.next.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.final.stable.review": {
+        "scenarioRef": "stable",
+        "explanationKey": "guide.bubble.final.stable.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.final.cost.review": {
+        "scenarioRef": "early",
+        "explanationKey": "guide.bubble.final.cost.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      }
+    },
+    "equivalentPools": {
+      "next": {
+        "generatorId": "bubble.next",
+        "scenarioRefs": [
+          "next-a",
+          "next-b",
+          "next-c",
+          "next-d"
+        ]
+      },
+      "origins": {
+        "generatorId": "bubble.origin-order",
+        "scenarioRefs": [
+          "stable-a",
+          "stable-b",
+          "stable-c"
+        ]
+      },
+      "counts": {
+        "generatorId": "bubble.counts",
+        "scenarioRefs": [
+          "cost-a",
+          "cost-b",
+          "cost-c"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "id": "bubble.compare",
+        "scenarioRef": "compare",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.bubble.compare.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "bubble.compare.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.bubble.compare.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "advance-to-target"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.bubble.compare.reveal",
+            "focusIds": [],
+            "waitFor": []
+          }
+        ],
+        "next": "bubble.swap"
+      },
+      {
+        "id": "bubble.swap",
+        "scenarioRef": "swap",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.bubble.swap.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "advance-to-target"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.bubble.swap.reveal",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.bubble.swap.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "bubble.swap.check"
+          }
+        ],
+        "next": "bubble.keep"
+      },
+      {
+        "id": "bubble.keep",
+        "scenarioRef": "keep",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.bubble.keep.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "bubble.keep.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.bubble.keep.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "advance-to-target"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.bubble.keep.reveal",
+            "focusIds": [],
+            "waitFor": []
+          }
+        ],
+        "next": "bubble.pass"
+      },
+      {
+        "id": "bubble.pass",
+        "scenarioRef": "pass",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.bubble.pass.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "advance-to-target"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.bubble.pass.reveal",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.bubble.pass.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "bubble.pass.check"
+          }
+        ],
+        "next": "bubble.early"
+      },
+      {
+        "id": "bubble.early",
+        "scenarioRef": "early",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.bubble.early.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "advance-to-target"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.bubble.early.reveal",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.bubble.early.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "bubble.early.check"
+          }
+        ],
+        "next": "bubble.stable"
+      },
+      {
+        "id": "bubble.stable",
+        "scenarioRef": "stable",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.bubble.stable.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "bubble.stable.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.bubble.stable.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "advance-to-target"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.bubble.stable.reveal",
+            "focusIds": [],
+            "waitFor": []
+          }
+        ],
+        "next": "bubble.cost"
+      },
+      {
+        "id": "bubble.cost",
+        "scenarioRef": "cost",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.bubble.cost.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "advance-to-target"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.bubble.cost.reveal",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.bubble.cost.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "bubble.cost.check"
+          }
+        ],
+        "next": "bubble.final.next"
+      },
+      {
+        "id": "bubble.final.next",
+        "scenarioRef": "next-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.bubble.final.next.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "bubble.final.next.check"
+          }
+        ],
+        "next": "bubble.final.stable"
+      },
+      {
+        "id": "bubble.final.stable",
+        "scenarioRef": "stable-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.bubble.final.stable.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "bubble.final.stable.check"
+          }
+        ],
+        "next": "bubble.final.cost"
+      },
+      {
+        "id": "bubble.final.cost",
+        "scenarioRef": "cost-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.bubble.final.cost.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "bubble.final.cost.check"
+          }
+        ],
+        "next": null
+      }
+    ]
+  }
 }

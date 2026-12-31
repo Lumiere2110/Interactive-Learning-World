@@ -150,7 +150,39 @@
     "exercise.reaction.same": "同じ大きさ",
     "exercise.reaction.correct": "正解：どちらも {f}（作用・反作用で大きさは同じ、向きは反対）",
     "exercise.reaction.wrong": "不正解：どちらも {f}。電気量が違っても、受ける力の大きさは同じ（作用・反作用）",
-    "exercise.choose-one": "1つ選んでから答え合わせをする。"
+    "exercise.choose-one": "1つ選んでから答え合わせをする。",
+    "guide.coulomb.sign.review": "符号が同じか異なるかを確認。",
+    "guide.coulomb.sign.predict": "一方の符号を反転すると、力の向きはどうなるか。",
+    "guide.coulomb.sign.act": "q1の符号を反転させよう。",
+    "guide.coulomb.sign.reveal": "同符号は斥力、異符号は引力。符号の変化で力の向きが変わる。",
+    "guide.coulomb.zero.review": "符号による向きの規則は力が0でないときのもの。",
+    "guide.coulomb.zero.predict": "片方の電荷が0なら、どの向きに力がはたらくか。",
+    "guide.coulomb.zero.act": "q1を0 nCにする。",
+    "guide.coulomb.zero.reveal": "片方が0なら両方に働くクーロン力は0 N。",
+    "guide.coulomb.charge.review": "距離と片方の電荷は固定し、変えた電荷に注目。",
+    "guide.coulomb.charge.predict": "q1だけ2倍にした時、力の大きさは何倍か。",
+    "guide.coulomb.charge.act": "q1だけ2倍にする。",
+    "guide.coulomb.charge.reveal": "距離とq2が一定なら、力の大きさは|q1|に比例する。矢印長は対数表示なので倍率は数値を読む。",
+    "guide.coulomb.distance.review": "分母の距離は2乗。基準と現在の力を比較しよう。",
+    "guide.coulomb.distance.predict": "距離を2倍にした時、力の大きさは何倍か。",
+    "guide.coulomb.distance.act": "距離だけ2倍にする。",
+    "guide.coulomb.distance.reveal": "力の大きさは距離の2乗に反比例する。実測倍率と矢印長の尺度を区別する。",
+    "guide.coulomb.reaction.review": "作用・反作用の組は別の物体に働く。",
+    "guide.coulomb.reaction.act": "左右の電荷が受ける力を確認する。",
+    "guide.coulomb.reaction.reveal": "電荷が異なっても、両者が受ける力は等大で反対向き。",
+    "guide.coulomb.reaction.check": "左右それぞれの力の向きと、大きさが等しいかを答えよう。",
+    "guide.coulomb.si.review": "nCは10の−9乗C、cmは10の−2乗m。",
+    "guide.coulomb.si.act": "電荷nC、距離cmをSI単位で表す計算を確認する。",
+    "guide.coulomb.si.reveal": "電荷はC、距離はmに直してから既存のクーロン力の式に代入する。",
+    "guide.coulomb.si.check": "q1、q2、rをSI単位で、力の大きさをNで答えよう。",
+    "guide.coulomb.final.direction.review": "同符号、異符号、0の三つを区別する。",
+    "guide.coulomb.final.direction.check": "与えられた設定で引力、斥力、0のいずれかを答える。",
+    "guide.coulomb.final.ratio.review": "距離の2乗に反比例する。",
+    "guide.coulomb.final.ratio.check": "入力変更前後の力の大きさの倍率を求める。",
+    "guide.coulomb.final.reaction.review": "作用・反作用を力の向きと大きさに分けて考えよう。",
+    "guide.coulomb.final.reaction.check": "左・右の力の向きと大きさの関係を答える。",
+    "guide.coulomb.final.si.review": "単位換算と距離の2乗を確かめる。",
+    "guide.coulomb.final.si.check": "定数kを用い、SI換算値と力の大きさを答えよう。"
   },
   "about": {
     "updated": "2026-12-22",
@@ -170,6 +202,690 @@
       "電荷は大きさの無い点とする",
       "まわりは真空とする",
       "電荷は止まっているとする"
+    ]
+  },
+  "guidedLearning": {
+    "format": 1,
+    "startStepId": "coulomb.sign",
+    "scenarios": {
+      "sign": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 3,
+          "q2": 2,
+          "r": 5
+        },
+        "change": "Charge1Flip"
+      },
+      "zero": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 3,
+          "q2": -2,
+          "r": 5
+        },
+        "after": {
+          "q1": 0,
+          "q2": -2,
+          "r": 5
+        }
+      },
+      "charge": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 2,
+          "q2": -2,
+          "r": 10
+        },
+        "change": "Charge1Double"
+      },
+      "distance": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 2,
+          "q2": -2,
+          "r": 10
+        },
+        "change": "DistanceDouble"
+      },
+      "reaction": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 3,
+          "q2": -2,
+          "r": 5
+        }
+      },
+      "si": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 3,
+          "q2": -2,
+          "r": 5
+        }
+      },
+      "direction-a": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 4,
+          "q2": 2,
+          "r": 6
+        }
+      },
+      "direction-b": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": -3,
+          "q2": 2,
+          "r": 8
+        }
+      },
+      "direction-c": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 0,
+          "q2": 5,
+          "r": 10
+        }
+      },
+      "direction-d": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 2,
+          "q2": 0,
+          "r": 9
+        }
+      },
+      "ratio-a": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 4,
+          "q2": 1,
+          "r": 8
+        },
+        "change": "DistanceDouble"
+      },
+      "ratio-b": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": -2,
+          "q2": 3,
+          "r": 12
+        },
+        "change": "DistanceTriple"
+      },
+      "ratio-c": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 3,
+          "q2": 4,
+          "r": 14
+        },
+        "change": "DistanceHalf"
+      },
+      "reaction-a": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 5,
+          "q2": 2,
+          "r": 7
+        }
+      },
+      "reaction-b": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": -5,
+          "q2": 2,
+          "r": 7
+        }
+      },
+      "reaction-c": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 2,
+          "q2": 0,
+          "r": 6
+        }
+      },
+      "si-a": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 4,
+          "q2": -3,
+          "r": 8
+        }
+      },
+      "si-b": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": -2,
+          "q2": -5,
+          "r": 12
+        }
+      },
+      "si-c": {
+        "adapter": "coulomb",
+        "setting": {
+          "q1": 6,
+          "q2": 3,
+          "r": 15
+        }
+      }
+    },
+    "assessments": {
+      "coulomb.sign.predict": {
+        "evaluatorId": "coulomb.direction",
+        "kindId": "guided-direction",
+        "questionGroupId": "coulomb.sign.predict",
+        "inputFormat": "direction",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "coulomb.sign.review"
+        }
+      },
+      "coulomb.zero.predict": {
+        "evaluatorId": "coulomb.direction",
+        "kindId": "guided-direction",
+        "questionGroupId": "coulomb.zero.predict",
+        "inputFormat": "direction",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "coulomb.zero.review"
+        }
+      },
+      "coulomb.charge.predict": {
+        "evaluatorId": "coulomb.ratio",
+        "kindId": "guided-ratio",
+        "questionGroupId": "coulomb.charge.predict",
+        "inputFormat": "ratio",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "coulomb.charge.review"
+        }
+      },
+      "coulomb.distance.predict": {
+        "evaluatorId": "coulomb.ratio",
+        "kindId": "guided-ratio",
+        "questionGroupId": "coulomb.distance.predict",
+        "inputFormat": "ratio",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "coulomb.distance.review"
+        }
+      },
+      "coulomb.reaction.check": {
+        "evaluatorId": "coulomb.reaction",
+        "kindId": "guided-reaction",
+        "questionGroupId": "coulomb.reaction.check",
+        "inputFormat": "force-relation",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "coulomb.reaction.review"
+        }
+      },
+      "coulomb.si.check": {
+        "evaluatorId": "coulomb.si",
+        "kindId": "guided-si",
+        "questionGroupId": "coulomb.si.check",
+        "inputFormat": "si-values",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "coulomb.si.review"
+        }
+      },
+      "coulomb.final.direction.check": {
+        "evaluatorId": "coulomb.direction",
+        "kindId": "guided-direction",
+        "questionGroupId": "coulomb.final.direction.check",
+        "inputFormat": "direction",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "coulomb.final.direction.review"
+        },
+        "equivalentPoolRef": "direction"
+      },
+      "coulomb.final.ratio.check": {
+        "evaluatorId": "coulomb.ratio",
+        "kindId": "guided-ratio",
+        "questionGroupId": "coulomb.final.ratio.check",
+        "inputFormat": "ratio",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "coulomb.final.ratio.review"
+        },
+        "equivalentPoolRef": "ratio"
+      },
+      "coulomb.final.reaction.check": {
+        "evaluatorId": "coulomb.reaction",
+        "kindId": "guided-reaction",
+        "questionGroupId": "coulomb.final.reaction.check",
+        "inputFormat": "force-relation",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "coulomb.final.reaction.review"
+        },
+        "equivalentPoolRef": "reaction"
+      },
+      "coulomb.final.si.check": {
+        "evaluatorId": "coulomb.si",
+        "kindId": "guided-si",
+        "questionGroupId": "coulomb.final.si.check",
+        "inputFormat": "si-values",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "coulomb.final.si.review"
+        },
+        "equivalentPoolRef": "si"
+      }
+    },
+    "recoveries": {
+      "coulomb.sign.review": {
+        "scenarioRef": "sign",
+        "explanationKey": "guide.coulomb.sign.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.zero.review": {
+        "scenarioRef": "zero",
+        "explanationKey": "guide.coulomb.zero.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.charge.review": {
+        "scenarioRef": "charge",
+        "explanationKey": "guide.coulomb.charge.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.distance.review": {
+        "scenarioRef": "distance",
+        "explanationKey": "guide.coulomb.distance.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.reaction.review": {
+        "scenarioRef": "reaction",
+        "explanationKey": "guide.coulomb.reaction.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.si.review": {
+        "scenarioRef": "si",
+        "explanationKey": "guide.coulomb.si.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.final.direction.review": {
+        "scenarioRef": "sign",
+        "explanationKey": "guide.coulomb.final.direction.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.final.ratio.review": {
+        "scenarioRef": "distance",
+        "explanationKey": "guide.coulomb.final.ratio.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.final.reaction.review": {
+        "scenarioRef": "reaction",
+        "explanationKey": "guide.coulomb.final.reaction.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "coulomb.final.si.review": {
+        "scenarioRef": "si",
+        "explanationKey": "guide.coulomb.final.si.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      }
+    },
+    "equivalentPools": {
+      "direction": {
+        "generatorId": "coulomb.direction",
+        "scenarioRefs": [
+          "direction-a",
+          "direction-b",
+          "direction-c",
+          "direction-d"
+        ]
+      },
+      "ratio": {
+        "generatorId": "coulomb.ratio",
+        "scenarioRefs": [
+          "ratio-a",
+          "ratio-b",
+          "ratio-c"
+        ]
+      },
+      "reaction": {
+        "generatorId": "coulomb.reaction",
+        "scenarioRefs": [
+          "reaction-a",
+          "reaction-b",
+          "reaction-c"
+        ]
+      },
+      "si": {
+        "generatorId": "coulomb.si",
+        "scenarioRefs": [
+          "si-a",
+          "si-b",
+          "si-c"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "id": "coulomb.sign",
+        "scenarioRef": "sign",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.coulomb.sign.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "coulomb.sign.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.coulomb.sign.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "apply-setting"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.coulomb.sign.reveal",
+            "focusIds": [],
+            "waitFor": []
+          }
+        ],
+        "next": "coulomb.zero"
+      },
+      {
+        "id": "coulomb.zero",
+        "scenarioRef": "zero",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.coulomb.zero.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "coulomb.zero.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.coulomb.zero.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "apply-setting"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.coulomb.zero.reveal",
+            "focusIds": [],
+            "waitFor": []
+          }
+        ],
+        "next": "coulomb.charge"
+      },
+      {
+        "id": "coulomb.charge",
+        "scenarioRef": "charge",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.coulomb.charge.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "coulomb.charge.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.coulomb.charge.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "apply-setting"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.coulomb.charge.reveal",
+            "focusIds": [],
+            "waitFor": []
+          }
+        ],
+        "next": "coulomb.distance"
+      },
+      {
+        "id": "coulomb.distance",
+        "scenarioRef": "distance",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.coulomb.distance.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "coulomb.distance.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.coulomb.distance.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "apply-setting"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.coulomb.distance.reveal",
+            "focusIds": [],
+            "waitFor": []
+          }
+        ],
+        "next": "coulomb.reaction"
+      },
+      {
+        "id": "coulomb.reaction",
+        "scenarioRef": "reaction",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.coulomb.reaction.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "apply-setting"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.coulomb.reaction.reveal",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.coulomb.reaction.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "coulomb.reaction.check"
+          }
+        ],
+        "next": "coulomb.si"
+      },
+      {
+        "id": "coulomb.si",
+        "scenarioRef": "si",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.coulomb.si.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "apply-setting"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.coulomb.si.reveal",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.coulomb.si.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "coulomb.si.check"
+          }
+        ],
+        "next": "coulomb.final.direction"
+      },
+      {
+        "id": "coulomb.final.direction",
+        "scenarioRef": "direction-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.coulomb.final.direction.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "coulomb.final.direction.check"
+          }
+        ],
+        "next": "coulomb.final.ratio"
+      },
+      {
+        "id": "coulomb.final.ratio",
+        "scenarioRef": "ratio-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.coulomb.final.ratio.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "coulomb.final.ratio.check"
+          }
+        ],
+        "next": "coulomb.final.reaction"
+      },
+      {
+        "id": "coulomb.final.reaction",
+        "scenarioRef": "reaction-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.coulomb.final.reaction.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "coulomb.final.reaction.check"
+          }
+        ],
+        "next": "coulomb.final.si"
+      },
+      {
+        "id": "coulomb.final.si",
+        "scenarioRef": "si-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.coulomb.final.si.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "coulomb.final.si.check"
+          }
+        ],
+        "next": null
+      }
     ]
   }
 }
