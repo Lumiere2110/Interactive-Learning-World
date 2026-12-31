@@ -21,5 +21,20 @@ namespace ILW.Save
                 File.Move(temp, path);
             }
         }
+
+        /// <summary>置き換えの途中（本体を消した後）で落ちていたら、書き終えていた一時ファイルを本体に戻す。本体があれば何もしない。</summary>
+        public static void RecoverInterrupted(string path)
+        {
+            if (!File.Exists(path) && File.Exists(path + ".tmp")) File.Move(path + ".tmp", path);
+        }
+
+        /// <summary>まだ使われていない「元の名前＋印＋日時」の名前（同じ秒に 2 回残しても重ならない）。</summary>
+        public static string AsideName(string path, string mark)
+        {
+            var name = path + mark + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            var unique = name;
+            for (var i = 2; File.Exists(unique); i++) unique = name + "-" + i;
+            return unique;
+        }
     }
 }

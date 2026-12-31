@@ -29,29 +29,47 @@ namespace ILW.Study
 
         public string Path { get; }
 
+        /// <summary>中身を受け取れなかったファイルが Path に残っている。次に保存する前に控えを取る（正常かもしれない履歴を上書きで消さない）。</summary>
+        private bool unreadRemains;
+
         public StudyLog Load(out IReadOnlyList<string> problems)
         {
             problems = new string[0];
-            if (!File.Exists(Path)) return new StudyLog();
-            try { return StudySerializer.FromJson(File.ReadAllText(Path)); }
+            unreadRemains = false;
+            try
+            {
+                SafeFile.RecoverInterrupted(Path);
+                return File.Exists(Path) ? StudySerializer.FromJson(File.ReadAllText(Path)) : new StudyLog();
+            }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                problems = new[] { "学習の履歴を読めなかった：" + e.Message };
+                unreadRemains = true;
+                problems = new[] { "学習の履歴を読めなかった（元のファイルは、次に保存するときに控えを残す）：" + e.Message };
                 return new StudyLog();
             }
             catch (SaveDataException e)
             {
-                var backup = Path + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                var backup = SafeFile.AsideName(Path, ".broken-");
                 var list = new List<string> { "学習の履歴が壊れていたので、空から始める（元のファイルは " + System.IO.Path.GetFileName(backup) + " として残した。進み具合の保存は別なので、そのまま）。" };
                 list.AddRange(e.Problems.Take(5));
                 try { File.Move(Path, backup); }
-                catch (IOException io) { list.Add("壊れたファイルを残せなかった：" + io.Message); }
+                catch (Exception io) when (io is IOException || io is UnauthorizedAccessException)
+                {
+                    unreadRemains = true;
+                    list.Add("壊れたファイルを残せなかった：" + io.Message);
+                }
                 problems = list;
                 return new StudyLog();
             }
         }
 
-        public void Save(StudyLog log) => SafeFile.Write(Path, StudySerializer.ToJson(log));
+        /// <summary>控えを残せないうちは例外にして上書きしない（呼び出し側が保存の失敗として知らせる）。</summary>
+        public void Save(StudyLog log)
+        {
+            if (unreadRemains && File.Exists(Path)) File.Copy(Path, SafeFile.AsideName(Path, ".unread-"));
+            unreadRemains = false;
+            SafeFile.Write(Path, StudySerializer.ToJson(log));
+        }
 
         public void Backup()
         {
