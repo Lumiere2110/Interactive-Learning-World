@@ -15,8 +15,8 @@
 | Phase 1-C 採点・保存 | Pure・任意Runtimeブリッジ実装、純C#合格、実教材・Unity未検証 | [#4](https://github.com/Lumiere2110/Interactive-Learning-World/pull/4) |
 | Phase 1-D 共通検証 | Pure回帰1295件合格、Unity検証待ち | [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5) |
 | Phase 2 集合と二項関係 | 14ステップデータ・採点Pure 1315件合格、Unity未接続 | [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6) |
-| Phase 3-A バブルソート | 独立Pure識別追跡を先行、CI待ち | [#8](https://github.com/Lumiere2110/Interactive-Learning-World/pull/8) |
-| Phase 3-B クーロンの法則 | 独立Pure倍率比較を先行、CI待ち | [#9](https://github.com/Lumiere2110/Interactive-Learning-World/pull/9) |
+| Phase 3-A バブルソート | 独立Pure識別追跡1300件合格、教材/UI未接続 | [#8](https://github.com/Lumiere2110/Interactive-Learning-World/pull/8) |
+| Phase 3-B クーロンの法則 | 独立Pure倍率比較1305件合格、教材/UI未接続 | [#9](https://github.com/Lumiere2110/Interactive-Learning-World/pull/9) |
 | Phase 4 試験教材統合・移植計画 | 未実施 | — |
 
 ## Phase 0
@@ -132,5 +132,13 @@
 ## 独立Pure部分の先行（Phase 3）
 
 Unityの実行不能によりPhase 2全体を完了扱いしない。依存しない既存エンジンの参照部分をPhase 1-Dの検証済みブランチをbaseとする別のDraft PRへ保存した。Phase 2/3のUnity統合を順次実装し、共通検証・他AI修正の取り込み後に統合する。
-- Phase 3-A: [#8](https://github.com/Lumiere2110/Interactive-Learning-World/pull/8) `2634184cfe1dd80d9f1c71fec78e572b405e3f8a`、feature/guided-learning-phase3a。BubbleOriginTrace.cs/BubbleOriginTraceTests.csと.meta。既存TraceのSwapだけから元IDを追跡、比較数/交換数・基本形/早期終了回数を確認。CI実測後に各PRの進捗を更新。
-- Phase 3-B: [#9](https://github.com/Lumiere2110/Interactive-Learning-World/pull/9) `e6cccb0bdd6f430f0ee3b039f0c0e8e06b4b0eb2`、feature/guided-learning-phase3b。CoulombForceComparison.cs/CoulombForceComparisonTests.csと.meta。既存力の倍率参照、ゼロ基準、方向と大きさの区別。対数矢印は維持。CI実測後に各PRの進捗を更新。
+- Phase 3-A: [#8](https://github.com/Lumiere2110/Interactive-Learning-World/pull/8) `2634184cfe1dd80d9f1c71fec78e572b405e3f8a`、feature/guided-learning-phase3a。BubbleOriginTrace.cs/BubbleOriginTraceTests.csと.meta。既存TraceのSwapだけから元IDを追跡、比較数/交換数・基本形/早期終了回数を確認。[Run 52958746047](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52958746047) 1300/1300成功・失敗0（約4.56分）。進捗更新 `ead3945d01442650c78d49cc6fcc7d52e044fa0d`。
+- Phase 3-B: [#9](https://github.com/Lumiere2110/Interactive-Learning-World/pull/9) `e6cccb0bdd6f430f0ee3b039f0c0e8e06b4b0eb2`、feature/guided-learning-phase3b。CoulombForceComparison.cs/CoulombForceComparisonTests.csと.meta。既存力の倍率参照、ゼロ基準、方向と大きさの区別。対数矢印は維持。[Run 52958787662](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52958787662) 1305/1305成功・失敗0（約2.38分）。進捗更新 `9663cc8535c4d11257d7c02782d65f2f003b7565`。
+
+## 再開時の優先順序（Phase 1-DのUnity未検証を解消）
+
+- Phase 3のPure成果はそれぞれ独立した枝であり、Phase 2の実教材統合や3教材への一括導入を済ませたものではない。両ブランチの合格件数は個別の実測で、合計や統合済みテスト件数ではない。
+- Unity 6000.6.3f1 の環境で、Phase 1-DのUnityコンパイル・既存EditMode/PlayModeと共通Fakeテストを実行し、エラーを解消する。次にPhase 2のチェック付き保存経路のコンパイル・障害テストを確認する。
+- 既存Progress/Studyのロードが失敗して空の記録にフォールバックする場合は、それを正常なガイド復元として扱わないことを検証する（他AIのPR #7との互換性・破損保護確認も含む）。判定できない場合は保存機能を有効化しない。
+- Phase 2の関係教材Adapterを任意の入口として接続し、同期表示・操作/予測/検証・ヒント/復習・最終No-Hint・保存復元・既存半順序/ハッセ図を実機で確認。次にPhase 3-A/B の個別成果を非破壊で統合し、残る教材データ・評価・UIを実装し検証する。
+- Windows/WebGLビルド、3教材総合評価、移植計画はPhase 4で行う。現時点ではPhase 4未着手。全教材移植とmainへのマージ・公開は行わない。
