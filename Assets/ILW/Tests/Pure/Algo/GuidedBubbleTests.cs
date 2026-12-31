@@ -17,7 +17,7 @@ namespace ILW.Tests.Pure.Algo
             return AlgorithmContent.Parse(File.ReadAllText(path), path, null, null);
         }
         [Test]
-        public void 10ステップと既存記録を使った予測確認最終問題()
+        public void 十ステップと既存記録を使った予測確認最終問題()
         {
             var data = Load();
             var content = GuidedBubbleContent.Parse(data);

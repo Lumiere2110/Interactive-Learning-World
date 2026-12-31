@@ -10,7 +10,7 @@ namespace ILW.Tests.Pure.Learning
     public sealed class GuidedCoulombTests
     {
         [Test]
-        public void 10ステップの計算とSI採点は既存結果を正本にする()
+        public void 十ステップの計算とSI採点は既存結果を正本にする()
         {
             var d = LessonTestData.Load(CoulombLesson.IdText);
             var c = GuidedCoulombContent.Parse(d);
