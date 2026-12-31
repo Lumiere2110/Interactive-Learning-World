@@ -206,6 +206,9 @@ namespace ILW.Tests.Pure.Save
             var calls = 0;
             var journal = new GuidedProgressJournal(store);
             Assert.AreEqual(GuidedRecordOutcome.Uncertain, journal.RecordFirst(key, () => { calls++; throw new IOException("unknown"); }));
+            Assert.IsTrue(journal.Blocked);
+            Assert.IsFalse(journal.SaveCheckpoint(Start().Checkpoint("input")));
+            Assert.AreEqual(GuidedRecordIntent.Pending, journal.Record.Intents[key]);
             Assert.AreEqual(GuidedRecordOutcome.Uncertain, new GuidedProgressJournal(store).RecordFirst(key, () => calls++));
             Assert.AreEqual(1, calls);
         }
