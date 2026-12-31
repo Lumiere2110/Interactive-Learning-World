@@ -11,6 +11,7 @@
 | 1-D | `feature/guided-learning-phase1d` | `a449d6f80f5322dfc264fa0065a9d4d847d4ad54`（純 C#）、`aeb4474a67c016647a27e3ba6a83b3283240ca91`（Unity。違いは文書だけ） |
 | 2 | `feature/guided-learning-phase2` | `a6b827f155f6f1903b60e9f28efd345cc87cf1c5` |
 | 修正 | `fix/claude-save-and-answers`（`main` の `e522b1e` から） | `eee69db`（PR 7） |
+| 3-A・3-B | `feature/guided-learning-phase3a`・`3b` | `2634184`・`e6cccb0`（PR 8・9） |
 
 ## 2. 結果
 
@@ -26,7 +27,10 @@
 | 2 | 追加した純 C# | 76 | 76 | 0 | |
 | 修正 | 純 C#（全件） | 1256 | 1256 | 0 | |
 | 修正 | Unity PlayMode（全件） | 381 | 381 | 0 | 206 秒 |
+| 修正 | Unity EditMode（全件） | 1256 | 1256 | 0 | 366 秒 |
 <!--UNITY-->
+
+PR 8・9 は、追加された部分だけを別の計算で総当たりしました（既存の全件は実行していません）。並べ替え 2186 通りで、値と元の位置の対応・同じ値の順序が、すべての段階で正しいことを確認。力の倍率 44100 通りで、式から計算した値との相対差は 9×10^−16 以下です。
 
 ※1 `CodeSamples.cs` が Windows で CRLF になるための失敗です。LF に変えると、同じコミットで合格することを確かめました。`main` の時点からあり、Phase 1〜2 の変更とは関係ありません。Linux の CI では出ません。
 
