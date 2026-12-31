@@ -47,10 +47,13 @@ namespace ILW.Game
             return TrySave(() => StudyStore.Save(StudyLog), "学習の履歴");
         }
 
-        private void RecordStudy(StudyKey key, bool correct, string mistake, int hints)
+        private void RecordStudy(StudyKey key, bool correct, string mistake, int hints) =>
+            RecordStudyChecked(key, correct, mistake, hints);
+
+        private bool RecordStudyChecked(StudyKey key, bool correct, string mistake, int hints)
         {
             StudyLog.Add(new StudyEvent(Clock(), key, correct, mistake, hints));
-            SaveStudy();
+            return SaveStudy();
         }
 
         /// <summary>実験で値を変えた。変えるたびには書かず、教材を閉じるときにまとめて保存する。</summary>

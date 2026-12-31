@@ -112,3 +112,10 @@
 - 教材データ追加：`Assets/ILW/Resources/Lessons/math.sets.binary-relation.json` に guidedLearning（14ステップ、18シナリオ、19評価、14復習、3最終プール）と参照される短文・詳細説明を追記。既存JSONの全内容は追記部分を除いて同一と検査済み（通常のID・本文・既存演習・保存は維持）。`GuidedRelationContent.cs` と.metaで評価器/形式/プール/操作定義の教材固有検証、GuidedRelationAssessmentに真偽・要素数・対称反対称の採点を追加。データ読み込み・通常教材動作のPure回帰テストを追加。
 - 判断：問題プールは有限。最終同値類の候補は既習例を除いた2種類から選ぶ（枯渇時には再出題を停止）。同値/非同値の判定・分割の採点はPureで対応するが、最終問題の非同値候補や追加同難度候補、難度の教育的レビューは残作業。短文・詳細は必要に応じて展開。実際の操作、履歴、最終マスク、出題・ヒント・予測の確認・保存のUnity統合は未実装。
 - 最新データ追加コミットのCIは確認後に追記。
+
+### Phase 2統合前の採点・保存境界の補強（Phase 1-Cの追加要件）
+
+- 既存GameBootstrap.LessonExerciseProgress.Record/RecordPredictionは、実際のSaveProgress/SaveStudyがfalse（保存エラー）を返しても呼出元に通知しない。ガイドの記録意図をCompletedと誤認する可能性があった。
+- 変更：`Runtime/LearningUI/Guided/GuidedProgressBridge.cs` に任意のIGuidedExerciseProgressを追加し、成否付き経路を要求（UnsavedExerciseProgressは明示されたメモリ用）。`Runtime/Game/{GameBootstrap,GameBootstrap.Study}.cs` のガイド専用メソッドから既存の保存/履歴機能を呼び、両方の成功を確認する。従来のIExerciseProgress経路とその動作は維持。旧データの形式・ID・ロードは変更なし。
+- `Pure/Save/GuidedProgressRecord.cs`：既存APIが一部書込み後に例外/失敗を通知した場合、同じJournal内の追加保存を停止する。既存成績の自動再送なし。 `Tests/Pure/Save/GuidedProgressTests.cs` に停止とPendingの検証を追加。 `Tests/Play/GuidedLessonPresenterTests.cs` に成否付きFake失敗時の停止・二重記録なしのテストを追加（合計7件、Unity未実行）。
+- この補強はPhase 2の実教材の接続前に必要なため、Phase 2ブランチ内の独立コミットとして記録。実教材の有効化はまだ行わない。Unityコンパイル・ゲーム内実保存の部分成功時の動作は確認必須。真の原子的な複数ファイル保存や自動再送は実装していない。

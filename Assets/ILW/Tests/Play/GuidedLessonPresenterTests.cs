@@ -98,6 +98,17 @@ namespace ILW.Tests.Play
             public void FreeChange() => Position = new LearningSourcePosition("fake", Position.Revision + 1, Position.Position + 1);
         }
 
+        private sealed class FailedCheckedProgress : IGuidedExerciseProgress
+        {
+            public int Attempts { get; private set; }
+            public ExerciseScore Score(string kindId) => new UnsavedExerciseProgress().Score(kindId);
+            public void Record(string kindId, bool correct, string mistake = null, int hints = 0) =>
+                Assert.Fail("成否を返さない旧APIが呼ばれた。");
+            public void RecordPrediction(bool hit) => Assert.Fail("成否を返さない旧APIが呼ばれた。");
+            public bool TryRecordGuidedCheck(string kindId, bool correct, string mistake, int hints) { Attempts++; return false; }
+            public bool TryRecordGuidedPrediction(bool correct) => false;
+        }
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {
@@ -237,6 +248,30 @@ namespace ILW.Tests.Play
             coordinator.Receive(LearningFlowSignal.Answer(coordinator.State.Frame.Token, coordinator.State.Question.InstanceId, true));
             Assert.AreEqual(1, score.Score("fake").Attempts);
             Assert.AreEqual(0, score.Score("fake").Correct);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 既存成績の保存失敗を完了扱いせず再送を停止する()
+        {
+            coordinator.RequestClose();
+            var store = new MemoryGuidedProgressStore();
+            var progress = new FailedCheckedProgress();
+            var bridge = new GuidedProgressBridge(store, progress);
+            adapter = new Fake();
+            var definition = GuidedLessonParser.Parse(Guide, LessonId.Parse("math.test.guide"), Texts, "fake");
+            coordinator = GuidedLessonCoordinator.Create(definition, Texts, adapter, bridge);
+            OperateAndComplete();
+            Press("GuideNext");
+            Press("GuideNext");
+            var answer = LearningFlowSignal.Answer(coordinator.State.Frame.Token, coordinator.State.Question.InstanceId, true);
+            coordinator.Receive(answer);
+            Assert.AreEqual(1, progress.Attempts);
+            Assert.IsTrue(bridge.Journal.Blocked);
+            Assert.IsNotNull(coordinator.Error);
+            Assert.AreEqual(GuidedRecordIntent.Pending, store.Load().Intents.Values.Single());
+            coordinator.Receive(answer);
+            Assert.AreEqual(1, progress.Attempts);
             yield return null;
         }
 

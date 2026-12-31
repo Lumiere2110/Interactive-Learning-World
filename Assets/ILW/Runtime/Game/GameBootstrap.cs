@@ -12,6 +12,7 @@ using ILW.Lab.Quiz;
 using ILW.Lab.Runtime;
 using ILW.Learning.Core;
 using ILW.LearningUI;
+using ILW.LearningUI.Guided;
 using ILW.Player;
 using ILW.Save;
 using ILW.Study;
@@ -587,7 +588,7 @@ namespace ILW.Game
         }
 
         /// <summary>教材画面に渡す成績（記録したらすぐ保存する）。</summary>
-        private sealed class LessonExerciseProgress : IExerciseProgress
+        private sealed class LessonExerciseProgress : IGuidedExerciseProgress
         {
             private readonly GameBootstrap game;
             private readonly LessonId id;
@@ -605,6 +606,19 @@ namespace ILW.Game
             }
 
             public void RecordPrediction(bool hit) => game.RecordStudy(new StudyKey(id.Value, StudyKind.Prediction, ""), hit, null, 0);
+
+            // ガイドだけが利用する明示的な成否付き経路。旧教材の Record/RecordPrediction は変更しない。
+            public bool TryRecordGuidedCheck(string kindId, bool correct, string mistake, int hints)
+            {
+                game.Progress.Lesson(id).Record(kindId, correct);
+                var studySaved = game.RecordStudyChecked(new StudyKey(id.Value, StudyKind.Exercise, kindId), correct, mistake, hints);
+                game.RememberLessonState();
+                var progressSaved = game.SaveProgress();
+                return studySaved && progressSaved;
+            }
+
+            public bool TryRecordGuidedPrediction(bool hit) =>
+                game.RecordStudyChecked(new StudyKey(id.Value, StudyKind.Prediction, ""), hit, null, 0);
         }
 
         // ---------------------------------------------------------------- 設定

@@ -79,6 +79,7 @@ namespace ILW.Save
             try { writeExisting(); }
             catch (Exception e)
             {
+                blocked = true;
                 Error = "既存成績の書込み結果が不明。自動再送しない：" + e.Message;
                 return GuidedRecordOutcome.Uncertain;
             }
