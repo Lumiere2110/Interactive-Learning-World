@@ -357,6 +357,10 @@ namespace ILW.Tests.Pure.Learning
             Assert.AreEqual(Id, d.GuidedLearning.Id);
             Assert.AreEqual("demo.predict", d.GuidedLearning.StartStepId);
             Assert.AreEqual(2, d.GuidedLearning.Steps.Count);
+            CollectionAssert.IsEmpty(TextRequirement.Check(d.Texts, Array.Empty<TextRequirement>()));
+            var unused = LessonDefinitionParser.Parse(withTexts.Replace("\"short\":", "\"unused\":\"未使用\",\"short\":"), "unused");
+            Assert.That(TextRequirement.Check(unused.Texts, Array.Empty<TextRequirement>()).Single(), Does.Contain("unused"));
+            Assert.That(TextRequirement.Check(d.Texts, new[] { new TextRequirement("missing") }).Single(), Does.Contain("missing"));
             Assert.Throws<LessonDataException>(() => LessonDefinitionParser.Parse(withTexts.Replace("\"guidedLearning\"", "\"guidedLearnin\""), "bad"));
             Assert.Throws<LessonDataException>(() => LessonDefinitionParser.Parse(withTexts.Replace(Guide, "null"), "bad"));
         }

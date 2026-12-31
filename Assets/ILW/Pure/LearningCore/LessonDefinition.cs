@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using ILW.Learning.Core.Guided;
 
@@ -30,7 +31,8 @@ namespace ILW.Learning.Core
             var dict = new Dictionary<string, ParameterText>(StringComparer.Ordinal);
             foreach (var p in parameters ?? throw new ArgumentNullException(nameof(parameters))) dict.Add(p.ParameterId, p);
             Parameters = dict;
-            Texts = new Dictionary<string, string>(texts ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+            var textCopy = new Dictionary<string, string>(texts ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+            Texts = guidedLearning == null ? textCopy : new GuidedTextDictionary(textCopy, guidedLearning);
         }
 
         public LessonId Id { get; }
@@ -94,6 +96,24 @@ namespace ILW.Learning.Core
                     problems.Add("教材データのパラメータ \"" + id + "\" はコードに存在しない。");
             return problems;
         }
+    }
+
+    // 従来の TextRequirement.Check に、ガイドで検証済みの追加文章キーだけを知らせる。
+    // ガイドがない場合の辞書・検証ルールは変えない。旧教材の個別コードにも変更不要。
+    internal sealed class GuidedTextDictionary : ReadOnlyDictionary<string, string>
+    {
+        private readonly HashSet<string> guideKeys = new HashSet<string>(StringComparer.Ordinal);
+
+        internal GuidedTextDictionary(IDictionary<string, string> texts, GuidedLessonDefinition guide) : base(texts)
+        {
+            foreach (var phase in guide.Steps.SelectMany(s => s.Phases).Concat(guide.Recoveries.Values.Select(r => r.Phase)))
+            {
+                guideKeys.Add(phase.ExplanationKey);
+                if (phase.DetailKey != null) guideKeys.Add(phase.DetailKey);
+            }
+        }
+
+        internal bool UsedByGuide(string key) => guideKeys.Contains(key);
     }
 
     public sealed class LessonTerm
