@@ -53,6 +53,34 @@ namespace ILW.Lessons.Math.Sets
             catch (ArgumentException) { return false; }
         }
 
+        public static bool GradeElementCount(BinaryRelationResult result, int count) =>
+            result != null && result.Set.Size == count;
+
+        public static bool GradeSymmetryPair(BinaryRelationResult result, IEnumerable<RelationProperty> chosen)
+        {
+            if (chosen == null) return false;
+            var expected = CheckProperties(result).Where(p => p.Holds &&
+                (p.Property == RelationProperty.Symmetric || p.Property == RelationProperty.Antisymmetric)).Select(p => p.Property);
+            return new HashSet<RelationProperty>(expected).SetEquals(chosen);
+        }
+
+        public static bool GradeBoolean(BinaryRelationResult result, string evaluatorId, bool chosen)
+        {
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            bool expected;
+            switch (evaluatorId)
+            {
+                case "relation.contains-reverse": expected = result.Relation.Contains(1, 0); break;
+                case "relation.reflexive": expected = Property(result, RelationProperty.Reflexive).Holds; break;
+                case "relation.symmetric": expected = Property(result, RelationProperty.Symmetric).Holds; break;
+                case "relation.antisymmetric": expected = Property(result, RelationProperty.Antisymmetric).Holds; break;
+                case "relation.transitive": expected = Property(result, RelationProperty.Transitive).Holds; break;
+                case "relation.is-equivalence": expected = result.Equivalence.IsEquivalence; break;
+                default: throw new ArgumentException("未知の真偽評価器。", nameof(evaluatorId));
+            }
+            return expected == chosen;
+        }
+
         /// <summary>採点結果から意図や心理を推測しない。具体的な反例は既存PropertyCheckから提示する。</summary>
         public static PropertyCheck Property(BinaryRelationResult result, RelationProperty property)
         {

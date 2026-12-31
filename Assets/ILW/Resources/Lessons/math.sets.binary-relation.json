@@ -195,6 +195,1303 @@
     "exercise.hasse.missing-reflexive": "{pairs} が足りない。半順序は反射律を満たすので、どの a も a ≤ a。",
     "exercise.hasse.missing-cover": "{pairs} が足りない。図の線で直接つながっている（下 ≤ 上）。",
     "exercise.hasse.missing-transitive": "{pairs} が足りない。線を下から上へたどって行ける組も ≤（推移律）。",
-    "exercise.hasse.extra": "{pairs} は ≤ ではない。図で下から上へたどって行けない。"
+    "exercise.hasse.extra": "{pairs} は ≤ ではない。図で下から上へたどって行けない。",
+    "guide.set.review": "集合の要素を一つずつ数え直そう。",
+    "guide.set.review.detail": "行と列は同じ集合の各要素に対応する。",
+    "guide.set.act": "Aの要素と、行列の行・列を確認しよう。",
+    "guide.set.reveal": "Aの各要素から順序対を作れる。",
+    "guide.set.reveal.detail": "Aに3個の要素があれば、出発点と到着点の組は3×3通り。",
+    "guide.set.check": "Aの要素はいくつあるか。",
+    "guide.pair.review": "逆向きの対は別のセルになる。",
+    "guide.pair.review.detail": "1→2 があることだけでは 2→1 があるとはいえない。",
+    "guide.pair.act": "1行2列を選び、1から2への関係を作る。",
+    "guide.pair.reveal": "順序対、セル、矢印は同じ関係を表している。",
+    "guide.pair.reveal.detail": "(1,2) と (2,1) は別の順序対。",
+    "guide.pair.check": "今、2から1への関係もあるか。",
+    "guide.reflexive.review": "すべての要素の自己ループを見直そう。",
+    "guide.reflexive.review.detail": "反射律では各要素の対角セルが必要。1つでも欠けると成立しない。",
+    "guide.reflexive.predict": "今の関係に反射律は成り立つか。",
+    "guide.reflexive.act": "不足している自己ループを追加しよう。",
+    "guide.reflexive.reveal": "すべての対角セルがあるかを確かめる。",
+    "guide.reflexive.reveal.detail": "各aについて(a,a)がRに入ることが反射律。",
+    "guide.reflexive.check": "操作後の関係に反射律は成り立つか。",
+    "guide.symmetric.review": "矢印があるとき逆向きもあるかを調べる。",
+    "guide.symmetric.review.detail": "対角線を軸に、行列の対応する2セルを比べる。",
+    "guide.symmetric.predict": "今の関係に対称律は成り立つか。",
+    "guide.symmetric.act": "1→2 に対応する逆向きの対を追加する。",
+    "guide.symmetric.reveal": "行きと帰りがそろったことを確認する。",
+    "guide.symmetric.reveal.detail": "対称律は一方の向きがあれば逆向きも必要。",
+    "guide.symmetric.check": "操作後の関係に対称律は成り立つか。",
+    "guide.antisymmetric.review": "異なる要素間の双方向の対を探す。",
+    "guide.antisymmetric.review.detail": "自己ループは反対称律に違反しない。",
+    "guide.antisymmetric.predict": "今の関係に反対称律は成り立つか。",
+    "guide.antisymmetric.act": "2→1 を取り除いて双方向の関係を解消する。",
+    "guide.antisymmetric.reveal": "異なる頂点の双方向の対がなくなった。",
+    "guide.antisymmetric.reveal.detail": "aRbかつbRaならa=bである必要がある。",
+    "guide.antisymmetric.check": "操作後の関係に反対称律は成り立つか。",
+    "guide.identity.review": "自己ループだけを持つ関係を観察する。",
+    "guide.identity.review.detail": "逆向きも同じ対であり、異なる頂点間の双方向は存在しない。",
+    "guide.identity.act": "自己ループだけの関係を調べよう。",
+    "guide.identity.reveal": "対称律と反対称律は独立した性質。",
+    "guide.identity.reveal.detail": "相等関係では2つとも成立する。",
+    "guide.identity.check": "対称律・反対称律のうち成立するものをすべて選ぶ。",
+    "guide.not-symmetric.review": "逆の矢印がない箇所と、双方向がある箇所を別々に確認する。",
+    "guide.not-symmetric.review.detail": "対称律の否定と反対称律は同じではない。",
+    "guide.not-symmetric.act": "2→3 と、1↔2 の違いを観察しよう。",
+    "guide.not-symmetric.reveal": "対称律と反対称律の反例は別々に確認できる。",
+    "guide.not-symmetric.reveal.detail": "3→2 がなく対称律は不成立、1↔2 があり反対称律も不成立。",
+    "guide.not-symmetric.check": "対称律・反対称律のうち成立するものをすべて選ぶ。",
+    "guide.transitive.review": "2本の矢印から到達できる先を探す。",
+    "guide.transitive.review.detail": "1→2 と 2→3 があるなら 1→3 が必要。",
+    "guide.transitive.predict": "今の関係に推移律は成り立つか。",
+    "guide.transitive.act": "2本の矢印が要求する直接の対を追加する。",
+    "guide.transitive.reveal": "必要な直接の対が追加された。",
+    "guide.transitive.reveal.detail": "どの2段経路についても直接の関係が必要。",
+    "guide.transitive.check": "操作後の関係に推移律は成り立つか。",
+    "guide.closure.review": "元のRを残したまま中継点を順に調べ直す。",
+    "guide.closure.review.detail": "各段階の追加対は計算記録のAddedから読み取る。",
+    "guide.closure.act": "中継点を1から3まで順に進める。",
+    "guide.closure.reveal": "追加された対と変化なしの段階を確認する。",
+    "guide.closure.reveal.detail": "推移閉包は元のRを含む最小の推移的な関係。",
+    "guide.closure.check": "元の連鎖に追加が必要だった対をすべて選ぶ。",
+    "guide.equivalence.review": "反射・対称・推移をそれぞれ判定し直す。",
+    "guide.equivalence.review.detail": "3つのうち1つでも不成立なら同値関係ではない。",
+    "guide.equivalence.predict": "今のRは同値関係か。",
+    "guide.equivalence.act": "3つの性質を順に調べる。",
+    "guide.equivalence.reveal": "反射・対称・推移がそろえば同値関係。",
+    "guide.equivalence.reveal.detail": "反対称律は同値関係の条件ではない。",
+    "guide.equivalence.check": "今のRは同値関係か。",
+    "guide.classes.review": "同じ仲間を重複せずにまとめよう。",
+    "guide.classes.review.detail": "同値類は同値関係のときだけ定義し、集合全体を分割する。",
+    "guide.classes.act": "1と3の仲間をそれぞれ調べよう。",
+    "guide.classes.reveal": "同値類を互いに交わらないグループで表示する。",
+    "guide.classes.reveal.detail": "1と2が同じ類、3が別の類。",
+    "guide.classes.check": "同値関係か判定し、同値ならすべての類を答える。",
+    "guide.final.properties.review": "各性質を、前提を満たす対と反例から個別に確認しよう。",
+    "guide.final.properties.review.detail": "例：対称でないことは反対称を意味しない。",
+    "guide.final.properties.check": "成り立つ4性質をすべて選ぶ。",
+    "guide.final.closure.review": "2段経路と中継点を順に見直す。",
+    "guide.final.closure.review.detail": "元の対は加え直さず、必要な新しい対だけを選ぶ。",
+    "guide.final.closure.check": "推移閉包を得るために加える対をすべて選ぶ。",
+    "guide.final.classes.review": "同値関係を判定したうえで、各要素の所属先を調べる。",
+    "guide.final.classes.review.detail": "類どうしは重ならず、全要素をちょうど1回含む。別問題で再挑戦しよう。",
+    "guide.final.classes.check": "同値関係かを判定し、同値の場合は同値類をすべて答える。"
+  },
+  "guidedLearning": {
+    "format": 1,
+    "startStepId": "relation.set",
+    "scenarios": {
+      "empty": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "empty"
+      },
+      "pair": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "reflexive": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "symmetric": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "mutual": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "identity": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "identity"
+      },
+      "mixed": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "chain": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "equivalence": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "nonEquivalence": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "properties-a": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "properties-b": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "properties-c": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "closure-a": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            2
+          ]
+        ]
+      },
+      "closure-b": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "closure-c": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "classes-a": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      "classes-b": {
+        "adapter": "relation",
+        "size": 3,
+        "preset": "custom",
+        "pairs": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      }
+    },
+    "assessments": {
+      "relation.set.check": {
+        "evaluatorId": "relation.element-count",
+        "kindId": "guided-set",
+        "questionGroupId": "relation.set.check",
+        "inputFormat": "integer",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.set.review"
+        }
+      },
+      "relation.pair.check": {
+        "evaluatorId": "relation.contains-reverse",
+        "kindId": "guided-pair",
+        "questionGroupId": "relation.pair.check",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.pair.review"
+        }
+      },
+      "relation.reflexive.predict": {
+        "evaluatorId": "relation.reflexive",
+        "kindId": "guided-reflexive",
+        "questionGroupId": "relation.reflexive.predict",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.reflexive.review"
+        }
+      },
+      "relation.reflexive.check": {
+        "evaluatorId": "relation.reflexive",
+        "kindId": "guided-reflexive",
+        "questionGroupId": "relation.reflexive.check",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.reflexive.review"
+        }
+      },
+      "relation.symmetric.predict": {
+        "evaluatorId": "relation.symmetric",
+        "kindId": "guided-symmetric",
+        "questionGroupId": "relation.symmetric.predict",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.symmetric.review"
+        }
+      },
+      "relation.symmetric.check": {
+        "evaluatorId": "relation.symmetric",
+        "kindId": "guided-symmetric",
+        "questionGroupId": "relation.symmetric.check",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.symmetric.review"
+        }
+      },
+      "relation.antisymmetric.predict": {
+        "evaluatorId": "relation.antisymmetric",
+        "kindId": "guided-antisymmetric",
+        "questionGroupId": "relation.antisymmetric.predict",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.antisymmetric.review"
+        }
+      },
+      "relation.antisymmetric.check": {
+        "evaluatorId": "relation.antisymmetric",
+        "kindId": "guided-antisymmetric",
+        "questionGroupId": "relation.antisymmetric.check",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.antisymmetric.review"
+        }
+      },
+      "relation.identity.check": {
+        "evaluatorId": "relation.symmetric-antisymmetric",
+        "kindId": "guided-identity",
+        "questionGroupId": "relation.identity.check",
+        "inputFormat": "multiple-choice",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.identity.review"
+        }
+      },
+      "relation.not-symmetric.check": {
+        "evaluatorId": "relation.symmetric-antisymmetric",
+        "kindId": "guided-not-symmetric",
+        "questionGroupId": "relation.not-symmetric.check",
+        "inputFormat": "multiple-choice",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.not-symmetric.review"
+        }
+      },
+      "relation.transitive.predict": {
+        "evaluatorId": "relation.transitive",
+        "kindId": "guided-transitive",
+        "questionGroupId": "relation.transitive.predict",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.transitive.review"
+        }
+      },
+      "relation.transitive.check": {
+        "evaluatorId": "relation.transitive",
+        "kindId": "guided-transitive",
+        "questionGroupId": "relation.transitive.check",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.transitive.review"
+        }
+      },
+      "relation.closure.check": {
+        "evaluatorId": "relation.transitive-additions",
+        "kindId": "guided-closure",
+        "questionGroupId": "relation.closure.check",
+        "inputFormat": "pair-set",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.closure.review"
+        },
+        "scenarioRef": "chain"
+      },
+      "relation.equivalence.predict": {
+        "evaluatorId": "relation.is-equivalence",
+        "kindId": "guided-equivalence",
+        "questionGroupId": "relation.equivalence.predict",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.equivalence.review"
+        }
+      },
+      "relation.equivalence.check": {
+        "evaluatorId": "relation.is-equivalence",
+        "kindId": "guided-equivalence",
+        "questionGroupId": "relation.equivalence.check",
+        "inputFormat": "boolean",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.equivalence.review"
+        }
+      },
+      "relation.classes.check": {
+        "evaluatorId": "relation.partition",
+        "kindId": "guided-classes",
+        "questionGroupId": "relation.classes.check",
+        "inputFormat": "partition",
+        "seedPolicy": "scenario",
+        "visibility": "guided",
+        "recoveryRefs": {
+          "unknown": "relation.classes.review"
+        }
+      },
+      "relation.final.properties.check": {
+        "evaluatorId": "relation.properties",
+        "kindId": "guided-final.properties",
+        "questionGroupId": "relation.final.properties.check",
+        "inputFormat": "multiple-choice",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "relation.final.properties.review"
+        },
+        "equivalentPoolRef": "properties-pool"
+      },
+      "relation.final.closure.check": {
+        "evaluatorId": "relation.transitive-additions",
+        "kindId": "guided-final.closure",
+        "questionGroupId": "relation.final.closure.check",
+        "inputFormat": "pair-set",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "relation.final.closure.review"
+        },
+        "equivalentPoolRef": "closure-pool"
+      },
+      "relation.final.classes.check": {
+        "evaluatorId": "relation.partition",
+        "kindId": "guided-final.classes",
+        "questionGroupId": "relation.final.classes.check",
+        "inputFormat": "partition",
+        "seedPolicy": "distinct-equivalent",
+        "visibility": "final",
+        "recoveryRefs": {
+          "unknown": "relation.final.classes.review"
+        },
+        "equivalentPoolRef": "classes-pool"
+      }
+    },
+    "recoveries": {
+      "relation.set.review": {
+        "scenarioRef": "empty",
+        "explanationKey": "guide.set.review",
+        "detailKey": "guide.set.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.pair.review": {
+        "scenarioRef": "pair",
+        "explanationKey": "guide.pair.review",
+        "detailKey": "guide.pair.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.reflexive.review": {
+        "scenarioRef": "reflexive",
+        "explanationKey": "guide.reflexive.review",
+        "detailKey": "guide.reflexive.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.symmetric.review": {
+        "scenarioRef": "symmetric",
+        "explanationKey": "guide.symmetric.review",
+        "detailKey": "guide.symmetric.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.antisymmetric.review": {
+        "scenarioRef": "mutual",
+        "explanationKey": "guide.antisymmetric.review",
+        "detailKey": "guide.antisymmetric.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.identity.review": {
+        "scenarioRef": "identity",
+        "explanationKey": "guide.identity.review",
+        "detailKey": "guide.identity.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.not-symmetric.review": {
+        "scenarioRef": "mixed",
+        "explanationKey": "guide.not-symmetric.review",
+        "detailKey": "guide.not-symmetric.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.transitive.review": {
+        "scenarioRef": "chain",
+        "explanationKey": "guide.transitive.review",
+        "detailKey": "guide.transitive.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.closure.review": {
+        "scenarioRef": "chain",
+        "explanationKey": "guide.closure.review",
+        "detailKey": "guide.closure.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.equivalence.review": {
+        "scenarioRef": "nonEquivalence",
+        "explanationKey": "guide.equivalence.review",
+        "detailKey": "guide.equivalence.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.classes.review": {
+        "scenarioRef": "equivalence",
+        "explanationKey": "guide.classes.review",
+        "detailKey": "guide.classes.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.final.properties.review": {
+        "scenarioRef": "mixed",
+        "explanationKey": "guide.final.properties.review",
+        "detailKey": "guide.final.properties.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.final.closure.review": {
+        "scenarioRef": "chain",
+        "explanationKey": "guide.final.closure.review",
+        "detailKey": "guide.final.closure.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "relation.final.classes.review": {
+        "scenarioRef": "equivalence",
+        "explanationKey": "guide.final.classes.review",
+        "detailKey": "guide.final.classes.review.detail",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      }
+    },
+    "equivalentPools": {
+      "properties-pool": {
+        "generatorId": "relation.properties",
+        "scenarioRefs": [
+          "properties-a",
+          "properties-b",
+          "properties-c"
+        ]
+      },
+      "closure-pool": {
+        "generatorId": "relation.transitive-additions",
+        "scenarioRefs": [
+          "closure-a",
+          "closure-b",
+          "closure-c"
+        ]
+      },
+      "classes-pool": {
+        "generatorId": "relation.partition",
+        "scenarioRefs": [
+          "classes-a",
+          "classes-b"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "id": "relation.set",
+        "scenarioRef": "empty",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.set.act",
+            "focusIds": [
+              "labels"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "inspect"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.set.reveal",
+            "detailKey": "guide.set.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.set.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.set.check"
+          }
+        ],
+        "next": "relation.pair"
+      },
+      {
+        "id": "relation.pair",
+        "scenarioRef": "empty",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.pair.act",
+            "focusIds": [
+              "cell.0.1"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "set-pair",
+              "pair": [
+                0,
+                1
+              ],
+              "present": true
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.pair.reveal",
+            "detailKey": "guide.pair.reveal.detail",
+            "focusIds": [
+              "cell.0.1"
+            ],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.pair.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.pair.check"
+          }
+        ],
+        "next": "relation.reflexive"
+      },
+      {
+        "id": "relation.reflexive",
+        "scenarioRef": "reflexive",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.reflexive.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "relation.reflexive.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.reflexive.act",
+            "focusIds": [
+              "cell.2.2"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "set-pair",
+              "pair": [
+                2,
+                2
+              ],
+              "present": true
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.reflexive.reveal",
+            "detailKey": "guide.reflexive.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.reflexive.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.reflexive.check"
+          }
+        ],
+        "next": "relation.symmetric"
+      },
+      {
+        "id": "relation.symmetric",
+        "scenarioRef": "symmetric",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.symmetric.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "relation.symmetric.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.symmetric.act",
+            "focusIds": [
+              "cell.1.0"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "set-pair",
+              "pair": [
+                1,
+                0
+              ],
+              "present": true
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.symmetric.reveal",
+            "detailKey": "guide.symmetric.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.symmetric.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.symmetric.check"
+          }
+        ],
+        "next": "relation.antisymmetric"
+      },
+      {
+        "id": "relation.antisymmetric",
+        "scenarioRef": "mutual",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.antisymmetric.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "relation.antisymmetric.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.antisymmetric.act",
+            "focusIds": [
+              "cell.1.0"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "set-pair",
+              "pair": [
+                1,
+                0
+              ],
+              "present": false
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.antisymmetric.reveal",
+            "detailKey": "guide.antisymmetric.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.antisymmetric.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.antisymmetric.check"
+          }
+        ],
+        "next": "relation.identity"
+      },
+      {
+        "id": "relation.identity",
+        "scenarioRef": "identity",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.identity.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "inspect"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.identity.reveal",
+            "detailKey": "guide.identity.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.identity.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.identity.check"
+          }
+        ],
+        "next": "relation.not-symmetric"
+      },
+      {
+        "id": "relation.not-symmetric",
+        "scenarioRef": "mixed",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.not-symmetric.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "inspect"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.not-symmetric.reveal",
+            "detailKey": "guide.not-symmetric.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.not-symmetric.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.not-symmetric.check"
+          }
+        ],
+        "next": "relation.transitive"
+      },
+      {
+        "id": "relation.transitive",
+        "scenarioRef": "chain",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.transitive.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "relation.transitive.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.transitive.act",
+            "focusIds": [
+              "cell.0.2"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "set-pair",
+              "pair": [
+                0,
+                2
+              ],
+              "present": true
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.transitive.reveal",
+            "detailKey": "guide.transitive.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.transitive.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.transitive.check"
+          }
+        ],
+        "next": "relation.closure"
+      },
+      {
+        "id": "relation.closure",
+        "scenarioRef": "chain",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.closure.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "warshall-all"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.closure.reveal",
+            "detailKey": "guide.closure.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.closure.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.closure.check"
+          }
+        ],
+        "next": "relation.equivalence"
+      },
+      {
+        "id": "relation.equivalence",
+        "scenarioRef": "equivalence",
+        "phases": [
+          {
+            "phase": "predict",
+            "explanationKey": "guide.equivalence.predict",
+            "focusIds": [],
+            "waitFor": [
+              "prediction-submitted"
+            ],
+            "assessmentRef": "relation.equivalence.predict"
+          },
+          {
+            "phase": "act",
+            "explanationKey": "guide.equivalence.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "inspect"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.equivalence.reveal",
+            "detailKey": "guide.equivalence.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.equivalence.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.equivalence.check"
+          }
+        ],
+        "next": "relation.classes"
+      },
+      {
+        "id": "relation.classes",
+        "scenarioRef": "equivalence",
+        "phases": [
+          {
+            "phase": "act",
+            "explanationKey": "guide.classes.act",
+            "focusIds": [
+              "model"
+            ],
+            "waitFor": [
+              "accepted-operation",
+              "animation-completed"
+            ],
+            "operation": {
+              "type": "inspect-classes"
+            }
+          },
+          {
+            "phase": "reveal",
+            "explanationKey": "guide.classes.reveal",
+            "detailKey": "guide.classes.reveal.detail",
+            "focusIds": [],
+            "waitFor": []
+          },
+          {
+            "phase": "check",
+            "explanationKey": "guide.classes.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.classes.check"
+          }
+        ],
+        "next": "relation.final.properties"
+      },
+      {
+        "id": "relation.final.properties",
+        "scenarioRef": "properties-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.final.properties.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.final.properties.check"
+          }
+        ],
+        "next": "relation.final.closure"
+      },
+      {
+        "id": "relation.final.closure",
+        "scenarioRef": "closure-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.final.closure.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.final.closure.check"
+          }
+        ],
+        "next": "relation.final.classes"
+      },
+      {
+        "id": "relation.final.classes",
+        "scenarioRef": "classes-a",
+        "phases": [
+          {
+            "phase": "check",
+            "explanationKey": "guide.final.classes.check",
+            "focusIds": [],
+            "waitFor": [
+              "answer-submitted"
+            ],
+            "assessmentRef": "relation.final.classes.check"
+          }
+        ],
+        "next": null
+      }
+    ]
   }
 }

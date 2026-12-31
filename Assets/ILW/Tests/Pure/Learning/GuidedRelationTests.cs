@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ILW.Learning.Core;
 using ILW.Learning.Core.Data;
+using ILW.Learning.Core.Guided;
 using ILW.Lessons.Math.Sets;
 using ILW.Models.Math.Sets;
 using NUnit.Framework;
@@ -15,6 +16,40 @@ namespace ILW.Tests.Pure.Learning
             JsonValue.Parse("{\"adapter\":\"relation\",\"size\":3,\"preset\":\"custom\",\"pairs\":" + pairs + "}"));
         private static OrderedPair P(int a, int b) => new OrderedPair(a, b);
         private static BinaryRelationResult Example() => Custom("[[0,0],[1,1],[2,2],[0,1],[1,0]]").Result;
+
+        [Test]
+        public void 試験教材の14ステップと3最終問題プールを読み込める()
+        {
+            var definition = LessonTestData.Load(BinaryRelationLesson.IdText);
+            var content = GuidedRelationContent.Parse(definition.GuidedLearning);
+            Assert.AreEqual(14, content.Definition.Steps.Count);
+            Assert.AreEqual(3, content.Pools.Count);
+            Assert.AreEqual(3, content.Definition.Assessments.Values.Count(a => a.Visibility == LearningAssessmentVisibility.Final));
+            foreach (var scenario in content.Scenarios.Values)
+                CollectionAssert.AreEqual(RelationPresets.NumberSet(scenario.Result.Set.Size).Labels, scenario.Result.Set.Labels);
+            var session = new LessonSession(new BinaryRelationLesson(), definition, new LessonContext());
+            try
+            {
+                Assert.AreEqual(RelationPresets.LessOrEqual, session.Snapshot.Parameters[BinaryRelationLesson.PresetParameter].AsChoice);
+                Assert.IsTrue(session.Snapshot.ResultAs<BinaryRelationResult>().PartialOrder.IsPartialOrder);
+                Assert.IsTrue(content.Scenarios["equivalence"].Apply(session).Accepted);
+                Assert.IsTrue(session.Snapshot.ResultAs<BinaryRelationResult>().Equivalence.IsEquivalence);
+                Assert.AreEqual(3, session.Feature<ILW.Assessment.IAssessable>().ExerciseKinds.Count);
+            }
+            finally { session.End(); }
+        }
+
+        [Test]
+        public void 真偽評価と対称反対称の選択を既存結果で採点する()
+        {
+            var i = Custom("[[0,0],[1,1],[2,2]]").Result;
+            Assert.IsTrue(GuidedRelationAssessment.GradeElementCount(i, 3));
+            Assert.IsTrue(GuidedRelationAssessment.GradeBoolean(i, "relation.reflexive", true));
+            Assert.IsTrue(GuidedRelationAssessment.GradeSymmetryPair(i, new[] { RelationProperty.Symmetric, RelationProperty.Antisymmetric }));
+            var r = Custom("[[0,1]]").Result;
+            Assert.IsTrue(GuidedRelationAssessment.GradeBoolean(r, "relation.contains-reverse", false));
+            Assert.IsTrue(GuidedRelationAssessment.GradeBoolean(r, "relation.is-equivalence", false));
+        }
 
         [Test]
         public void 既存セッションに一回で反映し1始まりの関係行列と対を同期する()

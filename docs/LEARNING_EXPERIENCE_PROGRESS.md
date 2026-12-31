@@ -13,8 +13,8 @@
 | Phase 1-A 学習共通基盤 | 実装済・純C#全件合格・レビュー用Draft | [#2](https://github.com/Lumiere2110/Interactive-Learning-World/pull/2) |
 | Phase 1-B 学習画面 | 共通UI実装・純C#合格、Unityコンパイル/実機未検証 | [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3) |
 | Phase 1-C 採点・保存 | Pure・任意Runtimeブリッジ実装、純C#合格、実教材・Unity未検証 | [#4](https://github.com/Lumiere2110/Interactive-Learning-World/pull/4) |
-| Phase 1-D 共通検証 | Pure回帰の確認・追加CI実行、Unity検証待ち | [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5) |
-| Phase 2 集合と二項関係 | Pureシナリオ・採点のみ実装、CI待ち、Unity/教材JSON未接続 | [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6) |
+| Phase 1-D 共通検証 | Pure回帰1295件合格、Unity検証待ち | [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5) |
+| Phase 2 集合と二項関係 | Pureシナリオ・採点合格、14ステップデータ追加、Unity未接続 | [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6) |
 | Phase 3-A バブルソート | 未実装 | — |
 | Phase 3-B クーロンの法則 | 未実装 | — |
 | Phase 4 試験教材統合・移植計画 | 未実施 | — |
@@ -84,7 +84,7 @@
 ## Phase 1-D
 
 - ブランチ：`feature/guided-learning-phase1d`（Phase 1-Cをbase）。Unityの実測がないため工程全体の完了とはしない。
-- Phase 1-Cの最終実装CIで旧教材・保存・履歴を含むPure 1294件全件成功。追加回帰：`Assets/ILW/Tests/Pure/Architecture/ArchitectureRulesTests.cs` に共通LearningUI/Saveから教材固有実装やGame Coreへの禁止依存を明示。最新CIは実測後に追記。
+- Phase 1-Cの最終実装CIで旧教材・保存・履歴を含むPure 1294件全件成功。追加回帰：`Assets/ILW/Tests/Pure/Architecture/ArchitectureRulesTests.cs` に共通LearningUI/Saveから教材固有実装やGame Coreへの禁止依存を明示。追加後のCI [Run 52956645246](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52956645246) 1295/1295合格・失敗0・約3.08分。
 - 静的確認：既存 asmdef の Learning.Core は参照なし、Save は Learning.Core のみ、LearningUI は共通層のみ、Tests/Play は必要なLearningUI/Save/Studyを参照。Pure側にはUnity依存を加えていない。
 - Unity 6000.6.3f1 のプロジェクト。現環境はUnity Editor・dotnet CLIなし。純C# CIはGitHub Actionsで実行。Unityのインストール・有料サービス・ライセンス追加は行わない。
 - **Unity側の未実施検証（実行環境が利用可能になったら）**：既存 `tools/run-tests.ps1` でPure・EditMode・PlayModeを実施し、Logs内のXMLとEditorログで実測件数・失敗・未実行・コンパイルエラーを確認。
@@ -107,3 +107,8 @@
 
 - 初回コミット `77354521e8e97fc643158aed4386a743f2aa157a`、Draft PR [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6)。[Run 52956678570](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52956678570) はCS0234でコンパイル失敗（既存Math名前空間による名前解決）。`System.Math.Truncate` と完全修飾して修正。純C#の再実行結果は確認後に追記。
 - 追加：`GuidedRelationQuestionPool.cs` と.meta、同等問題候補の重複・参照・機械的難度条件・既出除外・候補枯渇を検証するテスト。generatorId と scenarioRefs を使い、教育的な同等難度は教材レビュー時に別途確認する。候補が尽きた場合は再挑戦の合格を仮定しない。
+
+- 修正・同等候補プール実装コミット `d9073d89826f8ab11ebd7040703e1a0966ba984f`。[Run 52956915582](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52956915582) 1313/1313合格、失敗0、約2.93分。
+- 教材データ追加：`Assets/ILW/Resources/Lessons/math.sets.binary-relation.json` に guidedLearning（14ステップ、18シナリオ、19評価、14復習、3最終プール）と参照される短文・詳細説明を追記。既存JSONの全内容は追記部分を除いて同一と検査済み（通常のID・本文・既存演習・保存は維持）。`GuidedRelationContent.cs` と.metaで評価器/形式/プール/操作定義の教材固有検証、GuidedRelationAssessmentに真偽・要素数・対称反対称の採点を追加。データ読み込み・通常教材動作のPure回帰テストを追加。
+- 判断：問題プールは有限。最終同値類の候補は既習例を除いた2種類から選ぶ（枯渇時には再出題を停止）。同値/非同値の判定・分割の採点はPureで対応するが、最終問題の非同値候補や追加同難度候補、難度の教育的レビューは残作業。短文・詳細は必要に応じて展開。実際の操作、履歴、最終マスク、出題・ヒント・予測の確認・保存のUnity統合は未実装。
+- 最新データ追加コミットのCIは確認後に追記。
