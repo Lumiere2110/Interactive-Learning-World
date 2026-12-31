@@ -1,0 +1,224 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using ILW.Learning.Core;
+using ILW.Learning.Core.Guided;
+using ILW.LearningUI;
+using ILW.LearningUI.Guided;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace ILW.Tests.Play
+{
+    /// <summary>実教材を複製しないFake。計算位置・通知・表示の契約を確認する。</summary>
+    public sealed class GuidedLessonPresenterTests
+    {
+        private const string Guide = @"{
+          ""format"":1,""startStepId"":""unit.one"",""scenarios"":{},
+          ""recoveries"":{""review"":{""explanationKey"":""short"",""focusIds"":[],""waitFor"":[]}},
+          ""equivalentPools"":{""pool"":{""generatorId"":""fake""}},
+          ""assessments"":{""final"":{""evaluatorId"":""fake"",""kindId"":""fake"",""questionGroupId"":""final"",
+            ""inputFormat"":""choice"",""seedPolicy"":""distinct-equivalent"",""visibility"":""final"",
+            ""recoveryRefs"":{""unknown"":""review""},""equivalentPoolRef"":""pool""}},
+          ""steps"":[{""id"":""unit.one"",""phases"":[
+            {""phase"":""act"",""explanationKey"":""short"",""detailKey"":""detail"",""focusIds"":[""value""],
+              ""waitFor"":[""accepted-operation"",""animation-completed""]},
+            {""phase"":""reveal"",""explanationKey"":""short"",""focusIds"":[],""waitFor"":[]},
+            {""phase"":""check"",""explanationKey"":""short"",""detailKey"":""detail"",""focusIds"":[""value""],
+              ""waitFor"":[""answer-submitted""],""assessmentRef"":""final""}],""next"":null}]}";
+        private static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
+        { ["short"] = "位置：{position}", ["detail"] = "変化した箇所：{position}" };
+
+        private GuidedLessonCoordinator coordinator;
+        private Fake adapter;
+        private bool oldSmall;
+
+        private sealed class Fake : ILearningSourceAdapter
+        {
+            public LearningSourcePosition Position { get; private set; } = new LearningSourcePosition("fake", 1, 0);
+            public int EnterCount { get; private set; }
+            public bool Paused { get; private set; }
+            public bool MaskAllowed = true;
+            public LearningRenderContext Last { get; private set; }
+            private int questions;
+            public bool TryEnterPhase(LearningFrame frame, LearningPhaseDefinition phase, out string reason)
+            { EnterCount++; reason = null; return true; }
+            public IDictionary<string, string> NarrationArguments(LearningFrame frame) =>
+                new Dictionary<string, string> { ["position"] = frame.After.Position.ToString() };
+            public bool TryRestore(LearningSourcePosition position, out string reason)
+            { Position = position; reason = null; return true; }
+            public void SetAnimationPaused(bool paused) => Paused = paused;
+            public void Dispose() { }
+
+            private static void Clear(Transform root)
+            {
+                foreach (Transform child in root)
+                { child.gameObject.SetActive(false); UnityEngine.Object.Destroy(child.gameObject); }
+            }
+
+            public LearningProjection Render(LearningRenderContext context)
+            {
+                Last = context;
+                Clear(context.Model); Clear(context.Assessment); Clear(context.Operations);
+                var value = context.AllowsFreeOperation ? Position.Position : context.Frame.After.Position;
+                var label = UiKit.Label(context.Model, "FakeValue",
+                    (context.State.Presentation == PresentationStyle.Blackboard ? "黒板：" : "モデル：") + value, 24, UiKit.TextColor);
+                var token = context.Frame.Token;
+                if (!context.Frame.HideAnswerAids)
+                    UiKit.Label(context.Model, "FakeAnswerAid", "結果の解説", 22, UiKit.TextColor);
+                if (context.AllowsGuidedOperation)
+                    UiKit.Button(context.Operations, "FakeOperate", "操作", () =>
+                    {
+                        if (!Last.Frame.Token.Equals(token)) return;
+                        Position = new LearningSourcePosition("fake", Position.Revision + 1, Position.Position + 1);
+                        context.Emit(LearningFlowSignal.OperationAccepted(token, Position));
+                    });
+                if (context.AllowsAnswer)
+                {
+                    UiKit.Label(context.Assessment, "FakeQuestion", "必要な前提：値 " + value, 20, UiKit.TextColor);
+                    if (context.State.Question == null)
+                    {
+                        questions++;
+                        context.Emit(LearningFlowSignal.QuestionReady(token, new LearningQuestion("q" + questions, questions, "input" + questions)));
+                    }
+                }
+                return new LearningProjection(new Dictionary<string, RectTransform> { ["value"] = label.rectTransform },
+                    context.Frame.HideAnswerAids && MaskAllowed);
+            }
+
+            public void TickAnimation(float deltaTime)
+            {
+                if (!Paused) Last.Emit(LearningFlowSignal.AnimationCompleted(Last.Frame.Token));
+            }
+            public void FreeChange() => Position = new LearningSourcePosition("fake", Position.Revision + 1, Position.Position + 1);
+        }
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            oldSmall = UiKit.SmallScreen;
+            UiKit.SmallScreen = false;
+            adapter = new Fake();
+            var definition = GuidedLessonParser.Parse(Guide, LessonId.Parse("math.test.guide"), Texts, "fake");
+            coordinator = GuidedLessonCoordinator.Create(definition, Texts, adapter);
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            UiKit.SmallScreen = oldSmall;
+            if (coordinator != null) UnityEngine.Object.Destroy(coordinator.gameObject);
+            yield return null;
+        }
+
+        private T Find<T>(string name) where T : Component => coordinator.GetComponentsInChildren<T>()
+            .FirstOrDefault(t => t.name == name);
+        private void Press(string name)
+        {
+            var b = Find<Button>(name);
+            Assert.IsNotNull(b, name);
+            Assert.IsTrue(b.interactable, name);
+            b.onClick.Invoke();
+        }
+        private void OperateAndComplete()
+        {
+            Press("FakeOperate");
+            coordinator.Tick(0.1f);
+            Assert.AreEqual(LearningCondition.None, coordinator.State.Frame.PendingConditions);
+        }
+
+        [UnityTest]
+        public IEnumerator 形式切替は操作位置と解説を維持して旧演出終了を拒否する()
+        {
+            Assert.IsNotNull(Find<RectTransform>("GuideFocus_value"));
+            StringAssert.Contains("0", Find<Text>("Narration").text);
+            Press("FakeOperate");
+            var old = coordinator.State.Frame.Token;
+            Assert.AreEqual(1, coordinator.State.Frame.After.Position);
+            StringAssert.Contains("1", Find<Text>("Narration").text);
+            Assert.IsFalse(Find<Button>("GuideNext").interactable);
+            Press("GuideBlackboard");
+            Assert.IsTrue(coordinator.State.IsPaused);
+            Assert.AreEqual(1, adapter.EnterCount, "画面再構築でシナリオを再適用しない");
+            StringAssert.Contains("黒板：1", Find<Text>("FakeValue").text);
+            coordinator.Receive(LearningFlowSignal.AnimationCompleted(old));
+            Assert.AreEqual(LearningCondition.AnimationCompleted, coordinator.State.Frame.PendingConditions);
+            Press("GuidePauseResume");
+            coordinator.Tick(0.1f);
+            Press("GuideNext");
+            Assert.AreEqual(LearningPhase.Reveal, coordinator.State.Frame.Phase);
+            Assert.IsNull(Find<RectTransform>("GuideFocus_value"));
+            Press("GuideBack");
+            Assert.AreEqual(LearningRunStatus.Reviewing, coordinator.State.Status);
+            Assert.IsNull(Find<Button>("FakeOperate"));
+            Assert.AreEqual(1, adapter.Position.Position, "履歴は元のモデルを変更しない");
+            Press("GuideNext");
+            Assert.AreEqual(LearningPhase.Reveal, coordinator.State.Frame.Phase);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 自動進行は操作待ちを越えず最終確認の答え強調を隠す()
+        {
+            Press("GuideAuto");
+            coordinator.Tick(100f);
+            Assert.AreEqual(LearningPhase.Act, coordinator.State.Frame.Phase);
+            OperateAndComplete();
+            coordinator.TogglePause();
+            coordinator.Tick(100f);
+            Assert.AreEqual(LearningPhase.Act, coordinator.State.Frame.Phase);
+            coordinator.TogglePause();
+            coordinator.Tick(100f);
+            coordinator.Tick(100f);
+            Assert.AreEqual(LearningPhase.Reveal, coordinator.State.Frame.Phase);
+            coordinator.Tick(100f);
+            coordinator.Tick(100f);
+            Assert.AreEqual(LearningPhase.Check, coordinator.State.Frame.Phase);
+            Assert.IsTrue(coordinator.State.Frame.HideAnswerAids);
+            Assert.IsNull(Find<Text>("FakeAnswerAid"));
+            Assert.IsNull(Find<RectTransform>("GuideFocus_value"));
+            Assert.IsNull(Find<Button>("GuideDetail"));
+            Assert.IsNotNull(Find<Text>("FakeQuestion"));
+            Assert.IsNotNull(coordinator.State.Question);
+            var id = coordinator.State.Question.InstanceId;
+            Press("GuideBlackboard");
+            Assert.AreEqual(id, coordinator.State.Question.InstanceId);
+            Assert.IsNotNull(Find<Text>("FakeQuestion"));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 自由実験で変更後は明示的な復元を要求する()
+        {
+            Press("GuideFreeMode");
+            adapter.FreeChange();
+            Press("GuideGuidedMode");
+            Assert.AreEqual(LearningMode.FreeExperiment, coordinator.State.Mode);
+            StringAssert.Contains("状態が変化", coordinator.Error);
+            Press("GuideRestore");
+            Assert.AreEqual(LearningMode.Guided, coordinator.State.Mode);
+            Assert.AreEqual(0, adapter.Position.Position);
+            Assert.IsNull(coordinator.Error);
+            Assert.IsNotNull(Find<Button>("FakeOperate"));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 最終問題のマスク失敗時は表示を停止し進めない()
+        {
+            OperateAndComplete();
+            Press("GuideNext");
+            adapter.MaskAllowed = false;
+            Press("GuideNext");
+            Assert.IsTrue(coordinator.State.IsPaused);
+            StringAssert.Contains("安全な最終問題", coordinator.Error);
+            Assert.IsNull(Find<Text>("FakeQuestion"), "安全を確認できないときは一切表示しない");
+            Assert.IsFalse(Find<Button>("GuideNext").interactable);
+            yield return null;
+        }
+    }
+}

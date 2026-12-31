@@ -406,6 +406,22 @@ namespace ILW.Tests.Pure.Learning
         }
 
         [Test]
+        public void 戻る操作の可否は履歴とモードを反映する()
+        {
+            var c = Start();
+            Assert.IsFalse(c.CanBack);
+            GoToAct(c);
+            Assert.IsTrue(c.CanBack);
+            c.SetMode(LearningMode.FreeExperiment);
+            Assert.IsFalse(c.CanBack);
+            Assert.IsFalse(c.Back());
+            Assert.IsTrue(c.ReturnFromFreeExperiment(LearningMode.Guided, At(0)));
+            Assert.IsTrue(c.CanBack);
+            Assert.IsTrue(c.Back());
+            Assert.IsFalse(c.CanBack);
+        }
+
+        [Test]
         public void 定義の辞書は変更できない()
         {
             var d = Parse();

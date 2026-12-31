@@ -307,9 +307,13 @@ namespace ILW.Learning.Core.Guided
         }
 
         /// <summary>表示履歴だけをさかのぼる。現行問題の再採点やモデルの擬似Undoはしない。</summary>
+        public bool CanBack => started && mode != LearningMode.FreeExperiment &&
+            ((reviewIndex < 0 && !finished && FinalCheck && pending != LearningCondition.None) ||
+             (reviewIndex != 0 && history.Count > 0 && recovery == null));
+
         public bool Back()
         {
-            if (!started) return false;
+            if (!CanBack) return false;
             if (reviewIndex < 0 && !finished && FinalCheck && pending != LearningCondition.None)
             {
                 BeginRecovery(null); paused = true; return true;
