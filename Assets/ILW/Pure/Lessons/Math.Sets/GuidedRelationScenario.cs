@@ -87,7 +87,7 @@ namespace ILW.Lessons.Math.Sets
         private static int Index(JsonValue value, int min, int max)
         {
             if (value == null || value.Kind != JsonKind.Number || value.AsNumber < min || value.AsNumber > max ||
-                value.AsNumber != Math.Truncate(value.AsNumber))
+                value.AsNumber != System.Math.Truncate(value.AsNumber))
                 throw new FormatException("範囲内の整数インデックスが必要。");
             return (int)value.AsNumber;
         }

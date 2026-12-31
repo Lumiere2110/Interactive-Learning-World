@@ -14,7 +14,7 @@
 | Phase 1-B 学習画面 | 共通UI実装・純C#合格、Unityコンパイル/実機未検証 | [#3](https://github.com/Lumiere2110/Interactive-Learning-World/pull/3) |
 | Phase 1-C 採点・保存 | Pure・任意Runtimeブリッジ実装、純C#合格、実教材・Unity未検証 | [#4](https://github.com/Lumiere2110/Interactive-Learning-World/pull/4) |
 | Phase 1-D 共通検証 | Pure回帰の確認・追加CI実行、Unity検証待ち | [#5](https://github.com/Lumiere2110/Interactive-Learning-World/pull/5) |
-| Phase 2 集合と二項関係 | Pureシナリオ・採点のみ実装、CI待ち、Unity/教材JSON未接続 | Draft PR予定 |
+| Phase 2 集合と二項関係 | Pureシナリオ・採点のみ実装、CI待ち、Unity/教材JSON未接続 | [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6) |
 | Phase 3-A バブルソート | 未実装 | — |
 | Phase 3-B クーロンの法則 | 未実装 | — |
 | Phase 4 試験教材統合・移植計画 | 未実施 | — |
@@ -104,3 +104,6 @@
 - 設計判断：シナリオの labels は省略可、指定時は既存Universeと一致。ガイドの入力はcustomの対または既存プリセットのどちらか。採点に新アルゴリズムを追加しない。単なる誤答を心理的原因に分類しない。
 - 実測未確認：このコードのCIは実行後に追記。旧教材JSON・保存・通常表示は未変更。
 - 残作業：14安定ステップをJSONに実装、同等問題プール・ヒントと復習・Adapterでの出題と既存成績接続、順序対/行列/有向グラフの同期・Warshallの論理再生、Unity・PlayMode・実機回帰。旧教材入口を有効化する前にNo-Hintと保存復帰の実動作を確認。
+
+- 初回コミット `77354521e8e97fc643158aed4386a743f2aa157a`、Draft PR [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6)。[Run 52956678570](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52956678570) はCS0234でコンパイル失敗（既存Math名前空間による名前解決）。`System.Math.Truncate` と完全修飾して修正。純C#の再実行結果は確認後に追記。
+- 追加：`GuidedRelationQuestionPool.cs` と.meta、同等問題候補の重複・参照・機械的難度条件・既出除外・候補枯渇を検証するテスト。generatorId と scenarioRefs を使い、教育的な同等難度は教材レビュー時に別途確認する。候補が尽きた場合は再挑戦の合格を仮定しない。

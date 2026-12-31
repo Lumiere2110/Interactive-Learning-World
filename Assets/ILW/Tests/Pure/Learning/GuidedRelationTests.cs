@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using ILW.Learning.Core;
 using ILW.Learning.Core.Data;
@@ -119,6 +120,41 @@ namespace ILW.Tests.Pure.Learning
             CollectionAssert.AreEqual(new[] { P(0,0), P(1,1) }, GuidedRelationAssessment.TransitiveAdditions(cycle));
             Assert.IsTrue(GuidedRelationAssessment.GradeTransitiveAdditions(cycle, new[] { P(1,1), P(0,0) }));
             Assert.IsEmpty(GuidedRelationAssessment.TransitiveAdditions(Example()));
+        }
+
+        [Test]
+        public void 同等問題プールから既出入力を除いて決定的に選択する()
+        {
+            var a = Custom("[[0,1],[1,2]]");
+            var b = Custom("[[1,2],[2,0]]");
+            var scenarios = new Dictionary<string, GuidedRelationScenario> { ["a"] = a, ["b"] = b };
+            var pool = GuidedRelationQuestionPool.Parse(JsonValue.Parse(
+                "{\"generatorId\":\"relation.transitive-additions\",\"scenarioRefs\":[\"a\",\"b\"]}"), scenarios);
+            var used = new List<string>();
+            Assert.IsTrue(pool.TrySelect(int.MinValue, used, out var first));
+            Assert.IsTrue(pool.TrySelect(int.MinValue, used, out var same));
+            Assert.AreSame(first, same);
+            used.Add(GuidedRelationScenario.Fingerprint(first.Result.Relation));
+            Assert.IsTrue(pool.TrySelect(int.MinValue, used, out var second));
+            Assert.AreNotSame(first, second);
+            used.Add(GuidedRelationScenario.Fingerprint(second.Result.Relation));
+            Assert.IsFalse(pool.TrySelect(0, used, out var none));
+            Assert.IsNull(none);
+        }
+
+        [Test]
+        public void 同等問題プールに重複や難度差があれば拒否する()
+        {
+            var scenarios = new Dictionary<string, GuidedRelationScenario>
+            {
+                ["a"] = Custom("[[0,1],[1,2]]"),
+                ["duplicate"] = Custom("[[1,2],[0,1]]"),
+                ["different"] = Custom("[[0,1],[0,2]]")
+            };
+            var duplicate = JsonValue.Parse("{\"generatorId\":\"relation.transitive-additions\",\"scenarioRefs\":[\"a\",\"duplicate\"]}");
+            var different = JsonValue.Parse("{\"generatorId\":\"relation.transitive-additions\",\"scenarioRefs\":[\"a\",\"different\"]}");
+            Assert.Throws<FormatException>(() => GuidedRelationQuestionPool.Parse(duplicate, scenarios));
+            Assert.Throws<FormatException>(() => GuidedRelationQuestionPool.Parse(different, scenarios));
         }
 
         [Test]
