@@ -98,5 +98,6 @@
 - ブランチ：`feature/guided-learning-phase3a`（Phase 1-DのPure回帰確認済みHEAD `aeb4474a67c016647a27e3ba6a83b3283240ca91` がbase）。Phase 2は別ブランチで未完了。Unity依存工程が完了したとは扱わず、影響を受けないPure計算結果の参照・回帰テストを独立して保存する。mainにマージしない。
 - 新規ファイル（Assets/ILW起点）：Pure/Algo/Sorting/BubbleOriginTrace.cs, Tests/Pure/Algo/BubbleOriginTraceTests.cs と.meta。
 - 既存basic/earlyのTraceのSwapイベントだけから各再生位置の元の要素IDを追跡。値・比較/交換の判定を再実装しない。比較と交換を別のカウンタで表示できる基盤、安定性・TracePlayerの戻る/リセット・基本形/早期終了の回数テスト。UI・教材データ・既存ソート実装は変更しない。
-- CIは実行後に実測を追記。Unityの実機・各教材のアダプター・実際の授業/演習UI・学習状態の復元・問題データは未検証/未実装。Phase 2の統合が済む前に全体を完了とは扱わない。
+- 実装コミット `2634184cfe1dd80d9f1c71fec78e572b405e3f8a`、Draft PR [#8](https://github.com/Lumiere2110/Interactive-Learning-World/pull/8)。[Run 52958746047](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52958746047) 1300/1300件合格、失敗0、約4.56分。
+-Unityの実機・各教材のアダプター・実際の授業/演習UI・学習状態の復元・問題データは未検証/未実装。Phase 2の統合が済む前に全体を完了とは扱わない。
 - 次：独立CIとレビュー。共通基盤・Phase 2の実教材統合を済ませた後に本ブランチのPure成果を接続・統合する。全教材展開は行わない。
