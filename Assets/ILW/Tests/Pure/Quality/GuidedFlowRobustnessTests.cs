@@ -155,5 +155,34 @@ namespace ILW.Tests.Pure.Quality
             Assert.IsTrue(c.Accept(LearningFlowSignal.Answer(old, "f", true)).Accepted);
             Assert.IsFalse(c.Accept(LearningFlowSignal.AnimationCompleted(old)).Accepted);
         }
+        [Test]
+        public void 自由実験の明示復元は同じ論理位置と単調増加の版だけを受理する()
+        {
+            var c = new LearningFlowController(Parse(GuidedLearningTests.Guide));
+            c.Start(At(0, 1));
+            var old = Token(c);
+            c.SetMode(LearningMode.FreeExperiment);
+            Assert.IsFalse(c.ReturnFromFreeExperiment(LearningMode.Guided, At(0, 3)));
+            Assert.IsFalse(c.ReturnFromRestoredFreeExperiment(LearningMode.Guided, At(1, 3)));
+            Assert.IsFalse(c.ReturnFromRestoredFreeExperiment(LearningMode.Guided, new LearningSourcePosition("other", 3, 0)));
+            Assert.IsFalse(c.ReturnFromRestoredFreeExperiment(LearningMode.Guided, At(0, 0)));
+            Assert.IsTrue(c.ReturnFromRestoredFreeExperiment(LearningMode.Guided, At(0, 3)));
+            Assert.AreEqual(At(0, 3), c.State.LiveSource);
+            Assert.IsFalse(c.Accept(LearningFlowSignal.QuestionReady(old, new LearningQuestion("old", 0, "old"))).Accepted);
+        }
+
+        [Test]
+        public void 最終問題に正解した後のモード切替は復習を起こさず回答を保持する()
+        {
+            var c = AtFinal(GuidedLearningTests.Guide.Replace(AnswerOnly, AnswerThenAnimation));
+            Assert.IsTrue(c.Accept(LearningFlowSignal.Answer(Token(c), "f", true)).Accepted);
+            c.SetMode(LearningMode.Exercise);
+            Assert.IsNull(c.State.Frame.RecoveryRef);
+            Assert.IsFalse(c.HasUnansweredFinal);
+            Assert.IsTrue(c.Accept(LearningFlowSignal.AnimationCompleted(Token(c))).Accepted);
+            Assert.IsTrue(c.Next());
+            Assert.AreEqual(LearningRunStatus.Finished, c.State.Status);
+        }
+
     }
 }

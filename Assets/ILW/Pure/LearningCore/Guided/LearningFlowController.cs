@@ -49,6 +49,8 @@ namespace ILW.Learning.Core.Guided
         private LearningPhaseDefinition Phase => recovery?.Phase ?? MainPhase;
         private GuidedAssessmentDefinition Assessment => MainPhase.AssessmentRef == null ? null : definition.Assessments[MainPhase.AssessmentRef];
         private bool FinalCheck => recovery == null && Assessment?.Visibility == LearningAssessmentVisibility.Final;
+        // 答えを見られる画面へ離れる前に失効させるのは未提出の問題のみ。
+        public bool HasUnansweredFinal => started && !finished && reviewIndex < 0 && FinalCheck && Waiting(LearningCondition.AnswerSubmitted);
         private LearningFrameToken Token => new LearningFrameToken(runId, step.Id, Phase.Phase, generation, source);
         private LearningFrame Frame(bool reviewing = false) => new LearningFrame(Token, before, Phase, phaseIndex, narrationArgs, pending,
             recovery == null ? step.ScenarioRef : recovery.ScenarioRef, recovery?.Id, recovery == null ? Assessment : null, reviewing, FinalCheck);
@@ -243,7 +245,7 @@ namespace ILW.Learning.Core.Guided
         {
             if (started && !finished)
             {
-                if (FinalCheck && pending != LearningCondition.None) BeginRecovery(null);
+                if (HasUnansweredFinal) BeginRecovery(null);
                 generation++;
                 paused = true;
             }
@@ -260,6 +262,19 @@ namespace ILW.Learning.Core.Guided
         {
             if (mode != LearningMode.FreeExperiment || !Enum.IsDefined(typeof(LearningMode), target) ||
                 target == LearningMode.FreeExperiment || !MatchesLiveSource(current)) return false;
+            ApplyMode(target);
+            return true;
+        }
+
+        /// <summary>Adapterが元の入力の復元に成功した後だけ呼ぶ。論理位置とSourceIdを検証し、
+        /// 復元で進んだRevisionを新しい正本とする。自由実験から直接戻る経路は従来通り完全一致を要求。</summary>
+        public bool ReturnFromRestoredFreeExperiment(LearningMode target, LearningSourcePosition restored)
+        {
+            if (mode != LearningMode.FreeExperiment || !Enum.IsDefined(typeof(LearningMode), target) ||
+                target == LearningMode.FreeExperiment || !restored.IsValid || restored.SourceId != source.SourceId ||
+                restored.Position != source.Position || restored.Revision < source.Revision) return false;
+            if (before.Equals(source)) before = restored;
+            source = restored;
             ApplyMode(target);
             return true;
         }
@@ -356,6 +371,7 @@ namespace ILW.Learning.Core.Guided
             if (first) record.FirstCorrect = correct;
             record.EventuallyCorrect |= correct;
             grade = correct; mistake = correct ? null : signal.MistakeId;
+            generation++; // 回答前に開始された演出の完了通知を回答後のフレームに流用しない
             Satisfy(condition);
             // 永続的な成績記録はここでは行わない。
             return new LearningSignalResult(true, first, null);
@@ -418,13 +434,13 @@ namespace ILW.Learning.Core.Guided
 
         /// <summary>表示履歴だけをさかのぼる。現行問題の再採点やモデルの擬似Undoはしない。</summary>
         public bool CanBack => started && mode != LearningMode.FreeExperiment &&
-            ((reviewIndex < 0 && !finished && FinalCheck && pending != LearningCondition.None) ||
+            ((reviewIndex < 0 && !finished && HasUnansweredFinal) ||
              (reviewIndex != 0 && history.Count > 0 && recovery == null));
 
         public bool Back()
         {
             if (!CanBack) return false;
-            if (reviewIndex < 0 && !finished && FinalCheck && pending != LearningCondition.None)
+            if (reviewIndex < 0 && !finished && HasUnansweredFinal)
             {
                 BeginRecovery(null); paused = true; return true;
             }

@@ -114,7 +114,7 @@ namespace ILW.Learning.Core.Guided
                         if (!Object(phaseValue, pp, "phase", "explanationKey", "detailKey", "focusIds", "waitFor",
                             "assessmentRef", "operation", "eventSelector")) continue;
                         var phaseText = String(phaseValue, "phase", pp);
-                        if (!TryPhase(phaseText, out var phase)) { Add(pp + ".phase", "predict・act・reveal・check・remedy のどれか。"); continue; }
+                        if (!TryPhase(phaseText, out var phase) || phase == LearningPhase.Remedy) { Add(pp + ".phase", "通常ステップは predict・act・reveal・check のどれか。復習は recoveries に定義する。"); continue; }
                         var definition = ReadPhase(phaseValue, pp, phase);
                         Reference(definition.AssessmentRef, assessments, pp + ".assessmentRef");
                         if (definition.AssessmentRef != null && assessments.TryGetValue(definition.AssessmentRef, out var a) &&

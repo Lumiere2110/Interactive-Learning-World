@@ -289,5 +289,36 @@ namespace ILW.Tests.Pure.Save
             Assert.IsFalse(flow.TryRestore(restored, Position(1), "input"));
             Assert.AreEqual(LearningRunStatus.AwaitingCondition, flow.State.Status);
         }
+        [Test]
+        public void 本体が正常な場合だけ中断されたtmpを隔離して再開する()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "ilw-guided-tmp-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var a = new FileGuidedProgressStore(dir);
+                var record = a.Load().WithCheckpoint(Start().Checkpoint("input"));
+                a.Save(record);
+                var original = File.ReadAllText(a.Path);
+                File.WriteAllText(a.Path + ".tmp", "partial");
+                var b = new FileGuidedProgressStore(dir);
+                var loaded = b.Load();
+                Assert.AreEqual(original, GuidedProgressSerializer.ToJson(loaded));
+                Assert.IsFalse(File.Exists(a.Path + ".tmp"));
+                var quarantined = Directory.GetFiles(dir, "*.interrupted-*");
+                Assert.AreEqual(1, quarantined.Length);
+                Assert.AreEqual("partial", File.ReadAllText(quarantined[0]));
+                b.Save(loaded);
+                File.WriteAllText(a.Path + ".tmp", "other partial");
+                File.WriteAllText(a.Path, "broken");
+                Assert.Throws<SaveDataException>(() => new FileGuidedProgressStore(dir).Load());
+                Assert.AreEqual("other partial", File.ReadAllText(a.Path + ".tmp"));
+                File.Delete(a.Path);
+                Assert.Throws<IOException>(() => new FileGuidedProgressStore(dir).Load());
+                Assert.AreEqual("other partial", File.ReadAllText(a.Path + ".tmp"));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
     }
 }

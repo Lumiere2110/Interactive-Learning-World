@@ -22,7 +22,7 @@ namespace ILW.LearningUI.Guided
         // 呼出元は Coordinator 一つだけ。終了は時間切れではなく必ず Signal で通知する。
         void TickAnimation(float deltaTime);
         void SetAnimationPaused(bool paused);
-        // 明示的な復元操作。失敗しても元の状態を壊さない。
+        // 明示的な復元操作。元の入力と論理位置を復元できた場合だけtrue。Revisionは単調増加でよい。失敗時に状態を壊さない。
         bool TryRestore(LearningSourcePosition position, out string reason);
     }
 

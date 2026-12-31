@@ -23,9 +23,9 @@ namespace ILW.Save
         }
         public string Path { get; }
 
-        private string Read()
+        private string Read(bool checkTemp = true)
         {
-            if (File.Exists(Path + ".tmp")) throw new IOException("ガイド保存の未完了一時ファイルが残っている。");
+            if (checkTemp && File.Exists(Path + ".tmp")) throw new IOException("ガイド保存の未完了一時ファイルが残っている。");
             try { return File.ReadAllText(Path); }
             catch (Exception e) when (e is FileNotFoundException || e is DirectoryNotFoundException)
             {
@@ -35,8 +35,12 @@ namespace ILW.Save
         }
         public GuidedProgressRecord Load()
         {
-            var json = Read();
+            // 完全に読める本体がある場合だけ中断したtmpを隔離。本体以外からの自動復元・再送はしない。
+            var json = Read(checkTemp: false);
+            if (json == null && File.Exists(Path + ".tmp"))
+                throw new IOException("ガイド保存本体がなく未完了一時ファイルがある。自動復旧は禁止。");
             var record = json == null ? new GuidedProgressRecord() : GuidedProgressSerializer.FromJson(json);
+            if (File.Exists(Path + ".tmp")) File.Move(Path + ".tmp", SafeFile.AsideName(Path, ".interrupted-"));
             lastRead = json; loaded = true; return record;
         }
         public void Save(GuidedProgressRecord record)

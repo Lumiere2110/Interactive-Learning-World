@@ -68,8 +68,7 @@ namespace ILW.LearningUI.Guided
             if (closed) return;
             // 通常画面に戻ると答えが見える可能性がある。旧出題は復元しない。
             if (progress != null && flow.State.Mode != LearningMode.FreeExperiment && !flow.State.Frame.IsReviewing &&
-                flow.State.Status != LearningRunStatus.Finished && flow.State.Frame.HideAnswerAids &&
-                flow.State.Frame.PendingConditions != LearningCondition.None)
+                flow.HasUnansweredFinal)
             {
                 if (flow.Back()) interruptedFinalNotSaved = true;
             }
@@ -151,7 +150,7 @@ namespace ILW.LearningUI.Guided
             // 最終問題中に答えが見える自由実験へ直接移ると、保存した同じ問題へ戻れてしまう。
             // 復習へ一旦移行し、確認済みの復習位置を保存してから明示的な再切替を許可する。
             if (mode == LearningMode.FreeExperiment && flow.State.Mode != mode &&
-                flow.State.Frame.HideAnswerAids && flow.State.Frame.PendingConditions != LearningCondition.None)
+                flow.HasUnansweredFinal)
             {
                 if (flow.Back()) Refresh();
                 return;
@@ -171,7 +170,10 @@ namespace ILW.LearningUI.Guided
             if (!Active || flow.State.Mode != LearningMode.FreeExperiment) return;
             if (!adapter.TryRestore(flow.State.LiveSource, out var reason))
             { Fail(reason ?? "元の状態を復元できません。"); PaintChrome(); return; }
-            SetMode(LearningMode.Guided);
+            if (!flow.ReturnFromRestoredFreeExperiment(LearningMode.Guided, adapter.Position))
+            { Fail("復元後の教材ID・論理位置・版が一致しません。"); PaintChrome(); return; }
+            error = null;
+            Refresh();
         }
 
         public void RestartFromCurrent()
