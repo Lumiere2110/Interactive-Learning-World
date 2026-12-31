@@ -79,7 +79,7 @@ Windows 版を自動操作して 905 枚を撮影し、`main` を土台にした
 
 ## 8. Mesh と画面の修正（別ブランチ）
 
-`fix/claude-mesh-and-labels`（`main` から分岐。統合版が変更したファイルとは重ならない）
+`fix/claude-mesh-and-labels`（PR 12、`04af475`。`main` から分岐。統合版が変更したファイルとは重ならない）
 
 | 項目 | 内容 |
 |---|---|
@@ -87,6 +87,8 @@ Windows 版を自動操作して 905 枚を撮影し、`main` を土台にした
 | UI-01 | 直流回路の値が読める。原因は 2 つあり、部品が手前にあることと、**暗い縁取りが一度も描かれていなかった**こと。監査書の「隠す」だけの説明は不十分だった |
 | UI-02 | コンデンサの題名が極板に隠れない |
 | UI-06 | Web 版の設定の見出しが切れない（ボタンの言葉は変えていない） |
+
+PlayMode 392/392、EditMode 1256/1256、Windows ビルド成功。
 
 残っているもの：
 - 背景の板 2 枚（`GameBootstrap.BuildStage` の `Backdrop`・`Frame`）は、教材を開くたびに残る。統合側が `GameBootstrap.cs` を変更中なので触っていない。修正案は、2 つの `Build(…)` を `OwnedMeshes.Own(stage.gameObject, …)` で包むこと。
