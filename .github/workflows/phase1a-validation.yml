@@ -1,7 +1,8 @@
-name: Phase 1-A pure C# validation
+name: Guided learning pure C# validation
 on:
   push:
-    branches: [feature/guided-learning-phase1a]
+    branches:
+      - 'feature/guided-learning-phase*'
 permissions:
   contents: read
 jobs:

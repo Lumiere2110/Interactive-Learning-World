@@ -3,7 +3,7 @@
 - 作成日：2026-12-31
 - 対象：`Lumiere2110/Interactive-Learning-World`
 - 基準：`main` commit `e522b1e025503743734a8fcd694d7d1df39ff3ea`
-- 状態：基本設計および3教材の教育設計レビュー条件を反映済み。詳細設計の確認待ち／Phase 1 未着手。実装・Unity検証は未実施。
+- 状態：開発責任者による条件付き承認、Phase 1-A〜1-Dの分割および長期自律開発指示を反映。実装・検証状況は `docs/LEARNING_EXPERIENCE_PROGRESS.md` を正本とする。
 - 配置先：`docs/LEARNING_EXPERIENCE_DESIGN.md`（前回Phase 0成果物を統合更新。別の設計書を作らない）
 
 ## 1. 目的、対象、非対象
@@ -74,7 +74,7 @@ Runtime/LearningUI: BlackboardPresenter / SimulatorPresenter / FocusOverlay
 | 同 | `LearningProgressBridge` | ガイド状態を既存Progress/Study保存と競合させず同期 |
 | Phase 2以降 | `LessonSessionLearningAdapter`, `AlgoTraceLearningAdapter`, `ExperimentLearningAdapter` | 3系統固有の橋渡し |
 
-ここに挙げた型・ファイルは設計案であり、実装済みではない。Phase 1のAPI詳細はテスト駆動で微調整する。
+ここに挙げた型・ファイルは各工程の設計。実装済みかどうかは進捗記録を参照する。Phase 1のAPI詳細はテスト駆動で微調整する。
 
 ## 5. 教材データと互換性
 
@@ -110,7 +110,7 @@ Runtime/LearningUI: BlackboardPresenter / SimulatorPresenter / FocusOverlay
 
 ### 5.2 LAB
 
-`Assets/ILW/Resources/Lab/Algorithms/<id>/content.json` は既存 `format:1` を維持。案は同様の任意 `guidedLearning` キーだが、`AlgorithmContent.Parse` の既存 `Known(...)` とモデル追加が必要。Phase 1では共通パーサーを独立作成し、既存の `AlgorithmContent` 読込に最小限の接続のみ設計する。既存 `quiz` や `texts` を複製・移動しない。
+`Assets/ILW/Resources/Lab/Algorithms/<id>/content.json` は既存 `format:1` を維持。案は同様の任意 `guidedLearning` キーだが、`AlgorithmContent.Parse` の既存 `Known(...)` とモデル追加が必要。Phase 1-Aでは共通パーサーを独立作成し、既存の `AlgorithmContent` 読込に最小限の接続を実装する。既存 `quiz` や `texts` を複製・移動しない。
 
 ### 5.3 読込と欠損時
 
@@ -194,14 +194,17 @@ flowchart TD
 
 ## 10. Phase 1 実装順序（最小リファクタリング）
 
-1. 本設計を開発責任者が確認・承認後、最新mainと他AIのブランチ・PRを再確認し、設計ブランチから実装用ブランチを準備する（別PR・直接main変更なし）。
-2. `Pure/LearningCore/Guided/` にデータ型、Controller、シグナル／遷移テストを追加。Unity非依存のFake adapter前提でテスト。
-3. GuidedLessonParserを追加。任意スキーマと旧JSONを同じパーサーで読み、後方互換テストを実施。
-4. Runtimeへ `ILearningSourceAdapter`、Coordinator、Presenter契約とテスト用Fake adapterを追加。既存 `LessonSession`, `TracePlayer` のラッパーは薄く保つ。
-5. Simulator/Blackboardの最小表示（テキスト・焦点・イベント同期・アニメーション完了待ち）を実装。既存ゲームの入口を壊さない新しい任意表示機能として追加。
-6. 既存 `ExercisePanel` の記録ゲートと整合するLearningAssessmentBridgeを追加し、再挑戦とヒントの状態を管理。
-7. ガイド進行状態の保存・再開と既存StudyLogへの重複しない接続を実装。
-8. 実行できるPure/Unityテストと画面確認を行い、変更ファイル・結果・未解決事項を報告。Phase 2への教材移植は別承認。
+開発責任者の追加決定により、Phase 1を次の独立した工程に分ける。各工程は先行工程の承認済み設計・変更を基準とし、実装・検証・コミット・進捗記録を行う。重大な不具合が残れば依存工程は停止する。環境に起因する未検証は明記し、影響しない作業を続ける。
+
+| 工程 | 主な実装 | 工程の完了条件 |
+|---|---|---|
+| 1-A 学習共通基盤 | Pureの定義・状態・進行・フレーム・イベント・任意JSONパーサー | 待機・正誤・復習・再挑戦・停止・戻り・旧イベント拒否・旧データ互換の純C#テスト成功 |
+| 1-B 学習画面 | RuntimeのAdapter/Coordinator/Presenter契約、Fake教材、シミュレーター・黒板、焦点、進行バー・同期解説、画面・モード切替 | Fake教材で同一フレームの両画面、待機と通知同期、履歴、制御を確認。Unity環境がない場合は未検証を区別し、影響を受けない1-C作業のみ続行 |
+| 1-C 採点・保存 | 予測と確認、ヒント・復習・同等問題、No-Hint Gate、初回答記録、保存復元、障害時保護 | Pureの採点・復元・障害注入・既存成績の非重複テスト成功、Unity接続の未検証を明記 |
+| 1-D 共通基盤の検証 | 純C#・Unity EditMode/PlayMode・既存機能回帰 | 実行できる各テストの実測結果。Unity未検証がある場合は明記して、依存する実機検証・リリースは完了扱いにしない |
+| 2 / 3-A / 3-B / 4 | 集合・二項関係 / バブルソート / クーロンの法則 / 3試験教材の統合と移植計画 | §15〜17と§18に準拠。全教材の一斉移植・公開は別途ユーザー評価と承認が必要 |
+
+全工程共通で、mainへの直接変更・マージ・公開・強制push・他AIの変更の上書きは禁止。Phaseごとの開発ブランチと依存関係が明示されたDraft PRを作成する。純C# CIは対象開発ブランチに限定する。各工程の記録は `docs/LEARNING_EXPERIENCE_PROGRESS.md` に集約し、判断理由・実測値・未検証事項も記載する。
 
 ## 11. Phase 1 完了条件
 
@@ -222,7 +225,7 @@ flowchart TD
 3. **学習データの耐障害性**：複数ファイル間の完全な原子更新は未解決。既存データの保持と重複記録防止を優先する。
 4. **保存内容の粒度**：未確定回答やアニメーションの補間途中は永続化対象外。再開は確定済みステップ/論理位置から行う。途中の入力保持は同一セッション内のみ。
 5. **既存パーサー統合**：通常教材の`LessonDefinitionParser`とLABの`AlgorithmContent.Parse`のパーサー差分はアダプターが吸収。既存フォーマット番号は変更しない。
-6. **Phase 1実装前承認**：ユーザー承認済み仕様は基本方針として採用。具体的なUI、保存ファイルの追加、型名はこの文書の提案としてレビュー対象。
+6. **自律開発**：ユーザーは各工程の完了条件を満たした場合に次工程への自律移行を許可済み。軽微な実装判断は記録し、既存データの破壊リスク・基本方針変更・解決不能な重大不具合・追加費用・認証や環境による継続不能では停止する。
 
 ## 13. Phase 0 調査・検証状況
 
@@ -231,7 +234,7 @@ flowchart TD
 - テスト実行：なし（未確認）。
 - 再調査：2026-12-31時点の `main` は同じ `e522b1e025503743734a8fcd694d7d1df39ff3ea`。確認したブランチは main / gh-pages、PRなし。docs配下に学習体験改善専用の既存設計書なし。書込権限は未付与と表示された。
 - 今回の変更：設計書のみにレビュー条件を統合する。計算コード・Unity・教材JSON・保存形式は変更しない。
-- 次の作業：本書を開発用ブランチでレビューし、開発責任者の明示的な承認後にのみPhase 1を開始する。
+- 当時の次作業：設計をレビューする。現在は条件付き承認済みで、最新の工程・CI結果は進捗記録を参照。
 
 ## 14. 共通教育設計（開発責任者レビュー反映）
 
@@ -258,8 +261,8 @@ flowchart TD
 | phases[].operation / eventSelector | 操作対象・期待する受理済み操作 / Trace.Kind・LineId・TextKeyなど、数値の固定positionに依存しないセレクター。複数一致は順序と範囲を明示 |
 | phases[].assessmentRef | 評価ID。predict/checkに必要。checkでは初回回答成績を記録、predictは既存Prediction経路があれば利用 |
 | assessments | ID→ evaluatorId, scenarioRef?, kindId, questionGroupId, inputFormat, seedPolicy, visibility（guided/final）, recoveryRefs, equivalentPoolRef? |
-| recoveryRefs | 誤答原因ID→復習シナリオ・解説・ヒント参照。原因なしの共通復習を必須 |
-| equivalentPoolRef | 同一の学習目標・難易度・入力形式・採点規則を満たす別問題生成器/入力集合。最終関門に必須 |
+| recoveryRefs / recoveries | 誤答原因ID→復習ID。`unknown` の共通復習を必須。`guidedLearning.recoveries` は復習ID→scenarioRef?, explanationKey, detailKey?, focusIds, waitFor, operation?, eventSelector? |
+| equivalentPoolRef / equivalentPools | `guidedLearning.equivalentPools` のIDへの参照。最終関門に必須。同一の学習目標・難易度・入力形式・採点規則を満たす別問題生成器/入力集合の意味検証はアダプターで行う |
 
 詳細なJSON例は各教材節に示す。いずれも設計例であり、既存コードのAPIはまだ拡張していない。教材別の追加scenarios/assessmentsは新規Pure評価器に入力を渡す。UIは正誤・分類・seed抽選を行わず、既存の IExercise.Grade / QuizQuestion.Grade または教材固有の純C#評価器に委譲する。既存の問題の種類を再利用できない場合のみ、既存kindIdを上書きせず安定したguided用kindIdを追加し、IExerciseProgress・StudyInfoの種類一覧にも登録する。選択肢の誤り理由は検証済みの特定の選択肢、明示された誤答パターン、構造的な差分に限って紐付ける。同じ答えから複数の原因が考えられる場合は原因不明（null）。未入力や形式不正は提出前に拒否し誤答扱い・記録しない。
 
@@ -279,27 +282,27 @@ flowchart TD
 既存の Pure/Lessons/Math.Sets/{BinaryRelationLesson,BinaryRelationResult,RelationExercises,RelationPresets,RelationTexts}.cs、Pure/Models.Math/Sets/{BinaryRelation,Universe,OrderedPair,RelationProperties,RelationClosures,EquivalenceAnalysis,PartialOrderAnalysis}.cs、Runtime/LessonViews/Math.Sets/{BinaryRelationView,RelationGraphMapper}.cs、LessonSession、ExercisePanelを再利用する。
 
 - size(1～8)、preset、relation（BooleanMatrix）と保存状態を変更しない。ペア操作は既存行列を編集し LessonSession.SetParameter を経由。順序対一覧・有向グラフ・行列は同一 BinaryRelationResult.Relation から描画。行＝出発点、列＝到着点。関係の差は受理済み結果やWarshallStep.Addedを表示する。
-- 現行 RelationPresets.NumberSet(n) はラベル1～n（index 0～n-1）であり divides/mod2等も index+1 で計算する。承認済み A={0,1,2} の例には custom の明示的入力だけを対象に、Pure層の新規 GuidedRelationScenario で Universe(["0","1","2"]) と同じ行列から別のラベル付き BinaryRelation を構築し、RelationProperties/EquivalenceAnalysis/RelationClosuresなど既存エンジンに委譲する。ガイド用結果は同一行列revisionに紐づけ、図・行列・対・解説・採点の全てでそのUniverseのラベルを読む。既存presetの数値の意味や保存ID、通常教材の1始まりを変更しない。ラベル付け替えの適用はcustom限定であり、ガイドを離れる際は通常表示の集合に戻ることを明示。Pure側の結果生成を同じBinaryRelationResultに集約できるかPhase 2開始時に検証し、式の二重実装はしない。
+- 開発責任者の追加決定：試験教材のラベルは既存 RelationPresets.NumberSet(n) の1～n（内部index 0～n-1）を使用する。divides/mod2等の意味も変えず、別のラベル付き結果やガイド専用0始まりUniverseを作らない。入力pairsは内部index、画面・解説・回答は既存Universeのラベルを読む。数学検証用として A={0,1,2} と R={(0,0),(1,1),(2,2),(0,1),(1,0)}、同値類{0,1}と{2}の例はPureテストに残す。試験画面上の対応例は A={1,2,3}、R={(1,1),(2,2),(3,3),(1,2),(2,1)}、同値類{1,2}と{3}。既存エンジンの結果をそのまま利用する。
 - 新規 RelationLearningAdapter（LessonSessionLearningAdapterの薄い拡張）、GuidedRelationScenario、GuidedRelationAssessment（既存のproperty選択、matrix採点、同値閉包を利用して単一性質、推移閉包の追加対、分割解答を補う）。最終問題の際は既存 exercise dataを使い、Property結果・同値類・閉包差分はいったん非表示。
 - BinaryRelationViewの独自playbackはguide中Coordinatorに制御を渡す。WarshallのBefore/Via/Added/Afterを同じ論理frameで表示し、エンジンが供給した追加対をすべて列挙。反射・非反射・対称・反対称・非対称・推移の既存説明、半順序・ハッセ図、閉包・既存演習は従来通り残す（ガイドでは追加の復習リンクを提供し、半順序を今回の合格必須にはしない）。
 
 ### 15.2 学習ステップ（安定stepId、順番）
 
-以下の例はラベル0始まりのガイド専用custom。各行の「予測」は確定→act/revealで検証、checkは表示が止まって採点待ちとなる。Rの仕様は入力例、答え欄はテストの独立した数学的オラクルであり、本番の正解値の直書きではない。
+以下の例は既存の1始まりラベルを使用する試験教材用custom。各行の「予測」は確定→act/revealで検証、checkは表示が止まって採点待ちとなる。Rの仕様は入力例、答え欄はテストの独立した数学的オラクルであり、本番の正解値の直書きではない。
 
 | stepId | 学習概念 | 予測・操作・検証、強調対象 | 確認・正解を得るAPI |
 |---|---|---|---|
 | relation.set | 集合・要素 | Aの3要素、A×Aの格子を確認。頂点/行列ラベルを残す | 要素を選ぶ（Universe.Labels/Size、FiniteSet） |
-| relation.pair | 順序対と方向 | 空関係→(0,1)を追加。0行1列・0→1・一覧が同時更新。逆向きは別の対 | (1,0)は存在するか BinaryRelation.Contains |
-| relation.reflexive | 反射律 | A全要素の自己ループが必要。R={(0,0),(1,1)}から不足セルを探し追加 | RelationProperties.Check(Reflexive)のHolds/Counterexample |
-| relation.symmetric | 対称律 | (0,1)を追加した後、逆の(1,0)が必要か予測。逆方向の差分を表示 | Check(Symmetric) |
-| relation.antisymmetric | 反対称律 | 異なる頂点間の相互矢印(0,1),(1,0)が反例。自己ループは違反ではない | Check(Antisymmetric) |
-| relation.identity | 対称律と反対称律は両立 | I_A={(0,0),(1,1),(2,2)}で両方を独立に判定する | 2性質がともにtrueとエンジンから判定 |
-| relation.not-symmetric | 非対称性との区別 | R={(0,1),(1,0),(1,2)}。2→1欠如で対称でない、0↔1で反対称でもない | 両性質がfalse。該当反例を個別に表示 |
-| relation.transitive | 推移律 | R={(0,1),(1,2)}→必要な(0,2)を予測、2本の経路と不足セルを表示 | Check(Transitive)のCounterexample、追加操作後Holds |
+| relation.pair | 順序対と方向 | 空関係→(1,2)を追加。1行2列・1→2・一覧が同時更新。逆向きは別の対 | (2,1)は存在するか BinaryRelation.Contains |
+| relation.reflexive | 反射律 | A全要素の自己ループが必要。R={(1,1),(2,2)}から不足セルを探し追加 | RelationProperties.Check(Reflexive)のHolds/Counterexample |
+| relation.symmetric | 対称律 | (1,2)を追加した後、逆の(2,1)が必要か予測。逆方向の差分を表示 | Check(Symmetric) |
+| relation.antisymmetric | 反対称律 | 異なる頂点間の相互矢印(1,2),(2,1)が反例。自己ループは違反ではない | Check(Antisymmetric) |
+| relation.identity | 対称律と反対称律は両立 | I_A={(1,1),(2,2),(3,3)}で両方を独立に判定する | 2性質がともにtrueとエンジンから判定 |
+| relation.not-symmetric | 非対称性との区別 | R={(1,2),(2,1),(2,3)}。3→2欠如で対称でない、1↔2で反対称でもない | 両性質がfalse。該当反例を個別に表示 |
+| relation.transitive | 推移律 | R={(1,2),(2,3)}→必要な(1,3)を予測、2本の経路と不足セルを表示 | Check(Transitive)のCounterexample、追加操作後Holds |
 | relation.closure | 推移閉包 | 連鎖の例の各WarshallStepを進める。追加なしの段階も「変化なし」と表示 | 全追加対はResult.TransitiveSteps.SelectMany(Added)、最終TransitiveClosureとの差 |
-| relation.equivalence | 同値関係の定義 | 指定R={(0,0),(1,1),(2,2),(0,1),(1,0)}で反射・対称・推移を独立検証（反対称はfalse） | Equivalence.IsEquivalence=true |
-| relation.classes | 同値類は分割 | 上と同じRで[0]と[2]を予測しグループを表示。非同値の例へ変更すると表示消去 | Equivalence.Classes={{0,1},{2}}。入力は類の順番/要素順を問わない |
+| relation.equivalence | 同値関係の定義 | 指定R={(1,1),(2,2),(3,3),(1,2),(2,1)}で反射・対称・推移を独立検証（反対称はfalse） | Equivalence.IsEquivalence=true |
+| relation.classes | 同値類は分割 | 上と同じRで[1]と[3]を予測しグループを表示。非同値の例へ変更すると表示消去 | Equivalence.Classes={{1,2},{3}}。入力は類の順番/要素順を問わない |
 | relation.final.properties | 最終：四性質 | 未学習の同難度custom例で四性質を個別選択。判定表示なし | CheckAllから対象4性質の集合完全一致 |
 | relation.final.closure | 最終：追加対 | 別の連鎖/循環のRについて不足対を入力（問題の元のRは表示） | TransitiveClosureと元のRとの差と集合一致 |
 | relation.final.classes | 最終：同値関係・同値類 | 同値かどうか→同値の場合のみ分割を回答。半順序・ハッセ図の既存教材へリンク | Equivalence.IsEquivalence/Classes、非同値なら類選択不要 |
@@ -312,7 +315,7 @@ flowchart TD
 {
   "scenario": {
     "adapter": "relation", "size": 3, "preset": "custom",
-    "labels": ["0","1","2"],
+    "labels": ["1","2","3"],
     "pairs": [[0,0],[1,1],[2,2],[0,1],[1,0]]
   },
   "assessment": {
@@ -329,11 +332,11 @@ flowchart TD
 }
 ```
 
-pairs はindex、labels は同じ順の一意の文字列。シナリオID equiv-pairを登録。partitionは既存Answerの選択/行列を再利用できる場合「各要素の同値類をマーク」するmatrix入力に写像し、分割としての整合性（各要素1所属、欠落・重複なし）とClassesとの一致をPure側で検証。既存properties（6性質）を4性質に無断変更しない。ガイド専用評価器は対象4性質のみ比較し「不足・余分」を提示。既存equivalence（同値閉包完成）と新規transitive-additions（推移閉包との差）は別の問題種別。部分正解は説明のみ、合格は完全一致。
+pairs は内部0始まりindex、labels は既存Universeの1始まり表示ラベル（省略可・指定時は一致すること）。シナリオID equiv-pairを登録。partitionは既存Answerの選択/行列を再利用できる場合「各要素の同値類をマーク」するmatrix入力に写像し、分割としての整合性（各要素1所属、欠落・重複なし）とClassesとの一致をPure側で検証。既存properties（6性質）を4性質に無断変更しない。ガイド専用評価器は対象4性質のみ比較し「不足・余分」を提示。既存equivalence（同値閉包完成）と新規transitive-additions（推移閉包との差）は別の問題種別。部分正解は説明のみ、合格は完全一致。
 
 | 誤答の観察 | 復習の例（特定できる場合のみ） |
 |---|---|
-| 逆順の順序対を選ぶ | 0→1と1→0を並べ、別のセルであることを表示 |
+| 逆順の順序対を選ぶ | 1→2と2→1を並べ、別のセルであることを表示 |
 | 自己ループが一部だけで反射律を選ぶ | 不足する自己ループ・必要な全要素を確認 |
 | 対称でないことのみで反対称と判断、または対称と反対称は両立しないと主張した選択肢 | identityとnot-symmetricを対比 |
 | 2段経路に必要な対が不足/余分 | WarshallStep.Addedの経路と差分を復習。推移律を満たすことと最小の閉包を混同しない |
@@ -345,9 +348,9 @@ pairs はindex、labels は同じ順の一意の文字列。シナリオID equiv
 
 既存 PureTests: Tests/Pure/Math/Sets/{BinaryRelationTests,RelationPropertiesTests,RelationClosuresTests,EquivalenceAnalysisTests,PartialOrderAnalysisTests}.cs、Tests/Pure/Learning/{BinaryRelationLessonTests,RelationExerciseTests,RelationExplanationTests}.cs。追加案 GuidedRelationTests.cs（同Learning配下）、Play/GuidedRelationViewTests.cs。既存 Play/{BinaryRelationViewTests,RelationGraphMapperTests}.cs を回帰。
 
-- 0始まりcustom例で、反射・対称・推移true、反対称false、IsEquivalence true、Classes {{0,1},{2}}。1始まりの通常既存presetと保存・復元は従来値を維持。
+- Pure検証用の0始まり例で、反射・対称・推移true、反対称false、IsEquivalence true、Classes {{0,1},{2}}。試験教材の1始まり版は {{1,2},{3}}。既存presetと保存・復元は従来値を維持。
 - identity は対称かつ反対称、not-symmetric例は両方false。非同値関係でClasses空。性質の結果は空関係の場合の空故に真も扱い、反射・非反射等を混同しない。
-- 連鎖(0,1),(1,2)の追加は(0,2)のみ、循環(0,1),(1,0)は自己ループ(0,0),(1,1)も必要。Addedの集合一致、既に推移的なら追加0。行列/対/グラフ/解説は全位置で照合。
+- 試験教材では連鎖(1,2),(2,3)の追加は(1,3)のみ、循環(1,2),(2,1)は自己ループ(1,1),(2,2)も必要（内部indexは0始まり）。Addedの集合一致、既に推移的なら追加0。行列/対/グラフ/解説は全位置で照合。
 - 行列トグルが一回だけ受理、同じフレームの辺とセル更新。WaitFor停止、形式切替、閉包再生のBack/リセット、古い通知拒否、最終時にラベルと元のRが残り答え色・判定・類は見えないこと。半順序/ハッセ/既存演習も動くこと。
 
 ## 16. Phase 3-A — バブルソート
@@ -488,7 +491,7 @@ Phase 1の着手順と合格条件は§10～11に加え、§14のフレーム整
 
 ### 未決・レビュー確認点
 
-- 0始まりガイドcustom例のラベル付き結果生成と既存BinaryRelationResult/説明・GraphMapperの最小接続（通常表示は1始まりを維持）。表示とモデルのラベルが一致することをPhase 2で確認。
+- 既存BinaryRelationResult/説明・GraphMapperの最小接続。1始まりの表示とモデルのラベルが一致することをPhase 2で確認。0始まりの例はPure検証用のみ。
 - Phase 1で確定する質問/評価の共通DTO・問題形式、ガイドsidecarと既存複数ファイルの障害時整合性（厳密なトランザクションなし、成否不明tokenの自動再計上禁止）、旧履歴のkind一覧登録。
 - 同等問題の難易度の構成条件、最終確認セット・小問の数、説明の長さ、バーの可視範囲は上記を初期設計値とし、実機・教材レビューによって調整。新規の問題種別・図の見せ方は教育レビュー対象。
-- GitHub commit/PRおよびテストの実測値は作業報告で記録する。今回は設計のみ、Phase 1実装やmainへのmerge・公開は指示されていないため行わない。
+- GitHub commit/PRおよびテストの実測値は進捗記録で更新する。Phase 4まで自律開発可能だが、mainへのmerge・公開・全教材の一斉改修は行わない。
