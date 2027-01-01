@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using ILW.Learning.Core;
 using ILW.LearningUI.Guided;
+using ILW.LearningUI.ModelExplanation;
 using ILW.Study;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,6 +33,7 @@ namespace ILW.LearningUI
         private RectTransform bottomBar;
         private LessonViewContext context;
         private GuidedLessonCoordinator pilot;
+        private ModelExplanationScreen explanation;
         private Transform pilotStage;
         /// <summary>「AI に質問する文を作る」画面。</summary>
         public QuestionDialog Question { get; private set; }
@@ -41,7 +43,8 @@ namespace ILW.LearningUI
         public const float SmallTop = 60f;
         public const float SmallNotice = 60f;
 
-        public bool IsOpen => canvas != null && (canvas.enabled || pilot != null);
+        public bool IsOpen => canvas != null && (canvas.enabled || pilot != null || explanation != null);
+        public ModelExplanationScreen ActiveExplanation => explanation;
         public string TitleText => title != null ? title.text : "";
         /// <summary>画面下のお知らせ（未実装の明示・拒否の理由など）。</summary>
         public string NoticeText => notice != null ? notice.text : "";
@@ -196,6 +199,13 @@ namespace ILW.LearningUI
                 UiKit.Button(guideRow,"PilotResume","ガイド授業（試験）",()=>OpenPilot(false),18);
                 UiKit.Button(guideRow,"PilotNewRun","最初から（進捗を更新）",()=>OpenPilot(true),17);
             }
+            if (View is IModelExplanationProvider)
+            {
+                var expRow=UiKit.Row(left,"ModelExplanationEntry",42);
+                expRow.SetAsFirstSibling();
+                var expBtn=UiKit.Button(expRow,"OpenModelExplanation","モデル解説（動く図で学ぶ）",OpenExplanation,18);
+                UiKit.SetButtonColor(expBtn,new Color(0.14f,0.44f,0.62f,1f));
+            }
             if (Small != null)
             {
                 Small.Refresh();
@@ -231,9 +241,36 @@ namespace ILW.LearningUI
             catch(Exception e){ShowMessage("ガイド授業を開始できません："+e.Message);}
         }
 
+        public void OpenExplanation()
+        {
+            if (explanation != null || pilot != null || session == null || !(View is IModelExplanationProvider provider)) return;
+            try
+            {
+                explanation = ModelExplanationScreen.Create(provider, autoPlay: true);
+                explanation.CloseRequested += () =>
+                {
+                    explanation = null;
+                    if (pilotStage != null) pilotStage.gameObject.SetActive(true);
+                    canvas.enabled = true;
+                };
+                explanation.OpenSimulatorRequested += scene =>
+                {
+                    explanation = null;
+                    if (pilotStage != null) pilotStage.gameObject.SetActive(true);
+                    canvas.enabled = true;
+                    provider.OpenSimulatorFromExplanation(scene);
+                };
+                Question.Close();
+                canvas.enabled = false;
+                if (pilotStage != null) pilotStage.gameObject.SetActive(false);
+            }
+            catch (Exception e) { ShowMessage("モデル解説を開始できません：" + e.Message); }
+        }
+
         public void Close()
         {
             if(pilot!=null){pilot.gameObject.SetActive(false);Destroy(pilot.gameObject);pilot=null;}
+            if(explanation!=null){explanation.gameObject.SetActive(false);Destroy(explanation.gameObject);explanation=null;}
             pilotStage=null;
             Question.Close();
             context = null;
@@ -249,6 +286,7 @@ namespace ILW.LearningUI
         /// <summary>Esc：小さな画面が出ていればそれだけ閉じて true。</summary>
         public bool Back()
         {
+            if(explanation!=null){explanation.RequestClose();return true;}
             if(pilot!=null){pilot.RequestClose();return true;}
             if (!Question.IsOpen) return false;
             Question.Close();
