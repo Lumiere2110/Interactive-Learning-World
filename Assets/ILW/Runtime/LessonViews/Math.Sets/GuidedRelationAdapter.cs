@@ -28,6 +28,8 @@ namespace ILW.LessonViews.Math.Sets
         private static readonly Color CheckedGold = new Color(0.95f, 0.75f, 0.18f, 1f);
 
         private readonly GuidedRelationSource relation;
+        private string trackedStepId;
+        private BinaryRelation stepInitialRelation;
 
         public GuidedRelationAdapter(GuidedRelationContent content) : this(new GuidedRelationSource(content)) { }
         private GuidedRelationAdapter(GuidedRelationSource source) : base(source) { relation = source; }
@@ -84,6 +86,46 @@ namespace ILW.LessonViews.Math.Sets
             var labels = Label(c.Model, "SetLabels", "A = " + r.Carrier + "    R = " + Pairs(r), UiKit.Pick(19, 15));
             labels.color = board ? ChalkCream : UiKit.TextColor;
             focus["labels"] = labels.rectTransform;
+
+            // 1b. 矢印の意味＋操作前後の差分帯（最終確認や Check 回答待ちでは一切出さない）
+            if (!c.AllowsFreeOperation && !c.Frame.IsReviewing && trackedStepId != c.Frame.StepId)
+            {
+                trackedStepId = c.Frame.StepId;
+                stepInitialRelation = Source.TryAt(c.Frame.Before, out var initSt) && initSt != null
+                    ? initSt.DisplayRelation : state.Result.Relation;
+            }
+            if (!mask && !check)
+            {
+                var arrowHelp = Label(c.Model, "ArrowLegend",
+                    "矢印の意味：a → b は「a から b への関係 (a,b) ∈ R」（行 a → 列 b のマスが 1）",
+                    UiKit.Pick(14, 12));
+                arrowHelp.color = board ? ChalkCream : new Color(0.74f, 0.90f, 1f, 1f);
+
+                BinaryRelation prev = null;
+                if (Source.TryAt(c.Frame.Before, out var beforeState) && beforeState != null &&
+                    !beforeState.DisplayRelation.Equals(r))
+                    prev = beforeState.DisplayRelation;
+                else if (!c.AllowsFreeOperation && stepInitialRelation != null && !stepInitialRelation.Equals(r))
+                    prev = stepInitialRelation;
+
+                if (prev != null && prev.Size == r.Size)
+                {
+                    var added = r.Pairs.Where(p => !prev.Contains(p)).Select(p => Pair(r.Carrier, p)).ToList();
+                    var removed = prev.Pairs.Where(p => !r.Contains(p)).Select(p => Pair(r.Carrier, p)).ToList();
+                    var parts = new List<string>();
+                    if (added.Count > 0) parts.Add("追加 +" + string.Join(" ", added));
+                    if (removed.Count > 0) parts.Add("削除 -" + string.Join(" ", removed));
+                    if (parts.Count > 0)
+                    {
+                        var diffCard = UiKit.CreatePanel("OperationDiffStrip", c.Model, Vector2.zero, Vector2.one,
+                            Vector2.zero, Vector2.zero, board ? CardBoardBg : CardSimBg);
+                        UiKit.MakeColumn(diffCard.rectTransform, 1f, UiKit.Pick(5, 3));
+                        var diffTxt = Label(diffCard.transform, "OperationDiffText",
+                            "操作前 → 操作後：" + string.Join(" ／ ", parts), UiKit.Pick(15, 12));
+                        diffTxt.color = AddedGreen;
+                    }
+                }
+            }
 
             // 2. 性質の論理式チップバー（解説・復習・自由実験時に数式と図を同期強調）
             RelationTwoHopPath activeTwoHop = null;

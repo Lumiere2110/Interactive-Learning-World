@@ -43,7 +43,7 @@ namespace ILW.Game
             DontDestroyOnLoad(go);
             var shot = go.AddComponent<AutoShot>();
             var part = ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-part");
-            shot.StartCoroutine(part == "em" || part == "study" || part == "math" || part == "guide" || part == "guide-all" ? shot.RunPart(dir, part) : shot.Run(game, dir));
+            shot.StartCoroutine(part == "em" || part == "study" || part == "math" || part == "guide" || part == "guide-all" || part == "model-exp" ? shot.RunPart(dir, part) : shot.Run(game, dir));
         }
 
         public static string ArgumentValue(string[] args, string name)
@@ -975,6 +975,17 @@ namespace ILW.Game
         private IEnumerator RunPart(string dir, string part)
         {
             Directory.CreateDirectory(dir);
+            if (part == "model-exp")
+            {
+                var campus = FindAnyObjectByType<GameBootstrap>();
+                campus.ReadDeviceInput = false;
+                campus.StartGame();
+                yield return Frames(20);
+                yield return ModelExplanationShots(campus, dir);
+                Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
+                Application.Quit(0);
+                yield break;
+            }
             if (part == "math")
             {
                 var campus = FindAnyObjectByType<GameBootstrap>();
@@ -1027,9 +1038,51 @@ namespace ILW.Game
 
         private static void Press(GameBootstrap game, string name)
         {
-            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name) ?? game.AlgoPanel.FindButton(name) ?? game.Tablet.FindButton(name);
+            var b = game.Menus.FindButton(name) ?? game.LessonPanel.FindButton(name) ?? game.AlgoPanel.FindButton(name) ?? game.Tablet.FindButton(name)
+                ?? FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(x => x.name == name);
             if (b != null) b.onClick.Invoke();
             else Debug.LogWarning("[ILW] AutoShot: ボタン " + name + " が無い");
+        }
+
+        private IEnumerator ModelExplanationShots(GameBootstrap game, string dir)
+        {
+            game.OpenLesson(LessonId.Parse("math.sets.binary-relation"));
+            yield return Seconds(1.0f);
+            yield return Shot(dir, "01_lesson_open");
+
+            Press(game, "OpenModelExplanation");
+            yield return Seconds(2.0f);
+            yield return Shot(dir, "02_exp_arrow");
+
+            Press(game, "ExpScene_2");
+            yield return Seconds(3.0f);
+            yield return Shot(dir, "03_exp_closure");
+
+            Press(game, "ExpScene_4");
+            yield return Seconds(3.2f);
+            yield return Shot(dir, "04_exp_hasse_bounds");
+
+            Press(game, "ExpScene_5");
+            yield return Seconds(2.6f);
+            yield return Shot(dir, "05_exp_incomparable");
+
+            Press(game, "ExpSpeedFast");
+            yield return Seconds(2.8f);
+            yield return Shot(dir, "06_exp_completed_cta");
+
+            // 完了バナーから関連シミュレーター（ハッセ図 S={2,3}）を開く
+            Press(game, "ExpOpenSimulator");
+            yield return Seconds(0.8f);
+            yield return Shot(dir, "07_sim_hasse_from_exp");
+
+            yield return Steps(game, dir, new[]
+            {
+                ("08_sim_closure_2hop", new[] { "Mode_Relation", "Preset_empty", "Cell_0_1", "Cell_1_2", "Cell_2_3", "Mode_Closure", "Closure_Transitive", "StepPrev", "StepPrev", "StepPrev", "StepPrev" }),
+                ("09_sim_diff_banner", new[] { "Mode_Relation", "Cell_0_2" }),
+                ("10_sim_exercise_hidden", new[] { "ViewTab_Exercise", "ExKind_properties" }),
+            });
+            game.CloseLesson();
+            yield return Frames(3);
         }
 
         private static IEnumerator Steps(GameBootstrap game, string dir, (string name, string[] buttons)[] steps)
