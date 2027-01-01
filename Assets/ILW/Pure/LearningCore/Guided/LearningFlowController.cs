@@ -53,7 +53,7 @@ namespace ILW.Learning.Core.Guided
         public bool HasUnansweredFinal => started && !finished && reviewIndex < 0 && FinalCheck && Waiting(LearningCondition.AnswerSubmitted);
         private LearningFrameToken Token => new LearningFrameToken(runId, step.Id, Phase.Phase, generation, source);
         private LearningFrame Frame(bool reviewing = false) => new LearningFrame(Token, before, Phase, phaseIndex, narrationArgs, pending,
-            recovery == null ? step.ScenarioRef : recovery.ScenarioRef, recovery?.Id, recovery == null ? Assessment : null, reviewing, FinalCheck);
+            recovery == null ? step.ScenarioRef : recovery.ScenarioRef, recovery?.Id, recovery == null ? Assessment : null, reviewing, FinalCheck, Assessment == null ? null : Record.Fingerprints);
         private AssessmentRecord Record
         {
             get
