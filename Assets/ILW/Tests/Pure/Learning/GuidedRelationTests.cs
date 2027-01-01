@@ -217,7 +217,9 @@ namespace ILW.Tests.Pure.Learning
                 var operation = step.Phases.Single(x => x.Phase == LearningPhase.Act).Operation;
                 var pair = operation["pair"].Items;
                 var a = (int)pair[0].AsNumber; var b = (int)pair[1].AsNumber;
-                var changed = new BinaryRelationResult(operation["present"].AsBoolean ? result.Relation.With(a,b) : result.Relation.Without(a,b));
+                var relation = operation["present"].AsBoolean ? result.Relation.With(a,b) : result.Relation.Without(a,b);
+                // BinaryRelationResult のコンストラクターは internal。Unity ではテストと別のアセンブリなので、公開の入口から作る。
+                var changed = Custom("[" + string.Join(",", relation.Pairs.Select(p => "[" + p.First + "," + p.Second + "]")) + "]").Result;
                 beforeAnswers.Add(GuidedRelationAssessment.GradeBoolean(result, "relation." + name, true));
                 afterAnswers.Add(GuidedRelationAssessment.GradeBoolean(changed, "relation." + name, true));
             }

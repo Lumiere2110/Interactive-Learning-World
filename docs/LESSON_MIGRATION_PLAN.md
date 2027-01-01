@@ -770,3 +770,16 @@
 3. 最終確認の画面に、答え・ヒント・判定の色が出ていない（図の印と AI への質問文も含む）。
 4. 予測と確認の問題が 400 個の番号で「正解がいつも同じ」にならない（`ExerciseFairnessTests` と同じ調べ方）。
 5. スマホの大きさ（SmallScreenLayoutTests と同じ条件）で文字が切れない。
+
+## 7. 教材追加の標準手順（統合担当・2027-01-01）
+
+既存の教材ID・自由実験・演習・保存仕様を保持し、試験3教材の学習効果評価と承認後に小さな単位で実施する。新教材担当は共通コントローラやGameBootstrapを重複修正せず、必要なIF変更を統合担当に提案する。
+
+1. **教材棚卸し**：既存LessonDefinition/AlgorithmContent、計算エンジン、LessonSession/TracePlayer、ExercisePanel、テストを調査。ID・既存JSON・既存保存の互換性を記録し、教育内容を確認する。
+2. **教育設計**：1ステップ1概念。定義→予測→操作→Reveal（処理・理由・変化）→確認→必要時の復習。通常の誤答分類ができない場合はunknown。最終評価は別の同等問題をプールに持つ。問題数値・ラベル等の必須入力を消さず、正解の色・式・解説・ヒントは消す。
+3. **JSON**：既存のJSONへoptionalの `guidedLearning` format 1 と追加textsのみ収録。安定したstep/assessment/recovery/scenario ID、参照、順序、waitFor、focusIds、同等プールを定義。IDを変更しない。パーサーの厳密検証と教材固有の意味検証（操作・入力範囲、参照、問題の同等性、重複指紋）を用意。
+4. **Pureアダプター**：`GuidedPilotSource<TScenario,TState>`で論理位置、問題指紋、認可された操作、保存再構成、既存エンジンの計算結果、既存Traceを提供。Unity型は禁止。採点はPureの既存計算結果から行う。最終評価用問題生成器・プールの正答偏りを検査。
+5. **Runtimeアダプター**：`GuidedPilotAdapter<TScenario,TState>`と既存View/Panelを再利用。両表示形式は同一ソース・同一質問。解説・ハイライト・アニメーションは同一フレームに結び付ける。自由実験の編集は授業モデルと分離し、復元を必須にする。ヒントは二段階、No-Hint時は追加ヒント・答え色を描画しない。
+6. **入口・保存**：既存教材画面で任意のガイド開始・再開のみ追加し、ガイド未定義時は従来通り。 `GuidedPilotHost`／`GuidedProgressBridge`を使用し既存成績APIに委譲。新しい成績保存系を独自作成しない。Pending意図は再送せず、未確定教材の新runやチェックポイントの上書きを防ぐ。
+7. **試験・提出**：Pureテスト（全ステップ手動/自動、正誤・復習・再挑戦・最終、古いイベント、形式切替、自由実験復帰、保存照合、既存データ互換性）を追加。asmdef別コンパイルと全Pure CI。Unity EditMode/PlayModeで実操作・画面切り替え・ヒント漏洩・狭幅・キャッシュ/mesh解放・保存を検証、Windows/WebGLを実行確認。学習者の自力解答を評価。
+8. **GitHub**：最新integrationを基準に教材用featureブランチとDraft PR、各段階コミット。変更・理由・SHA・CI URL・未検証項目を進捗文書に記載。統合担当は共通ファイル競合を調整、mainへの直接変更・公開・強制pushは禁止。

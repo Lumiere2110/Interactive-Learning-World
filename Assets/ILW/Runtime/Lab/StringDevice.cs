@@ -43,7 +43,7 @@ namespace ILW.Lab.Runtime
             var d = go.AddComponent<StringDevice>();
             var x = new MeshBuilder();
             x.Box(Vector3.zero, Vector3.one);
-            d.box = x.Build("LetterTile");
+            d.box = OwnedMeshes.Own(go, x.Build("LetterTile"));
             return d;
         }
 

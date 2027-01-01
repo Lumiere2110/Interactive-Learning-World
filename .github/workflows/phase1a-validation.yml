@@ -15,4 +15,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Verify pure Unity assembly boundaries
+        run: node tools/qa/asmdef-check.mjs
       - run: dotnet test Tests.DotNet/ILW.PureTests.csproj --logger "console;verbosity=normal"

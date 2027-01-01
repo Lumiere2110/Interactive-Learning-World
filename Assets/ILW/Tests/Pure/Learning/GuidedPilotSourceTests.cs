@@ -21,6 +21,13 @@ namespace ILW.Tests.Pure.Learning
         public void RelationAllSteps(PacingMode pacing) =>
             Run(() => new GuidedRelationSource(GuidedRelationContent.Parse(LessonTestData.Load(BinaryRelationLesson.IdText).GuidedLearning)), pacing, RelationGrade);
 
+        [Test]
+        public void RelationEveryCheckRecoversAndRetriesWithoutChangingQuestion()
+        {
+            Run(() => new GuidedRelationSource(GuidedRelationContent.Parse(LessonTestData.Load(BinaryRelationLesson.IdText).GuidedLearning)),
+                PacingMode.Manual, RelationGrade, failGuidedChecks:true);
+        }
+
         [TestCase(PacingMode.Manual)]
         [TestCase(PacingMode.Auto)]
         public void BubbleAllSteps(PacingMode pacing)
@@ -74,7 +81,7 @@ namespace ILW.Tests.Pure.Learning
         }
 
         private static void Run<TScenario,TState>(Func<GuidedPilotSource<TScenario,TState>> create,PacingMode pacing,
-            Func<TState,GuidedAssessmentDefinition,bool> grade) where TScenario:class where TState:class
+            Func<TState,GuidedAssessmentDefinition,bool> grade, bool failGuidedChecks=false) where TScenario:class where TState:class
         {
             var source=create();
             var flow = new LearningFlowController(source.Definition);
@@ -83,6 +90,8 @@ namespace ILW.Tests.Pure.Learning
             var failed = new Dictionary<string,string>();
             var retried = new HashSet<string>();
             var finals = new HashSet<string>();
+            var guidedFailed = new Dictionary<string,string>();
+            var guidedRetried = new HashSet<string>();
             for (int i=0; i<500 && flow.State.Status!=LearningRunStatus.Finished;i++)
             {
                 var frame = flow.State.Frame;
@@ -151,6 +160,13 @@ namespace ILW.Tests.Pure.Learning
                             retried.Add(frame.StepId);
                         }
                     }
+                    else if(failGuidedChecks && frame.Phase==LearningPhase.Check)
+                    {
+                        if(!guidedFailed.TryGetValue(frame.StepId,out var original))
+                        {guidedFailed.Add(frame.StepId,q.Fingerprint);correct=false;}
+                        else
+                        {Assert.AreEqual(original,q.Fingerprint,"通常確認の再挑戦は元の問題");guidedRetried.Add(frame.StepId);}
+                    }
                     var token=flow.State.Frame.Token;
                     var signal=frame.Phase==LearningPhase.Predict?
                         LearningFlowSignal.Prediction(token,q.InstanceId,correct):
@@ -158,7 +174,7 @@ namespace ILW.Tests.Pure.Learning
                     var answer=flow.Accept(signal);
                     Assert.IsTrue(answer.Accepted,frame.StepId+" answer "+answer.Reason);
                     Assert.IsFalse(flow.Accept(signal).Accepted,"回答の重複");
-                    if (retried.Contains(frame.StepId) && correct)
+                    if ((retried.Contains(frame.StepId) || guidedRetried.Contains(frame.StepId)) && correct)
                     {
                         Assert.IsFalse(flow.State.Assessment.FirstTryCorrect.Value);
                         Assert.IsTrue(flow.State.Assessment.EventuallyCorrect);
@@ -184,6 +200,11 @@ namespace ILW.Tests.Pure.Learning
             Assert.AreEqual(source.Definition.Steps.Count,steps.Count);
             Assert.IsNotEmpty(finals);
             CollectionAssert.AreEquivalent(finals,retried);
+            if(failGuidedChecks)
+            {
+                Assert.AreEqual(11,guidedFailed.Count);
+                CollectionAssert.AreEquivalent(guidedFailed.Keys,guidedRetried);
+            }
         }
 
         private static void VerifyRestore<TScenario,TState>(Func<GuidedPilotSource<TScenario,TState>> create,

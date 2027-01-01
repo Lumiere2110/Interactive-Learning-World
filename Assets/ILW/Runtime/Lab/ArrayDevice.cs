@@ -75,7 +75,7 @@ namespace ILW.Lab.Runtime
         private readonly List<TextMeshPro> indexLabels = new List<TextMeshPro>();
         private Transform rangeBand;
         private TextMeshPro rangeLabel;
-        private Mesh cube, pointer;
+        private Mesh cube, pointer, basePlate;
         private BarRole[] roles = new BarRole[0];
 
         // 入れ替えの動き
@@ -96,10 +96,13 @@ namespace ILW.Lab.Runtime
             var d = go.AddComponent<ArrayDevice>();
             var c = new MeshBuilder();
             c.Box(new Vector3(0f, 0.5f, 0f), Vector3.one);
-            d.cube = c.Build("BarCube");
+            d.cube = OwnedMeshes.Own(go, c.Build("BarCube"));
             var p = new MeshBuilder();
             p.Prism(Vector3.zero, 0f, 0.12f, 0.18f, 4, Mathf.PI / 4f); // 下を向いた四角すい（▼）
-            d.pointer = p.Build("BarPointer");
+            d.pointer = OwnedMeshes.Own(go, p.Build("BarPointer"));
+            var plate = new MeshBuilder();
+            plate.Box(new Vector3(0f, -0.05f, 0f), new Vector3(0.3f, 0.1f, 0.3f));
+            d.basePlate = OwnedMeshes.Own(go, plate.Build("BarBase")); // 台座はどの棒も同じ形なので 1 つを共有する
             return d;
         }
 
@@ -178,7 +181,7 @@ namespace ILW.Lab.Runtime
             {
                 var band = new MeshBuilder();
                 band.Box(new Vector3(0f, 0f, 0f), new Vector3(1f, 0.04f, 0.5f));
-                rangeBand = Palette.CreateMeshObject("RangeBand", band.Build("RangeBand"), new Color(0.25f, 0.55f, 0.95f), transform, 0.8f).transform;
+                rangeBand = Palette.CreateMeshObject("RangeBand", OwnedMeshes.Own(gameObject, band.Build("RangeBand")), new Color(0.25f, 0.55f, 0.95f), transform, 0.8f).transform;
                 rangeLabel = Fonts.CreateWorldText("RangeLabel", "", transform, Vector3.zero, 0.032f, new Color(0.55f, 0.78f, 1f));
             }
             LayoutSlots();
@@ -188,9 +191,7 @@ namespace ILW.Lab.Runtime
         {
             var root = new GameObject("Bar" + i).transform;
             root.SetParent(transform, false);
-            var basePlate = new MeshBuilder();
-            basePlate.Box(new Vector3(0f, -0.05f, 0f), new Vector3(0.3f, 0.1f, 0.3f));
-            var baseGo = Palette.CreateMeshObject("Base", basePlate.Build("BarBase"), Palette.Trim, root);
+            var baseGo = Palette.CreateMeshObject("Base", basePlate, Palette.Trim, root);
             var body = new GameObject("Body").transform;
             body.SetParent(root, false);
             body.gameObject.AddComponent<MeshFilter>().sharedMesh = cube;

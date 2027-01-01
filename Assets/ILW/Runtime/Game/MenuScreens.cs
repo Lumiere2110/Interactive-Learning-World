@@ -289,7 +289,7 @@ namespace ILW.Game
             volumeText = StepperRow(sc, "音量", "Settings_Volume", () => { editing.StepVolume(-1); Changed(); }, () => { editing.StepVolume(1); Changed(); });
             // スマホはマウスを使わないので、マウスの感度は出さない
             if (!small) sensitivityText = StepperRow(sc, "マウスの感度", "Settings_Sensitivity", () => { editing.StepSensitivity(-1); Changed(); }, () => { editing.StepSensitivity(1); Changed(); });
-            screenButton = ToggleRow(sc, small ? "全画面" : webScreenNote ? "全画面（ブラウザの枠も消す）" : "画面", "Settings_Screen", () => { editing.FullScreen = !editing.FullScreen; Changed(); });
+            screenButton = ToggleRow(sc, small || webScreenNote ? "全画面" : "画面", "Settings_Screen", () => { editing.FullScreen = !editing.FullScreen; Changed(); });
             viewButton = ToggleRow(sc, "視点", "Settings_View", () => { editing.FirstPerson = !editing.FirstPerson; Changed(); });
             Spacer(sc, UiKit.Pick(10f, 2f));
             var close = UiKit.Button(sc, "Settings_Close", "閉じる", HideSettings, 28);

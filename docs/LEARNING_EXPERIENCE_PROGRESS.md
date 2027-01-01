@@ -1,6 +1,6 @@
 # 学習体験改善 — 開発進捗・引継ぎ記録
 
-更新日：2026-12-31（日本時間）
+更新日：2027-01-01（日本時間）
 対象：Lumiere2110/Interactive-Learning-World
 設計：`docs/LEARNING_EXPERIENCE_DESIGN.md`
 運用：mainに直接コミット・マージ・公開しない。工程ごとに非強制push・Draft PR。全教材への一斉移植はPhase 4評価・承認後。テスト未実行は成功扱いにしない。
@@ -17,7 +17,7 @@
 | Phase 2 集合と二項関係 | 14ステップデータ・採点Pure 1315件合格、Unity未接続 | [#6](https://github.com/Lumiere2110/Interactive-Learning-World/pull/6) |
 | Phase 3-A バブルソート | 独立Pure識別追跡1300件合格、教材/UI未接続 | [#8](https://github.com/Lumiere2110/Interactive-Learning-World/pull/8) |
 | Phase 3-B クーロンの法則 | 独立Pure倍率比較1305件合格、教材/UI未接続 | [#9](https://github.com/Lumiere2110/Interactive-Learning-World/pull/9) |
-| Phase 4 試験教材統合・移植計画 | 未実施 | — |
+| Phase 4 試験教材統合・移植計画 | 統合ブランチで作業中・統合時点Pure合格・最新Unity未検証 | [#11](https://github.com/Lumiere2110/Interactive-Learning-World/pull/11) |
 
 ## Phase 0
 
@@ -142,3 +142,48 @@ Unityの実行不能によりPhase 2全体を完了扱いしない。依存し�
 - 既存Progress/Studyのロードが失敗して空の記録にフォールバックする場合は、それを正常なガイド復元として扱わないことを検証する（他AIのPR #7との互換性・破損保護確認も含む）。判定できない場合は保存機能を有効化しない。
 - Phase 2の関係教材Adapterを任意の入口として接続し、同期表示・操作/予測/検証・ヒント/復習・最終No-Hint・保存復元・既存半順序/ハッセ図を実機で確認。次にPhase 3-A/B の個別成果を非破壊で統合し、残る教材データ・評価・UIを実装し検証する。
 - Windows/WebGLビルド、3教材総合評価、移植計画はPhase 4で行う。現時点ではPhase 4未着手。全教材移植とmainへのマージ・公開は行わない。
+
+## 統合試験教材 — Phase 4 の進捗（2027-01-01 JST）
+
+統合ブランチ：`integration/guided-learning-pilot`／[Draft PR #11](https://github.com/Lumiere2110/Interactive-Learning-World/pull/11)。
+mainへ反映・公開していない。以下の「実装」はUnity実機での完成宣言ではない。
+
+### 統合履歴・検証
+
+| 成果 | コミットSHA | CI純C#結果 |
+|---|---|---|
+| PR #1〜5共通基盤、#6二項関係、#8識別追跡、#9倍率、#10監査の初回統合 | `8c709c70b167078d293e452ef891d712022d23fd` / `c24fba436302823cbe92adfa950d39bcf0bd9f60` / `eeda554d9f2625e25c98a92a1789a043c4845ce6` / `e8d2e723200640b4a0a7a59f1b7109fc0e1d69b6` / `8ebb946ba61924a53818645058c84df3efba98a6` | [1418/1418](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52970701325) |
+| QA09〜13、自由実験の復元、最終正答の維持、古い通知、不正remedy、一時ファイル | `f9475504cb1eab5c31d08292f24315596febb47f` | [1421/1421、Explicit7](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52971074251) |
+| QA14/16、変更なしチェックポイント保存省略、出題偏り防止 | `f81df7d03e7ec84722399b5196ac98a399df1b47` | [1425/1425、Explicit7](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52971409271) |
+| 修正済Pure Explicitを通常化 | `20d2f866bb37f0444921d4227dc3bff9fba96d13` | [1432/1432](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52971819345) |
+| 3教材データ（14＋10＋10ステップ）・テスト名修正 | `25102fa6e5c334bcd1d6bc693c75eff2c5d29b8b` / `bf46ccb035d764d52f3927793975892173ebefb1` | [1438/1438](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/52972663325) |
+| 実教材Pureソース、全ステップ手動/自動、復元、自由実験 | `9f4f486c3ab65d82d3e893ef6a4bb8712ed1b3df` / `ca77ed7fe97937db924c9bb0c665aae5a18e898a` / `6597bff43fb4d44f7a891ccf9e37488ca1a9ae92` / `d997791c9b62920cfdf6604307101c03456e233f` | [1447/1447](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53075071087) |
+| 3教材の任意授業入口と実アダプター、最終復元時の別問題、形式切替時の入力保持 | `010d9dd69b24081f41e5d0309fdc44ef687f69b5` / `30efc977d10b12b4bb804b721774c20bb47a0029` | [1446合格/1失敗](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53075655123)：フォント未収録文字。後続コミットで修正 |
+| PR #12 Claude Mesh所有・ラベル16ファイルを競合なしで統合 | `0d83ebb52b680fe416ad0d8567cc5135e790d306` | [1446合格/1失敗](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53076216621)：同じ文字検査 |
+| Claude追加検証ブランチ `qa/claude-pilot-verification`（8ファイル）を競合なしで統合 | `2b848dabcded7ed1a4c6696778697744c60285bd` | [1455合格/1失敗](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53076277463)：同じ文字検査。Claudeの過去実測は下記 |
+| 二項関係の同期表示・四性質の独立説明、Unity試験追加 | `b99b28a7cc4ca82b99a844d7e2c606651b8ca7a5` | 後続CI |
+| 曖昧な成績確定が残る教材の再起動・新runでの上書き防止 | `51c6f5d983890390f063fed155aaabdc05928d32` | 後続CI |
+| asmdef境界CIとGameBootstrap背景Mesh所有 | `1cc83a03a4f8014fa036554a3fd59b2c08a0b15f` | 後続CI |
+| フォント互換の自己ループ図形化・SI単位文字表記 | `012dbc55f84f12f44f80058795e7e3870d37bf98` | [1457/1457・37 asmdef/328ファイル成功](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53076702276) |
+| 概念別ヒント・通常確認の全11回復経路試験 | `444771023ceac770a117c67b02b9491b265b2788` | [1458/1458・37 asmdef/328ファイル成功](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53076797226)（3.4303分、失敗0） |
+| PR #10 の監査文書追記1ファイルをマージ | `224763e370b49fb7cf1f7e2f1893bc36198f6770` | 文書のみ |
+
+PR #7は確認時点でmainに既に取り込まれていた（他担当者の操作）。PR #6のbase差は累積進捗文書で調整し、教材実装を失わず統合。PR #12 は `04af4752581015b7e54c180cfce5f351a02477bf`、Claude追加検証は `8fa42ab9cdde5f1ffad662401c9bc54f772b7bf1` を第二親のマージコミットで取り込んだ。PR #12自体は閉じていない。Antigravity固有の追加PR/ブランチは確認した一覧では識別できないため取り込み未実施（担当者がpushしたらbase/head・実装・テストを照合する）。
+
+### 変更範囲と判断
+
+- `Pure/LearningCore/Guided/GuidedPilotSource.cs`：論理状態履歴、教材データからの保存入力再構成、操作・表示世代と対象の照合。Pure教材ソースは各既存計算エンジンに委譲する。
+- `Runtime/LearningUI/Guided/{GuidedPilotAdapter,GuidedPilotHost,GuidedLessonCoordinator,GuidedProgressBridge}.cs`：既存教材と任意接続、再生待ち、状態保持、最終問題の復元、段階ヒント。既存教師なし教材を維持。
+- `Runtime/LessonViews/Math.Sets/{GuidedRelationAdapter,RelationGraphMapper,BinaryRelationView}.cs`：14ステップの順序対・行列・有向グラフを同一結果から表示。1始まりのラベル、既存反例マッパー共用、欠落の0と赤い破線、Warshallの中継点と新規・過去追加色、成立した同値関係のみ同値類、性質別式とヒント。確認時は元の関係を表示、最終時は正解強調・ヒント無し。
+- `Pure/Save/{GuidedProgressRecord,GuidedProgressStore}.cs`：曖昧なPending意図は消さず、同一教材の新run・進捗上書きも拒絶。ほかの教材は許可。未確定教材IDをインメモリ集合に索引化し、毎回全履歴を探索しない。記録の復旧手順は手動の照合が必要で、旧データを削除・修正しない。異なる保存ファイル間の完全な原子性は未保証。
+- `Runtime/Game/GameBootstrap.cs`：QA08のうち背景・フレームの動的Meshをstageの所有物にする。Claude PR #12の既存コードを再利用。
+- `Tests/Pure/Learning/GuidedPilotSourceTests.cs`、`Tests/Pure/Save/GuidedProgressTests.cs`、`Tests/Play/GuidedPilotIntegrationTests.cs`：34ステップ通過、古いイベント、復元、誤答・再挑戦、未確定の保存障害、表示切替、行列・グラフ・類の表示、No-Hint試験。PlayModeは本環境未実行。
+- `.github/workflows/phase1a-validation.yml`／`tools/qa/asmdef-check.mjs`：PureをUnityのasmdef境界ごとにビルドし、従来の全Pureテストも実行する。Unity本体のコンパイル検証の代わりではない。
+- バブルソートとクーロンの担当教材の追加内容は担当AIに委ねる。今回のクーロン修正はCIが指摘したフォント非対応の文字のみ（10^(-9)、10^(-2)）。数値・採点・設計を変更しない。
+- QA14の過去メモリ保存計測：100/1000/2000意図、各100回の同一チェックポイントで書込み0回、合計約1.91/1.59/3.69ms、変更保存1回約3.64/4.56/18.57ms。実ディスク・WebGL性能は未測定。
+
+### Unity実測の区別・次工程
+
+Claudeの `docs/CLAUDE_INTEGRATION_REPORT.md` は検証ブランチ当時の報告：修正前QA17（internal越境によるUnityコンパイルエラー）、修正後 `461cc3e` の EditMode 1447/1447・PlayMode 402/402、Windows/WebGLビルド成功。PR #12側も当時のEditMode 1256/1256、PlayMode 392/392、Windowsビルド成功。**いずれも今回の最新統合HEADの実測ではない。** 最新統合ブランチをUnity 6000.6.3f1で開き、全EditMode/PlayMode、特に GuidedPilotIntegrationTests、GuidedRestoreTests、QualityStabilityTests、MeshCleanupTests、画面狭幅・切り替え・実保存・実機ビルドを追加確認すること。QA18の倍率1/9厳密入力は物理担当へ確認を依頼する。Windows/WebGLのセーブ実機と性能、最終確認の情報漏洩、学習効果の評価が完了条件。全75教材の一斉移植は禁止。
+
+最終実測：実装コミット `444771023ceac770a117c67b02b9491b265b2788` で **Pure 1458件全合格、失敗0、37 asmdef/328ファイルのコンパイル成功**。通常確認11経路の誤答→回復→同一課題の再挑戦、最終確認の別問題への再挑戦を通過。以降は文書のみ変更。GitHub比較ではmain `a3c40ed10d2fd8c4485939309ba1269d26b7ff24` が共通祖先でbehind=0。PR #11のmergeableは確認時false（原因未特定）。mainへのマージは試みない。先行の文書コミット：`077b0fd25114b81ee8ec5b30bda0483297472194`。

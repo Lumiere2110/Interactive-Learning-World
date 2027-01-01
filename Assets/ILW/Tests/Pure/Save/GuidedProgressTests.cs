@@ -214,6 +214,33 @@ namespace ILW.Tests.Pure.Save
         }
 
         [Test]
+        public void 未確定の教材は別runでも上書きせず他教材は記録できる()
+        {
+            var original = Start();
+            var key = original.CurrentAssessmentKey.Value;
+            var store = new FaultStore { FailSave = 3 };
+            var journal = new GuidedProgressJournal(store);
+            Assert.IsTrue(journal.SaveCheckpoint(original.Checkpoint("original")));
+            var calls = 0;
+            Assert.AreEqual(GuidedRecordOutcome.Uncertain, journal.RecordFirst(key, () => calls++));
+            var before = store.Json;
+            var reopened = new GuidedProgressJournal(store);
+            Assert.IsTrue(reopened.HasUnresolvedIntent(Id));
+            Assert.IsFalse(reopened.SaveCheckpoint(Start().Checkpoint("new run")));
+            Assert.AreEqual(GuidedRecordOutcome.NotRecorded, reopened.RecordFirst(Start().CurrentAssessmentKey.Value, () => calls++));
+            Assert.AreEqual(GuidedRecordOutcome.Uncertain, reopened.RecordFirst(key, () => calls++));
+            Assert.AreEqual(1, calls);
+            Assert.AreEqual(before, store.Json);
+            var other = LessonId.Parse("math.test.other");
+            var otherKey = new LearningAssessmentKey(other, Guid.NewGuid(), "step", "group", LearningPhase.Check);
+            Assert.AreEqual(GuidedRecordOutcome.Recorded, reopened.RecordFirst(otherKey, () => calls++));
+            Assert.AreEqual(2, calls);
+            Assert.IsTrue(reopened.HasUnresolvedIntent(Id));
+            Assert.IsFalse(reopened.HasUnresolvedIntent(other));
+            Assert.AreEqual(original.State.RunId, store.Load().Lessons[Id].RunId);
+        }
+
+        [Test]
         public void ガイド保存ファイルの破損と競合を検出し旧データを書き換えない()
         {
             var dir = Path.Combine(Path.GetTempPath(), "ilw-guided-" + Guid.NewGuid().ToString("N"));

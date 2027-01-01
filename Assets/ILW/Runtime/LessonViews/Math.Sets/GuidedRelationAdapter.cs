@@ -6,6 +6,7 @@ using ILW.LearningUI;
 using ILW.LearningUI.Guided;
 using ILW.Lessons.Math.Sets;
 using ILW.Models.Math.Sets;
+using ILW.Visualization.Graph;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,99 +25,191 @@ namespace ILW.LessonViews.Math.Sets
         {
             UiKit.Height(c.Model,UiKit.Pick(430f,360f));
             var result=state.Result;
+            // 回答中は元の問題を表示する。閉包途中の関係を元の性質の判定結果と混ぜない。
+            bool check=c.Frame.Phase==LearningPhase.Check && !c.AllowsFreeOperation;
+            if(mask || check)position=0;
             var r=position>0 && position<=result.TransitiveSteps.Count?result.TransitiveSteps[position-1].After:result.Relation;
+            var id=c.Frame.StepId;
+            bool explain=!mask && !check && (c.Frame.Phase==LearningPhase.Reveal ||
+                c.Frame.Phase==LearningPhase.Remedy || c.AllowsFreeOperation);
+            var property=explain?FocusProperty(id):null;
+            // 「対称でない ⇒ 反対称」を否定するには反対称律の具体的反例を強調。
+            if(explain && id=="relation.not-symmetric")property=RelationProperty.Antisymmetric;
+            if(explain && !property.HasValue && (id.Contains("not-symmetric") || id.Contains("equivalence") ||
+                id=="relation.final.properties" || (id.Contains("closure") && position==0)))
+                property=GuidedRelationAssessment.CheckProperties(result)
+                    .Where(p=>!p.Holds && (!id.Contains("equivalence") || p.Property!=RelationProperty.Antisymmetric)
+                        && (!id.Contains("closure") || p.Property==RelationProperty.Transitive))
+                    .Select(p=>(RelationProperty?)p.Property).FirstOrDefault();
+            var view=new RelationViewState{Focus=property,ShowSatisfiedWitnesses=explain};
+            if(position>0 && !mask)
+            {
+                view.Mode=RelationViewMode.Closure;view.Step=position-1;
+            }
+            else if(explain && (state.InspectClasses || (c.Frame.Phase==LearningPhase.Remedy && id.Contains("classes")))
+                && result.Equivalence.IsEquivalence)
+                view.Mode=RelationViewMode.Equivalence;
+
+            // 既存の図マッパーの辺スタイルを行列・順序対にも共用する。
+            var projection=RelationGraphMapper.Map(result,view);
+            var edges=projection.Model.Edges.ToDictionary(e=>(e.From,e.To));
             var labels=Label(c.Model,"SetLabels","A = "+r.Carrier+"    R = "+Pairs(r),20);
             focus["labels"]=labels.rectTransform;
             var row=UiKit.Row(c.Model,"RelationProjections",UiKit.Pick(225,162));
-            var n=r.Size; float cell=UiKit.Pick(28f,19f);
+            var n=r.Size;float cell=UiKit.Pick(28f,19f);
             var matrix=UiKit.Grid(row,"RelationMatrix",new Vector2(cell,cell),n+1,2);
             Label(matrix.transform,"Corner","R",16);
             foreach(var l in r.Carrier.Labels)Label(matrix.transform,"Col",l,16);
-            var checks=new Dictionary<(int,int),string>();
-            RelationProperty? property=null;
-            if(!mask && (c.Frame.Phase==LearningPhase.Reveal || c.Frame.Phase==LearningPhase.Remedy))
-            {
-                var id=c.Frame.StepId;
-                if(id.Contains("reflexive"))property=RelationProperty.Reflexive;
-                else if(id.Contains("antisymmetric"))property=RelationProperty.Antisymmetric;
-                else if(id.Contains("symmetric"))property=RelationProperty.Symmetric;
-                else if(id.Contains("transitive"))property=RelationProperty.Transitive;
-                if(property.HasValue)
-                {
-                    var counter=GuidedRelationAssessment.Property(result,property.Value).Counterexample;
-                    if(counter!=null)
-                    {
-                        foreach(var p in counter.Present) checks[(p.First,p.Second)]="反例";
-                        foreach(var p in counter.Missing) checks[(p.First,p.Second)]="欠落";
-                    }
-                }
-            }
             for(int a=0;a<n;a++)
             {
                 Label(matrix.transform,"Row",r.Carrier.LabelOf(a),16);
                 for(int b=0;b<n;b++)
                 {
                     int x=a,y=b;
+                    edges.TryGetValue((a,b),out var edge);
                     var button=UiKit.Button(matrix.transform,"Cell_"+a+"_"+b,r.Contains(a,b)?"1":"0",()=>
                     {
                         if(c.AllowsFreeOperation)FreeChange(c,()=>relation.TogglePair(x,y));
                     },16);
                     button.interactable=c.AllowsFreeOperation;
-                    if(checks.ContainsKey((a,b))) UiKit.SetButtonColor(button,UiKit.WarningColor);
+                    // 学習中の無効ボタンでも辺の色を暗くしない。
+                    if(!button.interactable){var colors=button.colors;colors.disabledColor=Color.white;button.colors=colors;}
+                    if(edge!=null && edge.Style!=EdgeStyle.Normal)UiKit.SetButtonColor(button,EdgeColor(edge.Style));
                     else if(r.Contains(a,b))UiKit.SetSelected(button,true);
                     focus["cell."+a+"."+b]=(RectTransform)button.transform;
                 }
             }
             var graph=UiKit.CreateRect("DirectedGraph",row,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
-            DrawGraph(graph,r,checks);
-            // 図と行列の色・配置は入力の表現のみ。正否判定や類は最終問題に出さない。
-            if(!mask && (c.Frame.Phase==LearningPhase.Reveal||c.Frame.Phase==LearningPhase.Remedy||c.AllowsFreeOperation))
+            DrawGraph(graph,projection.Model);
+            if(!mask && !check && (explain || position>0))
             {
-                var text=string.Join("  ",GuidedRelationAssessment.CheckProperties(result).Select(p=>Name(p.Property)+":"+(p.Holds?"成立":"不成立")));
-                if(checks.Count>0)text+="\n反例に関わる対："+string.Join("、",checks.Select(k=>Pair(r.Carrier,new OrderedPair(k.Key.Item1,k.Key.Item2))+" "+k.Value));
-                if(position>0)text+="\nWarshall "+position+"/"+result.TransitiveSteps.Count+"：追加 "+string.Join(", ",result.TransitiveSteps[position-1].Added.Select(p=>Pair(r.Carrier,p)));
-                if((state.InspectClasses || (c.Frame.Phase==LearningPhase.Remedy && c.Frame.StepId.Contains("classes"))) && result.Equivalence.IsEquivalence)text+="\n同値類 "+string.Join("、",result.Equivalence.Classes);
-                Label(c.Model,"ResultSummary",text,17);
+                var text=new List<string>();
+                if(position>0)
+                {
+                    var step=result.TransitiveSteps[position-1];
+                    text.Add("Warshall "+position+"/"+result.TransitiveSteps.Count+"：中継点 "+r.Carrier.LabelOf(step.Via)
+                        +"。今回追加 "+(step.Added.Count==0?"なし":string.Join("、",step.Added.Select(p=>Pair(r.Carrier,p)))));
+                }
+                else if(property.HasValue)
+                {
+                    var test=GuidedRelationAssessment.Property(result,property.Value);
+                    text.Add(Name(property.Value)+"："+(test.Holds?"成立":"不成立")+"　"+Formula(property.Value));
+                }
+                if(position==0 && (c.AllowsFreeOperation || id=="relation.identity" || id=="relation.not-symmetric" ||
+                    id=="relation.final.properties" || id.Contains("equivalence")))
+                {
+                    var properties=GuidedRelationAssessment.CheckProperties(result);
+                    if(id=="relation.identity" || id=="relation.not-symmetric")
+                        properties=properties.Where(p=>p.Property==RelationProperty.Symmetric || p.Property==RelationProperty.Antisymmetric).ToArray();
+                    else if(id.Contains("equivalence"))
+                        properties=properties.Where(p=>p.Property!=RelationProperty.Antisymmetric).ToArray();
+                    text.Add(string.Join("　",properties.Select(p=>Name(p.Property)+":"+(p.Holds?"成立":"不成立"))));
+                }
+                if(view.Mode==RelationViewMode.Equivalence)
+                    text.Add("同値類 "+string.Join("、",result.Equivalence.Classes));
+                var changed=projection.Model.Edges.Where(e=>e.Style!=EdgeStyle.Normal)
+                    .Select(e=>Pair(r.Carrier,new OrderedPair(e.From,e.To))+" "+EdgeMeaning(e.Style)).ToArray();
+                if(changed.Length>0)text.Add(string.Join("、",changed));
+                if(projection.Caption!=null)text.Add(projection.Caption);
+                if(text.Count>0)Label(c.Model,"ResultSummary",string.Join("\n",text),17);
             }
         }
 
-        private static void DrawGraph(RectTransform graph,BinaryRelation relation,Dictionary<(int,int),string> checks)
+        private static RelationProperty? FocusProperty(string id)
+        {
+            if(id.Contains("reflexive"))return RelationProperty.Reflexive;
+            if(id.Contains("antisymmetric"))return RelationProperty.Antisymmetric;
+            if(id.Contains("symmetric") && !id.Contains("not-symmetric"))return RelationProperty.Symmetric;
+            if(id.Contains("transitive"))return RelationProperty.Transitive;
+            return null;
+        }
+        private static string Formula(RelationProperty p)
+        {
+            switch(p)
+            {
+                case RelationProperty.Reflexive:return "∀a∈A: (a,a)∈R";
+                case RelationProperty.Symmetric:return "(a,b)∈R ⇒ (b,a)∈R";
+                case RelationProperty.Antisymmetric:return "(a,b),(b,a)∈R ⇒ a=b";
+                default:return "(a,b),(b,c)∈R ⇒ (a,c)∈R";
+            }
+        }
+        private static Color EdgeColor(EdgeStyle style)
+        {
+            switch(style)
+            {
+                case EdgeStyle.Missing:case EdgeStyle.Violation:return new Color(.92f,.30f,.30f);
+                case EdgeStyle.Added:return new Color(.20f,.76f,.43f);
+                case EdgeStyle.NewlyAdded:case EdgeStyle.Checked:return new Color(.95f,.75f,.18f);
+                default:return UiKit.ButtonSelectedColor;
+            }
+        }
+        private static string EdgeMeaning(EdgeStyle style)
+        {
+            switch(style)
+            {
+                case EdgeStyle.Missing:return "欠落";
+                case EdgeStyle.Violation:return "反例";
+                case EdgeStyle.Added:return "以前に追加";
+                case EdgeStyle.NewlyAdded:return "今回追加";
+                case EdgeStyle.Checked:return "確認対象";
+                default:return "";
+            }
+        }
+        private static void DrawGraph(RectTransform graph,GraphModel model)
         {
             float radius=UiKit.Pick(77f,49f);
-            var points=Enumerable.Range(0,relation.Size).Select(i=>
+            var extent=Mathf.Max(RelationGraphMapper.CircleRadius,model.Nodes.Max(n=>Mathf.Max(Mathf.Abs(n.Position.x),Mathf.Abs(n.Position.y))));
+            var points=model.Nodes.Select(n=>new Vector2(n.Position.x,n.Position.y)*radius/extent).ToArray();
+            foreach(var edge in model.Edges)
             {
-                float angle=2f*Mathf.PI*i/relation.Size+Mathf.PI/2f;
-                return new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*radius;
-            }).ToArray();
-            foreach(var p in relation.Pairs.Concat(checks.Where(k=>k.Value=="欠落").Select(k=>new OrderedPair(k.Key.Item1,k.Key.Item2))).Distinct())
-            {
-                var a=points[p.First]; var b=points[p.Second];
-                bool missing=!relation.Contains(p.First,p.Second);
-                Color color=checks.ContainsKey((p.First,p.Second))?UiKit.WarningColor:UiKit.SubTextColor;
-                if(p.First==p.Second)
+                var a=points[edge.From];var b=points[edge.To];
+                bool missing=edge.Style==EdgeStyle.Missing;
+                Color color=EdgeColor(edge.Style);
+                if(edge.IsLoop)
                 {
-                    var pos=a+a.normalized*18f;
-                    UiKit.CreateText("SelfLoop",graph,"↻",21,color,TextAnchor.MiddleCenter,new Vector2(.5f,.5f),new Vector2(.5f,.5f),pos-new Vector2(13,13),pos+new Vector2(13,13));
+                    var pos=a+(a.sqrMagnitude>.01f?a.normalized:Vector2.up)*18f;
+                    // 円弧と矢じりを描画し、同梱フォントにない自己ループ記号は使用しない。
+                    const int segments=12;
+                    for(int k=0;k<segments;k++)
+                    {
+                        if(missing && k%2==1)continue;
+                        float u=2f*Mathf.PI*k/segments,v=2f*Mathf.PI*(k+1)/segments;
+                        var lo=pos+new Vector2(Mathf.Cos(u),Mathf.Sin(u))*10f;
+                        var hi=pos+new Vector2(Mathf.Cos(v),Mathf.Sin(v))*10f;
+                        var mid=(lo+hi)/2f;var d=hi-lo;
+                        var line=UiKit.CreatePanel(missing?"MissingLoop":"SelfLoop",graph,new Vector2(.5f,.5f),new Vector2(.5f,.5f),
+                            mid-new Vector2(d.magnitude/2,1),mid+new Vector2(d.magnitude/2,1),color);
+                        line.raycastTarget=false;line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
+                    }
+                    var tip=pos+Vector2.up*10f;
+                    UiKit.CreateText("LoopArrow",graph,"▶",13,color,TextAnchor.MiddleCenter,new Vector2(.5f,.5f),new Vector2(.5f,.5f),tip-new Vector2(8,8),tip+new Vector2(8,8)).raycastTarget=false;
                     continue;
                 }
-                var delta=b-a; var dir=delta.normalized;
-                // 双方向の辺は反対側にずらして矢印を個別に読めるようにする。
-                var normal=new Vector2(-dir.y,dir.x)*(relation.Contains(p.Second,p.First)?4f:0f);
+                var dir=(b-a).normalized;
+                var normal=new Vector2(-dir.y,dir.x)*(model.HasEdge(edge.To,edge.From)?4f:0f);
                 var from=a+dir*14f+normal;var to=b-dir*16f+normal;
-                var mid=(from+to)/2f;
-                var line=UiKit.CreatePanel("RelationEdge",graph,new Vector2(.5f,.5f),new Vector2(.5f,.5f),
-                    mid-new Vector2((to-from).magnitude/2,1),mid+new Vector2((to-from).magnitude/2,1),color);
-                line.raycastTarget=false;if(missing) line.color=new Color(color.r,color.g,color.b,.25f);line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
+                float angle=Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg;
+                // 欠落対には実線を使用しない。0の行列セルと対応する破線。
+                var parts=missing?5:1;
+                for(int i=0;i<parts;i++)
+                {
+                    var lo=Vector2.Lerp(from,to,(float)i/parts);
+                    var hi=Vector2.Lerp(from,to,(i+(missing ? .55f : 1f))/parts);
+                    var mid=(lo+hi)/2f;
+                    var line=UiKit.CreatePanel(missing?"MissingEdge":"RelationEdge",graph,new Vector2(.5f,.5f),new Vector2(.5f,.5f),
+                        mid-new Vector2((hi-lo).magnitude/2,1),mid+new Vector2((hi-lo).magnitude/2,1),color);
+                    line.raycastTarget=false;line.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
+                }
                 var arrow=UiKit.CreateText("Arrow",graph,"▶",13,color,TextAnchor.MiddleCenter,
                     new Vector2(.5f,.5f),new Vector2(.5f,.5f),to-new Vector2(8,8),to+new Vector2(8,8));
-                arrow.rectTransform.localRotation=line.rectTransform.localRotation;arrow.raycastTarget=false;
+                arrow.rectTransform.localRotation=Quaternion.Euler(0,0,angle);arrow.raycastTarget=false;
             }
             for(int i=0;i<points.Length;i++)
             {
-                var point=points[i];
+                var point=points[i];var vertex=model.Nodes[i];
                 var node=UiKit.CreatePanel("Vertex_"+i,graph,new Vector2(.5f,.5f),new Vector2(.5f,.5f),
-                    point-new Vector2(14,14),point+new Vector2(14,14),UiKit.ButtonSelectedColor);
-                UiKit.CreateText("VertexLabel",node.transform,relation.Carrier.LabelOf(i),18,UiKit.TextColor,TextAnchor.MiddleCenter,
+                    point-new Vector2(14,14),point+new Vector2(14,14),vertex.Style==NodeStyle.Highlight?UiKit.WarningColor:vertex.Color);
+                UiKit.CreateText("VertexLabel",node.transform,vertex.Label,18,UiKit.TextColor,TextAnchor.MiddleCenter,
                     Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
             }
         }
@@ -149,8 +242,34 @@ namespace ILW.LessonViews.Math.Sets
             switch(p){case RelationProperty.Reflexive:return "反射律";case RelationProperty.Symmetric:return "対称律";
             case RelationProperty.Antisymmetric:return "反対称律";default:return "推移律";}
         }
-        protected override string DetailedHint(GuidedAssessmentDefinition assessment)=>"対角の成分、(i,j) と (j,i)、3頂点をつなぐ2本の矢印と直接の矢印に着目しよう。";
-        protected override string Hint(GuidedAssessmentDefinition assessment)=>"関係行列の行・列のラベルと矢印の向きを対応させよう。性質は全ての対象の対について確認する。";
+        protected override string Hint(GuidedAssessmentDefinition assessment)
+        {
+            switch(assessment.EvaluatorId)
+            {
+                case "relation.element-count":return "Aに書かれた異なる頂点の数を数えよう。";
+                case "relation.contains-reverse":return "順序対は第1成分が矢印の始点、第2成分が終点。逆向きのマスを探そう。";
+                case "relation.reflexive":return "各頂点から自分自身への矢印、または行列の対角を確認しよう。";
+                case "relation.symmetric":return "ある矢印に対して逆向きもあるか調べよう。";
+                case "relation.antisymmetric":return "異なる2頂点間の両向きの矢印がないか探そう。";
+                case "relation.transitive":case "relation.transitive-additions":return "2本の矢印で到達できる先に、直接の矢印があるか調べよう。";
+                case "relation.is-equivalence":case "relation.partition":return "反射律・対称律・推移律を独立に確かめよう。";
+                default:return "対称律と反対称律は別の条件。対称でないだけでは反対称とはいえない。";
+            }
+        }
+        protected override string DetailedHint(GuidedAssessmentDefinition assessment)
+        {
+            switch(assessment.EvaluatorId)
+            {
+                case "relation.element-count":return "順序対の個数ではなく、集合Aの要素を重複なく数える。";
+                case "relation.contains-reverse":return "(a,b) と (b,a) の行・列が交換されることに注意。";
+                case "relation.reflexive":return Formula(RelationProperty.Reflexive)+"。対角以外の1は条件に影響しない。";
+                case "relation.symmetric":return Formula(RelationProperty.Symmetric)+"。行列を対角線で折り返して比較。";
+                case "relation.antisymmetric":return Formula(RelationProperty.Antisymmetric)+"。自己ループは違反ではない。";
+                case "relation.transitive":case "relation.transitive-additions":return Formula(RelationProperty.Transitive)+"。閉包では既存の対ではなく不足する対を記録する。";
+                case "relation.is-equivalence":case "relation.partition":return "3性質すべて成立して初めて類を作れる。各頂点はちょうど1つの類に属する。";
+                default:return "相等関係では対称律と反対称律が同時に成立する。異なる頂点の両方向と片方向を別々に確認する。";
+            }
+        }
         protected override void DrawQuestion(LearningRenderContext c,GuidedRelationState state,GuidedAssessmentDefinition a,Action<bool> submit)
         {
             var r=state.Result;

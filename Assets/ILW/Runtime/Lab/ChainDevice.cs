@@ -75,10 +75,10 @@ namespace ILW.Lab.Runtime
             var d = go.AddComponent<ChainDevice>();
             var b = new MeshBuilder();
             b.Box(new Vector3(0f, 0f, 0f), Vector3.one);
-            d.box = b.Build("NodeBox");
+            d.box = OwnedMeshes.Own(go, b.Build("NodeBox"));
             var t = new MeshBuilder();
             t.Prism(Vector3.zero, 0.07f, 0f, 0.14f, 4, Mathf.PI / 4f); // 矢印の先（四角すい。横に倒して使う）
-            d.tip = t.Build("ArrowTip");
+            d.tip = OwnedMeshes.Own(go, t.Build("ArrowTip"));
             return d;
         }
 
