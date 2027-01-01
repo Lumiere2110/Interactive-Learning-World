@@ -21,6 +21,10 @@ namespace ILW.LearningUI.Guided
                 // LayoutGroup のある対象でも目印はレイアウトに影響しない。
                 rect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 marks.Add(rect.gameObject);
+                // 半透明ハイライト面＋4辺枠で、数式項とシミュレーター上の対応箇所を一目で結びつける。
+                var wash = UiKit.CreatePanel("Wash", rect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
+                    new Color(UiKit.WarningColor.r, UiKit.WarningColor.g, UiKit.WarningColor.b, 0.14f));
+                wash.raycastTarget = false;
                 Edge(rect, "Top", new Vector2(0, 1), Vector2.one, new Vector2(0, -4), Vector2.zero);
                 Edge(rect, "Bottom", Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 4));
                 Edge(rect, "Left", Vector2.zero, new Vector2(0, 1), Vector2.zero, new Vector2(4, 0));
