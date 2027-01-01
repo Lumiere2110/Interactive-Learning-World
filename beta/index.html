@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Interactive Learning World</title>
+    <title>Interactive Learning World v1.28.0-beta.2</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
   </head>
@@ -17,6 +17,7 @@
             <div id="unity-progress-bar-empty">
               <div id="unity-progress-bar-full"></div>
             </div>
+            <div id="ilw-version" style="width:154px;margin-top:12px;text-align:center;white-space:nowrap;color:#C8D2DE;font:14px sans-serif">v1.28.0-beta.2</div>
           </div>
         </div>
       </div>
@@ -81,12 +82,12 @@
         }).observe(document.documentElement, { childList: true, subtree: true });
         document.addEventListener("focusin", function (e) { plain(e.target); }, true);
       })();
-      var loaderUrl = buildUrl + "/7f98f1237b8f0723c2fa4e20f5efa16d.loader.js";
+      var loaderUrl = buildUrl + "/a2f560bf6493ef3152d49d9b05df3829.loader.js";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/6abfbca67c90b5c887bf18c549856d15.data.unityweb",
+        dataUrl: buildUrl + "/b10d41653885175130057356b1354bce.data.unityweb",
         frameworkUrl: buildUrl + "/3ea52e8cc94f5ace93114d4b62378b36.framework.js.unityweb",
-        codeUrl: buildUrl + "/cbc235985e3bef3252c3d43c5aac27f7.wasm.unityweb",
+        codeUrl: buildUrl + "/43a76e154b80cf24a83a120b20d0e1ca.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
 
         // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
@@ -96,7 +97,7 @@
 
         companyName: "DefaultCompany",
         productName: "Interactive Learning World",
-        productVersion: "1.28.0-beta.1",
+        productVersion: "1.28.0-beta.2",
         showBanner: unityShowBanner,
         // ILW：ポインターロックの失敗は遊びに影響しないので、警告を出さずにコンソールへ記録する（ほかのエラーは今までどおり）
         errorHandler: function(err, url, line) {
