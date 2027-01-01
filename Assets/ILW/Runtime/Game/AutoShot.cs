@@ -43,7 +43,7 @@ namespace ILW.Game
             DontDestroyOnLoad(go);
             var shot = go.AddComponent<AutoShot>();
             var part = ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-part");
-            shot.StartCoroutine(part == "em" || part == "study" || part == "math" || part == "poset" || part == "guide" || part == "guide-all" ? shot.RunPart(dir, part) : shot.Run(game, dir));
+            shot.StartCoroutine(part == "em" || part == "study" || part == "math" || part == "poset" || part == "explainer" || part == "guide" || part == "guide-all" ? shot.RunPart(dir, part) : shot.Run(game, dir));
         }
 
         public static string ArgumentValue(string[] args, string name)
@@ -982,6 +982,33 @@ namespace ILW.Game
                 campus.StartGame();
                 yield return Frames(20);
                 yield return CampusLabs(campus, dir);
+                Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
+                Application.Quit(0);
+                yield break;
+            }
+            if (part == "explainer")
+            {
+                var campus = FindAnyObjectByType<GameBootstrap>();
+                campus.ReadDeviceInput = false;
+                campus.StartGame();
+                yield return Frames(20);
+                campus.OpenLesson(LessonId.Parse("math.sets.binary-relation"));
+                yield return Frames(4);
+                yield return Shot(dir, "x0_entry");
+                Press(campus, "ExplainerOpen");
+                var host = campus.LessonPanel.Explainer;
+                if (host == null) { Debug.LogError("[ILW] AutoShot: 解説を開けない"); Application.Quit(1); yield break; }
+                host.Controls.Pause();
+                for (;;)
+                {
+                    // 字幕ごとに、演出が全部始まった後の時刻で撮る
+                    var step = host.Snapshot.Step;
+                    host.Controls.Seek(step.End - 0.1);
+                    yield return new WaitForSeconds(0.8f);
+                    yield return Shot(dir, "x" + (step.Index + 1).ToString("00"));
+                    if (!host.Snapshot.CanNext) break;
+                    host.Controls.Next();
+                }
                 Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
                 Application.Quit(0);
                 yield break;
