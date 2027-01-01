@@ -14,7 +14,13 @@ namespace ILW.LessonViews.Math.Sets
     {
         private string drawn;
 
-        public RelationExplainerStage(Transform root) { Graph = GraphView.Create(root); }
+        public RelationExplainerStage(Transform root)
+        {
+            Graph = GraphView.Create(root);
+            // いちばん下の元が手前の台に隠れないよう、少し小さくして上げる
+            Graph.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+            Graph.transform.localScale = Vector3.one * 0.92f;
+        }
 
         public GraphView Graph { get; }
 
