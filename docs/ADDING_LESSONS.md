@@ -149,3 +149,7 @@ public sealed class ProjectileLesson : ILessonModule, IParameterizable   // 必�
 入力の欄は 4 種類：数（`new LabField`）、選ぶ（`LabField.Option`）、押すたびに次の記号（`LabField.Cycle`。同じまとまりで続くものは 1 行に並ぶ）、表のマス（`LabField.Bits`。予測に使うなら `ChangeText` で「何をどう変えるか」の文を決める）。
 
 グラフは `PlotData` を返すだけでよい（無ければ空の配列。グラフの欄は出ない）。線は 3 本まで、y 軸は 1 つ。桁の違う値は対数軸にする。
+
+## モデル解説を付ける（任意）
+
+字幕と演出で説明する再生を付けられます。手順は [MODEL_EXPLAINER_DESIGN.md](MODEL_EXPLAINER_DESIGN.md) の 4 章。
