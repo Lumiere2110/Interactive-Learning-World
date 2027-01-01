@@ -3,7 +3,9 @@ on:
   push:
     branches:
       - 'feature/guided-learning-phase*'
-      - 'integration/guided-learning-pilot'
+      - 'integration/**'
+    tags:
+      - 'v*'
 permissions:
   contents: read
 jobs:
@@ -12,9 +14,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 公開済みのタグと比べるため
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Verify version (a pushed tag must match bundleVersion)
+        run: node tools/qa/version-check.mjs ${{ github.ref_type == 'tag' && format('--tag {0}', github.ref_name) || '' }}
       - name: Verify pure Unity assembly boundaries
         run: node tools/qa/asmdef-check.mjs
       - run: dotnet test Tests.DotNet/ILW.PureTests.csproj --logger "console;verbosity=normal"
