@@ -144,7 +144,7 @@ namespace ILW.Tests.Play
             Assert.AreSame(graph, lesson.Graph.Model);
             Assert.AreEqual(progress, Record(), "成績と保存の記録は同じ");
             Assert.AreEqual(study, Study(), "学習の履歴も同じ");
-            Assert.AreEqual(new Rect(0, 0, 1, 1), Camera.main.rect);
+            Assert.AreEqual(new Rect(0, 0, 1, 1), UnityEngine.Camera.main.rect);
             Assert.IsFalse(game.LessonPanel.Back());
         }
 
@@ -160,7 +160,7 @@ namespace ILW.Tests.Play
             Assert.IsNull(Host);
             Assert.IsFalse(game.LessonPanel.IsOpen);
             Assert.IsEmpty(Object.FindObjectsByType<ExplainerHost>(FindObjectsInactive.Include));
-            Assert.AreEqual(new Rect(0, 0, 1, 1), Camera.main.rect);
+            Assert.AreEqual(new Rect(0, 0, 1, 1), UnityEngine.Camera.main.rect);
         }
 
         [UnityTest]
@@ -177,7 +177,7 @@ namespace ILW.Tests.Play
                 if (!Host.Snapshot.CanNext) break;
                 Host.Controls.Next();
             }
-            Assert.Greater(Camera.main.rect.height, 0.4f, "図の場所が残る");
+            Assert.Greater(UnityEngine.Camera.main.rect.height, 0.4f, "図の場所が残る");
         }
 
         private sealed class RecordingView : IExplainerView
