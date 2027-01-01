@@ -79,14 +79,15 @@ namespace ILW.Tests.Play
             Assert.IsNull(guide.Error,guide.Error);
         }
 
-        private void ReachFirstFinal()
+        private void ReachFirstFinal() => AdvanceUntil(s=>s.Frame.HideAnswerAids && s.Status==LearningRunStatus.AwaitingCondition);
+
+        private void AdvanceUntil(Func<LearningRunState,bool> target)
         {
             for(int i=0;i<300;i++)
             {
                 Assert.IsNull(guide.Error,guide.Error);
                 var s=guide.State;
-                if(s.Frame.HideAnswerAids && s.Status==LearningRunStatus.AwaitingCondition)
-                    return;
+                if(target(s))return;
                 if((s.Frame.PendingConditions&LearningCondition.AcceptedOperation)!=0){Press("ApplyOperation");continue;}
                 if((s.Frame.PendingConditions&LearningCondition.AnimationCompleted)!=0){guide.Tick(1);continue;}
                 if(s.Question!=null && (s.Frame.PendingConditions&(LearningCondition.PredictionSubmitted|LearningCondition.AnswerSubmitted))!=0)
@@ -100,7 +101,7 @@ namespace ILW.Tests.Play
                 if(s.Status==LearningRunStatus.Completed){Press("GuideNext");continue;}
                 Assert.Fail("予期しない状態："+s.Frame.StepId+" "+s.Status);
             }
-            Assert.Fail("最終確認に到達できない");
+            Assert.Fail("対象の学習状態に到達できない");
         }
 
         [UnityTest]
@@ -138,6 +139,46 @@ namespace ILW.Tests.Play
                 yield return null;
             }
             Assert.AreEqual(3,store.Load().Lessons.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator RelationDisplaysCounterexampleClosureAndClassesFromSameModel()
+        {
+            Open(0);
+            AdvanceUntil(s=>s.Frame.StepId=="relation.symmetric" && s.Frame.Phase==LearningPhase.Reveal);
+            // mutualから(2,1)を削除したため、元の対は1、逆向きの欠落対は0。
+            var present=Find<Button>("Cell_0_1");var missing=Find<Button>("Cell_1_0");
+            Assert.AreEqual("1",present.GetComponentInChildren<Text>().text);
+            Assert.AreEqual("0",missing.GetComponentInChildren<Text>().text);
+            Assert.AreEqual(present.targetGraphic.GetComponent<Image>().color,missing.targetGraphic.GetComponent<Image>().color);
+            Assert.IsNotNull(Find<RectTransform>("MissingEdge"));
+            StringAssert.Contains("対称律：不成立",Find<Text>("ResultSummary").text);
+            StringAssert.DoesNotContain("反射律",Find<Text>("ResultSummary").text);
+            Press("GuideBlackboard");
+            Assert.AreEqual("0",Find<Button>("Cell_1_0").GetComponentInChildren<Text>().text);
+            Assert.IsNotNull(Find<RectTransform>("MissingEdge"));
+            if(guide.State.IsPaused)Press("GuidePauseResume");
+
+            AdvanceUntil(s=>s.Frame.StepId=="relation.closure" && s.Frame.Phase==LearningPhase.Reveal);
+            Assert.AreEqual("1",Find<Button>("Cell_0_2").GetComponentInChildren<Text>().text);
+            StringAssert.Contains("Warshall",Find<Text>("ResultSummary").text);
+            StringAssert.Contains("中継点",Find<Text>("ResultSummary").text);
+            Press("GuideNext");
+            Assert.AreEqual(LearningPhase.Check,guide.State.Frame.Phase);
+            // 確認では元の関係に戻す。追加すべき対を1として表示しない。
+            Assert.AreEqual("0",Find<Button>("Cell_0_2").GetComponentInChildren<Text>().text);
+            Assert.IsNull(Find<Text>("ResultSummary"));
+
+            AdvanceUntil(s=>s.Frame.StepId=="relation.classes" && s.Frame.Phase==LearningPhase.Reveal);
+            Assert.IsNotNull(Find<Text>("ResultSummary"));
+            StringAssert.Contains("同値類",Find<Text>("ResultSummary").text);
+            Press("GuideNext");
+            Assert.IsNull(Find<Text>("ResultSummary"));
+            ReachFirstFinal();
+            Assert.IsNull(Find<Text>("ResultSummary"));
+            Assert.IsNull(Find<RectTransform>("MissingEdge"));
+            Assert.IsNotNull(Find<Text>("SetLabels"));
+            yield return null;
         }
 
         [UnityTest]

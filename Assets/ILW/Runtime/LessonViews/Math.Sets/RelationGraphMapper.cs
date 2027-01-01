@@ -30,6 +30,8 @@ namespace ILW.LessonViews.Math.Sets
         public RelationViewMode Mode = RelationViewMode.Relation;
         /// <summary>反例を強調する性質（無ければ null）。</summary>
         public RelationProperty? Focus;
+        /// <summary>ガイド表示では成立する性質の確認対象も黄色で示す。既存モードは従来どおり。</summary>
+        public bool ShowSatisfiedWitnesses;
         public ClosureKind Closure = ClosureKind.Transitive;
         /// <summary>推移閉包で見ているステップ（0 始まり）。null なら最後まで（＝推移閉包）。</summary>
         public int? Step;
@@ -73,7 +75,7 @@ namespace ILW.LessonViews.Math.Sets
             if (state == null) throw new ArgumentNullException(nameof(state));
             switch (state.Mode)
             {
-                case RelationViewMode.Relation: return MapRelation(r, state.Focus);
+                case RelationViewMode.Relation: return MapRelation(r, state.Focus, state.ShowSatisfiedWitnesses);
                 case RelationViewMode.Closure: return MapClosure(r, state);
                 case RelationViewMode.Equivalence: return MapEquivalence(r);
                 case RelationViewMode.Hasse: return MapHasse(r);
@@ -81,7 +83,7 @@ namespace ILW.LessonViews.Math.Sets
             }
         }
 
-        private static RelationGraph MapRelation(BinaryRelationResult r, RelationProperty? focus)
+        private static RelationGraph MapRelation(BinaryRelationResult r, RelationProperty? focus, bool showSatisfied = false)
         {
             var check = focus.HasValue ? r.Properties.Single(p => p.Property == focus.Value) : null;
             var ce = check?.Counterexample;
@@ -91,13 +93,15 @@ namespace ILW.LessonViews.Math.Sets
 
             var model = Nodes(r, GraphLayouts.Circle(r.Set.Size, CircleRadius), i => NodeColor, involved);
             foreach (var p in r.Relation.Pairs)
-                model.AddEdge(new GraphEdge(p.First, p.Second, present.Contains(p) ? EdgeStyle.Violation : EdgeStyle.Normal));
+                model.AddEdge(new GraphEdge(p.First, p.Second, present.Contains(p) ? EdgeStyle.Violation :
+                    showSatisfied && check?.Holds == true && (focus != RelationProperty.Reflexive || p.First == p.Second)
+                    ? EdgeStyle.Checked : EdgeStyle.Normal));
             foreach (var p in missing)
                 model.AddEdge(new GraphEdge(p.First, p.Second, EdgeStyle.Missing));
 
             string caption = null;
             if (check != null)
-                caption = check.Holds ? "この性質は成り立つ（反例は無い）" : "赤：反例になっている対／赤い点線：足りない対";
+                caption = check.Holds ? (showSatisfied ? "成立（反例なし）。黄＝確認対象の対" : "この性質は成り立つ（反例は無い）") : "赤：反例になっている対／赤い点線：足りない対";
             return new RelationGraph(model, caption);
         }
 
