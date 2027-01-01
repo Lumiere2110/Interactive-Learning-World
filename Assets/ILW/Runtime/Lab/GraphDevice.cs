@@ -58,13 +58,13 @@ namespace ILW.Lab.Runtime
             var d = go.AddComponent<GraphDevice>();
             var b = new MeshBuilder();
             b.Sphere(Vector3.zero, 0.5f, 8, 16);
-            d.ball = b.Build("VertexBall");
+            d.ball = OwnedMeshes.Own(go, b.Build("VertexBall"));
             var x = new MeshBuilder();
             x.Box(Vector3.zero, Vector3.one);
-            d.box = x.Build("GraphBox");
+            d.box = OwnedMeshes.Own(go, x.Build("GraphBox"));
             var c = new MeshBuilder();
             c.Prism(Vector3.zero, 0.5f, 0f, 1f, 10);
-            d.cone = c.Build("Arrow");
+            d.cone = OwnedMeshes.Own(go, c.Build("Arrow"));
             return d;
         }
 

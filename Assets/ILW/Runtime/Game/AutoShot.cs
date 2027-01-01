@@ -43,7 +43,7 @@ namespace ILW.Game
             DontDestroyOnLoad(go);
             var shot = go.AddComponent<AutoShot>();
             var part = ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-part");
-            shot.StartCoroutine(part == "em" || part == "study" || part == "math" ? shot.RunPart(dir, part) : shot.Run(game, dir));
+            shot.StartCoroutine(part == "em" || part == "study" || part == "math" || part == "guide" || part == "guide-all" ? shot.RunPart(dir, part) : shot.Run(game, dir));
         }
 
         public static string ArgumentValue(string[] args, string name)
@@ -982,6 +982,34 @@ namespace ILW.Game
                 campus.StartGame();
                 yield return Frames(20);
                 yield return CampusLabs(campus, dir);
+                Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
+                Application.Quit(0);
+                yield break;
+            }
+            if (part == "guide" || part == "guide-all")
+            {
+                var all = part == "guide-all";
+                var campus = FindAnyObjectByType<GameBootstrap>();
+                campus.ReadDeviceInput = false;
+                campus.StartGame();
+                yield return Frames(20);
+                yield return all ? AutoShotGuide.WalkLesson(campus, "math.sets.binary-relation", "relation", n => Shot(dir, n))
+                    : AutoShotGuide.Other(campus, "math.sets.binary-relation", "relation", n => Shot(dir, n));
+                GameBootstrap.SceneLoader(GameBootstrap.EMScene);
+                GameBootstrap building = null;
+                yield return WaitFor(GameBootstrap.Facility.EMBuilding, g => building = g);
+                if (building == null) { Debug.LogError("[ILW] AutoShot: 研究棟に切り替わらなかった"); Application.Quit(1); yield break; }
+                building.ReadDeviceInput = false;
+                yield return Frames(20);
+                yield return all ? AutoShotGuide.WalkLesson(building, "physics.electrostatics.coulomb", "coulomb", n => Shot(dir, n))
+                    : AutoShotGuide.Other(building, "physics.electrostatics.coulomb", "coulomb", n => Shot(dir, n));
+                GameBootstrap.SceneLoader(GameBootstrap.LabScene);
+                GameBootstrap lab = null;
+                yield return WaitFor(GameBootstrap.Facility.AlgorithmLab, g => lab = g);
+                if (lab == null) { Debug.LogError("[ILW] AutoShot: LAB に切り替わらなかった"); Application.Quit(1); yield break; }
+                lab.ReadDeviceInput = false;
+                yield return Frames(20);
+                yield return all ? AutoShotGuide.WalkBubble(lab, n => Shot(dir, n)) : AutoShotGuide.Bubble(lab, n => Shot(dir, n));
                 Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
                 Application.Quit(0);
                 yield break;

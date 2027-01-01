@@ -104,6 +104,7 @@ namespace ILW.Tests.Play
             Assert.IsNotNull(game.Menus.FindButton("Title_Settings"));
             Assert.IsNotNull(game.Menus.FindButton("Title_Quit"), "Windows 版（とエディタ）には終了ボタンがある");
             Assert.IsFalse(game.Motor.InputEnabled);
+            Assert.IsTrue(game.Menus.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text.Contains("v" + Application.version)), "どの版か分かる");
 
             Press("Title_Start");
             Assert.AreEqual(GameState.Exploring, game.States.State);

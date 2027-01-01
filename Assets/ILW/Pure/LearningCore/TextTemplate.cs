@@ -111,7 +111,7 @@ namespace ILW.Learning.Core
                                      (r.Placeholders.Count == 0 ? "無し" : "{" + string.Join("} {", r.Placeholders) + "}") + "）。");
             }
             foreach (var key in texts.Keys)
-                if (!known.Contains(key)) problems.Add("教材データの文章 \"" + key + "\" はコードで使われていない（綴りを確認）。");
+                if (!known.Contains(key) && !(texts is GuidedTextDictionary guided && guided.UsedByGuide(key))) problems.Add("教材データの文章 \"" + key + "\" はコードで使われていない（綴りを確認）。");
             return problems;
         }
 

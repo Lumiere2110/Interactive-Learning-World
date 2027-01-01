@@ -18,6 +18,16 @@
 
 ## 遊び方
 
+### 試験公開版 v1.28.0-beta.1
+
+集合と二項関係・バブルソート・クーロンの法則の 3 教材に、1 段階ずつ進む「ガイド授業」を付けた版。**学習効果の検証は終わっていない。**
+
+- **ブラウザ**：https://lumiere2110.github.io/Interactive-Learning-World/beta/ （安定版とは別に保存する）
+- **Windows**：[v1.28.0-beta.1](https://github.com/Lumiere2110/Interactive-Learning-World/releases/tag/v1.28.0-beta.1) の `InteractiveLearningWorld-Windows.zip`
+- 教材までの行き方と、学習効果の確かめ方：[docs/TRIAL_GUIDE.md](docs/TRIAL_GUIDE.md)
+
+### 安定版 v1.27.0
+
 - **ブラウザ**：https://lumiere2110.github.io/Interactive-Learning-World/ （PC のブラウザ。最初の読み込みに少し時間がかかる。進捗はブラウザの中に保存される）
 - **Windows**：[Release](https://github.com/Lumiere2110/Interactive-Learning-World/releases/latest) から `InteractiveLearningWorld-Windows.zip` をダウンロードして展開し、`InteractiveLearningWorld.exe` を開く（自分でビルドするときは下の手順）
 

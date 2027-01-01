@@ -6,6 +6,7 @@ using ILW.Algo.Core;
 using ILW.Lab.Content;
 using ILW.Lab.Quiz;
 using ILW.LearningUI;
+using ILW.LearningUI.Guided;
 using ILW.Study;
 using UnityEngine;
 using UnityEngine.UI;
@@ -60,6 +61,7 @@ namespace ILW.Lab.Runtime
 
         public bool IsOpen => canvas != null && (canvas.enabled || hidden);
         private bool hidden;
+        private GuidedLessonCoordinator pilot;
 
         /// <summary>開いたまま隠す・また出す（コード実験室を上に開くとき。教材の状態はそのまま）。</summary>
         public void SetHidden(bool hide)
@@ -228,6 +230,7 @@ namespace ILW.Lab.Runtime
         /// <summary>Esc：小さな画面が出ていればそれだけ閉じて true。</summary>
         public bool Back()
         {
+            if(pilot!=null){pilot.RequestClose();return true;}
             if (!AskDialog.IsOpen) return false;
             AskDialog.Close();
             return true;
@@ -357,6 +360,7 @@ namespace ILW.Lab.Runtime
 
         public void Close()
         {
+            if(pilot!=null){pilot.gameObject.SetActive(false);Destroy(pilot.gameObject);pilot=null;}
             AskDialog.Close();
             if (Player != null) Player.Moved -= OnMoved;
             Player = null;
@@ -535,10 +539,35 @@ namespace ILW.Lab.Runtime
 
         // ---------------------------------------------------------------- STEP 1 理論
 
+        private Transform pilotEntry;
+        private void OpenPilot(bool newRun)
+        {
+            if(pilot!=null||content?.GuidedLearning==null)return;
+            try
+            {
+                pilot=GuidedPilotHost.Open(content.GuidedLearning,content.Texts,new GuidedBubbleAdapter(content,loadCode),progress,newRun);
+                pilot.CloseRequested+=()=>{pilot=null;if(stage!=null)stage.gameObject.SetActive(true);SetHidden(false);};
+                Player?.Pause();AskDialog.Close();SetHidden(true);
+                if(stage!=null)stage.gameObject.SetActive(false);
+            }
+            catch(GuidedUnresolvedException)
+            {
+                GuidedPilotHost.OfferResume(pilotEntry,content.GuidedLearning.Id,progress,()=>OpenPilot(newRun),Notice);
+            }
+            catch(Exception e){Notice("ガイド授業を開始できません："+e.Message);}
+        }
+
         private void BuildTheory()
         {
             var th = content.Theory;
             var l = ColumnScroll(left, "TheoryScroll");
+            if(content.Id=="info.sort.bubble" && content.GuidedLearning!=null)
+            {
+                var guideRow=UiKit.Row(l,"PilotGuideEntry",44);
+                pilotEntry=guideRow;
+                UiKit.Button(guideRow,"PilotResume","ガイド授業（試験）",()=>OpenPilot(false),18);
+                UiKit.Button(guideRow,"PilotNewRun","最初から（進捗を更新）",()=>OpenPilot(true),17);
+            }
             Section(l, "定義", th.Definition);
             Section(l, "使用目的", th.Purpose);
             Section(l, "基本原理", th.Principle);

@@ -7,6 +7,7 @@ using ILW.EMBuilding.Layout;
 using ILW.Lab.Content;
 using ILW.Lab.Quiz;
 using ILW.Learning.Core;
+using ILW.Learning.Core.Guided;
 using ILW.LearningUI;
 using ILW.Save;
 using ILW.Study;
@@ -35,6 +36,7 @@ namespace ILW.Game
             StudyStore = StudyStoreFactory?.Invoke() ?? (UseMemoryStores || SaveStoreFactory != null
                 ? (IStudyStore)new MemoryStudyStore() : new FileStudyStore(Path.Combine(Application.persistentDataPath, StudyFileName)));
             StudyLog = StudyStore.Load(out var problems);
+            guidedLegacyLoadUnsafe |= problems.Count != 0;
             StudyLog.Compact(Clock().Date);
             saveProblems.AddRange(problems);
             foreach (var p in problems) Debug.LogWarning("[ILW] 学習の履歴：" + p);
@@ -47,10 +49,13 @@ namespace ILW.Game
             return TrySave(() => StudyStore.Save(StudyLog), "学習の履歴");
         }
 
-        private void RecordStudy(StudyKey key, bool correct, string mistake, int hints)
+        private void RecordStudy(StudyKey key, bool correct, string mistake, int hints) =>
+            RecordStudyChecked(key, correct, mistake, hints);
+
+        private bool RecordStudyChecked(StudyKey key, bool correct, string mistake, int hints)
         {
             StudyLog.Add(new StudyEvent(Clock(), key, correct, mistake, hints));
-            SaveStudy();
+            return SaveStudy();
         }
 
         /// <summary>実験で値を変えた。変えるたびには書かず、教材を閉じるときにまとめて保存する。</summary>
@@ -151,6 +156,34 @@ namespace ILW.Game
                     var s = LessonSession.Start(game.Catalog.Registry, def, new LessonContext());
                     try { k = s.Feature<IAssessable>()?.ExerciseKinds ?? new ExerciseKind[0]; }
                     finally { s.End(); }
+                }
+                // ガイドの成績は旧演習とは別の kindId。履歴・復習一覧に日本語の見出しで出す。
+                GuidedLessonDefinition guide=def?.GuidedLearning;
+                IReadOnlyDictionary<string,string> texts=def?.Texts;
+                if(guide==null && lesson=="info.sort.bubble")
+                {
+                    try
+                    {
+                        if(!game.labAlgorithms.TryGetValue(lesson,out var algorithm))
+                        {
+                            var asset=Resources.Load<TextAsset>(LabAlgorithmsFolder+"/"+lesson+"/content");
+                            if(asset!=null)algorithm=AlgorithmContent.Parse(asset.text,lesson+"/content.json",null,null);
+                        }
+                        guide=algorithm?.GuidedLearning;texts=algorithm?.Texts;
+                    }
+                    catch(LabContentException e){Debug.LogWarning("[ILW] ガイドの履歴見出しを取得できない："+e.Message);}
+                }
+                if(guide!=null && texts!=null)
+                {
+                    var known=new HashSet<string>(k.Select(x=>x.Id),StringComparer.Ordinal);
+                    var combined=k.ToList();
+                    foreach(var phase in guide.Steps.SelectMany(x=>x.Phases).Where(x=>x.Phase==LearningPhase.Check && x.AssessmentRef!=null))
+                    {
+                        var a=guide.Assessments[phase.AssessmentRef];
+                        if(known.Add(a.KindId))
+                            combined.Add(new ExerciseKind(a.KindId,"ガイド："+(texts.TryGetValue(phase.ExplanationKey,out var prompt)?prompt:a.KindId),""));
+                    }
+                    k=combined.AsReadOnly();
                 }
                 return kinds[lesson] = k;
             }

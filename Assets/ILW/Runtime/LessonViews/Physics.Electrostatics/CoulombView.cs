@@ -7,6 +7,7 @@ using ILW.Experiments;
 using ILW.ExperimentUI;
 using ILW.Learning.Core;
 using ILW.LearningUI;
+using ILW.LearningUI.Guided;
 using ILW.Lessons.Physics.Electrostatics;
 using ILW.Models.Physics;
 using ILW.Models.Physics.Display;
@@ -21,7 +22,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
     /// ボタンの名前：Step_*・Pred_ratio_*・Pred_kind_*・PredNum_*・Pred_new・Pred_commit・Val_*_minus/plus・Exp_apply・Exp_compare・Cmp_again。
     /// </summary>
     [LessonView(CoulombLesson.IdText)]
-    public sealed class CoulombView : ILessonView, IObservePreference
+    public sealed class CoulombView : ILessonView, IObservePreference, IPilotLessonView
     {
         /// <summary>実験台の上の盤は上から見下ろした方が分かる。</summary>
         public float ObservePitch => 40f;
@@ -69,6 +70,9 @@ namespace ILW.LessonViews.Physics.Electrostatics
         public string ExperimentText => UiKit.Plain(experimentText);
         public string CompareText => UiKit.Plain(compareText);
         public string TheoryText => UiKit.Plain(theoryText);
+
+        public IPilotCheckpointAdapter CreatePilotAdapter() =>
+            new GuidedCoulombAdapter(GuidedCoulombContent.Parse(context.Definition));
 
         public void Build(LessonViewContext ctx)
         {
@@ -402,7 +406,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             sb.AppendLine("<b>定数（CODATA 2022）</b>　ε0 = " + SiFormat.Scientific(PhysicalConstants.VacuumPermittivity, 11) + " F/m、k = 1/(4πε0) = "
                           + SiFormat.Scientific(PhysicalConstants.Coulomb, 5) + " N·m²/C²");
             sb.AppendLine();
-            foreach (var s in def.Sections.Take(2)) sb.AppendLine("<b>" + s.Heading + "</b>").AppendLine(s.Body).AppendLine();
+            foreach (var s in def.Sections) sb.AppendLine("<b>" + s.Heading + "</b>").AppendLine(s.Body).AppendLine();
             var about = AboutText.Of(def);
             if (about.Length > 0) sb.AppendLine(about).AppendLine();
             sb.Append("<color=#9AA8BA>次は「2 予測」：設定を変えたら力がどうなるかを、実験する前に答える。</color>");

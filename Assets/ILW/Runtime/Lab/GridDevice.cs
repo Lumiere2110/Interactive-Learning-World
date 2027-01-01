@@ -41,7 +41,7 @@ namespace ILW.Lab.Runtime
             var d = go.AddComponent<GridDevice>();
             var x = new MeshBuilder();
             x.Box(Vector3.zero, Vector3.one);
-            d.box = x.Build("GridCell");
+            d.box = OwnedMeshes.Own(go, x.Build("GridCell"));
             return d;
         }
 

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 using ILW.Learning.Core;
+using ILW.LearningUI.Guided;
 using ILW.Study;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,6 +31,8 @@ namespace ILW.LearningUI
         private string message;
         private RectTransform bottomBar;
         private LessonViewContext context;
+        private GuidedLessonCoordinator pilot;
+        private Transform pilotStage;
         /// <summary>「AI に質問する文を作る」画面。</summary>
         public QuestionDialog Question { get; private set; }
         /// <summary>スマホの並べ方（PC では null）。</summary>
@@ -38,7 +41,7 @@ namespace ILW.LearningUI
         public const float SmallTop = 60f;
         public const float SmallNotice = 60f;
 
-        public bool IsOpen => canvas != null && canvas.enabled;
+        public bool IsOpen => canvas != null && (canvas.enabled || pilot != null);
         public string TitleText => title != null ? title.text : "";
         /// <summary>画面下のお知らせ（未実装の明示・拒否の理由など）。</summary>
         public string NoticeText => notice != null ? notice.text : "";
@@ -184,6 +187,15 @@ namespace ILW.LearningUI
             fallback.gameObject.SetActive(!hasView);
             context = new LessonViewContext(session, left, right, stage, ShowMessage, progress);
             if (hasView) View.Build(context);
+            pilotStage=stage;
+            if (View is IPilotLessonView && session.Definition.GuidedLearning!=null)
+            {
+                var guideRow=UiKit.Row(left,"PilotGuideEntry",44);
+                guideRow.SetAsFirstSibling();
+                pilotEntry=guideRow;
+                UiKit.Button(guideRow,"PilotResume","ガイド授業（試験）",()=>OpenPilot(false),18);
+                UiKit.Button(guideRow,"PilotNewRun","最初から（進捗を更新）",()=>OpenPilot(true),17);
+            }
             if (Small != null)
             {
                 Small.Refresh();
@@ -195,8 +207,34 @@ namespace ILW.LearningUI
             Render(session.Snapshot);
         }
 
+        private Transform pilotEntry;
+        private void OpenPilot(bool newRun)
+        {
+            if(pilot!=null || session==null || !(View is IPilotLessonView provider))return;
+            try
+            {
+                pilot=GuidedPilotHost.Open(session.Definition.GuidedLearning,session.Definition.Texts,provider.CreatePilotAdapter(),context.Progress,newRun);
+                pilot.CloseRequested+=()=>
+                {
+                    pilot=null;
+                    if(pilotStage!=null)pilotStage.gameObject.SetActive(true);
+                    canvas.enabled=true;
+                };
+                Question.Close();
+                canvas.enabled=false;
+                if(pilotStage!=null)pilotStage.gameObject.SetActive(false);
+            }
+            catch(GuidedUnresolvedException)
+            {
+                GuidedPilotHost.OfferResume(pilotEntry,session.Definition.GuidedLearning.Id,context.Progress,()=>OpenPilot(newRun),ShowMessage);
+            }
+            catch(Exception e){ShowMessage("ガイド授業を開始できません："+e.Message);}
+        }
+
         public void Close()
         {
+            if(pilot!=null){pilot.gameObject.SetActive(false);Destroy(pilot.gameObject);pilot=null;}
+            pilotStage=null;
             Question.Close();
             context = null;
             if (session != null && !session.IsEnded) session.SnapshotChanged -= Render;
@@ -211,6 +249,7 @@ namespace ILW.LearningUI
         /// <summary>Esc：小さな画面が出ていればそれだけ閉じて true。</summary>
         public bool Back()
         {
+            if(pilot!=null){pilot.RequestClose();return true;}
             if (!Question.IsOpen) return false;
             Question.Close();
             return true;

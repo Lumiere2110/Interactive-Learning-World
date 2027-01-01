@@ -12,6 +12,7 @@ using ILW.Lab.Quiz;
 using ILW.Lab.Runtime;
 using ILW.Learning.Core;
 using ILW.LearningUI;
+using ILW.LearningUI.Guided;
 using ILW.Player;
 using ILW.Save;
 using ILW.Study;
@@ -153,6 +154,9 @@ namespace ILW.Game
         /// <summary>保存・読み込みで起きた問題（画面左上にも出す）。</summary>
         public IReadOnlyList<string> SaveProblems => saveProblems;
         private readonly List<string> saveProblems = new List<string>();
+        // 読取エラーから空の既存記録へフォールバックした場合、ガイドの成績を書き込まない。
+        private bool guidedLegacyLoadUnsafe;
+        private MemoryGuidedProgressStore guidedMemory;
 
         /// <summary>「ゲームを終了」のときに呼ぶ（テスト用に差し替えられる。null ならアプリを終了する）。</summary>
         public Action QuitHandler { get; set; }
@@ -190,6 +194,7 @@ namespace ILW.Game
 
             SaveStore = SaveStoreFactory?.Invoke() ?? DefaultSaveStore();
             Progress = SaveStore.Load(out var loadProblems);
+            guidedLegacyLoadUnsafe = loadProblems.Count != 0;
             RefreshLabGuide(); // 研究室は進捗より先に組み立てるので、読んだ後に済んだ数を書く
             saveProblems.AddRange(loadProblems);
             foreach (var p in loadProblems) Debug.LogWarning("[ILW] 保存データ：" + p);
@@ -587,12 +592,18 @@ namespace ILW.Game
         }
 
         /// <summary>教材画面に渡す成績（記録したらすぐ保存する）。</summary>
-        private sealed class LessonExerciseProgress : IExerciseProgress
+        private sealed class LessonExerciseProgress : IGuidedExerciseProgress, IGuidedProgressAvailability
         {
             private readonly GameBootstrap game;
             private readonly LessonId id;
 
             public LessonExerciseProgress(GameBootstrap game, LessonId id) { this.game = game; this.id = id; }
+
+            public bool CanPersistGuided => !game.guidedLegacyLoadUnsafe;
+            public IGuidedProgressStore CreateGuidedStore() =>
+                game.UseMemoryStores || SaveStoreFactory != null || StudyStoreFactory != null
+                    ? (IGuidedProgressStore)(game.guidedMemory ?? (game.guidedMemory = new MemoryGuidedProgressStore()))
+                    : new FileGuidedProgressStore(Application.persistentDataPath);
 
             public ExerciseScore Score(string kindId) => game.Progress.Lesson(id).Score(kindId);
 
@@ -605,6 +616,20 @@ namespace ILW.Game
             }
 
             public void RecordPrediction(bool hit) => game.RecordStudy(new StudyKey(id.Value, StudyKind.Prediction, ""), hit, null, 0);
+
+            // ガイドだけが利用する明示的な成否付き経路。旧教材の Record/RecordPrediction は変更しない。
+            public bool TryRecordGuidedCheck(string kindId, bool correct, string mistake, int hints)
+            {
+                if (game.guidedLegacyLoadUnsafe) return false;
+                game.Progress.Lesson(id).Record(kindId, correct);
+                var studySaved = game.RecordStudyChecked(new StudyKey(id.Value, StudyKind.Exercise, kindId), correct, mistake, hints);
+                game.RememberLessonState();
+                var progressSaved = game.SaveProgress();
+                return studySaved && progressSaved;
+            }
+
+            public bool TryRecordGuidedPrediction(bool hit) =>
+                !game.guidedLegacyLoadUnsafe && game.RecordStudyChecked(new StudyKey(id.Value, StudyKind.Prediction, ""), hit, null, 0);
         }
 
         // ---------------------------------------------------------------- 設定
@@ -1202,9 +1227,9 @@ namespace ILW.Game
             var frame = new MeshBuilder();
             frame.Box(new Vector3(0f, -StageHeight / 2f, 1.15f), new Vector3(StageWidth, 0.06f, 0.06f));
             frame.Box(new Vector3(0f, StageHeight / 2f, 1.15f), new Vector3(StageWidth, 0.06f, 0.06f));
-            var backdrop = Palette.CreateMeshObject("Backdrop", board.Build("Backdrop"), new Color(0.06f, 0.09f, 0.14f), stage);
+            var backdrop = Palette.CreateMeshObject("Backdrop", OwnedMeshes.Own(stage.gameObject, board.Build("Backdrop")), new Color(0.06f, 0.09f, 0.14f), stage);
             backdrop.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var frameObject = Palette.CreateMeshObject("Frame", frame.Build("Frame"), Palette.Mathematics, stage, 1.2f);
+            var frameObject = Palette.CreateMeshObject("Frame", OwnedMeshes.Own(stage.gameObject, frame.Build("Frame")), Palette.Mathematics, stage, 1.2f);
             // 演出：板が上下に開き、縁の光る線が左右に伸びる
             ScaleIn.Attach(backdrop, Vector3.up, 0.35f);
             ScaleIn.Attach(frameObject, Vector3.right, 0.35f, 0.1f);
@@ -1278,7 +1303,7 @@ namespace ILW.Game
         private string TitleInfo()
         {
             var lessons = Plan.Rooms.Sum(r => r.Lessons.Count);
-            return Plan.Wings.Count + "棟・" + Plan.Rooms.Count + "部屋・" + lessons + "教材\n"
+            return Plan.Wings.Count + "棟・" + Plan.Rooms.Count + "部屋・" + lessons + "教材　v" + Application.version + "\n"
                    + (Touch != null ? "操作：左側で移動　右側をなぞって視点　右下のボタンで調べる・跳ぶ" : "操作：WASD 移動　マウス 視点　E 調べる　G ゲームパッド　Esc メニュー");
         }
 

@@ -274,7 +274,7 @@ namespace ILW.Tests.Pure.Learning
                 .Select(t => new ParameterText(t.ParameterId, t.Label, t.Help,
                     t.ChoiceLabels.Where(c => c.Key != RelationPresets.Mod3).ToDictionary(c => c.Key, c => c.Value)));
             var broken = new LessonDefinition(good.Id, good.Unit, good.Title, good.Summary, good.Goals, good.Terms,
-                good.Formulas, good.Sections, p, good.Texts.ToDictionary(kv => kv.Key, kv => kv.Value));
+                good.Formulas, good.Sections, p, good.Texts.ToDictionary(kv => kv.Key, kv => kv.Value), guidedLearning: good.GuidedLearning);
             var l = new BinaryRelationLesson();
             l.Initialize(new LessonContext());
             var e = Assert.Throws<LessonDataException>(() => l.Load(broken));
