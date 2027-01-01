@@ -107,7 +107,7 @@ namespace ILW.Game
         {
             HideAll();
             UiKit.SetButtonText(startButton, hasProgress ? "続きから" : "はじめる");
-            titleInfo.text = (string.IsNullOrEmpty(info) ? "" : info + "\n") + "v" + Application.version;
+            titleInfo.text = info;
             title.gameObject.SetActive(true);
         }
 
