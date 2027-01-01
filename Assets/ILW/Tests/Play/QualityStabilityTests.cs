@@ -143,8 +143,7 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
-        [Explicit("既知の不具合：PR 2 の指摘 1（元に戻すと版が進む実教材では、授業へ復帰できない）")]
-        public IEnumerator 既知の不具合_自由実験で変えた値を元に戻したら_授業へ復帰できる()
+        public IEnumerator 自由実験で変えた値を元に戻したら_授業へ復帰できる()
         {
             var source = new VersionedSource();
             var c = Create(source);
@@ -162,8 +161,7 @@ namespace ILW.Tests.Play
         // ---- 答え合わせ ----
 
         [UnityTest]
-        [Explicit("既知の不具合 QA-02：選ばずに答え合わせすると誤答 1 問として記録される（docs/CLAUDE_QUALITY_AUDIT.md）")]
-        public IEnumerator 既知の不具合_選ばずに答え合わせしても成績に数えない()
+        public IEnumerator 選ばずに答え合わせしても成績に数えない()
         {
             Open(FloorIds().First());
             yield return null;
