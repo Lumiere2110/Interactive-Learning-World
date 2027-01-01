@@ -1227,9 +1227,9 @@ namespace ILW.Game
             var frame = new MeshBuilder();
             frame.Box(new Vector3(0f, -StageHeight / 2f, 1.15f), new Vector3(StageWidth, 0.06f, 0.06f));
             frame.Box(new Vector3(0f, StageHeight / 2f, 1.15f), new Vector3(StageWidth, 0.06f, 0.06f));
-            var backdrop = Palette.CreateMeshObject("Backdrop", board.Build("Backdrop"), new Color(0.06f, 0.09f, 0.14f), stage);
+            var backdrop = Palette.CreateMeshObject("Backdrop", OwnedMeshes.Own(stage.gameObject, board.Build("Backdrop")), new Color(0.06f, 0.09f, 0.14f), stage);
             backdrop.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var frameObject = Palette.CreateMeshObject("Frame", frame.Build("Frame"), Palette.Mathematics, stage, 1.2f);
+            var frameObject = Palette.CreateMeshObject("Frame", OwnedMeshes.Own(stage.gameObject, frame.Build("Frame")), Palette.Mathematics, stage, 1.2f);
             // 演出：板が上下に開き、縁の光る線が左右に伸びる
             ScaleIn.Attach(backdrop, Vector3.up, 0.35f);
             ScaleIn.Attach(frameObject, Vector3.right, 0.35f, 0.1f);
