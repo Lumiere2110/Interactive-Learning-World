@@ -264,7 +264,7 @@ namespace ILW.LearningUI.Guided
             }
             GuidedAnswerWidgets.ChoiceGrid(c.Assessment,name,items,perRow);
             var error=Label(c.Assessment,"InputError","",UiKit.Pick(17,14));
-            UiKit.Button(UiKit.Row(c.Assessment,"SubmitRow",UiKit.Pick(42,36)),"SubmitAnswer",buttonLabel,()=>
+            var subBtn=UiKit.Button(UiKit.Row(c.Assessment,"SubmitRow",UiKit.Pick(46,38)),"SubmitAnswer",buttonLabel,()=>
             {
                 if(!Live(c))return;
                 if(draftSelection.Count==0 && !draftExplicitNone)
@@ -275,6 +275,8 @@ namespace ILW.LearningUI.Guided
                 var res=grade(draftSelection);
                 submitWithMistake(res.Correct,res.MistakeId);
             },UiKit.Pick(19,16));
+            var subTxt=subBtn.GetComponentInChildren<Text>();
+            if(subTxt!=null)subTxt.verticalOverflow=VerticalWrapMode.Overflow;
         }
 
         protected void InputWithMistake(Transform parent,string caption,Func<string,GuidedAnswerResult?> grade,
@@ -295,12 +297,14 @@ namespace ILW.LearningUI.Guided
                 field.onValueChanged.AddListener(value=>{if(draftQuestionId==questionId)draftValue=value;});
             }
             var error=Label(parent,"InputError","");
-            UiKit.Button(UiKit.Row(parent,"SubmitRow",UiKit.Pick(42,36)),"SubmitAnswer",buttonLabel,()=>
+            var subBtn=UiKit.Button(UiKit.Row(parent,"SubmitRow",UiKit.Pick(46,38)),"SubmitAnswer",buttonLabel,()=>
             {
                 var result=string.IsNullOrWhiteSpace(field.text)?(GuidedAnswerResult?)null:grade(field.text.Trim());
                 if(!result.HasValue){UiKit.SetWrapped(error,"入力形式を確認してください。まだ採点していません。");return;}
                 submitWithMistake(result.Value.Correct,result.Value.MistakeId);
             },UiKit.Pick(19,16));
+            var subTxt=subBtn.GetComponentInChildren<Text>();
+            if(subTxt!=null)subTxt.verticalOverflow=VerticalWrapMode.Overflow;
         }
 
         protected static void Choices(Transform parent,string name,IEnumerable<(string label,Action act)> choices)

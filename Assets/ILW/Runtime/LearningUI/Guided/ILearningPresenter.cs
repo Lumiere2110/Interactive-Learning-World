@@ -122,7 +122,7 @@ namespace ILW.LearningUI.Guided
             UiKit.MakeColumn(modelPanel.rectTransform, 0f, 0);
             var modelContent = UiKit.CreateRect("ModelContent", modelPanel.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.MakeColumn(modelContent, UiKit.Pick(5f, 3f), UiKit.Pick(10, 6));
-            UiKit.Height(modelContent, UiKit.Pick(360f, 230f));
+            UiKit.Height(modelContent, UiKit.Pick(360f, 195f));
             // 形式ごとの枠アクセント（Clear(c.Model) の影響を受けない ModelCanvas 直下に配置）
             var accent = UiKit.CreatePanel(blackboardStyle ? "ChalkRail" : "LabAccentRail", modelPanel.transform,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
@@ -265,13 +265,17 @@ namespace ILW.LearningUI.Guided
             if ((c & LearningCondition.AcceptedOperation) != 0)
                 return state.Mode == LearningMode.Exercise
                     ? "案内：実験操作を行うには上の「授業」モードへ切り替えてください。"
-                    : "いまやること：下の実行ボタンを押して変化を観察しましょう。";
+                    : UiKit.SmallScreen
+                        ? "いまやること：下の実行ボタンを押す（見えないときは下へスクロール）"
+                        : "いまやること：下の実行ボタンを押して変化を観察しましょう。";
             if ((c & LearningCondition.PredictionSubmitted) != 0)
-                return "いまやること：実験の前に結果を予測して選びましょう。";
+                return UiKit.SmallScreen
+                    ? "いまやること：結果を予測して選ぶ（下へスクロール）"
+                    : "いまやること：実験の前に結果を予測して選びましょう。";
             if ((c & LearningCondition.AnswerSubmitted) != 0)
                 return state.Frame.HideAnswerAids
-                    ? "最終確認（ヒントなし）：図と条件から自分で考えて回答を確定しましょう。"
-                    : "いまやること：問題に回答して確定しましょう（迷ったらヒントも使えます）。";
+                    ? (UiKit.SmallScreen ? "最終確認（ヒントなし）：考えて回答を確定（下へスクロール）" : "最終確認（ヒントなし）：図と条件から自分で考えて回答を確定しましょう。")
+                    : (UiKit.SmallScreen ? "いまやること：問題に回答して確定（下へスクロール）" : "いまやること：問題に回答して確定しましょう（迷ったらヒントも使えます）。");
             if ((c & LearningCondition.AnimationCompleted) != 0)
                 return "観察中：アニメーションの変化を確認しましょう（右上で再生速度を変更できます）。";
             return "準備完了：結果を確認したら下の「次へ」を押しましょう。";

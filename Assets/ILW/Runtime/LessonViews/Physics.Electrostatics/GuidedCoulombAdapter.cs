@@ -74,8 +74,9 @@ namespace ILW.LessonViews.Physics.Electrostatics
             bool free = c.AllowsFreeOperation;
             bool awaitingCheck = !free && c.Frame.Phase == LearningPhase.Check &&
                                  (c.Frame.PendingConditions & LearningCondition.AnswerSubmitted) != 0;
-            // 最終確認だけでなく、中間確認の回答待ちでも答えとなる矢印・力・SI換算値を隠す。
-            bool hideSolution = mask || awaitingCheck;
+            bool inPredict = !free && c.Frame.Phase == LearningPhase.Predict;
+            // 最終確認・予測段階（提出直後の次へ待ち含む）・中間確認の回答待ちでは答えとなる矢印・力・SI換算値を隠す。
+            bool hideSolution = mask || awaitingCheck || inPredict;
 
             var s = state.Scenario;
             var r = position == 0 ? s.Before : s.After;
@@ -126,10 +127,11 @@ namespace ILW.LessonViews.Physics.Electrostatics
             }
 
             // 3. 2点電荷と力のビジュアルステージ（円形電荷・距離定規・幾何学矢印・向きバッジ）
-            float planeHeight = UiKit.Pick(176f, 162f);
+            float planeHeight = UiKit.Pick(176f, 142f);
             var stagePanel = UiKit.CreatePanel("ChargeStageCard", c.Model, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, cardBg);
             UiKit.Height(stagePanel, planeHeight);
-            DrawChargeStage(stagePanel.rectTransform, r, hideSolution, blackboard, focus);
+            bool predictedWaitingNext = inPredict && (c.Frame.PendingConditions & LearningCondition.PredictionSubmitted) == 0;
+            DrawChargeStage(stagePanel.rectTransform, r, hideSolution, predictedWaitingNext, blackboard, focus);
             height += planeHeight + 8f;
 
             // 4. 数式バー（各項をチップ化し、シミュレーターの対応箇所と強調連動）
@@ -248,7 +250,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             return "確認したら「次へ」を押す";
         }
 
-        private static void DrawChargeStage(RectTransform stage, CoulombResult r, bool hideSolution, bool blackboard,
+        private static void DrawChargeStage(RectTransform stage, CoulombResult r, bool hideSolution, bool predictedWaitingNext, bool blackboard,
             Dictionary<string, RectTransform> focus)
         {
             var plane = UiKit.CreateRect("ChargePlane", stage, Vector2.zero, Vector2.one, new Vector2(10f, 8f), new Vector2(-10f, -8f));
@@ -331,7 +333,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 : r.Kind == Interaction.Repel ? new Color(0.42f, 0.26f, 0.09f, 0.96f)
                 : new Color(0.24f, 0.27f, 0.32f, 0.96f);
             string badgeText = hideSolution
-                ? "力の向き・大きさ：考えてみよう"
+                ? (predictedWaitingNext ? "予測を記録しました →「次へ」で実験へ" : "力の向き・大きさ：考えてみよう")
                 : r.Kind == Interaction.Attract ? "引力：引き合う（異符号）"
                 : r.Kind == Interaction.Repel ? "斥力：しりぞけ合う（同符号）"
                 : "力なし：0 N（電荷が 0）";
