@@ -4,8 +4,10 @@ using System.Linq;
 using System.Text;
 using ILW.Assessment;
 using ILW.Learning.Core;
+using ILW.Learning.Core.ModelExplanation;
 using ILW.LearningUI;
 using ILW.LearningUI.Guided;
+using ILW.LearningUI.ModelExplanation;
 using ILW.Lessons.Math.Sets;
 using ILW.Models.Math.Sets;
 using ILW.Visualization.Audio;
@@ -22,7 +24,7 @@ namespace ILW.LessonViews.Math.Sets
     /// 中央：3D の図。計算も採点もしない（解説・正誤は教材が返したものを表示するだけ）。
     /// </summary>
     [LessonView(BinaryRelationLesson.IdText)]
-    public sealed class BinaryRelationView : ILessonView, IPilotLessonView
+    public sealed class BinaryRelationView : ILessonView, IPilotLessonView, IModelExplanationProvider
     {
         private static readonly Color CellOn = new Color(0.25f, 0.48f, 0.85f);
         private static readonly Color CellOff = new Color(0.14f, 0.18f, 0.24f);
@@ -52,6 +54,16 @@ namespace ILW.LessonViews.Math.Sets
         /// <summary>推移閉包のステップを自動で進めているか。</summary>
         public bool IsPlaying { get; private set; }
         private readonly Dictionary<RelationProperty, Button> propertyButtons = new Dictionary<RelationProperty, Button>();
+        private Text arrowLegend;
+        private Text diffBanner;
+        private GameObject hasseSubsetPanel;
+        private Transform hasseSubsetButtonsRow;
+        private Text hasseBoundsText;
+        private readonly HashSet<int> hasseSubset = new HashSet<int>();
+        private readonly Dictionary<int, Button> hasseSubsetButtons = new Dictionary<int, Button>();
+        private HasseSubsetResult lastHasseSubset;
+        private BinaryRelation previousRelation;
+        private string lastDiffText = "操作前 → 操作後：行列のマスを押すと差分を表示します。";
         private Text info;
         private Text caption;
 
@@ -65,6 +77,10 @@ namespace ILW.LessonViews.Math.Sets
         public RelationGraph CurrentGraph { get; private set; }
         public string InfoText => UiKit.Plain(info);
         public string CaptionText => UiKit.Plain(caption);
+        public string ArrowLegendText => UiKit.Plain(arrowLegend);
+        public string DiffBannerText => UiKit.Plain(diffBanner);
+        public string HasseBoundsText => UiKit.Plain(hasseBoundsText);
+        public HasseSubsetResult CurrentHasseSubset => lastHasseSubset;
         /// <summary>関係行列のマス（テスト用）。</summary>
         public Button Cell(int row, int column) => cells[row, column];
         public int MatrixSize => cells?.GetLength(0) ?? 0;
@@ -83,6 +99,44 @@ namespace ILW.LessonViews.Math.Sets
 
         public IPilotCheckpointAdapter CreatePilotAdapter() =>
             new GuidedRelationAdapter(GuidedRelationContent.Parse(context.Definition.GuidedLearning));
+
+        // ---------------- モデル解説モード（IModelExplanationProvider） ----------------
+
+        public string ExplanationTitle => "集合と二項関係";
+
+        public IReadOnlyList<ModelExplanationScene> CreateExplanationScenes() =>
+            RelationExplanationCatalog.CreateScenes();
+
+        public void RenderExplanationModel(RectTransform stage, ModelExplanationScene scene, float progress, bool compact) =>
+            RelationExplanationRenderer.Render(stage, scene, progress, compact);
+
+        public void OpenSimulatorFromExplanation(ModelExplanationScene scene)
+        {
+            if (scene == null || context == null) return;
+            SetExerciseMode(false);
+            if (!string.IsNullOrEmpty(scene.SimulatorPreset) && scene.SimulatorPreset != "custom")
+            {
+                if (scene.SimulatorPreset == RelationPresets.Divides && Result != null && Result.Set.Size < 6)
+                    context.Change(BinaryRelationLesson.SizeParameter, ParameterValue.Integer(6));
+                context.Change(BinaryRelationLesson.PresetParameter, ParameterValue.Choice(scene.SimulatorPreset));
+            }
+            if (!string.IsNullOrEmpty(scene.SimulatorMode) &&
+                Enum.TryParse<RelationViewMode>(scene.SimulatorMode, out var mode))
+            {
+                State.Mode = mode;
+                if (mode == RelationViewMode.Closure)
+                {
+                    State.Closure = ClosureKind.Transitive;
+                    State.Step = 0;
+                }
+                else if (mode == RelationViewMode.Hasse)
+                {
+                    hasseSubset.Clear();
+                    if (Result != null && Result.Set.Size >= 3) { hasseSubset.Add(1); hasseSubset.Add(2); }
+                }
+                Refresh();
+            }
+        }
 
         public void Build(LessonViewContext ctx)
         {
@@ -130,6 +184,8 @@ namespace ILW.LessonViews.Math.Sets
             Fit(presets, (RelationPresets.AllChoices.Count + presetColumns - 1) / presetColumns, 34);
 
             UiKit.Heading(left, ParamLabel(def, BinaryRelationLesson.RelationParameter) + "（a 行 b 列のマス ＝ 対 (a, b)）");
+            diffBanner = UiKit.Label(left, "DiffBanner", lastDiffText, 16, new Color(0.95f, 0.80f, 0.30f));
+            diffBanner.supportRichText = false;
             matrixGrid = UiKit.Grid(left, "Matrix", new Vector2(44, 44), 1);
         }
 
@@ -200,6 +256,29 @@ namespace ILW.LessonViews.Math.Sets
             AddMode(modes, RelationViewMode.Closure, "閉包");
             AddMode(modes, RelationViewMode.Equivalence, "同値類");
             AddMode(modes, RelationViewMode.Hasse, "ハッセ図");
+
+            arrowLegend = UiKit.Label(right, "ArrowLegend", "矢印の意味：a → b は「a から b への関係 (a,b) ∈ R」", 16, new Color(0.75f, 0.90f, 1f));
+            arrowLegend.supportRichText = false;
+
+            var hasseBox = UiKit.CreatePanel("HasseSubsetPanel", right, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
+                new Color(0.11f, 0.16f, 0.25f, 0.95f));
+            hasseSubsetPanel = hasseBox.gameObject;
+            UiKit.MakeColumn(hasseBox.rectTransform, 4f, 8);
+            var hHead = UiKit.Label(hasseBox.transform, "HasseSubsetHeading",
+                "部分集合 S を選択（上界・下界・上限・下限・最大・最小・比較不能を表示）", 15, new Color(0.96f, 0.82f, 0.32f));
+            hHead.supportRichText = false;
+            hasseSubsetButtonsRow = UiKit.Row(hasseBox.transform, "HasseSubsetButtons", 34);
+            var hQuick = UiKit.Row(hasseBox.transform, "HasseSubsetQuick", 30);
+            UiKit.Button(hQuick, "HasseSubExample", "例：{2, 3} を選択", () =>
+            {
+                hasseSubset.Clear();
+                if (Result != null && Result.Set.Size >= 3) { hasseSubset.Add(1); hasseSubset.Add(2); }
+                Refresh();
+            }, 14);
+            UiKit.Button(hQuick, "HasseSubClear", "選択解除", () => { hasseSubset.Clear(); Refresh(); }, 14);
+            hasseBoundsText = UiKit.Label(hasseBox.transform, "HasseBoundsText", "", 15, UiKit.TextColor);
+            hasseBoundsText.supportRichText = false;
+            hasseSubsetPanel.SetActive(false);
 
             closureRow = UiKit.Row(right, "ClosureKinds", 38);
             AddClosure(ClosureKind.Reflexive, "反射閉包");
@@ -364,19 +443,68 @@ namespace ILW.LessonViews.Math.Sets
 
         // ---------------- 描画 ----------------
 
+        public void ToggleHasseSubsetElement(int index)
+        {
+            if (Result == null || index < 0 || index >= Result.Set.Size) return;
+            if (!hasseSubset.Add(index)) hasseSubset.Remove(index);
+            Refresh();
+        }
+
+        private void RebuildHasseSubsetButtons(Universe set)
+        {
+            if (hasseSubsetButtonsRow == null) return;
+            for (var i = hasseSubsetButtonsRow.childCount - 1; i >= 0; i--)
+            {
+                var c = hasseSubsetButtonsRow.GetChild(i).gameObject;
+                c.SetActive(false);
+                UnityEngine.Object.Destroy(c);
+            }
+            hasseSubsetButtons.Clear();
+            hasseSubset.RemoveWhere(idx => idx >= set.Size);
+            for (var i = 0; i < set.Size; i++)
+            {
+                int elem = i;
+                hasseSubsetButtons[elem] = UiKit.Button(hasseSubsetButtonsRow, "HasseSub_" + elem, set.LabelOf(elem),
+                    () => ToggleHasseSubsetElement(elem), 16);
+            }
+        }
+
         public void Render(LessonSnapshot s)
         {
             snapshot = s ?? throw new ArgumentNullException(nameof(s));
             StopPlaying(); // 関係が変わったらステップの自動再生は止める（別の関係のステップになるため）
             var r = s.ResultAs<BinaryRelationResult>();
+            UpdateDiffText(previousRelation, r.Relation);
+            previousRelation = r.Relation;
             var sizeChanged = Result == null || Result.Set.Size != r.Set.Size;
             Result = r;
             if (sizeChanged)
             {
                 cells = BuildMatrix(matrixGrid, r.Set, "R", "Cell_", ToggleCell);
+                RebuildHasseSubsetButtons(r.Set);
                 if (State.Step.HasValue && State.Step >= r.TransitiveSteps.Count) State.Step = null;
             }
             Refresh();
+        }
+
+        private void UpdateDiffText(BinaryRelation before, BinaryRelation after)
+        {
+            if (before == null) { lastDiffText = "操作前 → 操作後：初期状態（行列のマスを押すと差分を表示）"; return; }
+            if (before.Size != after.Size)
+            {
+                lastDiffText = "操作前 → 操作後：要素数 n を " + before.Size + " → " + after.Size + " に変更";
+                return;
+            }
+            var added = after.Pairs.Where(p => !before.Contains(p)).Select(p => GuidedRelationVisuals.PairText(after.Carrier, p)).ToList();
+            var removed = before.Pairs.Where(p => !after.Contains(p)).Select(p => GuidedRelationVisuals.PairText(after.Carrier, p)).ToList();
+            if (added.Count == 0 && removed.Count == 0) lastDiffText = "操作前 → 操作後：変更なし";
+            else
+            {
+                var parts = new List<string>();
+                if (added.Count > 0) parts.Add("追加 +" + string.Join(" ", added.Take(4)) + (added.Count > 4 ? " ..." : ""));
+                if (removed.Count > 0) parts.Add("削除 -" + string.Join(" ", removed.Take(4)) + (removed.Count > 4 ? " ..." : ""));
+                lastDiffText = "操作前 → 操作後：" + string.Join(" ／ ", parts);
+            }
         }
 
         private void Refresh()
@@ -406,12 +534,62 @@ namespace ILW.LessonViews.Math.Sets
             stepText.text = State.Step.HasValue ? "ステップ " + (State.Step.Value + 1) + " / " + steps : "全 " + steps + " ステップ後";
             UiKit.SetButtonText(playButton, IsPlaying ? "■ 停止" : "▶ 再生");
             UiKit.SetSelected(playButton, IsPlaying);
+            if (diffBanner != null) UiKit.SetWrapped(diffBanner, lastDiffText);
+            if (arrowLegend != null)
+            {
+                string legend = State.Mode == RelationViewMode.Hasse
+                    ? "ハッセ図の線：下から上へたどれるとき a ≤ b（上下にたどれない組は比較不能）"
+                    : State.Mode == RelationViewMode.Equivalence
+                        ? "矢印と島：反射・対称・推移を満たすと、同じ仲間が同値類の島にまとまる"
+                        : "矢印の意味：a → b は「a から b への関係 (a,b) ∈ R」（行列の a 行 b 列＝1）";
+                UiKit.SetWrapped(arrowLegend, legend);
+            }
 
-            CurrentGraph = RelationGraphMapper.Map(r, State);
+            bool showHasseSubset = State.Mode == RelationViewMode.Hasse && r.PartialOrder.IsPartialOrder;
+            if (hasseSubsetPanel != null) hasseSubsetPanel.SetActive(showHasseSubset);
+
+            if (showHasseSubset)
+            {
+                CurrentGraph = RelationGraphMapper.MapHasseWithSubset(r, hasseSubset, out lastHasseSubset);
+                foreach (var kv in hasseSubsetButtons) UiKit.SetSelected(kv.Value, hasseSubset.Contains(kv.Key));
+                if (hasseBoundsText != null) UiKit.SetWrapped(hasseBoundsText, FormatHasseBounds(r.Set, lastHasseSubset));
+            }
+            else
+            {
+                lastHasseSubset = null;
+                CurrentGraph = RelationGraphMapper.Map(r, State);
+            }
             Graph.Show(CurrentGraph.Model);
             UiKit.SetWrapped(caption, CurrentGraph.Caption);
             PaintMatrix(CurrentGraph.Model);
             UiKit.SetWrapped(info, Describe(r));
+        }
+
+        private static string FormatHasseBounds(Universe u, HasseSubsetResult res)
+        {
+            if (res == null) return "";
+            if (res.Subset.Count == 0)
+            {
+                string allInc = res.AllIncomparablePairs.Count == 0
+                    ? "なし（全順序：すべての2元が比較可能）"
+                    : string.Join(" ", res.AllIncomparablePairs.Take(6).Select(p => GuidedRelationVisuals.PairText(u, p)))
+                      + (res.AllIncomparablePairs.Count > 6 ? " ..." : "");
+                return "上のボタンで部分集合 S の要素を選んでください。\n全体の比較不能な組：" + allInc;
+            }
+            string sup = res.Supremum.HasValue ? u.LabelOf(res.Supremum.Value) : "なし";
+            string inf = res.Infimum.HasValue ? u.LabelOf(res.Infimum.Value) : "なし";
+            string max = res.Maximum.HasValue ? u.LabelOf(res.Maximum.Value) : "なし";
+            string min = res.Minimum.HasValue ? u.LabelOf(res.Minimum.Value) : "なし";
+            string incInS = res.IncomparablePairsInSubset.Count == 0
+                ? "なし（S 内はすべて比較可能）"
+                : string.Join(" ", res.IncomparablePairsInSubset.Select(p => GuidedRelationVisuals.PairText(u, p)));
+            string incOut = res.IncomparableToAllInSubset.Count == 0 ? "なし" : res.IncomparableToAllInSubset.ToString();
+            return "選択 S = " + res.Subset +
+                   "\n上界：" + res.UpperBounds + "　／　上限 (sup)：" + sup +
+                   "\n下界：" + res.LowerBounds + "　／　下限 (inf)：" + inf +
+                   "\nS の最大元：" + max + "（極大元：" + res.MaximalInSubset + "）" +
+                   "\nS の最小元：" + min + "（極小元：" + res.MinimalInSubset + "）" +
+                   "\n比較不能な組 (S 内)：" + incInS + "　／　S と比較不能な元：" + incOut;
         }
 
         /// <summary>関係行列のマスを、図と同じ意味の色で塗る（図のモデルから塗るので図と食い違わない）。</summary>
@@ -461,6 +639,11 @@ namespace ILW.LessonViews.Math.Sets
                     {
                         AppendTerm(sb, Names.Of(State.Focus.Value));
                         sb.AppendLine(Body("property." + State.Focus.Value));
+                        if (GuidedRelationAssessment.Properties.Contains(State.Focus.Value))
+                        {
+                            var f = GuidedRelationVisuals.BuildPropertyFrame(r, State.Focus.Value);
+                            sb.AppendLine("具体的な対の理由：" + f.Detail);
+                        }
                     }
                     else
                     {
@@ -474,6 +657,9 @@ namespace ILW.LessonViews.Math.Sets
                         var step = snapshot.Steps[State.Step.Value];
                         sb.AppendLine(step.Title);
                         sb.AppendLine(step.Detail);
+                        var paths = GuidedRelationVisuals.ExtractWarshallPaths(r, State.Step.Value);
+                        if (paths.Count > 0)
+                            sb.AppendLine("追加の原因となった 2 ホップ経路：" + string.Join(" ／ ", paths.Select(p => p.Format(r.Set))));
                     }
                     else
                     {

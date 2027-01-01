@@ -109,6 +109,7 @@ namespace ILW.LessonViews.Math.Sets
         {
             BinaryRelation shown;
             HashSet<OrderedPair> fresh = new HashSet<OrderedPair>();
+            HashSet<OrderedPair> causeLegs = new HashSet<OrderedPair>();
             var highlight = new HashSet<int>();
             string caption;
             if (state.Closure == ClosureKind.Transitive && state.Step.HasValue && r.TransitiveSteps.Count > 0)
@@ -117,8 +118,16 @@ namespace ILW.LessonViews.Math.Sets
                 var step = r.TransitiveSteps[k];
                 shown = step.After;
                 fresh = new HashSet<OrderedPair>(step.Added);
+                foreach (var added in step.Added)
+                {
+                    causeLegs.Add(new OrderedPair(added.First, step.Via));
+                    causeLegs.Add(new OrderedPair(step.Via, added.Second));
+                }
                 highlight.Add(step.Via);
-                caption = "中継点は" + r.Set.LabelOf(step.Via) + "。黄＝このステップで加わった対／緑＝それまでに加わった対";
+                var paths = GuidedRelationVisuals.ExtractWarshallPaths(r, k);
+                caption = paths.Count > 0
+                    ? "中継点 " + r.Set.LabelOf(step.Via) + "：" + string.Join(" ／ ", paths.Take(2).Select(p => p.Format(r.Set)))
+                    : "中継点 " + r.Set.LabelOf(step.Via) + "（このステップで追加される辺はなし）";
             }
             else
             {
@@ -129,7 +138,9 @@ namespace ILW.LessonViews.Math.Sets
             var model = Nodes(r, GraphLayouts.Circle(r.Set.Size, CircleRadius), i => NodeColor, highlight);
             foreach (var p in shown.Pairs)
             {
-                var style = r.Relation.Contains(p) ? EdgeStyle.Normal : fresh.Contains(p) ? EdgeStyle.NewlyAdded : EdgeStyle.Added;
+                var style = fresh.Contains(p) ? EdgeStyle.NewlyAdded :
+                    causeLegs.Contains(p) ? EdgeStyle.Checked :
+                    r.Relation.Contains(p) ? EdgeStyle.Normal : EdgeStyle.Added;
                 model.AddEdge(new GraphEdge(p.First, p.Second, style));
             }
             return new RelationGraph(model, caption);
@@ -178,6 +189,52 @@ namespace ILW.LessonViews.Math.Sets
                 return new RelationGraph(g.Model, "半順序ではないのでハッセ図は描けない（" + Names.Of(failed.Property) + "が成り立たない）");
             }
             return Hasse(po, r.Set);
+        }
+
+        /// <summary>半順序のハッセ図で部分集合 S の上界・下界・上限・下限・比較不能元を色分け表示する。</summary>
+        public static readonly Color HasseSubsetColor = new Color(0.23f, 0.53f, 0.98f);
+        public static readonly Color HasseSupColor = new Color(0.96f, 0.76f, 0.18f);
+        public static readonly Color HasseUpperColor = new Color(0.84f, 0.58f, 0.22f);
+        public static readonly Color HasseInfColor = new Color(0.18f, 0.77f, 0.49f);
+        public static readonly Color HasseLowerColor = new Color(0.20f, 0.65f, 0.62f);
+        public static readonly Color HasseIncomparableColor = new Color(0.69f, 0.40f, 0.95f);
+        public static readonly Color HasseNeutralColor = new Color(0.35f, 0.40f, 0.48f);
+
+        public static RelationGraph MapHasseWithSubset(BinaryRelationResult r, IReadOnlyCollection<int> subsetIndices, out HasseSubsetResult subset)
+        {
+            if (r == null) throw new ArgumentNullException(nameof(r));
+            subset = null;
+            var po = r.PartialOrder;
+            if (!po.IsPartialOrder) return MapHasse(r);
+            if (subsetIndices == null || subsetIndices.Count == 0)
+            {
+                subset = HasseSubsetAnalysis.Analyze(r.Relation, Array.Empty<int>());
+                return Hasse(po, r.Set);
+            }
+
+            var analyzed = HasseSubsetAnalysis.Analyze(r.Relation, subsetIndices);
+            subset = analyzed;
+            var positions = GraphLayouts.Layered(po.Heights, 0.9f, 0.9f);
+            var highlighted = new HashSet<int>();
+            if (analyzed.Supremum.HasValue) highlighted.Add(analyzed.Supremum.Value);
+            if (analyzed.Infimum.HasValue) highlighted.Add(analyzed.Infimum.Value);
+
+            Color RoleColor(int idx)
+            {
+                if (analyzed.Supremum == idx) return HasseSupColor;
+                if (analyzed.Infimum == idx) return HasseInfColor;
+                if (analyzed.Subset.Contains(idx)) return HasseSubsetColor;
+                if (analyzed.UpperBounds.Contains(idx)) return HasseUpperColor;
+                if (analyzed.LowerBounds.Contains(idx)) return HasseLowerColor;
+                if (analyzed.IncomparableToAllInSubset.Contains(idx)) return HasseIncomparableColor;
+                return HasseNeutralColor;
+            }
+
+            var model = Nodes(r.Set, positions, RoleColor, highlighted);
+            foreach (var p in po.CoverRelation.Pairs)
+                model.AddEdge(new GraphEdge(p.First, p.Second, EdgeStyle.Normal, directed: false));
+            return new RelationGraph(model,
+                "青＝選択 S ／ 金＝上限・橙＝上界 ／ 緑＝下限・青緑＝下界 ／ 紫＝S と比較不能");
         }
 
         /// <summary>半順序の分析結果からハッセ図を描く（線は被覆関係だけ、下から上へ）。</summary>

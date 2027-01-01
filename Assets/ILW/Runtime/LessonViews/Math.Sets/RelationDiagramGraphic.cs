@@ -1,15 +1,14 @@
 using System;
 using System.Collections.Generic;
-using ILW.Lessons.Math.Sets;
-using ILW.Visualization.Graph;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ILW.LessonViews.Math.Sets
 {
     /// <summary>
-    /// 集合と二項関係の有向グラフを高精細に描画する MaskableGraphic。
-    /// 円形頂点・同値類の島ハロー・実線/破線矢印・幾何学矢じり・自己ループ・2ホップ経路強調を描画する。
+    /// 集合と二項関係の有向グラフ・ハッセ図を高精細に描画する MaskableGraphic。
+    /// 円形頂点・同値類の島ハロー・実線/破線矢印・幾何学矢じり・無向ハッセ線・
+    /// 比較不能ペアの破線表示・自己ループ・辺の伸長アニメーション（DrawRatio）を描画する。
     /// </summary>
     public sealed class RelationDiagramGraphic : MaskableGraphic
     {
@@ -19,6 +18,7 @@ namespace ILW.LessonViews.Math.Sets
             public Color Fill;
             public bool Highlight;
             public bool IsRelay;
+            public Color RingColor;
         }
 
         public struct EdgeSpec
@@ -29,6 +29,9 @@ namespace ILW.LessonViews.Math.Sets
             public bool Missing;
             public bool Bidirectional;
             public bool Emphasized;
+            public bool Undirected;
+            /// <summary>0 以下なら 1.0 扱い。モデル解説の伸長アニメーション用 (0..1)。</summary>
+            public float DrawRatio;
         }
 
         public struct ClusterSpec
@@ -38,20 +41,31 @@ namespace ILW.LessonViews.Math.Sets
             public Color Color;
         }
 
+        public struct IncomparableSpec
+        {
+            public int A;
+            public int B;
+            public Color Color;
+        }
+
         private readonly List<NodeSpec> nodes = new List<NodeSpec>();
         private readonly List<EdgeSpec> edges = new List<EdgeSpec>();
         private readonly List<ClusterSpec> clusters = new List<ClusterSpec>();
+        private readonly List<IncomparableSpec> incomparables = new List<IncomparableSpec>();
         private float nodeRadius = 15f;
 
         public void SetDiagram(IReadOnlyList<NodeSpec> nodeList, IReadOnlyList<EdgeSpec> edgeList,
-            IReadOnlyList<ClusterSpec> clusterList, float radius)
+            IReadOnlyList<ClusterSpec> clusterList, float radius,
+            IReadOnlyList<IncomparableSpec> incomparableList = null)
         {
             nodes.Clear();
             edges.Clear();
             clusters.Clear();
+            incomparables.Clear();
             if (nodeList != null) nodes.AddRange(nodeList);
             if (edgeList != null) edges.AddRange(edgeList);
             if (clusterList != null) clusters.AddRange(clusterList);
+            if (incomparableList != null) incomparables.AddRange(incomparableList);
             nodeRadius = Mathf.Max(8f, radius);
             SetVerticesDirty();
         }
@@ -71,26 +85,49 @@ namespace ILW.LessonViews.Math.Sets
                 AddRing(vh, cl.Center, cl.Radius - 2f, cl.Radius, ring, 28);
             }
 
-            // 2. 辺と矢じり（2ホップ強調や欠落破線を含む）
+            // 2. 比較不能なペアの破線＋×印（ハッセ図で「上下にたどれない」ことを可視化）
+            for (int i = 0; i < incomparables.Count; i++)
+            {
+                var inc = incomparables[i];
+                if (inc.A < 0 || inc.A >= nodes.Count || inc.B < 0 || inc.B >= nodes.Count) continue;
+                var a = nodes[inc.A].Pos;
+                var b = nodes[inc.B].Pos;
+                var d = b - a;
+                float dist = d.magnitude;
+                if (dist < nodeRadius * 2f + 6f) continue;
+                var dir = d / dist;
+                var s = a + dir * (nodeRadius + 4f);
+                var e = b - dir * (nodeRadius + 4f);
+                AddDashedSegment(vh, s, e, 2.2f, inc.Color, 5f, 5f);
+                // 中央に小さな × 印
+                var mid = (s + e) * 0.5f;
+                AddSegment(vh, mid + new Vector2(-5f, -5f), mid + new Vector2(5f, 5f), 2.4f, inc.Color);
+                AddSegment(vh, mid + new Vector2(-5f, 5f), mid + new Vector2(5f, -5f), 2.4f, inc.Color);
+            }
+
+            // 3. 辺と矢じり（有向・無向ハッセ線・2ホップ強調・欠落破線・伸長アニメ）
             for (int i = 0; i < edges.Count; i++)
             {
                 var e = edges[i];
                 if (e.From < 0 || e.From >= nodes.Count || e.To < 0 || e.To >= nodes.Count) continue;
                 var a = nodes[e.From].Pos;
                 var b = nodes[e.To].Pos;
+                float ratio = e.DrawRatio > 0f ? Mathf.Clamp01(e.DrawRatio) : 1f;
                 if (e.From == e.To)
                 {
-                    DrawSelfLoop(vh, a, e.Color, e.Missing, e.Emphasized);
+                    DrawSelfLoop(vh, a, e.Color, e.Missing, e.Emphasized, ratio);
                     continue;
                 }
-                DrawDirectedEdge(vh, a, b, e.Color, e.Missing, e.Bidirectional, e.Emphasized);
+                DrawEdge(vh, a, b, e.Color, e.Missing, e.Bidirectional, e.Emphasized, e.Undirected, ratio);
             }
 
-            // 3. 頂点（中継点リング・ハイライト縁取り付き）
+            // 4. 頂点（中継点リング・ハイライト縁取り付き）
             for (int i = 0; i < nodes.Count; i++)
             {
                 var n = nodes[i];
-                if (n.IsRelay)
+                if (n.RingColor.a > 0.01f)
+                    AddRing(vh, n.Pos, nodeRadius + 2f, nodeRadius + 5.5f, n.RingColor, 24);
+                else if (n.IsRelay)
                     AddRing(vh, n.Pos, nodeRadius + 2.5f, nodeRadius + 6f, new Color(0.98f, 0.82f, 0.24f, 0.92f), 24);
                 else if (n.Highlight)
                     AddRing(vh, n.Pos, nodeRadius + 1.5f, nodeRadius + 4.5f, new Color(1f, 0.72f, 0.22f, 0.92f), 24);
@@ -101,39 +138,49 @@ namespace ILW.LessonViews.Math.Sets
             }
         }
 
-        private void DrawDirectedEdge(VertexHelper vh, Vector2 a, Vector2 b, Color col, bool missing, bool bidir, bool emphasized)
+        private void DrawEdge(VertexHelper vh, Vector2 a, Vector2 b, Color col, bool missing, bool bidir,
+            bool emphasized, bool undirected, float ratio)
         {
             var delta = b - a;
             float dist = delta.magnitude;
             if (dist < 1f) return;
             var dir = delta / dist;
             var perp = new Vector2(-dir.y, dir.x);
-            float offset = bidir ? 5.5f : 0f;
-            float headLen = emphasized ? 11f : 9f;
-            float headHalf = emphasized ? 6f : 4.8f;
-            float thickness = emphasized ? 3.8f : (missing ? 2.6f : 2.5f);
+            float offset = (!undirected && bidir) ? 5.5f : 0f;
+            float thickness = emphasized ? 4.0f : (missing ? 2.6f : (undirected ? 3.0f : 2.6f));
 
             var start = a + dir * (nodeRadius + 2f) + perp * offset;
-            var tip = b - dir * (nodeRadius + 2f) + perp * offset;
+            var fullEnd = b - dir * (nodeRadius + 2f) + perp * offset;
+            var tip = Vector2.Lerp(start, fullEnd, ratio);
+
+            if (undirected)
+            {
+                if (missing) AddDashedSegment(vh, start, tip, thickness, col, 6f, 4.5f);
+                else AddSegment(vh, start, tip, thickness, col);
+                return;
+            }
+
+            float headLen = emphasized ? 11.5f : 9.5f;
+            float headHalf = emphasized ? 6.2f : 5.0f;
             var shaftEnd = tip - dir * (headLen - 1.5f);
             if (Vector2.Dot(shaftEnd - start, dir) <= 1f) shaftEnd = start;
 
-            if (missing)
-                AddDashedSegment(vh, start, shaftEnd, thickness, col, 6f, 4.5f);
-            else
-                AddSegment(vh, start, shaftEnd, thickness, col);
+            if (missing) AddDashedSegment(vh, start, shaftEnd, thickness, col, 6f, 4.5f);
+            else AddSegment(vh, start, shaftEnd, thickness, col);
 
-            AddTriangle(vh, tip, tip - dir * headLen + perp * headHalf, tip - dir * headLen - perp * headHalf, col);
+            if (ratio > 0.15f)
+                AddTriangle(vh, tip, tip - dir * headLen + perp * headHalf, tip - dir * headLen - perp * headHalf, col);
         }
 
-        private void DrawSelfLoop(VertexHelper vh, Vector2 center, Color col, bool missing, bool emphasized)
+        private void DrawSelfLoop(VertexHelper vh, Vector2 center, Color col, bool missing, bool emphasized, float ratio)
         {
             var outward = center.sqrMagnitude > 4f ? center.normalized : Vector2.up;
             float loopR = Mathf.Max(9f, nodeRadius * 0.72f);
             var loopCenter = center + outward * (nodeRadius + loopR * 0.65f);
-            float thickness = emphasized ? 3.2f : 2.3f;
+            float thickness = emphasized ? 3.4f : 2.4f;
             const int segs = 18;
-            for (int k = 0; k < segs; k++)
+            int drawCount = Mathf.Max(1, Mathf.RoundToInt(segs * ratio));
+            for (int k = 0; k < drawCount; k++)
             {
                 if (missing && k % 2 == 1) continue;
                 float u = 2f * Mathf.PI * k / segs;
@@ -142,9 +189,12 @@ namespace ILW.LessonViews.Math.Sets
                 var p1 = loopCenter + new Vector2(Mathf.Cos(v), Mathf.Sin(v)) * loopR;
                 AddSegment(vh, p0, p1, thickness, col);
             }
-            var tangent = new Vector2(-outward.y, outward.x);
-            var tip = loopCenter + outward * loopR + tangent * 2f;
-            AddTriangle(vh, tip, tip - tangent * 8f + outward * 4.5f, tip - tangent * 8f - outward * 4.5f, col);
+            if (ratio > 0.5f)
+            {
+                var tangent = new Vector2(-outward.y, outward.x);
+                var tip = loopCenter + outward * loopR + tangent * 2f;
+                AddTriangle(vh, tip, tip - tangent * 8f + outward * 4.5f, tip - tangent * 8f - outward * 4.5f, col);
+            }
         }
 
         private static void AddDashedSegment(VertexHelper vh, Vector2 from, Vector2 to, float width, Color col, float dashLen, float gapLen)
