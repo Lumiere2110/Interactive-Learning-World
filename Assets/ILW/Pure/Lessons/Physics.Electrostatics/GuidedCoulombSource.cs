@@ -20,6 +20,7 @@ namespace ILW.Lessons.Physics.Electrostatics
         protected override GuidedCoulombScenario Resolve(string id) => content.Scenarios[id];
         protected override bool SelectFinal(string pool,int seed,IEnumerable<string> used,out GuidedCoulombScenario result) =>
             content.TrySelect(pool,seed,used,out result);
+        protected override IEnumerable<GuidedCoulombScenario> FinalCandidates(string pool) => content.Candidates(pool);
         protected override GuidedCoulombState Create(GuidedCoulombScenario s,GuidedAssessmentDefinition a) => new GuidedCoulombState(s,false);
         protected override int LogicalPosition(GuidedCoulombState s) => s.Applied ? 1 : 0;
         protected override string QuestionFingerprint(GuidedCoulombState s) => s.Scenario.Fingerprint;

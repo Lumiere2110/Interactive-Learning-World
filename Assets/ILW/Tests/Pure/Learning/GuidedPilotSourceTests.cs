@@ -19,7 +19,7 @@ namespace ILW.Tests.Pure.Learning
         [TestCase(PacingMode.Manual)]
         [TestCase(PacingMode.Auto)]
         public void RelationAllSteps(PacingMode pacing) =>
-            Run(new GuidedRelationSource(GuidedRelationContent.Parse(LessonTestData.Load(BinaryRelationLesson.IdText).GuidedLearning)), pacing, RelationGrade);
+            Run(() => new GuidedRelationSource(GuidedRelationContent.Parse(LessonTestData.Load(BinaryRelationLesson.IdText).GuidedLearning)), pacing, RelationGrade);
 
         [TestCase(PacingMode.Manual)]
         [TestCase(PacingMode.Auto)]
@@ -27,17 +27,18 @@ namespace ILW.Tests.Pure.Learning
         {
             var path = Path.Combine(AsmdefCatalog.FindProjectRoot(), "Assets", "ILW", "Resources", "Lab", "Algorithms", "info.sort.bubble", "content.json");
             var content = GuidedBubbleContent.Parse(AlgorithmContent.Parse(File.ReadAllText(path),path,null,null));
-            Run(new GuidedBubbleSource(content),pacing,BubbleGrade);
+            Run(() => new GuidedBubbleSource(content),pacing,BubbleGrade);
         }
 
         [TestCase(PacingMode.Manual)]
         [TestCase(PacingMode.Auto)]
         public void CoulombAllSteps(PacingMode pacing) =>
-            Run(new GuidedCoulombSource(GuidedCoulombContent.Parse(LessonTestData.Load(CoulombLesson.IdText))),pacing,CoulombGrade);
+            Run(() => new GuidedCoulombSource(GuidedCoulombContent.Parse(LessonTestData.Load(CoulombLesson.IdText))),pacing,CoulombGrade);
 
-        private static void Run<TScenario,TState>(GuidedPilotSource<TScenario,TState> source,PacingMode pacing,
+        private static void Run<TScenario,TState>(Func<GuidedPilotSource<TScenario,TState>> create,PacingMode pacing,
             Func<TState,GuidedAssessmentDefinition,bool> grade) where TScenario:class where TState:class
         {
+            var source=create();
             var flow = new LearningFlowController(source.Definition);
             flow.Start(source.Position); flow.SetPacing(pacing);
             var steps = new HashSet<string>();
@@ -64,6 +65,7 @@ namespace ILW.Tests.Pure.Learning
                 flow.SetPresentation(PresentationStyle.Simulator);
                 if (flow.State.IsPaused) flow.Resume();
                 frame=flow.State.Frame;
+                VerifyRestore(create,source,flow);
 
                 if ((frame.PendingConditions & LearningCondition.AcceptedOperation)!=0)
                 {
@@ -75,6 +77,7 @@ namespace ILW.Tests.Pure.Learning
                     Assert.IsFalse(flow.Accept(LearningFlowSignal.AnimationCompleted(token)).Accepted);
                     Assert.IsTrue(source.TryAt(position,out _),"履歴の操作前位置");
                     frame=flow.State.Frame;
+                    VerifyRestore(create,source,flow);
                 }
                 if ((frame.PendingConditions & (LearningCondition.PredictionSubmitted|LearningCondition.AnswerSubmitted))!=0)
                 {
@@ -86,6 +89,7 @@ namespace ILW.Tests.Pure.Learning
                         q=source.NewQuestion(frame);
                         Assert.IsTrue(flow.Accept(LearningFlowSignal.QuestionReady(frame.Token,q)).Accepted,frame.StepId+" question");
                     }
+                    VerifyRestore(create,source,flow);
                     Assert.IsTrue(grade(source.Current,assessment),assessment.EvaluatorId);
                     bool correct=true;
                     if (assessment.Visibility==LearningAssessmentVisibility.Final)
@@ -127,6 +131,7 @@ namespace ILW.Tests.Pure.Learning
                     Assert.IsFalse(flow.Next(),"演出待ちのスキップ");
                     Assert.IsTrue(flow.Accept(LearningFlowSignal.AnimationCompleted(frame.Token)).Accepted);
                 }
+                VerifyRestore(create,source,flow);
                 if (flow.State.Status==LearningRunStatus.AwaitingRetry)
                 {
                     Assert.IsTrue(flow.Retry()); continue;
@@ -138,6 +143,22 @@ namespace ILW.Tests.Pure.Learning
             Assert.AreEqual(source.Definition.Steps.Count,steps.Count);
             Assert.IsNotEmpty(finals);
             CollectionAssert.AreEquivalent(finals,retried);
+        }
+
+        private static void VerifyRestore<TScenario,TState>(Func<GuidedPilotSource<TScenario,TState>> create,
+            GuidedPilotSource<TScenario,TState> current, LearningFlowController flow) where TScenario:class where TState:class
+        {
+            var checkpoint=flow.Checkpoint(current.InputFingerprint);
+            var restored=create();
+            Assert.IsTrue(restored.TryLoadCheckpoint(checkpoint),checkpoint.StepId+" "+checkpoint.Phase+" "+checkpoint.InputFingerprint);
+            var resume=new LearningFlowController(restored.Definition);
+            Assert.IsTrue(resume.TryRestore(checkpoint,restored.Position,restored.InputFingerprint));
+            Assert.IsTrue(resume.State.IsPaused);
+            Assert.AreEqual(flow.State.Status,resume.State.Status);
+            Assert.AreEqual(flow.State.Frame.PendingConditions,resume.State.Frame.PendingConditions);
+            Assert.AreEqual(current.InputFingerprint,restored.InputFingerprint);
+            Assert.AreEqual(flow.State.Question?.Fingerprint,resume.State.Question?.Fingerprint);
+            Assert.IsFalse(resume.State.Frame.Token.Equals(flow.State.Frame.Token));
         }
 
         private static bool RelationGrade(GuidedRelationState state,GuidedAssessmentDefinition a)

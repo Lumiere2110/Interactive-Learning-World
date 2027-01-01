@@ -24,6 +24,7 @@ namespace ILW.Lab.Quiz
         protected override GuidedBubbleScenario Resolve(string id) => content.Scenarios[id];
         protected override bool SelectFinal(string pool,int seed,IEnumerable<string> used,out GuidedBubbleScenario result) =>
             content.TrySelect(pool,seed,used,out result);
+        protected override IEnumerable<GuidedBubbleScenario> FinalCandidates(string pool) => content.Candidates(pool);
         protected override GuidedBubbleState Create(GuidedBubbleScenario s,GuidedAssessmentDefinition a) =>
             new GuidedBubbleState(s,s.FocusEvent.Kind == EventKind.Compare || s.FocusEvent.Kind == EventKind.Swap ? s.FocusPosition-1 : 0);
         protected override int LogicalPosition(GuidedBubbleState s) => s.Position;

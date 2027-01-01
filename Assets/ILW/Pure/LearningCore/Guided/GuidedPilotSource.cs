@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ILW.Learning.Core.Data;
 
 namespace ILW.Learning.Core.Guided
@@ -29,6 +30,7 @@ namespace ILW.Learning.Core.Guided
         }
         protected abstract TScenario Resolve(string scenarioRef);
         protected abstract bool SelectFinal(string pool, int seed, IEnumerable<string> used, out TScenario scenario);
+        protected abstract IEnumerable<TScenario> FinalCandidates(string pool);
         protected abstract TState Create(TScenario scenario, GuidedAssessmentDefinition assessment);
         protected abstract TState Operate(TState current, JsonValue operation, out int logicalPosition);
         protected abstract string Fingerprint(TState state);
@@ -49,6 +51,60 @@ namespace ILW.Learning.Core.Guided
             if (position.SourceId != sourceId || !history.TryGetValue(position,out var state)) return false;
             Publish(state, position.Position);
             return true;
+        }
+
+        /// <summary>保存した入力指紋から、教材が許可したシナリオ・操作列だけを再構成する。
+        /// 照合失敗時は現在の論理状態を変更しない。復元後のFlow検証も別途必要。</summary>
+        public bool TryLoadCheckpoint(LearningCheckpoint saved)
+        {
+            if (saved == null || !saved.Lesson.Equals(Definition.Id) ||
+                !Definition.StepsById.TryGetValue(saved.StepId, out var step) ||
+                saved.PhaseIndex < 0 || saved.PhaseIndex >= step.Phases.Count) return false;
+            try
+            {
+                var phase = step.Phases[saved.PhaseIndex];
+                var currentAssessment = phase.AssessmentRef == null ? null : Definition.Assessments[phase.AssessmentRef];
+                var guided = Create(Resolve(step.ScenarioRef),null);
+                var candidates = new List<TState>();
+                // 過去の確定した操作を、同じデータと既存計算から再構成。
+                for (int i=0;i<=saved.PhaseIndex;i++)
+                {
+                    var p=step.Phases[i];
+                    var a=p.AssessmentRef==null?null:Definition.Assessments[p.AssessmentRef];
+                    if (a?.Visibility==LearningAssessmentVisibility.Final)
+                    {
+                        if (i!=saved.PhaseIndex) return false; // 試験教材は最終評価ごとに独立のステップ
+                        candidates.AddRange(FinalCandidates(a.EquivalentPoolRef).Select(x=>Create(x,a)));
+                        break;
+                    }
+                    if (a?.ScenarioRef!=null) guided=Create(Resolve(a.ScenarioRef),a);
+                    if (p.Operation!=null && (i<saved.PhaseIndex ||
+                        (saved.Pending & LearningCondition.AcceptedOperation)==0))
+                        guided=Operate(guided,p.Operation,out _);
+                    if (i==saved.PhaseIndex) candidates.Add(guided);
+                }
+                TState prior = currentAssessment?.Visibility==LearningAssessmentVisibility.Guided ? guided : null;
+                if (saved.RecoveryRef!=null && saved.PhasePrepared)
+                {
+                    if (!Definition.Recoveries.TryGetValue(saved.RecoveryRef,out var recovery) || recovery.Phase.Operation!=null)
+                        return false;
+                    candidates.Clear();
+                    candidates.Add(Create(Resolve(recovery.ScenarioRef),null));
+                }
+                var match=candidates.FirstOrDefault(x=>LogicalPosition(x)==saved.Source.Position &&
+                    string.Equals(Fingerprint(x),saved.InputFingerprint,StringComparison.Ordinal) &&
+                    (saved.Question==null || string.Equals(QuestionFingerprint(x),saved.Question.Fingerprint,StringComparison.Ordinal)));
+                if(match==null) return false;
+                history.Clear(); priorQuestion.Clear();
+                if(prior!=null && currentAssessment!=null) priorQuestion[currentAssessment.Id]=prior;
+                Publish(match,saved.Source.Position);
+                run=saved.RunId; stepId=saved.StepId;
+                phaseIndex=saved.PhasePrepared?saved.PhaseIndex:-1;
+                recoveryId=saved.PhasePrepared?saved.RecoveryRef:null;
+                return true;
+            }
+            catch(Exception e) when(e is ArgumentException || e is InvalidOperationException || e is FormatException || e is KeyNotFoundException)
+            { return false; }
         }
 
         public bool TryPrepare(LearningFrame frame, LearningPhaseDefinition phase, out string reason)

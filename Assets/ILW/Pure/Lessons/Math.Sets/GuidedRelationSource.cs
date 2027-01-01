@@ -23,6 +23,7 @@ namespace ILW.Lessons.Math.Sets
         protected override GuidedRelationScenario Resolve(string id) => content.Scenarios[id];
         protected override bool SelectFinal(string pool,int seed,IEnumerable<string> used,out GuidedRelationScenario result) =>
             content.Pools[pool].TrySelect(seed,used,out result);
+        protected override IEnumerable<GuidedRelationScenario> FinalCandidates(string pool) => content.Pools[pool].Candidates;
         protected override GuidedRelationState Create(GuidedRelationScenario s,GuidedAssessmentDefinition a) => new GuidedRelationState(s.Result,0,false);
         protected override int LogicalPosition(GuidedRelationState state) => state.WarshallPosition;
         protected override string QuestionFingerprint(GuidedRelationState state) => GuidedRelationScenario.Fingerprint(state.Result.Relation);
