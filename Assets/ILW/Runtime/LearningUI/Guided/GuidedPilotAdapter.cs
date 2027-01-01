@@ -28,6 +28,9 @@ namespace ILW.LearningUI.Guided
         private string hint;
         private int hintNumber;
         private string draftQuestionId, draftValue;
+        private readonly Dictionary<string, string> draftMap = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly HashSet<string> draftSelection = new HashSet<string>(StringComparer.Ordinal);
+        private bool draftExplicitNone;
         protected GuidedPilotAdapter(GuidedPilotSource<TScenario,TState> source) { Source=source; }
         public LearningSourcePosition Position=>Source.Position;
         public string InputFingerprint=>Source.InputFingerprint;
@@ -73,6 +76,9 @@ namespace ILW.LearningUI.Guided
         protected abstract void DrawFreeControls(LearningRenderContext c);
         protected abstract string OperationLabel(LearningPhaseDefinition definition,TState state);
         protected abstract void DrawQuestion(LearningRenderContext c,TState state,GuidedAssessmentDefinition assessment,Action<bool> submit);
+        // 誤答原因（mistakeId）を送りたい教材はこのオーバーロードをオーバーライドする。既存教材との互換性を維持。
+        protected virtual void DrawQuestion(LearningRenderContext c,TState state,GuidedAssessmentDefinition assessment,Action<bool,string> submitWithMistake) =>
+            DrawQuestion(c,state,assessment,ok=>submitWithMistake(ok,null));
         protected abstract string Hint(GuidedAssessmentDefinition assessment);
         protected virtual string DetailedHint(GuidedAssessmentDefinition assessment)=>"操作前の値と操作後の値を見比べ、どの条件で結果が変化するか整理しよう。";
         protected virtual void AnimationStarted(TState state,int from,int to) {}
@@ -82,15 +88,21 @@ namespace ILW.LearningUI.Guided
         {
             if(disposed) throw new ObjectDisposedException(GetType().Name);
             context=c;
-            if(draftQuestionId!=c.State.Question?.InstanceId){draftQuestionId=c.State.Question?.InstanceId;draftValue="";}
+            if(draftQuestionId!=c.State.Question?.InstanceId)
+            {
+                draftQuestionId=c.State.Question?.InstanceId;
+                draftValue="";
+                draftMap.Clear();
+                draftSelection.Clear();
+                draftExplicitNone=false;
+            }
             Clear(c.Model);Clear(c.Operations);Clear(c.Assessment);
             var free=c.AllowsFreeOperation;
             var frame=c.Frame;
             var state=Source.Current;
             if(!free && frame.IsReviewing && !Source.TryAt(frame.After,out state))
                 throw new InvalidOperationException("履歴の教材状態がありません。");
-            bool mask=!free && (frame.HideAnswerAids || (frame.Phase==LearningPhase.Predict &&
-                (frame.PendingConditions & LearningCondition.PredictionSubmitted)!=0));
+            bool mask=c.ShouldMaskSolution;
             var focus=new Dictionary<string,RectTransform>(StringComparer.Ordinal) { ["model"]=c.Model };
             bool animating=!free && !c.ReadOnly && (frame.PendingConditions & LearningCondition.AnimationCompleted)!=0 &&
                 (frame.PendingConditions & LearningCondition.AcceptedOperation)==0;
@@ -136,13 +148,7 @@ namespace ILW.LearningUI.Guided
                 else
                 {
                     var assessment=Source.Definition.Assessments[frame.AssessmentRef];
-                    DrawQuestion(c,state,assessment,correct=>
-                    {
-                        if(!Live(c))return;
-                        var id=c.State.Question.InstanceId;
-                        c.Emit(frame.Phase==LearningPhase.Predict?LearningFlowSignal.Prediction(frame.Token,id,correct):
-                            LearningFlowSignal.Answer(frame.Token,id,correct));
-                    });
+                    DrawQuestion(c,state,assessment,(correct,mistakeId)=>EmitAnswer(c,correct,mistakeId));
                     if(!frame.HideAnswerAids)
                     {
                         if(hintNumber>0)Label(c.Assessment,"HintText",hint??(hintNumber==1?Hint(assessment):DetailedHint(assessment)));
@@ -188,8 +194,7 @@ namespace ILW.LearningUI.Guided
             if(visualPosition!=targetPosition)visualPosition=AdvanceVisual(visualPosition,targetPosition);
             // 即時操作（位置が同じ）の場合も、受理後のモデルを描画したことが完了条件。
             Clear(context.Model);
-            bool mask=context.Frame.HideAnswerAids || (context.Frame.Phase==LearningPhase.Predict &&
-                (context.Frame.PendingConditions & LearningCondition.PredictionSubmitted)!=0);
+            bool mask=context.ShouldMaskSolution;
             DrawModel(context,animationAfter,visualPosition,mask,new Dictionary<string,RectTransform>());
             if(visualPosition==targetPosition)
             {
@@ -199,6 +204,99 @@ namespace ILW.LearningUI.Guided
         }
         public void SetAnimationPaused(bool value)=>paused=value;
         public void Dispose(){disposed=true;context=null;animationToken=null;}
+
+        protected void EmitAnswer(LearningRenderContext c,bool correct,string mistakeId=null)
+        {
+            if(!Live(c) || c.State.Question==null)return;
+            var id=c.State.Question.InstanceId;
+            var code=correct?null:mistakeId;
+            c.Emit(c.Frame.Phase==LearningPhase.Predict
+                ?LearningFlowSignal.Prediction(c.Frame.Token,id,correct,code)
+                :LearningFlowSignal.Answer(c.Frame.Token,id,correct,code));
+        }
+
+        protected string GetDraft(string key,string fallback="") => draftMap.TryGetValue(key,out var v)?v:fallback;
+        protected void SetDraft(string key,string value) { if(draftQuestionId!=null)draftMap[key]=value??""; }
+
+        protected void RefreshView(LearningRenderContext c)
+        {
+            if(!Live(c))return;
+            Render(c);
+        }
+
+        /// <summary>複数選択トグルUI（「該当なし」対応・形式切替時の選択保持・誤答分類送信に対応）。</summary>
+        protected void MultiSelectChoices(LearningRenderContext c,string name,string prompt,
+            IReadOnlyList<(string key,string label)> options,
+            Func<IReadOnlyCollection<string>,GuidedAnswerResult> grade,
+            Action<bool,string> submitWithMistake,bool allowNone=true,int perRow=2,string noneLabel="該当なし",
+            string buttonLabel="回答を確定")
+        {
+            var p=Label(c.Assessment,"QuestionPrompt",prompt,UiKit.Pick(19,16));
+            UiKit.SetWrapped(p,prompt);
+            var items=new List<(string id,string label,bool selected,Action onClick)>(options.Count+(allowNone?1:0));
+            for(int i=0;i<options.Count;i++)
+            {
+                var opt=options[i];
+                bool sel=draftSelection.Contains(opt.key);
+                items.Add((opt.key,(sel?"[選択] ":"")+opt.label,sel,()=>
+                {
+                    if(!Live(c))return;
+                    draftExplicitNone=false;
+                    if(!draftSelection.Add(opt.key))draftSelection.Remove(opt.key);
+                    RefreshView(c);
+                }));
+            }
+            if(allowNone)
+            {
+                bool noneSel=draftExplicitNone && draftSelection.Count==0;
+                items.Add(("none",(noneSel?"[選択] ":"")+noneLabel,noneSel,()=>
+                {
+                    if(!Live(c))return;
+                    draftSelection.Clear();
+                    draftExplicitNone=!noneSel;
+                    RefreshView(c);
+                }));
+            }
+            GuidedAnswerWidgets.ChoiceGrid(c.Assessment,name,items,perRow);
+            var error=Label(c.Assessment,"InputError","",UiKit.Pick(17,14));
+            UiKit.Button(UiKit.Row(c.Assessment,"SubmitRow",UiKit.Pick(42,36)),"SubmitAnswer",buttonLabel,()=>
+            {
+                if(!Live(c))return;
+                if(draftSelection.Count==0 && !draftExplicitNone)
+                {
+                    UiKit.SetWrapped(error,"1つ以上選ぶか「"+noneLabel+"」を押してから確定してください。まだ採点していません。");
+                    return;
+                }
+                var res=grade(draftSelection);
+                submitWithMistake(res.Correct,res.MistakeId);
+            },UiKit.Pick(19,16));
+        }
+
+        protected void InputWithMistake(Transform parent,string caption,Func<string,GuidedAnswerResult?> grade,
+            Action<bool,string> submitWithMistake,string buttonLabel="回答を確定")
+        {
+            Label(parent,"QuestionPrompt",caption);
+            var panel=UiKit.CreatePanel("AnswerInput",parent,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,UiKit.ButtonColor);
+            UiKit.Height(panel,UiKit.Pick(44,38));
+            var field=panel.gameObject.AddComponent<InputField>();
+            var text=UiKit.CreateText("InputText",panel.transform,"",UiKit.Pick(19,16),UiKit.TextColor,TextAnchor.MiddleLeft,
+                Vector2.zero,Vector2.one,new Vector2(10,4),new Vector2(-10,-4));
+            text.supportRichText=false;
+            field.textComponent=text;field.targetGraphic=panel;field.lineType=InputField.LineType.SingleLine;
+            var questionId=draftQuestionId;
+            if(questionId!=null)
+            {
+                field.text=draftValue??"";
+                field.onValueChanged.AddListener(value=>{if(draftQuestionId==questionId)draftValue=value;});
+            }
+            var error=Label(parent,"InputError","");
+            UiKit.Button(UiKit.Row(parent,"SubmitRow",UiKit.Pick(42,36)),"SubmitAnswer",buttonLabel,()=>
+            {
+                var result=string.IsNullOrWhiteSpace(field.text)?(GuidedAnswerResult?)null:grade(field.text.Trim());
+                if(!result.HasValue){UiKit.SetWrapped(error,"入力形式を確認してください。まだ採点していません。");return;}
+                submitWithMistake(result.Value.Correct,result.Value.MistakeId);
+            },UiKit.Pick(19,16));
+        }
 
         protected static void Choices(Transform parent,string name,IEnumerable<(string label,Action act)> choices)
         {
