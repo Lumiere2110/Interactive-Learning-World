@@ -21,6 +21,21 @@ namespace ILW.Lab.Quiz
         private readonly GuidedScenarioCatalog<GuidedBubbleScenario> content;
         public GuidedBubbleSource(GuidedScenarioCatalog<GuidedBubbleScenario> content) : base(content.Definition)
         { this.content = content; Initialize(Resolve(content.Definition.StepsById[content.Definition.StartStepId].ScenarioRef)); }
+        public void SetFreeInput(string variant,IEnumerable<int> input,int minSize,int maxSize)
+        {
+            var scenario=GuidedBubbleScenario.ForExperiment(variant,input,minSize,maxSize);
+            Publish(new GuidedBubbleState(scenario,0),0);
+        }
+        public void SeekFree(int position)
+        {
+            if(position<0 || position>Current.Scenario.Trace.Length) throw new ArgumentOutOfRangeException(nameof(position));
+            Publish(new GuidedBubbleState(Current.Scenario,position),position);
+        }
+        public void SelectScenario(string id)
+        {
+            var state=Create(Resolve(id),null);
+            Publish(state,LogicalPosition(state));
+        }
         protected override GuidedBubbleScenario Resolve(string id) => content.Scenarios[id];
         protected override bool SelectFinal(string pool,int seed,IEnumerable<string> used,out GuidedBubbleScenario result) =>
             content.TrySelect(pool,seed,used,out result);

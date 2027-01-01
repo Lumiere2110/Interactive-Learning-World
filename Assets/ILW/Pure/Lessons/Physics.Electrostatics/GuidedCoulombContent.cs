@@ -46,6 +46,11 @@ namespace ILW.Lessons.Physics.Electrostatics
             { [CoulombLesson.Q1] = ParameterValue.Integer(s.Q1), [CoulombLesson.Q2] = ParameterValue.Integer(s.Q2),
               [CoulombLesson.R] = ParameterValue.Integer(s.R) });
         }
+        public static GuidedCoulombScenario ForExperiment(CoulombSetting before,CoulombSetting after)
+        {
+            if(!before.IsValid||!after.IsValid)throw new ArgumentException("電荷または距離が範囲外。");
+            return new GuidedCoulombScenario(before,after,null);
+        }
         public static GuidedCoulombScenario Parse(JsonValue v)
         {
             if (v == null || v.Kind != JsonKind.Object || v.Members.Any(kv => !new[] {"adapter","setting","change","after"}.Contains(kv.Key)) ||

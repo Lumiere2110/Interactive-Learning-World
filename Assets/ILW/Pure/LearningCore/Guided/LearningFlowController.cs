@@ -53,7 +53,21 @@ namespace ILW.Learning.Core.Guided
         public bool HasUnansweredFinal => started && !finished && reviewIndex < 0 && FinalCheck && Waiting(LearningCondition.AnswerSubmitted);
         private LearningFrameToken Token => new LearningFrameToken(runId, step.Id, Phase.Phase, generation, source);
         private LearningFrame Frame(bool reviewing = false) => new LearningFrame(Token, before, Phase, phaseIndex, narrationArgs, pending,
-            recovery == null ? step.ScenarioRef : recovery.ScenarioRef, recovery?.Id, recovery == null ? Assessment : null, reviewing, FinalCheck, Assessment == null ? null : Record.Fingerprints);
+            recovery == null ? step.ScenarioRef : recovery.ScenarioRef, recovery?.Id, recovery == null ? Assessment : null, reviewing, FinalCheck, Assessment == null ? null : Record.Fingerprints, VerifiedPredictions());
+        private IReadOnlyDictionary<string,bool> VerifiedPredictions()
+        {
+            var verified = new Dictionary<string,bool>();
+            if (recovery == null && Phase.Phase == LearningPhase.Reveal)
+                for (int i=0;i<phaseIndex;i++)
+                {
+                    var p=step.Phases[i];
+                    if(p.Phase!=LearningPhase.Predict || p.AssessmentRef==null)continue;
+                    var a=definition.Assessments[p.AssessmentRef];
+                    if(records.TryGetValue((step.Id,a.QuestionGroupId,p.Phase),out var value) && value.FirstCorrect.HasValue)
+                        verified[a.Id]=value.FirstCorrect.Value;
+                }
+            return GuidedLessonDefinition.Freeze(verified);
+        }
         private AssessmentRecord Record
         {
             get

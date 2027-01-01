@@ -20,6 +20,24 @@ namespace ILW.Lessons.Math.Sets
         private readonly GuidedRelationContent content;
         public GuidedRelationSource(GuidedRelationContent content) : base(content.Definition)
         { this.content = content; Initialize(Resolve(content.Definition.StepsById[content.Definition.StartStepId].ScenarioRef)); }
+        /// <summary>自由実験専用。元の授業位置は履歴に残る。</summary>
+        public void TogglePair(int row,int column)
+        {
+            var r=Current.DisplayRelation;
+            var next=r.Contains(row,column)?r.Without(row,column):r.With(row,column);
+            Publish(new GuidedRelationState(new BinaryRelationResult(next),0,false),0);
+        }
+        public void ResizeFree(int size)
+        {
+            if(size<BinaryRelationLesson.MinSize||size>BinaryRelationLesson.MaxSize)throw new ArgumentOutOfRangeException(nameof(size));
+            var scenario=GuidedRelationScenario.Parse(JsonValue.Parse("{\"adapter\":\"relation\",\"size\":"+size+",\"preset\":\"custom\",\"pairs\":[]}"));
+            Publish(Create(scenario,null),0);
+        }
+        public void SelectScenario(string id)
+        {
+            var state=Create(Resolve(id),null);
+            Publish(state,LogicalPosition(state));
+        }
         protected override GuidedRelationScenario Resolve(string id) => content.Scenarios[id];
         protected override bool SelectFinal(string pool,int seed,IEnumerable<string> used,out GuidedRelationScenario result) =>
             content.Pools[pool].TrySelect(seed,used,out result);

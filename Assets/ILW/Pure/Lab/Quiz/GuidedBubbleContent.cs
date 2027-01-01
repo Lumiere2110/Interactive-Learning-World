@@ -42,6 +42,18 @@ namespace ILW.Lab.Quiz
         public bool GradeFixedIndex(int index) => FocusEvent.Kind == EventKind.Fix && index == FocusEvent.A;
         public bool GradeCounts(int comparisons, int swaps) => comparisons == Trace.Totals.Comparisons && swaps == Trace.Totals.Swaps;
         public bool GradeOrders(IEnumerable<int> origins) => origins != null && Origins.OriginsAt(Trace.Length).SequenceEqual(origins);
+        public static GuidedBubbleScenario ForExperiment(string variant,IEnumerable<int> input,int minSize,int maxSize)
+        {
+            if(variant!="basic"&&variant!="early")throw new ArgumentException("未知の変種。");
+            var items=input?.ToArray()??throw new ArgumentNullException(nameof(input));
+            if(items.Length<minSize||items.Length>maxSize)throw new ArgumentException("配列長が範囲外。");
+            return new GuidedBubbleScenario(variant,items,EventKind.Done,1);
+        }
+        public Counters CompareVariant(string variant)
+        {
+            if(variant!="basic"&&variant!="early")throw new ArgumentException("未知の変種。");
+            return BubbleSort.Run(Input,BubbleSort.VariantOf(variant)).Totals;
+        }
         public static GuidedBubbleScenario Parse(JsonValue v, int minSize, int maxSize)
         {
             if (v == null || v.Kind != JsonKind.Object || v.Members.Count != 5 || v["adapter"]?.Kind != JsonKind.String ||

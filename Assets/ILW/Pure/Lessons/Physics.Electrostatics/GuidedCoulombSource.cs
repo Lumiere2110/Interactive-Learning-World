@@ -17,6 +17,16 @@ namespace ILW.Lessons.Physics.Electrostatics
         private readonly GuidedScenarioCatalog<GuidedCoulombScenario> content;
         public GuidedCoulombSource(GuidedScenarioCatalog<GuidedCoulombScenario> content) : base(content.Definition)
         { this.content = content; Initialize(Resolve(content.Definition.StepsById[content.Definition.StartStepId].ScenarioRef)); }
+        public void SelectScenario(string id)
+        {
+            var state=Create(Resolve(id),null);
+            Publish(state,LogicalPosition(state));
+        }
+        public void ApplyFreeSetting(CoulombSetting setting)
+        {
+            var scenario=GuidedCoulombScenario.ForExperiment(Current.Result.Setting,setting);
+            Publish(new GuidedCoulombState(scenario,true),1);
+        }
         protected override GuidedCoulombScenario Resolve(string id) => content.Scenarios[id];
         protected override bool SelectFinal(string pool,int seed,IEnumerable<string> used,out GuidedCoulombScenario result) =>
             content.TrySelect(pool,seed,used,out result);

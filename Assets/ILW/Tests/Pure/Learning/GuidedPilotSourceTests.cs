@@ -35,6 +35,44 @@ namespace ILW.Tests.Pure.Learning
         public void CoulombAllSteps(PacingMode pacing) =>
             Run(() => new GuidedCoulombSource(GuidedCoulombContent.Parse(LessonTestData.Load(CoulombLesson.IdText))),pacing,CoulombGrade);
 
+        [Test]
+        public void FreeRelationRestoresAfterMatrixResize()
+        {
+            var src=new GuidedRelationSource(GuidedRelationContent.Parse(LessonTestData.Load(BinaryRelationLesson.IdText).GuidedLearning));
+            FreeRoundtrip(src,()=>{src.TogglePair(0,1);src.ResizeFree(4);});
+        }
+        [Test]
+        public void FreeBubbleRestoresAfterNewArrayAndVariant()
+        {
+            var path=Path.Combine(AsmdefCatalog.FindProjectRoot(),"Assets","ILW","Resources","Lab","Algorithms","info.sort.bubble","content.json");
+            var d=AlgorithmContent.Parse(File.ReadAllText(path),path,null,null);
+            var src=new GuidedBubbleSource(GuidedBubbleContent.Parse(d));
+            FreeRoundtrip(src,()=>{src.SetFreeInput("early",new[]{3,2,1},d.MinSize,d.MaxSize);src.SeekFree(1);});
+        }
+        [Test]
+        public void FreeCoulombRestoresAndRejectsZeroDistance()
+        {
+            var src=new GuidedCoulombSource(GuidedCoulombContent.Parse(LessonTestData.Load(CoulombLesson.IdText)));
+            FreeRoundtrip(src,()=>{Assert.Throws<ArgumentException>(()=>src.ApplyFreeSetting(new CoulombSetting(1,2,0)));
+                src.ApplyFreeSetting(new CoulombSetting(-2,2,10));});
+        }
+        private static void FreeRoundtrip<TScenario,TState>(GuidedPilotSource<TScenario,TState> src,Action change)
+            where TScenario:class where TState:class
+        {
+            var flow=new LearningFlowController(src.Definition);flow.Start(src.Position);
+            Assert.IsTrue(src.TryPrepare(flow.State.Frame,flow.CurrentPhaseDefinition,out var reason),reason);
+            Assert.IsTrue(flow.BindSource(flow.State.Frame.Token,src.Position));
+            var position=src.Position;var fingerprint=src.InputFingerprint;
+            flow.SetMode(LearningMode.FreeExperiment);
+            change();
+            Assert.IsFalse(flow.ReturnFromFreeExperiment(LearningMode.Guided,src.Position));
+            Assert.IsTrue(src.TryRestore(position));
+            Assert.Greater(src.Position.Revision,position.Revision);
+            Assert.AreEqual(fingerprint,src.InputFingerprint);
+            Assert.IsTrue(flow.ReturnFromRestoredFreeExperiment(LearningMode.Guided,src.Position));
+            Assert.AreEqual(src.Position,flow.State.LiveSource);
+        }
+
         private static void Run<TScenario,TState>(Func<GuidedPilotSource<TScenario,TState>> create,PacingMode pacing,
             Func<TState,GuidedAssessmentDefinition,bool> grade) where TScenario:class where TState:class
         {
@@ -67,6 +105,8 @@ namespace ILW.Tests.Pure.Learning
                 frame=flow.State.Frame;
                 VerifyRestore(create,source,flow);
 
+                if(frame.Phase==LearningPhase.Reveal && source.Definition.StepsById[frame.StepId].Phases.Any(p=>p.Phase==LearningPhase.Predict))
+                    Assert.IsNotEmpty(frame.VerifiedPredictions);
                 if ((frame.PendingConditions & LearningCondition.AcceptedOperation)!=0)
                 {
                     var token=frame.Token;
@@ -96,6 +136,7 @@ namespace ILW.Tests.Pure.Learning
                     {
                         finals.Add(frame.StepId);
                         Assert.IsTrue(frame.HideAnswerAids);
+                        Assert.IsEmpty(frame.VerifiedPredictions);
                         Assert.IsNull(frame.NarrationKey);
                         Assert.IsNull(frame.DetailKey);
                         Assert.IsEmpty(frame.FocusIds);

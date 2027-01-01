@@ -9,7 +9,7 @@ namespace ILW.Learning.Core.Guided
     {
         internal LearningFrame(LearningFrameToken token, LearningSourcePosition before, LearningPhaseDefinition phase,
             int phaseIndex, IReadOnlyDictionary<string, string> narrationArgs, LearningCondition pending, string scenarioRef, string recoveryRef, GuidedAssessmentDefinition assessment,
-            bool reviewing, bool hideAnswerAids, IEnumerable<string> usedQuestionFingerprints)
+            bool reviewing, bool hideAnswerAids, IEnumerable<string> usedQuestionFingerprints, IReadOnlyDictionary<string,bool> verifiedPredictions)
         {
             Token = token; PhaseIndex = phaseIndex; Before = before; After = token.Source; ScenarioRef = scenarioRef; RecoveryRef = recoveryRef;
             PendingConditions = pending; AssessmentRef = phase.AssessmentRef;
@@ -20,6 +20,7 @@ namespace ILW.Learning.Core.Guided
             NarrationArgs = hideAnswerAids ? GuidedLessonDefinition.Freeze(new Dictionary<string, string>()) : narrationArgs;
             FocusIds = hideAnswerAids ? Array.Empty<string>() : phase.FocusIds;
             UsedQuestionFingerprints = Array.AsReadOnly((usedQuestionFingerprints ?? Array.Empty<string>()).OrderBy(x => x, StringComparer.Ordinal).ToArray());
+            VerifiedPredictions = hideAnswerAids ? GuidedLessonDefinition.Freeze(new Dictionary<string,bool>()) : verifiedPredictions;
         }
 
         public LearningFrameToken Token { get; }
@@ -42,5 +43,6 @@ namespace ILW.Learning.Core.Guided
         public bool IsReviewing { get; }
         public bool HideAnswerAids { get; }
         public IReadOnlyList<string> UsedQuestionFingerprints { get; }
+        public IReadOnlyDictionary<string,bool> VerifiedPredictions { get; }
     }
 }
