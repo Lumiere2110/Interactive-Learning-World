@@ -187,3 +187,17 @@ PR #7は確認時点でmainに既に取り込まれていた（他担当者の�
 Claudeの `docs/CLAUDE_INTEGRATION_REPORT.md` は検証ブランチ当時の報告：修正前QA17（internal越境によるUnityコンパイルエラー）、修正後 `461cc3e` の EditMode 1447/1447・PlayMode 402/402、Windows/WebGLビルド成功。PR #12側も当時のEditMode 1256/1256、PlayMode 392/392、Windowsビルド成功。**いずれも今回の最新統合HEADの実測ではない。** 最新統合ブランチをUnity 6000.6.3f1で開き、全EditMode/PlayMode、特に GuidedPilotIntegrationTests、GuidedRestoreTests、QualityStabilityTests、MeshCleanupTests、画面狭幅・切り替え・実保存・実機ビルドを追加確認すること。QA18の倍率1/9厳密入力は物理担当へ確認を依頼する。Windows/WebGLのセーブ実機と性能、最終確認の情報漏洩、学習効果の評価が完了条件。全75教材の一斉移植は禁止。
 
 最終実測：実装コミット `444771023ceac770a117c67b02b9491b265b2788` で **Pure 1458件全合格、失敗0、37 asmdef/328ファイルのコンパイル成功**。通常確認11経路の誤答→回復→同一課題の再挑戦、最終確認の別問題への再挑戦を通過。以降は文書のみ変更。GitHub比較ではmain `a3c40ed10d2fd8c4485939309ba1269d26b7ff24` が共通祖先でbehind=0。PR #11のmergeableは確認時false（原因未特定）。mainへのマージは試みない。先行の文書コミット：`077b0fd25114b81ee8ec5b30bda0483297472194`。
+
+## 統合管理を Claude Code へ移した後の進捗（2027-01-01 JST）
+
+統合ブランチへの書き込みは Claude Code が管理する。詳細は `docs/INTEGRATION_REPORT_2027-01-01.md`。
+
+| 内容 | SHA |
+|---|---|
+| PR #14 バブルソート授業の完成を統合 | `52ef272` |
+| PR #13 クーロン授業（Antigravity）を統合 | `26ba5e3`、追加分 `cc50380` |
+| 共通基盤の不具合 6 件を、再現テスト付きで修正 | `628d214`、統合 `3124cfd` |
+| クーロンの入力例が正解と同じだった点を修正 | `f02d533` |
+
+実測（`cc50380`）：純 C# 1484/1484、EditMode 1484/1484、PlayMode 460/460、Windows・WebGL ビルド成功。
+上の「Unity 未検証」の記録は、その時点のもの。次は、利用者による 3 教材の学習効果の確認。
