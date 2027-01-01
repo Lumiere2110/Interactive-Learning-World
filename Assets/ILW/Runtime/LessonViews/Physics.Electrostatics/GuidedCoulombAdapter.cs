@@ -50,6 +50,8 @@ namespace ILW.LessonViews.Physics.Electrostatics
             coulomb = source;
         }
 
+        public GuidedCoulombScenario CurrentScenario => coulomb.Current.Scenario;
+
         private static string Setting(CoulombResult r) =>
             "q1 = " + CoulombTexts.NanoCoulomb(r.Setting.Q1) + "   q2 = " + CoulombTexts.NanoCoulomb(r.Setting.Q2) +
             "   r = " + CoulombTexts.Centimeter(r.Setting.R);
@@ -477,7 +479,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 case "coulomb.direction": return "同符号どうしは斥力（しりぞけ合う）、異符号どうしは引力（引き合う）。片方が 0 なら力は 0。";
                 case "coulomb.ratio": return "力は電荷の積 |q1・q2| に比例し、距離 r の 2 乗（r²）に反比例します。";
                 case "coulomb.reaction": return "作用・反作用の法則：2つの電荷が受ける力は、電気量が違っても大きさは同じで向きは反対です。";
-                default: return "nC は ×10^-9 C、cm は ×10^-2 m に換算してから F = k|q1 q2|/r² に代入します。";
+                default: return "nC は ×10^(-9) C、cm は ×10^(-2) m に換算してから F = k|q1 q2|/r² に代入します。";
             }
         }
 
@@ -488,7 +490,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 case "coulomb.direction": return "q1 と q2 の符号（+ か − か）と、0 でないかを順に確かめましょう。";
                 case "coulomb.ratio": return "距離が 2 倍なら 1/2² = 1/4 倍、3 倍なら 1/3² = 1/9 倍、半分なら 2² = 4 倍です。";
                 case "coulomb.reaction": return "引力なら q1 は右向き(+1)・q2 は左向き(-1)。斥力なら q1 は左向き(-1)・q2 は右向き(+1)です。";
-                default: return "例：+7 nC = 7e-9 C、12 cm = 0.12 m、r² = 1.44e-2 m²。r を 2 乗し忘れないよう注意。";
+                default: return "例：+7 nC = 7×10^(-9) C、12 cm = 0.12 m、r² = 1.44×10^(-2) m²。r を 2 乗し忘れないよう注意。";
             }
         }
 

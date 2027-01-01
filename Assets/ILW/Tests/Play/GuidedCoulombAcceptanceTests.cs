@@ -25,6 +25,7 @@ namespace ILW.Tests.Play
     public sealed class GuidedCoulombAcceptanceTests
     {
         private GuidedLessonCoordinator guide;
+        private GuidedCoulombAdapter adapter;
         private MemoryGuidedProgressStore store;
         private UnityEngine.Camera shotCam;
         private bool oldSmall;
@@ -55,8 +56,9 @@ namespace ILW.Tests.Play
             var asset = Resources.Load<TextAsset>("Lessons/" + CoulombLesson.IdText);
             Assert.IsNotNull(asset);
             var def = LessonDefinitionParser.Parse(asset.text, CoulombLesson.IdText);
+            adapter = new GuidedCoulombAdapter(GuidedCoulombContent.Parse(def));
             guide = GuidedPilotHost.Open(def.GuidedLearning, def.Texts,
-                new GuidedCoulombAdapter(GuidedCoulombContent.Parse(def)), new UnsavedExerciseProgress(), newRun);
+                adapter, new UnsavedExerciseProgress(), newRun);
             Assert.IsNull(guide.Error, guide.Error);
         }
 
@@ -259,6 +261,55 @@ namespace ILW.Tests.Play
             Assert.IsFalse(guide.GetComponentsInChildren<RectTransform>().Any(t => t.name.StartsWith("GuideFocus_")));
             yield return null;
             CaptureIfRequested("after_08_final_no_hint");
+
+            // 最終確認 1 (coulomb.final.direction) 回答 → Step 8 へ
+            var s7 = adapter.CurrentScenario;
+            Press(s7.After.Kind == Interaction.Attract ? "Direction0" : s7.After.Kind == Interaction.Repel ? "Direction1" : "Direction2");
+            Assert.AreEqual(LearningRunStatus.Completed, guide.State.Status);
+            Press("GuideNext");
+
+            // Step 8: 最終確認 2 (coulomb.final.ratio) No-Hint マスク＋実UI回答
+            Assert.AreEqual("coulomb.final.ratio", guide.State.Frame.StepId);
+            Assert.IsTrue(guide.State.Frame.HideAnswerAids);
+            Assert.IsNull(Find<Text>("Force"));
+            Assert.IsNull(Find<Text>("Ratio"));
+            Assert.IsNull(Find<Button>("Hint"));
+            var s8 = adapter.CurrentScenario;
+            Find<InputField>("AnswerInput").text = s8.Comparison.Ratio.Value.ToString("R", CultureInfo.InvariantCulture);
+            Press("SubmitAnswer");
+            Assert.AreEqual(LearningRunStatus.Completed, guide.State.Status);
+            Press("GuideNext");
+
+            // Step 9: 最終確認 3 (coulomb.final.reaction) No-Hint マスク＋3段ボタン回答
+            Assert.AreEqual("coulomb.final.reaction", guide.State.Frame.StepId);
+            Assert.IsTrue(guide.State.Frame.HideAnswerAids);
+            Assert.IsNull(Find<Text>("Force"));
+            Assert.IsNull(Find<Button>("Hint"));
+            var s9 = adapter.CurrentScenario;
+            int l9 = System.Math.Sign(s9.After.ForceOn1.X), r9 = System.Math.Sign(s9.After.ForceOn2.X);
+            Press(l9 < 0 ? "ReactLeft_Neg" : l9 > 0 ? "ReactLeft_Pos" : "ReactLeft_Zero");
+            Press(r9 < 0 ? "ReactRight_Neg" : r9 > 0 ? "ReactRight_Pos" : "ReactRight_Zero");
+            Press("ReactMag_Same");
+            Press("SubmitAnswer");
+            Assert.AreEqual(LearningRunStatus.Completed, guide.State.Status);
+            Press("GuideNext");
+
+            // Step 10: 最終確認 4 (coulomb.final.si) No-Hint マスク＋4欄SI入力で全10ステップ完走
+            Assert.AreEqual("coulomb.final.si", guide.State.Frame.StepId);
+            Assert.IsTrue(guide.State.Frame.HideAnswerAids);
+            Assert.IsNull(Find<Text>("Force"));
+            Assert.IsNull(Find<Text>("SiStep1"));
+            Assert.IsNull(Find<Button>("Hint"));
+            var s10 = adapter.CurrentScenario;
+            Find<InputField>("SiInput_q1").text = s10.After.Q1.ToString("R", CultureInfo.InvariantCulture);
+            Find<InputField>("SiInput_q2").text = s10.After.Q2.ToString("R", CultureInfo.InvariantCulture);
+            Find<InputField>("SiInput_r").text = s10.After.Distance.ToString("R", CultureInfo.InvariantCulture);
+            Find<InputField>("SiInput_f").text = s10.After.Magnitude.ToString("R", CultureInfo.InvariantCulture);
+            Press("SubmitAnswer");
+            Assert.AreEqual(LearningRunStatus.Completed, guide.State.Status);
+            Assert.IsTrue(guide.State.Assessment.EventuallyCorrect, "最終確認の全4問に合格して10ステップ完走できる");
+            Press("GuideNext");
+            Assert.AreEqual(LearningRunStatus.Finished, guide.State.Status);
         }
 
         [UnityTest]
