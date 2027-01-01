@@ -58,6 +58,45 @@ namespace ILW.Tests.Pure.Quality
             Assert.AreEqual(true, c.State.Assessment?.EventuallyCorrect ?? true);
         }
 
+        [TestCase("mode", false)]
+        [TestCase("free", false)]
+        [TestCase("back", false)]
+        [TestCase("style", false)]
+        [TestCase("mode", true)]
+        [TestCase("free", true)]
+        [TestCase("back", true)]
+        [TestCase("style", true)]
+        public void 切り替えで自動的に止まった分は操作で解け_学習者が止めた分は残る(string how, bool byLearner)
+        {
+            var c = new LearningFlowController(GuidedLessonParser.Parse(AnswerThenAnimation, Id, Texts, "qa"));
+            c.Start(At(0, 1));
+            Ok(c, LearningFlowSignal.QuestionReady(Token(c), new LearningQuestion("p", 1, "p")));
+            Ok(c, LearningFlowSignal.Prediction(Token(c), "p", true));
+            Assert.IsTrue(c.Next());
+            if (byLearner) c.Pause();
+            if (how == "mode") { c.SetMode(LearningMode.Exercise); c.SetMode(LearningMode.Guided); }
+            else if (how == "free") { c.SetMode(LearningMode.FreeExperiment); Assert.IsTrue(c.ReturnFromFreeExperiment(LearningMode.Guided, c.State.LiveSource)); }
+            else if (how == "back") { Assert.IsTrue(c.Back()); Assert.IsTrue(c.Next()); }
+            else c.SetPresentation(PresentationStyle.Blackboard);
+            Ok(c, LearningFlowSignal.OperationAccepted(Token(c), At(1, 2)));
+            Assert.AreEqual(byLearner, c.State.IsPaused);
+        }
+
+        [Test]
+        public void 演出の途中で形式を変えると止まり_自動を選ぶと動く()
+        {
+            var c = new LearningFlowController(GuidedLessonParser.Parse(AnswerThenAnimation, Id, Texts, "qa"));
+            c.Start(At(0, 1));
+            Ok(c, LearningFlowSignal.QuestionReady(Token(c), new LearningQuestion("p", 1, "p")));
+            Ok(c, LearningFlowSignal.Prediction(Token(c), "p", true));
+            Assert.IsTrue(c.Next());
+            Ok(c, LearningFlowSignal.OperationAccepted(Token(c), At(1, 2)));
+            c.SetPresentation(PresentationStyle.Blackboard);
+            Assert.IsTrue(c.State.IsPaused);
+            c.SetPacing(PacingMode.Auto);
+            Assert.IsFalse(c.State.IsPaused);
+        }
+
         [Test]
         public void 回答する前に離れたら_今までどおり復習へ移る()
         {

@@ -13,7 +13,7 @@ namespace ILW.LearningUI.Guided
     }
 
     /// <summary>共通の入出力、イベント発行、論理再生。教材の計算と採点はPure側に委譲する。</summary>
-    public abstract class GuidedPilotAdapter<TScenario,TState> : IPilotCheckpointAdapter
+    public abstract class GuidedPilotAdapter<TScenario,TState> : IPilotCheckpointAdapter, ILearningFocusSource
         where TScenario:class where TState:class
     {
         protected readonly GuidedPilotSource<TScenario,TState> Source;
@@ -71,6 +71,16 @@ namespace ILW.LearningUI.Guided
                 child.SetActive(false); UnityEngine.Object.Destroy(child);
             }
         }
+        private Dictionary<string,RectTransform> focusTargets=new Dictionary<string,RectTransform>();
+        public IReadOnlyDictionary<string,RectTransform> FocusTargets=>focusTargets;
+        /// <summary>採点結果を通知する。誤答の原因が分かる教材は mistakeId を渡し、原因別の復習へつなげる。</summary>
+        protected void Submit(LearningRenderContext c,bool correct,string mistakeId=null)
+        {
+            if(!Live(c)||c.State.Question==null)return;
+            var id=c.State.Question.InstanceId;
+            c.Emit(c.Frame.Phase==LearningPhase.Predict?LearningFlowSignal.Prediction(c.Frame.Token,id,correct,mistakeId):
+                LearningFlowSignal.Answer(c.Frame.Token,id,correct,mistakeId));
+        }
         private bool Live(LearningRenderContext c)=>!disposed && context!=null && context.Frame.Token.Equals(c.Frame.Token);
         protected abstract void DrawModel(LearningRenderContext c,TState state,int position,bool mask,Dictionary<string,RectTransform> focus);
         protected abstract void DrawFreeControls(LearningRenderContext c);
@@ -88,9 +98,10 @@ namespace ILW.LearningUI.Guided
         {
             if(disposed) throw new ObjectDisposedException(GetType().Name);
             context=c;
-            if(draftQuestionId!=c.State.Question?.InstanceId)
+            // 履歴の表示中は Question が無い。別の問題が出たときだけ、書きかけを消す。
+            if(c.State.Question!=null && draftQuestionId!=c.State.Question.InstanceId)
             {
-                draftQuestionId=c.State.Question?.InstanceId;
+                draftQuestionId=c.State.Question.InstanceId;
                 draftValue="";
                 draftMap.Clear();
                 draftSelection.Clear();
@@ -103,7 +114,7 @@ namespace ILW.LearningUI.Guided
             if(!free && frame.IsReviewing && !Source.TryAt(frame.After,out state))
                 throw new InvalidOperationException("履歴の教材状態がありません。");
             bool mask=c.ShouldMaskSolution;
-            var focus=new Dictionary<string,RectTransform>(StringComparer.Ordinal) { ["model"]=c.Model };
+            var focus=focusTargets=new Dictionary<string,RectTransform>(StringComparer.Ordinal) { ["model"]=c.Model };
             bool animating=!free && !c.ReadOnly && (frame.PendingConditions & LearningCondition.AnimationCompleted)!=0 &&
                 (frame.PendingConditions & LearningCondition.AcceptedOperation)==0;
             if(animating)
@@ -148,7 +159,7 @@ namespace ILW.LearningUI.Guided
                 else
                 {
                     var assessment=Source.Definition.Assessments[frame.AssessmentRef];
-                    DrawQuestion(c,state,assessment,(correct,mistakeId)=>EmitAnswer(c,correct,mistakeId));
+                    DrawQuestion(c,state,assessment,(correct,mistakeId)=>Submit(c,correct,correct?null:mistakeId));
                     if(!frame.HideAnswerAids)
                     {
                         if(hintNumber>0)Label(c.Assessment,"HintText",hint??(hintNumber==1?Hint(assessment):DetailedHint(assessment)));
@@ -195,7 +206,8 @@ namespace ILW.LearningUI.Guided
             // 即時操作（位置が同じ）の場合も、受理後のモデルを描画したことが完了条件。
             Clear(context.Model);
             bool mask=context.ShouldMaskSolution;
-            DrawModel(context,animationAfter,visualPosition,mask,new Dictionary<string,RectTransform>());
+            focusTargets=new Dictionary<string,RectTransform>(StringComparer.Ordinal) { ["model"]=context.Model };
+            DrawModel(context,animationAfter,visualPosition,mask,focusTargets);
             if(visualPosition==targetPosition)
             {
                 var token=animationToken.Value;animationToken=null;
@@ -205,15 +217,8 @@ namespace ILW.LearningUI.Guided
         public void SetAnimationPaused(bool value)=>paused=value;
         public void Dispose(){disposed=true;context=null;animationToken=null;}
 
-        protected void EmitAnswer(LearningRenderContext c,bool correct,string mistakeId=null)
-        {
-            if(!Live(c) || c.State.Question==null)return;
-            var id=c.State.Question.InstanceId;
-            var code=correct?null:mistakeId;
-            c.Emit(c.Frame.Phase==LearningPhase.Predict
-                ?LearningFlowSignal.Prediction(c.Frame.Token,id,correct,code)
-                :LearningFlowSignal.Answer(c.Frame.Token,id,correct,code));
-        }
+        protected void EmitAnswer(LearningRenderContext c,bool correct,string mistakeId=null) =>
+            Submit(c,correct,correct?null:mistakeId);
 
         protected string GetDraft(string key,string fallback="") => draftMap.TryGetValue(key,out var v)?v:fallback;
         protected void SetDraft(string key,string value) { if(draftQuestionId!=null)draftMap[key]=value??""; }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ILW.Algo.Core;
 using ILW.Learning.Core.Data;
 using ILW.Learning.Core.Guided;
@@ -47,7 +48,7 @@ namespace ILW.Lab.Quiz
         protected override string Fingerprint(GuidedBubbleState s) => s.Scenario.Fingerprint + ":position=" + s.Position;
         protected override GuidedBubbleState Operate(GuidedBubbleState current,JsonValue operation,out int position)
         {
-            if (operation["type"].AsString != "advance-to-target") throw new FormatException("記録を進める操作が必要。");
+            if (!GuidedBubbleContent.Operations.Contains(operation["type"].AsString)) throw new FormatException("記録を進める操作が必要。");
             position = current.Scenario.FocusPosition;
             return new GuidedBubbleState(current.Scenario,position);
         }

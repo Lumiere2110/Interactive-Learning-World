@@ -98,11 +98,16 @@ namespace ILW.Learning.Core.Guided
             }
         }
 
+        // 形式・モードの切替、復元、履歴の表示が自動で止めたもの。学習者が押した一時停止とは区別する。
+        private bool autoPaused;
+        private void AutoPause() { if (!paused) autoPaused = true; paused = true; }
+        private void ReleaseAutoPause() { if (autoPaused) { paused = false; autoPaused = false; } }
+
         /// <summary>新しい学習を明示的に開始する。前のrunの遅延イベントはすべて無効。</summary>
         public void Start(LearningSourcePosition initial)
         {
             if (!initial.IsValid) throw new ArgumentException("初期位置が不正。", nameof(initial));
-            started = true; finished = false; paused = false;
+            started = true; finished = false; paused = false; autoPaused = false;
             runId = Guid.NewGuid(); generation = 0; source = initial; reviewIndex = -1;
             records.Clear(); instances.Clear(); history.Clear(); mode = LearningMode.Guided;
             step = definition.StepsById[definition.StartStepId]; phaseIndex = 0; recovery = null;
@@ -207,7 +212,7 @@ namespace ILW.Learning.Core.Guided
             if (!priorSteps.Contains(saved.StepId) || loadedRecords.Keys.Any(k => !priorSteps.Contains(k.Item1))) return false;
             // 読み込み途中の例外や不正で現在のrunを壊さないよう、ここから確定する。
             generation = Math.Max(generation, saved.Generation) + 1;
-            runId = saved.RunId; started = true; finished = saved.Finished; paused = true;
+            runId = saved.RunId; started = true; finished = saved.Finished; paused = true; autoPaused = true;
             step = savedStep; phaseIndex = saved.PhaseIndex; recovery = savedRecovery; source = before = current;
             mode = saved.Mode; presentation = saved.Presentation; pacing = saved.Pacing; pending = saved.Pending;
             question = saved.Question; grade = saved.Grade; mistake = saved.MistakeId; hintNumber = saved.HintNumber;
@@ -230,6 +235,8 @@ namespace ILW.Learning.Core.Guided
         {
             if (!Enum.IsDefined(typeof(PacingMode), value)) throw new ArgumentOutOfRangeException(nameof(value));
             pacing = value;
+            // 「自動」を選ぶことは、進めてほしいという明示の操作。
+            if (value == PacingMode.Auto) ReleaseAutoPause();
         }
 
         public void SetPresentation(PresentationStyle value)
@@ -241,7 +248,8 @@ namespace ILW.Learning.Core.Guided
             if (started && !finished)
             {
                 generation++;
-                if ((pending & LearningCondition.AnimationCompleted) != 0) paused = true;
+                // まだ操作していない段階には、止めるべき演出が無い。
+                if (Waiting(LearningCondition.AnimationCompleted) && !Waiting(LearningCondition.AcceptedOperation)) AutoPause();
             }
         }
 
@@ -261,13 +269,13 @@ namespace ILW.Learning.Core.Guided
             {
                 if (HasUnansweredFinal) BeginRecovery(null);
                 generation++;
-                paused = true;
+                AutoPause();
             }
             mode = value;
         }
 
-        public void Pause() { paused = true; }
-        public void Resume() { paused = false; failure = null; }
+        public void Pause() { paused = true; autoPaused = false; }
+        public void Resume() { paused = false; autoPaused = false; failure = null; }
 
         /// <summary>自由試行から戻る時、モデルが変わった場合は明示的な復習/再開始が必要。</summary>
         public bool MatchesLiveSource(LearningSourcePosition current) => started && source.Equals(current);
@@ -345,6 +353,7 @@ namespace ILW.Learning.Core.Guided
                         return Reject("出題中の計算位置は変更できない。");
                     source = signal.After.Value;
                     generation++; // 操作前の描画完了は以降のフレームを完了させない
+                    ReleaseAutoPause(); // 学習者が操作したので、その結果の演出は再生する
                     return Satisfy(LearningCondition.AcceptedOperation);
 
                 case LearningSignalKind.PredictionSubmitted:
@@ -456,11 +465,11 @@ namespace ILW.Learning.Core.Guided
             if (!CanBack) return false;
             if (reviewIndex < 0 && !finished && HasUnansweredFinal)
             {
-                BeginRecovery(null); paused = true; return true;
+                BeginRecovery(null); AutoPause(); return true;
             }
             if (reviewIndex == 0 || history.Count == 0 || recovery != null) return false;
             reviewIndex = reviewIndex < 0 ? history.Count - 1 : reviewIndex - 1;
-            paused = true; generation++;
+            AutoPause(); generation++;
             return true;
         }
     }

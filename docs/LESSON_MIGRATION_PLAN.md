@@ -783,3 +783,38 @@
 6. **入口・保存**：既存教材画面で任意のガイド開始・再開のみ追加し、ガイド未定義時は従来通り。 `GuidedPilotHost`／`GuidedProgressBridge`を使用し既存成績APIに委譲。新しい成績保存系を独自作成しない。Pending意図は再送せず、未確定教材の新runやチェックポイントの上書きを防ぐ。
 7. **試験・提出**：Pureテスト（全ステップ手動/自動、正誤・復習・再挑戦・最終、古いイベント、形式切替、自由実験復帰、保存照合、既存データ互換性）を追加。asmdef別コンパイルと全Pure CI。Unity EditMode/PlayModeで実操作・画面切り替え・ヒント漏洩・狭幅・キャッシュ/mesh解放・保存を検証、Windows/WebGLを実行確認。学習者の自力解答を評価。
 8. **GitHub**：最新integrationを基準に教材用featureブランチとDraft PR、各段階コミット。変更・理由・SHA・CI URL・未検証項目を進捗文書に記載。統合担当は共通ファイル競合を調整、mainへの直接変更・公開・強制pushは禁止。
+
+## 8. 難易度別の作業一覧（2027-01-01）
+
+4・5 章の「難しさ」と「優先」を集めた表です。試験教材 3 本は含みません。**学習効果を利用者が確かめるまで、移植は始めません。**
+
+| 難しさ | 本数 | 優先 A | 優先 B | 優先 C | 優先 D |
+|---|---|---|---|---|---|
+| 小 | 14 | math.logic.propositional、physics.electrostatics.superposition、info.search.binary、info.sort.insertion、info.sort.selection | info.basics.loop、info.search.linear | info.security.access、info.security.web、info.basics.branch、info.ds.array、info.ds.stack | info.security.incident、info.security.risk |
+| 中 | 40 | eng.circuit.dc、math.logic.quantifiers-functions、math.probability.bayes、physics.electrostatics.field、info.graph.bfs | eng.ac.impedance、eng.circuit.transient、math.calculus.derivative、math.calculus.integral、math.counting.basics、math.number.modular、physics.electrostatics.capacitor、physics.electrostatics.potential、info.basics.recursion、info.ds.hash、info.graph.dfs、info.graph.dijkstra、info.sort.merge、info.sort.quick、info.tree.bst | eng.ac.response、eng.circuit.theorems、eng.semiconductor.diode、eng.semiconductor.opamp、info.security.firewall、info.security.memory、info.security.symmetric、math.calculus.extrema、math.calculus.limits、physics.electrostatics.gauss、physics.magnetism.field、physics.magnetism.force、info.ds.list、info.ds.queue、info.graph.mst、info.opt.greedy、info.tree.binary、info.tree.heap、info.tree.traverse | math.calculus.taylor |
+| 大 | 18 | info.graph.shortest-path | info.network.basics | eng.digital.logic、eng.semiconductor.transistor、info.security.publickey、math.graph.basics、math.language.automata、physics.magnetism.induction、info.opt.dp | math.calculus.double、math.calculus.numerical、math.calculus.ode、math.calculus.partial、math.information.codes、physics.emwave.maxwell、info.graph.astar、info.opt.queens、info.search.kmp |
+
+進める順は、左上（難しさ 小・優先 A）から右下です。1 回の PR は 1 教材にし、同じ図を使う教材を続けて行います。
+
+| 難しさ | 新しく作るもの | 1 本ごとの確認 |
+|---|---|---|
+| 小 | 教材データ（場面・問題・復習文）と、既存の図をつなぐ接続役 | 6 章の完了条件、9 章の共通テスト |
+| 中 | 上に加えて、強調する場所の名前、誤答の原因の判定 | 上に加えて、原因ごとの復習へ進むこと |
+| 大 | 上に加えて、新しい図または演出、モードごとの授業の分割 | 上に加えて、PC とスマホの画像、開け閉めで部品が増えないこと |
+
+## 9. 共通基盤の使い方（3 教材で確定したもの）
+
+新しい教材の担当者は、次を自分で作り直さないでください。
+
+| したいこと | 使うもの |
+|---|---|
+| 誤答の原因を渡す | `GuidedPilotAdapter.Submit(c, 正誤, mistakeId)`。原因が 1 つに決まらないときは渡さない（共通の復習へ進む） |
+| 強調する場所を示す | `DrawModel` の `focus` に名前と枠を入れる。演出中の描き直しのあとも、基盤が付け直す |
+| 何手も進む演出 | `AdvanceVisual` と `AnimationStarted`。完了の通知は基盤が出す |
+| 書きかけの回答を残す | `Input` を使う。自作の入力欄では、**問題の ID が変わったときだけ**消す（履歴の表示中は問題が無いので、消さない） |
+| 段階が変わったとき先頭から見せる | 何もしなくてよい（画面側で戻す） |
+| 一時停止 | 何もしなくてよい。切り替えで自動的に止まった分は、操作すると解ける。学習者が止めた分は残る |
+
+入力欄の例には、**その問題の正解と違う値**を書きます。ヒントの計算例も同じです。
+
+新しい教材は `GuidedFoundationTests` の `Open` と教材番号の並びに足すと、次をまとめて確かめられます：全ステップの完走、演出中の強調、切り替えからの復帰、でたらめな操作、成績が 1 度だけ記録されること、保存の失敗、部品の残り、スクロール位置。

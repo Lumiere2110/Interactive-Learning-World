@@ -106,40 +106,46 @@
     "q_next_no": "入れ替えずに次へ進む",
     "pass_word": "パス",
     "q_compare": "a[{j}] = {a} と a[{j1}] = {b} を比べる",
-    "guide.bubble.compare.review": "隣接する2値の大小を確かめよう。",
-    "guide.bubble.compare.predict": "左と右の隣り合う値を比べる。交換するか予測しよう。",
-    "guide.bubble.compare.act": "最初の比較まで記録を進めよう。",
-    "guide.bubble.compare.reveal": "比較は、左の値が右より大きいかを調べる処理。比較しただけでは配列を変更しない。",
-    "guide.bubble.swap.review": "交換の前後の値と位置を比べよう。",
-    "guide.bubble.swap.act": "比較後、最初の交換へ進める。",
-    "guide.bubble.swap.reveal": "交換では2つの要素だけが移動する。比較回数と交換回数は別に記録する。",
-    "guide.bubble.swap.check": "最初の交換を終えた時点の配列を、左から順に答えよう。",
-    "guide.bubble.keep.review": "比較結果と交換記録が別であることを確認。",
-    "guide.bubble.keep.predict": "左が右以下なら交換するか。",
-    "guide.bubble.keep.act": "比較の実行記録を確認する。",
-    "guide.bubble.keep.reveal": "左が右以下なら交換しない。同じ値どうしも交換しない。",
-    "guide.bubble.pass.review": "最後に確定した位置を記録から探そう。",
-    "guide.bubble.pass.act": "最初のパスが完了するまで記録を進めよう。",
-    "guide.bubble.pass.reveal": "最大の値が末尾の確定位置に来る。次のパスでは比較する範囲が狭まる。",
-    "guide.bubble.pass.check": "最初に確定した配列の位置を0始まりで答えよう。",
-    "guide.bubble.early.review": "早期終了の条件は交換が無いパス。",
-    "guide.bubble.early.act": "整列済み入力で、交換の有無を確認する処理まで進めよう。",
-    "guide.bubble.early.reveal": "交換が一度もないパスで早期終了する。基本形は同じ入力でも残りのパスを続ける。",
-    "guide.bubble.early.check": "早期終了形の全比較回数と交換回数を答えよう。",
-    "guide.bubble.stable.review": "同じ値の印を追い、相対順序を確認する。",
-    "guide.bubble.stable.predict": "同じ値にも初期位置の印を付ける。並べ替え後の印の順序を予測しよう。",
-    "guide.bubble.stable.act": "記録を最後まで進め、元の要素IDを追跡する。",
-    "guide.bubble.stable.reveal": "同じ値では交換しないため、元の出現順が保たれる（安定ソート）。",
-    "guide.bubble.cost.review": "基本形と早期終了形の違いを、同じ入力で見比べよう。",
-    "guide.bubble.cost.act": "逆順配列の基本形の全処理を観察しよう。",
-    "guide.bubble.cost.reveal": "基本形の最良計算量はO(n²)。早期終了形では整列済みならO(n)。比較数と交換数を分けて数える。",
-    "guide.bubble.cost.check": "記録全体の比較・交換回数を答えよう。",
-    "guide.bubble.final.next.review": "隣り合う2値の大小を比べる。",
-    "guide.bubble.final.next.check": "指定された比較で交換するか。",
-    "guide.bubble.final.stable.review": "等しい要素の元IDの相対順を保つ。",
-    "guide.bubble.final.stable.check": "昇順に並べ替えた後の元IDを答えよう。",
-    "guide.bubble.final.cost.review": "交換がなければ次のパスは不要。",
-    "guide.bubble.final.cost.check": "早期終了形での全比較回数と交換回数を答えよう。"
+    "guide.bubble.compare.review": "左と右の値を見比べよう。左が大きいときだけ入れ替える。",
+    "guide.bubble.compare.predict": "バブルソートは、隣どうしを比べて、左が大きければ入れ替える。黄色の枠の 2 つは、入れ替えるだろうか。",
+    "guide.bubble.compare.act": "最初の比較まで進めよう。右のコードで、光る行も見よう。",
+    "guide.bubble.compare.reveal": "比較は「左 > 右」かを調べるだけ。比べただけでは、配列は変わらない。",
+    "guide.bubble.swap.review": "交換の前と後を、1 歩ずつ見比べよう。",
+    "guide.bubble.swap.act": "比較で「左 > 右」だったので、入れ替える。2 つの棒の動きと、コードの 3 行を見よう。",
+    "guide.bubble.swap.reveal": "動いたのは、比べた 2 つだけ。比較の回数と交換の回数は、別々に数える。",
+    "guide.bubble.swap.check": "最初の交換が終わった直後の配列を、左から順に選ぼう。",
+    "guide.bubble.keep.review": "比べても、入れ替えるとは限らない。条件の真・偽を見よう。",
+    "guide.bubble.keep.predict": "今度は左が右以下。入れ替えるだろうか。",
+    "guide.bubble.keep.act": "比較まで進めて、条件が成り立つかを確かめよう。",
+    "guide.bubble.keep.reveal": "「左 > 右」が成り立たないので、入れ替えずに次へ進む。同じ値どうしも入れ替えない。",
+    "guide.bubble.pass.review": "いちばん大きい値が、どこまで運ばれたかを見よう。",
+    "guide.bubble.pass.act": "1 回目のパスを、自分で進めよう。比べるたびに、入れ替えるかどうかを決める。",
+    "guide.bubble.pass.reveal": "パスが終わると、範囲の最大の値が右端に来て確定する。次のパスでは、比べる範囲が 1 つ狭くなる。",
+    "guide.bubble.pass.check": "最初のパスで確定した位置はどこか。",
+    "guide.bubble.early.review": "入れ替えが 1 つも無いパスのところで終わる。比較の地図で、省いたマスを見よう。",
+    "guide.bubble.early.act": "整列済みの入力で、早期終了形を動かそう。1 回目のパスに、入れ替えはあるだろうか。",
+    "guide.bubble.early.reveal": "入れ替えが 1 つも無いパスがあれば、もう並んでいる。早期終了形はそこで終わり、基本形は残りも比べる。",
+    "guide.bubble.early.check": "早期終了形が終わるまでの、比較と交換の回数を答えよう。",
+    "guide.bubble.stable.review": "同じ値どうしは入れ替えない。だから a はいつも b より左に残る。",
+    "guide.bubble.stable.predict": "同じ値には a・b の印を付けた。小さい順に並べ終えたときの並びを、左から順に選ぼう。",
+    "guide.bubble.stable.act": "最後まで再生して、印 a・b の順序を追おう。",
+    "guide.bubble.stable.reveal": "同じ値どうしは入れ替えないので、元の順序（a が先、b が後）が保たれる。これを安定という。",
+    "guide.bubble.cost.review": "比較は、入れ替えなかったときも数える。地図のマスの数が比較、色の付いたマスの数が交換。",
+    "guide.bubble.cost.act": "逆順の配列を、基本形で最後まで再生しよう。回数の増え方に注目。",
+    "guide.bubble.cost.reveal": "基本形の比較は、いつも n×(n−1)÷2 回。入力の並びと n を変えて、早期終了形と比べよう。",
+    "guide.bubble.cost.check": "逆順の配列を基本形で並べ終えるまでの、比較と交換の回数を答えよう。",
+    "guide.bubble.final.next.review": "左が右より大きいときだけ、その 2 つを入れ替える。ほかの値は動かない。",
+    "guide.bubble.final.next.check": "黄色の枠の 2 つを比べて、必要なら入れ替える。その処理が終わった直後の配列を、左から順に選ぼう。",
+    "guide.bubble.final.stable.review": "同じ値は入れ替えないので、元の順序のまま並ぶ。",
+    "guide.bubble.final.stable.check": "小さい順に並べ終えたときの並びを、印も区別して、左から順に選ぼう。",
+    "guide.bubble.final.cost.review": "入れ替えが 1 つも無いパスがあれば、次のパスは行わない。整列済みなら、1 回目のパスだけで終わる。",
+    "guide.bubble.final.cost.check": "早期終了形が終わるまでの比較と交換の回数と、整列済みの入力での比較回数の増え方を答えよう。",
+    "guide.bubble.order.reversed.review": "数えた 2 つが逆。マスの数が比較、色の付いたマスの数が交換。",
+    "guide.bubble.variant.review": "もう一方の書き方の回数になっている。どのパスで終わるかを、書き方ごとに見比べよう。",
+    "guide.bubble.equals.review": "値の順は合っている。同じ値どうしは入れ替えないので、a が b より左に残る。",
+    "guide.bubble.values.review": "まず値を小さい順に並べる。同じ値の中では、元の順序（a、b）を保つ。",
+    "guide.bubble.unchanged.review": "左 > 右 なら、2 つの値が入れ替わる。交換の前と後を 1 歩ずつ見よう。",
+    "guide.bubble.anyway.review": "左が右以下なら、入れ替えない。比べただけでは、配列は変わらない。"
   },
   "variables": {
     "a": "並べ替える配列（int の配列）。関数の中で書き換えると、呼び出した側の配列が変わる。",
@@ -631,196 +637,161 @@
       "compare": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          3,
-          1,
-          2
-        ],
+        "input": [3, 1, 2],
         "eventKind": "Compare",
         "occurrence": 1
       },
       "swap": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          3,
-          1,
-          2
-        ],
+        "input": [3, 1, 2],
         "eventKind": "Swap",
         "occurrence": 1
       },
       "keep": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          1,
-          2,
-          3
-        ],
+        "input": [1, 2, 3],
         "eventKind": "Compare",
         "occurrence": 1
       },
       "pass": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          3,
-          1,
-          2
-        ],
+        "input": [3, 1, 2],
         "eventKind": "Fix",
         "occurrence": 1
       },
       "early": {
         "adapter": "bubble",
         "variant": "early",
-        "input": [
-          1,
-          2,
-          3,
-          4
-        ],
+        "input": [1, 2, 3, 4],
         "eventKind": "CheckSwapped",
         "occurrence": 1
       },
       "stable": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          2,
-          1,
-          2,
-          1
-        ],
+        "input": [2, 1, 2, 1],
         "eventKind": "Done",
         "occurrence": 1
       },
       "cost": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          4,
-          3,
-          2,
-          1
-        ],
+        "input": [4, 3, 2, 1],
         "eventKind": "Done",
         "occurrence": 1
       },
       "next-a": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          4,
-          1,
-          2
-        ],
+        "input": [7, 3, 9, 2],
         "eventKind": "Compare",
-        "occurrence": 1
+        "occurrence": 4
       },
       "next-b": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          1,
-          4,
-          2
-        ],
+        "input": [7, 3, 9, 2],
         "eventKind": "Compare",
-        "occurrence": 1
+        "occurrence": 5
       },
       "next-c": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          3,
-          2,
-          1
-        ],
+        "input": [6, 8, 1, 4],
         "eventKind": "Compare",
-        "occurrence": 1
+        "occurrence": 5
       },
       "next-d": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          2,
-          3,
-          1
-        ],
+        "input": [5, 9, 3, 7],
         "eventKind": "Compare",
-        "occurrence": 1
+        "occurrence": 5
       },
       "stable-a": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          5,
-          4,
-          5,
-          4
-        ],
+        "input": [5, 4, 5, 4],
         "eventKind": "Done",
         "occurrence": 1
       },
       "stable-b": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          7,
-          3,
-          3,
-          7
-        ],
+        "input": [7, 3, 3, 7],
         "eventKind": "Done",
         "occurrence": 1
       },
       "stable-c": {
         "adapter": "bubble",
         "variant": "basic",
-        "input": [
-          4,
-          8,
-          4,
-          8
-        ],
+        "input": [4, 8, 4, 8],
         "eventKind": "Done",
         "occurrence": 1
       },
       "cost-a": {
         "adapter": "bubble",
         "variant": "early",
-        "input": [
-          2,
-          4,
-          3,
-          8
-        ],
+        "input": [2, 4, 3, 8],
         "eventKind": "Done",
         "occurrence": 1
       },
       "cost-b": {
         "adapter": "bubble",
         "variant": "early",
-        "input": [
-          0,
-          -4,
-          -2,
-          2
-        ],
+        "input": [0, -4, -2, 2],
         "eventKind": "Done",
         "occurrence": 1
       },
       "cost-c": {
         "adapter": "bubble",
         "variant": "early",
-        "input": [
-          9,
-          7,
-          5,
-          3
-        ],
+        "input": [9, 7, 5, 3],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "next-review-swap": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [3, 1, 2],
+        "eventKind": "Swap",
+        "occurrence": 1
+      },
+      "next-review-keep": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [1, 3, 2],
+        "eventKind": "Compare",
+        "occurrence": 1
+      },
+      "stable-d": {
+        "adapter": "bubble",
+        "variant": "basic",
+        "input": [9, 1, 9, 1],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "cost-d": {
+        "adapter": "bubble",
+        "variant": "early",
+        "input": [6, 2, 9, 4],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "cost-early": {
+        "adapter": "bubble",
+        "variant": "early",
+        "input": [1, 2, 3, 4],
+        "eventKind": "Done",
+        "occurrence": 1
+      },
+      "cost-swaps": {
+        "adapter": "bubble",
+        "variant": "early",
+        "input": [3, 1, 2],
         "eventKind": "Done",
         "occurrence": 1
       }
@@ -878,7 +849,9 @@
         "seedPolicy": "scenario",
         "visibility": "guided",
         "recoveryRefs": {
-          "unknown": "bubble.early.review"
+          "unknown": "bubble.early.review",
+          "counts-reversed": "bubble.counts.reversed",
+          "other-variant": "bubble.counts.variant"
         }
       },
       "bubble.stable.predict": {
@@ -900,18 +873,22 @@
         "seedPolicy": "scenario",
         "visibility": "guided",
         "recoveryRefs": {
-          "unknown": "bubble.cost.review"
+          "unknown": "bubble.cost.review",
+          "counts-reversed": "bubble.counts.reversed",
+          "other-variant": "bubble.counts.variant"
         }
       },
       "bubble.final.next.check": {
-        "evaluatorId": "bubble.next",
-        "kindId": "guided-next",
+        "evaluatorId": "bubble.next-state",
+        "kindId": "guided-next-state",
         "questionGroupId": "bubble.final.next.check",
-        "inputFormat": "boolean",
+        "inputFormat": "integer-sequence",
         "seedPolicy": "distinct-equivalent",
         "visibility": "final",
         "recoveryRefs": {
-          "unknown": "bubble.final.next.review"
+          "unknown": "bubble.final.next.review",
+          "unchanged": "bubble.next.unchanged",
+          "swapped-anyway": "bubble.next.anyway"
         },
         "equivalentPoolRef": "next"
       },
@@ -923,19 +900,23 @@
         "seedPolicy": "distinct-equivalent",
         "visibility": "final",
         "recoveryRefs": {
-          "unknown": "bubble.final.stable.review"
+          "unknown": "bubble.final.stable.review",
+          "equals-flipped": "bubble.order.equals",
+          "not-sorted": "bubble.order.values"
         },
         "equivalentPoolRef": "origins"
       },
       "bubble.final.cost.check": {
-        "evaluatorId": "bubble.counts",
-        "kindId": "guided-counts",
+        "evaluatorId": "bubble.cost",
+        "kindId": "guided-cost",
         "questionGroupId": "bubble.final.cost.check",
-        "inputFormat": "integer-pair",
+        "inputFormat": "counts-and-order",
         "seedPolicy": "distinct-equivalent",
         "visibility": "final",
         "recoveryRefs": {
-          "unknown": "bubble.final.cost.review"
+          "unknown": "bubble.final.cost.review",
+          "counts-reversed": "bubble.counts.reversed",
+          "other-variant": "bubble.counts.variant"
         },
         "equivalentPoolRef": "counts"
       }
@@ -1014,8 +995,56 @@
         "waitFor": []
       },
       "bubble.final.cost.review": {
-        "scenarioRef": "early",
+        "scenarioRef": "cost-early",
         "explanationKey": "guide.bubble.final.cost.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.counts.reversed": {
+        "scenarioRef": "cost-swaps",
+        "explanationKey": "guide.bubble.order.reversed.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.counts.variant": {
+        "scenarioRef": "cost-early",
+        "explanationKey": "guide.bubble.variant.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.order.equals": {
+        "scenarioRef": "stable",
+        "explanationKey": "guide.bubble.equals.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.order.values": {
+        "scenarioRef": "stable",
+        "explanationKey": "guide.bubble.values.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.next.unchanged": {
+        "scenarioRef": "next-review-swap",
+        "explanationKey": "guide.bubble.unchanged.review",
+        "focusIds": [
+          "model"
+        ],
+        "waitFor": []
+      },
+      "bubble.next.anyway": {
+        "scenarioRef": "next-review-keep",
+        "explanationKey": "guide.bubble.anyway.review",
         "focusIds": [
           "model"
         ],
@@ -1024,7 +1053,7 @@
     },
     "equivalentPools": {
       "next": {
-        "generatorId": "bubble.next",
+        "generatorId": "bubble.next-state",
         "scenarioRefs": [
           "next-a",
           "next-b",
@@ -1037,15 +1066,17 @@
         "scenarioRefs": [
           "stable-a",
           "stable-b",
-          "stable-c"
+          "stable-c",
+          "stable-d"
         ]
       },
       "counts": {
-        "generatorId": "bubble.counts",
+        "generatorId": "bubble.cost",
         "scenarioRefs": [
           "cost-a",
           "cost-b",
-          "cost-c"
+          "cost-c",
+          "cost-d"
         ]
       }
     },
@@ -1173,7 +1204,7 @@
               "animation-completed"
             ],
             "operation": {
-              "type": "advance-to-target"
+              "type": "judge-to-target"
             }
           },
           {

@@ -46,6 +46,8 @@ namespace ILW.LearningUI.Guided
         private bool detailOpen;
         private LearningFrameToken? lastFrame;
         private GuidedChromeMeta chromeMeta = new GuidedChromeMeta(0, 0, 1f);
+        private readonly ScrollRect scroll;
+        private (string step, int phase, string recovery, bool free)? lastPlace;
 
         protected GuidedLessonPresenter(Transform parent, GuidedLessonCoordinator coordinator, bool blackboardStyle)
         {
@@ -130,6 +132,7 @@ namespace ILW.LearningUI.Guided
             if (!blackboardStyle) accent.rectTransform.SetAsFirstSibling();
 
             Model = modelContent;
+            scroll = area.GetComponentInParent<ScrollRect>();
 
             // 同期解説カード（黒板形式では上段に板書として配置、シミュレーター形式ではモデル直下に配置）
             var narPanel = UiKit.CreatePanel("SynchronizedNarration", area, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
@@ -187,6 +190,17 @@ namespace ILW.LearningUI.Guided
             if (frame == null) return;
             if (!lastFrame.HasValue || !lastFrame.Value.Equals(frame.Token)) { detailOpen = false; lastFrame = frame.Token; }
             var freeMode = state.Mode == LearningMode.FreeExperiment;
+            // 次の段階は先頭から見せる。同じ段階の中の描き直しでは、見ている位置を動かさない。
+            var place = (frame.StepId, frame.PhaseIndex, frame.RecoveryRef, freeMode);
+            if (!lastPlace.HasValue || !lastPlace.Value.Equals(place))
+            {
+                lastPlace = place;
+                if (scroll != null)
+                {
+                    scroll.StopMovement();
+                    scroll.verticalNormalizedPosition = 1f;
+                }
+            }
 
             // 標準進捗ヘッダーと進捗バー
             string stepPrefix = chromeMeta.StepNumber > 0 && chromeMeta.TotalSteps > 0
