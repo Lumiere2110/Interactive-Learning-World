@@ -220,6 +220,9 @@ namespace ILW.LearningUI.Guided
                 state.Mode == LearningMode.Exercise && (frame.PendingConditions & LearningCondition.AcceptedOperation) != 0 ?
                     "実験操作は授業モードで行ってください。" : WaitText(frame.PendingConditions);
 
+            // 小画面では、操作ガイドと同じ内容の行を省いて、図と問題の場所を広げる。
+            status.gameObject.SetActive(!UiKit.SmallScreen || state.IsPaused || state.Mode == LearningMode.Exercise);
+
             bool showNarration = !freeMode && !frame.HideAnswerAids && !string.IsNullOrEmpty(narration);
             UiKit.SetWrapped(shortText, showNarration ? narration : "");
             shortText.gameObject.SetActive(showNarration);
@@ -271,7 +274,9 @@ namespace ILW.LearningUI.Guided
                     : "いまやること：問題に回答して確定しましょう（迷ったらヒントも使えます）。";
             if ((c & LearningCondition.AnimationCompleted) != 0)
                 return "観察中：アニメーションの変化を確認しましょう（右上で再生速度を変更できます）。";
-            return "準備完了：結果を確認したら下の「次へ」を押しましょう。";
+            return state.Pacing == PacingMode.Auto
+                ? "自動進行中：まもなく次の段階へ進みます。じっくり見るときは「一時停止」を押しましょう。"
+                : "準備完了：結果を確認したら下の「次へ」を押しましょう。";
         }
 
         private static string PhaseTitle(LearningPhase phase)

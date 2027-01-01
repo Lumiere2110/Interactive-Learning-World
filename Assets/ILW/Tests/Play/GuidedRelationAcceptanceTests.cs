@@ -284,6 +284,88 @@ namespace ILW.Tests.Play
             Assert.AreEqual(LearningRunStatus.Finished, guide.State.Status);
         }
 
+        [UnityTest]
+        public IEnumerator 書きかけの選択は_前へ戻って履歴を見ても消えない()
+        {
+            Open();
+            Until("relation.identity", LearningPhase.Check);
+            Press("PropSelect_Symmetric");
+            Press("GuideBack");
+            Press("GuideNext");
+            StringAssert.Contains("[選択]", Find<Button>("PropSelect_Symmetric").GetComponentInChildren<Text>().text);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 同値類の問題は_要素の数だけ類を選べる()
+        {
+            Open();
+            Until("relation.classes", LearningPhase.Check);
+            Press("PartMode_eq");
+            var n = adapter.CurrentState.Result.Set.Size;
+            Assert.AreEqual(n, guide.GetComponentsInChildren<Button>().Count(b => b.name.StartsWith("PartElem_0_G")),
+                "全要素が別々の類になる関係も答えられる");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 追加が無い段階では_追加したと表示しない()
+        {
+            Open();
+            Until("relation.closure", LearningPhase.Act);
+            Press("ApplyOperation");
+            var steps = adapter.CurrentState.Result.TransitiveSteps;
+            var empty = 0;
+            for (var k = 0; k < 40; k++)
+            {
+                var summary = Find<Text>("ResultSummary");
+                var banner = Find<Text>("TwoHopText");
+                if (summary != null && summary.text.Contains("今回追加：なし"))
+                {
+                    empty++;
+                    if (banner != null) StringAssert.DoesNotContain("を追加", banner.text);
+                    Assert.IsFalse(guide.GetComponentsInChildren<Text>().Any(t => t.text == "⇒ (i,j) 追加"));
+                }
+                else if (banner != null) StringAssert.Contains("を追加", banner.text);
+                if (guide.State.Status == LearningRunStatus.Completed) break;
+                guide.Tick(0.4f);
+            }
+            Assert.Greater(empty, 0, "追加が無い段階が " + steps.Count(s => s.Added.Count == 0) + " 個ある");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 同値類の図で_頂点が重ならない([Values(false, true)] bool small)
+        {
+            Open(smallScreen: small);
+            Until("relation.classes", LearningPhase.Reveal);
+            var at = guide.GetComponentsInChildren<RectTransform>().Where(t => t.name.StartsWith("Vertex_")).ToArray();
+            Assert.Greater(at.Length, 1);
+            for (var i = 0; i < at.Length; i++)
+                for (var j = i + 1; j < at.Length; j++)
+                    Assert.Greater(Vector2.Distance(at[i].anchoredPosition, at[j].anchoredPosition), at[i].rect.width + 10f,
+                        at[i].name + " と " + at[j].name + " の間に矢印が見える");
+            yield return null;
+        }
+
+        private void Until(string step, LearningPhase phase)
+        {
+            for (var i = 0; i < 400; i++)
+            {
+                var s = guide.State;
+                if (s.Frame.StepId == step && s.Frame.Phase == phase && (phase != LearningPhase.Check || s.Question != null)) return;
+                var wait = s.Frame.PendingConditions;
+                if ((wait & LearningCondition.AcceptedOperation) != 0) Press("ApplyOperation");
+                else if ((wait & LearningCondition.AnimationCompleted) != 0) guide.Tick(0.4f);
+                else if ((wait & LearningCondition.PredictionSubmitted) != 0)
+                    guide.Receive(LearningFlowSignal.Prediction(s.Frame.Token, s.Question.InstanceId, true));
+                else if ((wait & LearningCondition.AnswerSubmitted) != 0)
+                    guide.Receive(LearningFlowSignal.Answer(s.Frame.Token, s.Question.InstanceId, true));
+                else Press("GuideNext");
+            }
+            Assert.Fail("着かない：" + step);
+        }
+
         private void SubmitPartitionForCurrent()
         {
             var res = adapter.CurrentState.Result;

@@ -117,6 +117,7 @@ namespace ILW.LearningUI.Guided
         public void Tick(float delta)
         {
             if (closed || flow == null || syncing) return;
+            RestoreFocus(); // 選択肢を押した教材が図を描き直したときも、強調を付け直す
             var state = flow.State;
             if (!string.IsNullOrEmpty(error) || state.IsPaused || state.Mode == LearningMode.FreeExperiment ||
                 state.Status == LearningRunStatus.Reviewing || state.Status == LearningRunStatus.Finished) return;
@@ -142,7 +143,7 @@ namespace ILW.LearningUI.Guided
             if (flow.Tick()) Refresh();
         }
 
-        // 演出の途中の描き直しで図ごと消えた強調を、描き直した図へ付け直す。
+        // 演出の途中や回答の途中の描き直しで図ごと消えた強調を、描き直した図へ付け直す。
         private void RestoreFocus()
         {
             var frame = flow.State.Frame;

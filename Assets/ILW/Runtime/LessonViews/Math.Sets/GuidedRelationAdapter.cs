@@ -41,11 +41,12 @@ namespace ILW.LessonViews.Math.Sets
         {
             bool board = c.State.Presentation == PresentationStyle.Blackboard;
             bool compact = UiKit.SmallScreen;
-            UiKit.Height(c.Model, UiKit.Pick(480f, 380f));
 
             var result = state.Result;
             bool check = c.Frame.Phase == LearningPhase.Check && !c.AllowsFreeOperation;
             if (mask || check) position = 0;
+            // 説明を出さない問題の間は図を詰め、回答欄が画面に入るようにする
+            UiKit.Height(c.Model, mask || check ? UiKit.Pick(300f, 212f) : UiKit.Pick(480f, 380f));
 
             var r = position > 0 && position <= result.TransitiveSteps.Count
                 ? result.TransitiveSteps[position - 1].After : result.Relation;
@@ -100,7 +101,9 @@ namespace ILW.LessonViews.Math.Sets
                         for (int sIdx = position - 2; sIdx >= 0 && activeTwoHop == null; sIdx--)
                         {
                             var prevPaths = GuidedRelationVisuals.ExtractWarshallPaths(result, sIdx);
-                            if (prevPaths.Count > 0) activeTwoHop = prevPaths[0];
+                            // 今回は追加が無いので、前の段階で加えた経路を「すでにある」として見せる
+                            if (prevPaths.Count > 0)
+                                activeTwoHop = new RelationTwoHopPath(prevPaths[0].Start, prevPaths[0].Via, prevPaths[0].End, true, false);
                         }
                     }
                     GuidedAnswerWidgets.FormulaChipBar(c.Model, "RelationFormulaBar", new[]
@@ -108,7 +111,7 @@ namespace ILW.LessonViews.Math.Sets
                         new GuidedFormulaTerm("via", "中継点 k=" + r.Carrier.LabelOf(wStep.Via), true),
                         new GuidedFormulaTerm("hop1", "(i,k)∈R", true),
                         new GuidedFormulaTerm("hop2", "(k,j)∈R", true),
-                        new GuidedFormulaTerm("shortcut", "⇒ (i,j) 追加", wPaths.Count > 0 || activeTwoHop != null)
+                        new GuidedFormulaTerm("shortcut", wPaths.Count > 0 ? "⇒ (i,j) 追加" : "今回の追加なし", wPaths.Count > 0)
                     }, focus, board);
                 }
                 else if (property.HasValue)
@@ -178,6 +181,7 @@ namespace ILW.LessonViews.Math.Sets
                         UiKit.SetSelected(button, true);
                     else if (property == RelationProperty.Reflexive && a == b && !mask && !check)
                         UiKit.SetButtonColor(button, new Color(0.24f, 0.28f, 0.36f, 1f));
+                    button.GetComponentInChildren<Text>().color = Readable(button.GetComponent<Image>().color);
                     focus["cell." + a + "." + b] = (RectTransform)button.transform;
                 }
             }
@@ -334,7 +338,7 @@ namespace ILW.LessonViews.Math.Sets
             for (int i = 0; i < cap; i++)
             {
                 var chip = UiKit.CreatePanel("PairChip_" + i, row, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, shown[i].bg);
-                var txt = UiKit.CreateText("PairChipText", chip.transform, shown[i].label, font, Color.white,
+                var txt = UiKit.CreateText("PairChipText", chip.transform, shown[i].label, font, Readable(shown[i].bg),
                     TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(3, 0), new Vector2(-3, 0));
                 txt.supportRichText = false;
                 txt.verticalOverflow = VerticalWrapMode.Overflow;
@@ -354,6 +358,10 @@ namespace ILW.LessonViews.Math.Sets
             if (id.Contains("transitive")) return RelationProperty.Transitive;
             return null;
         }
+
+        /// <summary>黄色や水色の上では、白い文字が読めないので濃い色にする。</summary>
+        private static Color Readable(Color background) =>
+            0.299f * background.r + 0.587f * background.g + 0.114f * background.b > 0.6f ? new Color(0.06f, 0.08f, 0.12f, 1f) : Color.white;
 
         private static Color EdgeColor(EdgeStyle style)
         {
@@ -376,6 +384,9 @@ namespace ILW.LessonViews.Math.Sets
             float extent = Mathf.Max(RelationGraphMapper.CircleRadius,
                 model.Nodes.Max(n => Mathf.Max(Mathf.Abs(n.Position.x), Mathf.Abs(n.Position.y))));
             var points = model.Nodes.Select(n => new Vector2(n.Position.x, n.Position.y) * radius / extent).ToArray();
+
+            if (eq != null && eq.IsEquivalence)
+                foreach (var cls in eq.Classes) Spread(points, cls.Elements.ToList(), nodeR * 2f + (compact ? 16f : 24f));
 
             var nodeSpecs = new List<RelationDiagramGraphic.NodeSpec>(points.Length);
             for (int i = 0; i < points.Length; i++)
@@ -474,6 +485,25 @@ namespace ILW.LessonViews.Math.Sets
                 txt.supportRichText = false;
                 txt.verticalOverflow = VerticalWrapMode.Overflow;
                 txt.raycastTarget = false;
+            }
+        }
+
+        // 同じ類の頂点が重なって間の矢印が隠れないよう、横向きに広げる。頂点どうしの間隔は gap 以上にする。
+        private static void Spread(Vector2[] points, List<int> elements, float gap)
+        {
+            if (elements.Count < 2) return;
+            var center = Vector2.zero;
+            foreach (var i in elements) center += points[i];
+            center /= elements.Count;
+            var nearest = float.MaxValue;
+            for (int i = 0; i < elements.Count; i++)
+                for (int j = i + 1; j < elements.Count; j++)
+                    nearest = Mathf.Min(nearest, Vector2.Distance(points[elements[i]], points[elements[j]]));
+            var scale = nearest < 0.01f ? 1f : Mathf.Max(1f, gap / nearest);
+            foreach (var i in elements)
+            {
+                var d = (points[i] - center) * scale;
+                points[i] = center + new Vector2(-d.y, d.x);
             }
         }
 
@@ -660,7 +690,7 @@ namespace ILW.LessonViews.Math.Sets
             GuidedAnswerWidgets.ChoiceGrid(c.Assessment, "PartMode", modeItems, 2);
 
             int n = r.Set.Size;
-            int maxGroups = System.Math.Min(n, 4);
+            int maxGroups = n; // 全要素が別々の類になる関係（相等など）も答えられるようにする
             if (mode == "eq")
             {
                 for (int i = 0; i < n; i++)

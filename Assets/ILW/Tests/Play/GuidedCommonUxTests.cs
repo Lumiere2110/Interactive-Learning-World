@@ -259,6 +259,34 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator 選択肢を押して図を描き直しても_強調の枠が残る([Values(false, true)] bool paused)
+        {
+            Open();
+            Press("PredChoice0"); Press("GuideNext"); Press("ApplyOperation");
+            guide.Tick(0.4f); guide.Tick(0.4f);
+            Press("GuideNext"); Press("GuideNext");
+            Assert.IsNotNull(Find<RectTransform>("GuideFocus_formula.termA"));
+            if (paused) Press("GuidePauseResume");
+            Press("PropToggle_A");
+            guide.Tick(0f);
+            Assert.IsNotNull(Find<RectTransform>("GuideFocus_formula.termA"));
+            StringAssert.Contains("[選択]", Find<Button>("PropToggle_A").GetComponentInChildren<Text>().text);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator 自動進行中は_次へを押すよう案内しない()
+        {
+            Open();
+            Press("PredChoice0");
+            StringAssert.Contains("「次へ」", Find<Text>("ActionGuideText").text);
+            Press("GuideAuto");
+            StringAssert.DoesNotContain("「次へ」", Find<Text>("ActionGuideText").text);
+            StringAssert.Contains("自動進行中", Find<Text>("ActionGuideText").text);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator 小画面モードと共通ステッパーがエラーなく動作する()
         {
             Open(smallScreen: true);

@@ -165,6 +165,83 @@ namespace ILW.Game
             yield return null;
         }
 
+        /// <summary>
+        /// 1 つの教材を最初から最後まで進め、全ステップの全段階を撮る（-ilw-autoshot-part guide-all）。
+        /// 各段階はシミュレーター形式、結果の段階は黒板形式でも撮る。後半のステップは自動進行で進める。
+        /// </summary>
+        private static IEnumerator Walk(string name, Func<string, Button> find, Func<string, IEnumerator> shot)
+        {
+            Open(find);
+            yield return Wait(0.3f);
+            if (Guide == null) { Debug.LogError("[ILW] AutoShot: ガイド授業を開けない " + name); yield break; }
+            Press("GuideSpeedFast");
+            var seen = new System.Collections.Generic.HashSet<string>();
+            var steps = new System.Collections.Generic.List<string>();
+            string last = null;
+            var auto = false;
+            var limit = Time.realtimeSinceStartup + 300f;
+            while (Guide.State.Status != LearningRunStatus.Finished && Time.realtimeSinceStartup < limit && Guide.Error == null)
+            {
+                var s = Guide.State;
+                var f = s.Frame;
+                if (!steps.Contains(f.StepId)) steps.Add(f.StepId);
+                if (!auto && steps.Count == 5) { auto = true; Press("GuideAuto"); }
+                var wait = f.PendingConditions;
+                var key = name + "_" + steps.Count.ToString("00") + "_" + f.PhaseIndex + "_" + f.Phase.ToString().ToLowerInvariant();
+                if (key != last && seen.Add(key))
+                {
+                    last = key;
+                    yield return Wait(0.1f);
+                    yield return shot(key);
+                    if (f.Phase == LearningPhase.Reveal)
+                    {
+                        Press("GuideBlackboard"); yield return Wait(0.1f);
+                        yield return shot(key + "_board");
+                        Press("GuideSimulator"); yield return Wait(0.1f);
+                    }
+                    continue; // 撮る間に自動進行で進んでいることがある
+                }
+                if ((wait & LearningCondition.AcceptedOperation) != 0)
+                {
+                    if (Find("ApplyOperation") != null) Press("ApplyOperation");
+                    else
+                    {
+                        var before = f.Token;
+                        Press("JudgeChoice0"); yield return Wait(0.1f);
+                        if (Guide.State.Frame.Token.Equals(before)) Press("JudgeChoice1");
+                    }
+                }
+                else if ((wait & (LearningCondition.PredictionSubmitted | LearningCondition.AnswerSubmitted)) != 0 && s.Question != null) Answer(true);
+                else if (s.Status == LearningRunStatus.Completed && s.Pacing == PacingMode.Manual) Press("GuideNext");
+                yield return Wait(0.05f);
+            }
+            yield return Wait(0.2f);
+            yield return shot(name + "_end");
+            if (Guide.State.Status != LearningRunStatus.Finished || Guide.Error != null)
+                Debug.LogError("[ILW] AutoShot: " + name + " を最後まで進められない " + Guide.State.Frame.StepId + " " + Guide.Error);
+            else Debug.Log("[ILW] AutoShot: ガイドの全ステップ " + name + " " + steps.Count);
+            Guide.RequestClose();
+            yield return Wait(0.2f);
+        }
+
+        public static IEnumerator WalkLesson(GameBootstrap game, string id, string name, Func<string, IEnumerator> shot)
+        {
+            game.OpenLesson(LessonId.Parse(id));
+            yield return Wait(0.4f);
+            yield return Walk(name, game.LessonPanel.FindButton, shot);
+            game.CloseLesson();
+            yield return null;
+        }
+
+        public static IEnumerator WalkBubble(GameBootstrap lab, Func<string, IEnumerator> shot)
+        {
+            lab.OpenAlgorithm(LessonId.Parse("info.sort.bubble"));
+            yield return Wait(0.4f);
+            yield return Walk("bubble", lab.AlgoPanel.FindButton, shot);
+            lab.CloseLesson();
+            yield return null;
+        }
+
         public static IEnumerator Other(GameBootstrap game, string id, string name, Func<string, IEnumerator> shot)
         {
             game.OpenLesson(LessonId.Parse(id));
