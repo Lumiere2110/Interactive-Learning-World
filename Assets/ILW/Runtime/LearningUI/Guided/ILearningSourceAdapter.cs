@@ -26,6 +26,12 @@ namespace ILW.LearningUI.Guided
         bool TryRestore(LearningSourcePosition position, out string reason);
     }
 
+    /// <summary>演出中に図を描き直す教材が、描き直した後の強調対象を渡す。</summary>
+    public interface ILearningFocusSource
+    {
+        IReadOnlyDictionary<string, RectTransform> FocusTargets { get; }
+    }
+
     public sealed class LearningRenderContext
     {
         internal LearningRenderContext(LearningRunState state, RectTransform model, RectTransform operations,

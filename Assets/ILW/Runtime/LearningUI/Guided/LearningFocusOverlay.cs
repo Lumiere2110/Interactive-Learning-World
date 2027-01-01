@@ -33,6 +33,16 @@ namespace ILW.LearningUI.Guided
             var image = UiKit.CreatePanel(name, root, min, max, offsetMin, offsetMax, UiKit.WarningColor);
             image.raycastTarget = false;
         }
+        /// <summary>目印を付けた図が描き直され、目印ごと消えたか。</summary>
+        public bool Lost
+        {
+            get
+            {
+                foreach (var mark in marks) if (mark == null || !mark.activeInHierarchy) return true;
+                return false;
+            }
+        }
+
         public void Clear()
         {
             foreach (var mark in marks)

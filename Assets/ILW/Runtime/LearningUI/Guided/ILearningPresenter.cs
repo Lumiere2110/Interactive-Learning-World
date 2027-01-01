@@ -24,6 +24,8 @@ namespace ILW.LearningUI.Guided
         private string detailValue;
         private bool detailOpen;
         private LearningFrameToken? lastFrame;
+        private readonly ScrollRect scroll;
+        private (string step, int phase, string recovery, bool free)? lastPlace;
 
         protected GuidedLessonPresenter(Transform parent, GuidedLessonCoordinator coordinator, bool blackboardStyle)
         {
@@ -51,6 +53,7 @@ namespace ILW.LearningUI.Guided
                 blackboardStyle ? new Color(0.05f, 0.22f, 0.19f) : new Color(0.10f, 0.15f, 0.22f));
             UiKit.Height(modelPanel, UiKit.Pick(360f, 240f));
             Model = modelPanel.rectTransform;
+            scroll = area.GetComponentInParent<ScrollRect>();
             UiKit.MakeColumn(Model, 5f, 10);
             var explanation = UiKit.PlainColumn(area, "SynchronizedNarration", 5f);
             if (blackboardStyle) explanation.SetAsFirstSibling();
@@ -86,6 +89,14 @@ namespace ILW.LearningUI.Guided
             if (frame == null) return;
             if (!lastFrame.HasValue || !lastFrame.Value.Equals(frame.Token)) { detailOpen = false; lastFrame = frame.Token; }
             var freeMode = state.Mode == LearningMode.FreeExperiment;
+            // 次の段階は先頭から見せる。同じ段階の中の描き直しでは、見ている位置を動かさない。
+            var place = (frame.StepId, frame.PhaseIndex, frame.RecoveryRef, freeMode);
+            if (!lastPlace.HasValue || !lastPlace.Value.Equals(place))
+            {
+                lastPlace = place;
+                scroll.StopMovement();
+                scroll.verticalNormalizedPosition = 1f;
+            }
             heading.text = freeMode ? "自由実験" : PhaseTitle(frame.Phase);
             status.text = freeMode ? "自由に操作できます。授業に戻るときは状態を確認します。" :
                 state.Status == LearningRunStatus.Finished ? "学習完了" :

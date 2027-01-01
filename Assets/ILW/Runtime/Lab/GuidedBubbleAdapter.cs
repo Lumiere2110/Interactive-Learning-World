@@ -21,7 +21,6 @@ namespace ILW.Lab.Runtime
         private readonly GuidedBubbleSource bubble;
         private readonly GuidedBubbleBoard board;
         private LearningRenderContext drawn;
-        private (string step, int phase, string recovery)? scrolled;
         private bool modelOnly;
 
         // 入れ替えの動き
@@ -95,13 +94,6 @@ namespace ILW.Lab.Runtime
         {
             drawn = c;
             var s = state.Scenario; var f = c.Frame; var free = c.AllowsFreeOperation;
-            if (!scrolled.HasValue || !scrolled.Value.Equals((f.StepId, f.PhaseIndex, f.RecoveryRef)))
-            {
-                // 段階が変わったら、図が見えるように上から表示する
-                scrolled = (f.StepId, f.PhaseIndex, f.RecoveryRef);
-                var scroll = c.Model.GetComponentInParent<UnityEngine.UI.ScrollRect>();
-                if (scroll != null) scroll.verticalNormalizedPosition = 1f;
-            }
             var a = f.AssessmentRef == null ? null : Source.Definition.Assessments[f.AssessmentRef];
             if (!free) freeJudge = null;
             // 確認問題に答える前は、結果の図を見せない
@@ -289,8 +281,7 @@ namespace ILW.Lab.Runtime
             {
                 if (!IsDrawn(c)) return;
                 // 原因が 1 つに決まる誤答だけ、原因に合った復習へ進む
-                if (correct || mistake == null || c.Frame.Phase == LearningPhase.Predict) submit(correct);
-                else c.Emit(LearningFlowSignal.Answer(c.Frame.Token, id, false, mistake));
+                Submit(c, correct, correct || c.Frame.Phase == LearningPhase.Predict ? null : mistake);
             }
             var area = UiKit.PlainColumn(c.Assessment, "AnswerArea", 6f);
             switch (a.EvaluatorId)
