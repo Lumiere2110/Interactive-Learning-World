@@ -20,7 +20,7 @@ namespace ILW.LearningUI.Guided
         private readonly Queue<LearningFlowSignal> queued = new Queue<LearningFlowSignal>();
         private PresentationStyle currentStyle;
         private (Guid run, string step, int phase, string recovery)? entered;
-        private bool syncing, closed, detailFailure, autoReady, interruptedFinalNotSaved;
+        private bool syncing, closed, detailFailure, autoReady, interruptedFinalNotSaved, closeWarned;
         private bool queuedRefresh;
         private float autoElapsed;
         private string error;
@@ -80,16 +80,19 @@ namespace ILW.LearningUI.Guided
             {
                 if (flow.Back()) interruptedFinalNotSaved = true;
             }
-            if (interruptedFinalNotSaved)
+            // 中断を保存できなくても、次に開いたときは未提出の最終問題を必ず失効させる（Create）。
+            // 1 回目は知らせ、もう一度押されたら閉じる。画面から出られない状態にはしない。
+            if (interruptedFinalNotSaved && !closeWarned)
             {
+                closeWarned = true;
                 try
                 {
                     if (!adapter.Position.Equals(flow.State.LiveSource) ||
                         !progress.Journal.SaveCheckpoint(flow.Checkpoint(checkpointSource.InputFingerprint, phasePrepared: false)))
-                    { Fail("最終問題の中断状態を安全に保存できません。通常画面へ戻ることを停止します。"); PaintChrome(); return; }
-                    interruptedFinalNotSaved = false;
+                    { Fail("最終問題の中断を保存できません。もう一度「閉じる」を押すと、保存せずに閉じます。"); PaintChrome(); return; }
+                    interruptedFinalNotSaved = closeWarned = false;
                 }
-                catch (Exception e) { Fail("最終問題の中断を保存できません：" + e.Message); PaintChrome(); return; }
+                catch (Exception e) { Fail("最終問題の中断を保存できません。もう一度「閉じる」を押すと、保存せずに閉じます：" + e.Message); PaintChrome(); return; }
             }
             closed = true;
             gameObject.SetActive(false);
@@ -116,7 +119,11 @@ namespace ILW.LearningUI.Guided
             if ((state.Frame.PendingConditions & LearningCondition.AnimationCompleted) != 0 &&
                 (state.Frame.PendingConditions & LearningCondition.AcceptedOperation) == 0)
             {
-                try { adapter.TickAnimation(Mathf.Max(0, delta)); }
+                try
+                {
+                    adapter.TickAnimation(Mathf.Max(0, delta));
+                    RestoreFocus();
+                }
                 catch (Exception e) { Fail("演出を再生できません：" + e.Message); PaintChrome(); }
                 // 完了通知が来たフレームで次へ飛ばさない。
                 return;
@@ -128,6 +135,16 @@ namespace ILW.LearningUI.Guided
             if (autoElapsed < AutoDelay) return;
             autoReady = false; autoElapsed = 0;
             if (flow.Tick()) Refresh();
+        }
+
+        // 演出の途中の描き直しで図ごと消えた強調を、描き直した図へ付け直す。
+        private void RestoreFocus()
+        {
+            var frame = flow.State.Frame;
+            if (error != null || flow.State.Mode != LearningMode.Guided || frame.HideAnswerAids || !focus.Lost ||
+                !(adapter is ILearningFocusSource source)) return;
+            if (!focus.Show(frame.FocusIds, source.FocusTargets, out var missing))
+            { Fail("強調する対象を解決できません：" + missing); PaintChrome(); }
         }
 
         public void SetPresentation(PresentationStyle style)
@@ -311,7 +328,7 @@ namespace ILW.LearningUI.Guided
             {
                 if (!progress.Journal.SaveCheckpoint(flow.Checkpoint(checkpointSource.InputFingerprint)))
                 { Fail(progress.Journal.Error ?? "ガイドの学習状態を保存できません。"); PaintChrome(); }
-                else interruptedFinalNotSaved = false;
+                else interruptedFinalNotSaved = closeWarned = false;
             }
             catch (Exception e) { Fail("ガイドの保存状態が不正：" + e.Message); PaintChrome(); }
         }
