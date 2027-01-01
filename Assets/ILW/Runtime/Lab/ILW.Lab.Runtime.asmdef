@@ -12,7 +12,8 @@
         "ILW.Study",
         "ILW.Visualization",
         "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "ILW.Learning.Core"
     ],
     "autoReferenced": true,
     "noEngineReferences": false

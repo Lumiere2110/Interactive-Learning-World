@@ -5,6 +5,7 @@ using System.Text;
 using ILW.Assessment;
 using ILW.Learning.Core;
 using ILW.LearningUI;
+using ILW.LearningUI.Guided;
 using ILW.Lessons.Math.Sets;
 using ILW.Models.Math.Sets;
 using ILW.Visualization.Audio;
@@ -21,7 +22,7 @@ namespace ILW.LessonViews.Math.Sets
     /// 中央：3D の図。計算も採点もしない（解説・正誤は教材が返したものを表示するだけ）。
     /// </summary>
     [LessonView(BinaryRelationLesson.IdText)]
-    public sealed class BinaryRelationView : ILessonView
+    public sealed class BinaryRelationView : ILessonView, IPilotLessonView
     {
         private static readonly Color CellOn = new Color(0.25f, 0.48f, 0.85f);
         private static readonly Color CellOff = new Color(0.14f, 0.18f, 0.24f);
@@ -79,6 +80,9 @@ namespace ILW.LessonViews.Math.Sets
         /// <summary>解答の関係行列（複製）。</summary>
         public bool[,] AnswerMatrix => exercises.Marks;
         public Button ExerciseCell(int row, int column) => exercises.Cell(row, column);
+
+        public IPilotCheckpointAdapter CreatePilotAdapter() =>
+            new GuidedRelationAdapter(GuidedRelationContent.Parse(context.Definition.GuidedLearning));
 
         public void Build(LessonViewContext ctx)
         {

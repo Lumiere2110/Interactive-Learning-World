@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using ILW.Learning.Core.Guided;
+using ILW.Save;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ILW.LearningUI.Guided
+{
+    public interface IPilotCheckpointAdapter : ILearningSourceAdapter, ILearningCheckpointSource
+    {
+        bool TryLoadCheckpoint(LearningCheckpoint checkpoint);
+    }
+
+    /// <summary>共通の入出力、イベント発行、論理再生。教材の計算と採点はPure側に委譲する。</summary>
+    public abstract class GuidedPilotAdapter<TScenario,TState> : IPilotCheckpointAdapter
+        where TScenario:class where TState:class
+    {
+        protected readonly GuidedPilotSource<TScenario,TState> Source;
+        private LearningPhaseDefinition phase;
+        private LearningRenderContext context;
+        private LearningFrameToken? animationToken;
+        private LearningSourcePosition animationStart, animationEnd;
+        private TState animationBefore, animationAfter;
+        private int visualPosition, targetPosition;
+        private float elapsed;
+        private bool paused, disposed;
+        private string hint;
+        private int hintNumber;
+        protected GuidedPilotAdapter(GuidedPilotSource<TScenario,TState> source) { Source=source; }
+        public LearningSourcePosition Position=>Source.Position;
+        public string InputFingerprint=>Source.InputFingerprint;
+        public bool TryLoadCheckpoint(LearningCheckpoint checkpoint)
+        {
+            if (!Source.TryLoadCheckpoint(checkpoint)) return false;
+            var step=Source.Definition.StepsById[checkpoint.StepId];
+            phase=checkpoint.RecoveryRef==null?step.Phases[checkpoint.PhaseIndex]:Source.Definition.Recoveries[checkpoint.RecoveryRef].Phase;
+            hintNumber=checkpoint.HintNumber; hint=null;
+            return true;
+        }
+
+        public bool TryEnterPhase(LearningFrame frame,LearningPhaseDefinition definition,out string reason)
+        {
+            if(!Source.TryPrepare(frame,definition,out reason))return false;
+            phase=definition; hint=null; hintNumber=0; animationToken=null;
+            return true;
+        }
+        public IDictionary<string,string> NarrationArguments(LearningFrame frame)=>new Dictionary<string,string>();
+        public bool TryRestore(LearningSourcePosition position,out string reason)
+        {
+            bool ok=Source.TryRestore(position);
+            reason=ok?null:"元の教材状態を復元できません。";
+            animationToken=null;
+            return ok;
+        }
+        protected static Text Label(Transform root,string name,string value,int size=20)
+        {
+            var label=UiKit.Label(root,name,value,size,UiKit.TextColor);
+            label.supportRichText=false;
+            return label;
+        }
+        protected static void Clear(Transform root)
+        {
+            for(int i=root.childCount-1;i>=0;i--)
+            {
+                var child=root.GetChild(i).gameObject;
+                child.SetActive(false); UnityEngine.Object.Destroy(child);
+            }
+        }
+        private bool Live(LearningRenderContext c)=>!disposed && context!=null && context.Frame.Token.Equals(c.Frame.Token);
+        protected abstract void DrawModel(LearningRenderContext c,TState state,int position,bool mask,Dictionary<string,RectTransform> focus);
+        protected abstract void DrawFreeControls(LearningRenderContext c);
+        protected abstract string OperationLabel(LearningPhaseDefinition definition,TState state);
+        protected abstract void DrawQuestion(LearningRenderContext c,TState state,GuidedAssessmentDefinition assessment,Action<bool> submit);
+        protected abstract string Hint(GuidedAssessmentDefinition assessment);
+        protected virtual void AnimationStarted(TState state,int from,int to) {}
+        protected virtual int AdvanceVisual(int from,int to)=>from<to?from+1:to;
+
+        public LearningProjection Render(LearningRenderContext c)
+        {
+            if(disposed) throw new ObjectDisposedException(GetType().Name);
+            context=c;
+            Clear(c.Model);Clear(c.Operations);Clear(c.Assessment);
+            var free=c.AllowsFreeOperation;
+            var frame=c.Frame;
+            var state=Source.Current;
+            if(!free && frame.IsReviewing && !Source.TryAt(frame.After,out state))
+                throw new InvalidOperationException("履歴の教材状態がありません。");
+            bool mask=!free && (frame.HideAnswerAids || (frame.Phase==LearningPhase.Predict &&
+                (frame.PendingConditions & LearningCondition.PredictionSubmitted)!=0));
+            var focus=new Dictionary<string,RectTransform>(StringComparer.Ordinal) { ["model"]=c.Model };
+            bool animating=!free && !c.ReadOnly && (frame.PendingConditions & LearningCondition.AnimationCompleted)!=0 &&
+                (frame.PendingConditions & LearningCondition.AcceptedOperation)==0;
+            if(animating)
+            {
+                if(!animationToken.HasValue || !animationToken.Value.Equals(frame.Token))
+                {
+                    bool sameAnimation=animationToken.HasValue && animationStart.Equals(frame.Before) && animationEnd.Equals(frame.After);
+                    animationToken=frame.Token;
+                    if(!sameAnimation)
+                    {
+                    animationStart=frame.Before;animationEnd=frame.After;elapsed=0f;animationAfter=state;
+                    // 保存復元直後は開始位置==終了位置。確定した結果を描画してから通知する。
+                    if(!Source.TryAt(frame.Before,out animationBefore))animationBefore=state;
+                    visualPosition=frame.Before.Position; targetPosition=frame.After.Position;
+                    AnimationStarted(state,visualPosition,targetPosition);
+                    }
+                }
+                DrawModel(c,visualPosition==targetPosition?animationAfter:animationBefore,visualPosition,mask,focus);
+            }
+            else
+            {
+                animationToken=null;
+                DrawModel(c,state,free?Source.Position.Position:frame.After.Position,mask,focus);
+            }
+            if(free) DrawFreeControls(c);
+            else if(c.AllowsGuidedOperation && phase?.Operation!=null)
+            {
+                var operationError=Label(c.Operations,"OperationError","");
+                UiKit.Button(UiKit.Row(c.Operations,"GuidedOperation",44),"ApplyOperation",OperationLabel(phase,state),()=>
+                {
+                    if(!Live(c))return;
+                    if(!Source.TryOperate(frame,phase,out var reason))
+                        UiKit.SetWrapped(operationError,reason??"この操作は受理できません。");
+                    else c.Emit(LearningFlowSignal.OperationAccepted(frame.Token,Source.Position));
+                },20);
+            }
+
+            if(c.AllowsAnswer && (frame.PendingConditions & LearningCondition.AcceptedOperation)==0)
+            {
+                if(c.State.Question==null)
+                    c.Emit(LearningFlowSignal.QuestionReady(frame.Token,Source.NewQuestion(frame)));
+                else
+                {
+                    var assessment=Source.Definition.Assessments[frame.AssessmentRef];
+                    DrawQuestion(c,state,assessment,correct=>
+                    {
+                        if(!Live(c))return;
+                        var id=c.State.Question.InstanceId;
+                        c.Emit(frame.Phase==LearningPhase.Predict?LearningFlowSignal.Prediction(frame.Token,id,correct):
+                            LearningFlowSignal.Answer(frame.Token,id,correct));
+                    });
+                    if(!frame.HideAnswerAids)
+                    {
+                        if(hintNumber>0)Label(c.Assessment,"HintText",hint??Hint(assessment));
+                        if(hintNumber==0)
+                            UiKit.Button(UiKit.Row(c.Assessment,"HintRow",40),"Hint","ヒント",()=>
+                            {
+                                if(!Live(c))return;
+                                hint=Hint(assessment);hintNumber=1;
+                                c.Emit(LearningFlowSignal.HintShown(frame.Token,1));
+                            },18);
+                    }
+                }
+            }
+            if(!free && !c.ReadOnly && frame.Phase==LearningPhase.Check && c.State.Status==LearningRunStatus.Completed &&
+                c.State.Assessment?.EventuallyCorrect==true)
+                Label(c.Assessment,"CheckFeedback",c.State.Assessment.FirstTryCorrect==true?"正解です。":"再挑戦で正解しました。");
+            if(!free && !c.ReadOnly && frame.Phase==LearningPhase.Reveal)
+            {
+                foreach(var result in frame.VerifiedPredictions)
+                    Label(c.Assessment,"PredictionFeedback",result.Value?"予測と計算結果は一致しました。":"予測と計算結果が異なりました。表示された実験結果を確認しましょう。");
+                var step=Source.Definition.StepsById[frame.StepId];
+                foreach(var p in step.Phases)
+                {
+                    if(p.Phase!=LearningPhase.Predict || p.AssessmentRef==null)continue;
+                    var a=Source.Definition.Assessments[p.AssessmentRef];
+                    c.PredictionVerified(new LearningAssessmentKey(Source.Definition.Id,frame.RunId,frame.StepId,a.QuestionGroupId,p.Phase));
+                }
+            }
+            return new LearningProjection(focus,frame.HideAnswerAids && !free);
+        }
+        protected void FreeChange(LearningRenderContext c,Action change)
+        {
+            if(!Live(c)||!c.AllowsFreeOperation)return;
+            change();Render(c);
+        }
+
+        public void TickAnimation(float deltaTime)
+        {
+            if(disposed||paused||!animationToken.HasValue||context==null)return;
+            elapsed+=deltaTime;
+            if(elapsed<0.35f)return;
+            elapsed=0f;
+            if(visualPosition!=targetPosition)visualPosition=AdvanceVisual(visualPosition,targetPosition);
+            // 即時操作（位置が同じ）の場合も、受理後のモデルを描画したことが完了条件。
+            Clear(context.Model);
+            bool mask=context.Frame.HideAnswerAids || (context.Frame.Phase==LearningPhase.Predict &&
+                (context.Frame.PendingConditions & LearningCondition.PredictionSubmitted)!=0);
+            DrawModel(context,animationAfter,visualPosition,mask,new Dictionary<string,RectTransform>());
+            if(visualPosition==targetPosition)
+            {
+                var token=animationToken.Value;animationToken=null;
+                context.Emit(LearningFlowSignal.AnimationCompleted(token));
+            }
+        }
+        public void SetAnimationPaused(bool value)=>paused=value;
+        public void Dispose(){disposed=true;context=null;animationToken=null;}
+
+        protected static void Choices(Transform parent,string name,IEnumerable<(string label,Action act)> choices)
+        {
+            var row=UiKit.Row(parent,name,44);
+            int i=0;
+            foreach(var choice in choices)UiKit.Button(row,name+(i++),choice.label,choice.act,19);
+        }
+        // 入力が空・不正なら採点しない。解析結果は各教材のPure採点器へ渡す。
+        protected static void Input(Transform parent,string caption,Func<string,bool?> grade,Action<bool> submit,string buttonLabel="回答を確定")
+        {
+            Label(parent,"QuestionPrompt",caption);
+            var panel=UiKit.CreatePanel("AnswerInput",parent,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,UiKit.ButtonColor);
+            UiKit.Height(panel,46);
+            var field=panel.gameObject.AddComponent<InputField>();
+            var text=UiKit.CreateText("InputText",panel.transform,"",20,UiKit.TextColor,TextAnchor.MiddleLeft,
+                Vector2.zero,Vector2.one,new Vector2(10,4),new Vector2(-10,-4));
+            text.supportRichText=false;
+            field.textComponent=text;field.targetGraphic=panel;field.lineType=InputField.LineType.SingleLine;
+            var error=Label(parent,"InputError","");
+            UiKit.Button(UiKit.Row(parent,"SubmitRow",44),"SubmitAnswer",buttonLabel,()=>
+            {
+                var result=string.IsNullOrWhiteSpace(field.text)?(bool?)null:grade(field.text.Trim());
+                if(!result.HasValue){UiKit.SetWrapped(error,"入力形式を確認してください。まだ採点していません。");return;}
+                submit(result.Value);
+            },20);
+        }
+    }
+}

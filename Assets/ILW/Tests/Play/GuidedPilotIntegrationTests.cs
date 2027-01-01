@@ -1,0 +1,166 @@
+using System;
+using System.Collections;
+using System.Linq;
+using ILW.Game;
+using ILW.Lab.Content;
+using ILW.Lab.Runtime;
+using ILW.Learning.Core;
+using ILW.Learning.Core.Data;
+using ILW.Learning.Core.Guided;
+using ILW.LearningUI;
+using ILW.LearningUI.Guided;
+using ILW.Lessons.Math.Sets;
+using ILW.LessonViews.Math.Sets;
+using ILW.Lessons.Physics.Electrostatics;
+using ILW.LessonViews.Physics.Electrostatics;
+using ILW.Save;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace ILW.Tests.Play
+{
+    // 実教材Adapterの表示・論理同期の通過試験。採点の正答内容はPure全ステップ試験で検証する。
+    public sealed class GuidedPilotIntegrationTests
+    {
+        private GuidedLessonCoordinator guide;
+        private MemoryGuidedProgressStore store;
+        private bool oldSmall;
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            oldSmall=UiKit.SmallScreen;UiKit.SmallScreen=false;store=new MemoryGuidedProgressStore();
+            GuidedPilotHost.StoreFactory=()=>store;
+            yield return null;
+        }
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            if(guide!=null) UnityEngine.Object.Destroy(guide.gameObject);
+            GuidedPilotHost.StoreFactory=null;UiKit.SmallScreen=oldSmall;
+            yield return null;
+        }
+
+        private T Find<T>(string name) where T:Component=>guide.GetComponentsInChildren<T>().FirstOrDefault(x=>x.name==name);
+        private void Press(string name)
+        {
+            var button=Find<Button>(name);
+            Assert.IsNotNull(button,name);
+            Assert.IsTrue(button.interactable,name);
+            button.onClick.Invoke();
+            Assert.IsNull(guide.Error,guide.Error);
+        }
+        private static LessonDefinition Lesson(string id)
+        {
+            var asset=Resources.Load<TextAsset>("Lessons/"+id);
+            Assert.IsNotNull(asset,id);
+            return LessonDefinitionParser.Parse(asset.text,id);
+        }
+        private void Open(int index)
+        {
+            if(index==0)
+            {
+                var d=Lesson(BinaryRelationLesson.IdText);
+                guide=GuidedPilotHost.Open(d.GuidedLearning,d.Texts,new GuidedRelationAdapter(GuidedRelationContent.Parse(d.GuidedLearning)),new UnsavedExerciseProgress(),false);
+            }
+            else if(index==1)
+            {
+                var asset=Resources.Load<TextAsset>("Lab/Algorithms/info.sort.bubble/content");
+                Assert.IsNotNull(asset);
+                var d=AlgorithmContent.Parse(asset.text,"info.sort.bubble/content.json",null,null);
+                guide=GuidedPilotHost.Open(d.GuidedLearning,d.Texts,new GuidedBubbleAdapter(d,f=>GameBootstrap.LoadLabCode(d.Id,f)),new UnsavedExerciseProgress(),false);
+            }
+            else
+            {
+                var d=Lesson(CoulombLesson.IdText);
+                guide=GuidedPilotHost.Open(d.GuidedLearning,d.Texts,new GuidedCoulombAdapter(GuidedCoulombContent.Parse(d)),new UnsavedExerciseProgress(),false);
+            }
+            Assert.IsNull(guide.Error,guide.Error);
+        }
+
+        private void ReachFirstFinal()
+        {
+            for(int i=0;i<300;i++)
+            {
+                Assert.IsNull(guide.Error,guide.Error);
+                var s=guide.State;
+                if(s.Frame.HideAnswerAids && s.Status==LearningRunStatus.AwaitingCondition)
+                    return;
+                if((s.Frame.PendingConditions&LearningCondition.AcceptedOperation)!=0){Press("ApplyOperation");continue;}
+                if((s.Frame.PendingConditions&LearningCondition.AnimationCompleted)!=0){guide.Tick(1);continue;}
+                if(s.Question!=null && (s.Frame.PendingConditions&(LearningCondition.PredictionSubmitted|LearningCondition.AnswerSubmitted))!=0)
+                {
+                    // 描画・通知の試験では回答内容を注入。各教材の採点器・入力値はPureテストで別途検証。
+                    guide.Receive(s.Frame.Phase==LearningPhase.Predict?
+                        LearningFlowSignal.Prediction(s.Frame.Token,s.Question.InstanceId,true):
+                        LearningFlowSignal.Answer(s.Frame.Token,s.Question.InstanceId,true));
+                    continue;
+                }
+                if(s.Status==LearningRunStatus.Completed){Press("GuideNext");continue;}
+                Assert.Fail("予期しない状態："+s.Frame.StepId+" "+s.Status);
+            }
+            Assert.Fail("最終確認に到達できない");
+        }
+
+        [UnityTest]
+        public IEnumerator ThreeRealAdaptersSwitchAndResumeWithoutAnswerLeak()
+        {
+            for(int i=0;i<3;i++)
+            {
+                Open(i);
+                ReachFirstFinal();
+                var token=guide.State.Frame.Token;
+                var question=guide.State.Question;
+                Assert.IsNotNull(question);
+                Assert.IsNull(Find<Text>("ResultSummary"));
+                Assert.IsNull(Find<Text>("Counters"));
+                Assert.IsNull(Find<Text>("CodeLine"));
+                Assert.IsNull(Find<Text>("Force"));
+                Assert.IsNull(Find<Text>("Ratio"));
+                Assert.IsNull(Find<Button>("Hint"));
+                Assert.IsFalse(guide.GetComponentsInChildren<RectTransform>().Any(t=>t.name.StartsWith("GuideFocus_")));
+                Assert.IsNotNull(Find<Text>(i==0?"SetLabels":i==1?"Variant":"AfterSetting"));
+                Press("GuideBlackboard");
+                Assert.AreEqual(question.InstanceId,guide.State.Question.InstanceId);
+                Assert.IsFalse(token.Equals(guide.State.Frame.Token));
+                Assert.IsNull(Find<Button>("Hint"));
+                guide.RequestClose();
+                yield return null;
+                Open(i);
+                Assert.AreEqual(LearningPhase.Remedy,guide.State.Frame.Phase);
+                Assert.AreEqual(LearningRunStatus.AwaitingRetry,guide.State.Status);
+                Assert.IsTrue(guide.State.IsPaused);
+                Press("GuideRetry");
+                Assert.IsNotNull(guide.State.Question);
+                Assert.AreNotEqual(question.Fingerprint,guide.State.Question.Fingerprint);
+                guide.RequestClose();
+                yield return null;
+            }
+            Assert.AreEqual(3,store.Load().Lessons.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator RelationMatrixFreeEditRestoresActualSourceAndEmptyAnswerDoesNotGrade()
+        {
+            Open(0);
+            var original=guide.State.LiveSource;
+            Press("GuideFreeMode");
+            Press("Cell_0_1");
+            guide.SetMode(LearningMode.Guided);
+            Assert.AreEqual(LearningMode.FreeExperiment,guide.State.Mode);
+            Press("GuideRestore");
+            Assert.Greater(guide.State.LiveSource.Revision,original.Revision);
+            if(guide.State.IsPaused)Press("GuidePauseResume");
+            Press("ApplyOperation");
+            for(int k=0;k<20&&(guide.State.Frame.PendingConditions&LearningCondition.AnimationCompleted)!=0;k++) guide.Tick(1);
+            Press("GuideNext");Press("GuideNext");
+            Assert.AreEqual(LearningPhase.Check,guide.State.Frame.Phase);
+            var q=guide.State.Question.InstanceId;
+            Press("SubmitAnswer");
+            Assert.AreEqual(q,guide.State.Question.InstanceId);
+            Assert.AreEqual(0,guide.State.Assessment.AttemptCount);
+            yield return null;
+        }
+    }
+}

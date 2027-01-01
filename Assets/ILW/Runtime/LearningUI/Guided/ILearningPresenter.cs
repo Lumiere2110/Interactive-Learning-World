@@ -28,7 +28,7 @@ namespace ILW.LearningUI.Guided
         protected GuidedLessonPresenter(Transform parent, GuidedLessonCoordinator coordinator, bool blackboardStyle)
         {
             var panel = UiKit.CreatePanel(blackboardStyle ? "BlackboardPresenter" : "SimulatorPresenter", parent,
-                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, UiKit.PanelColor);
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.08f, 0.11f, 0.16f, 1f));
             root = panel.gameObject;
             var body = panel.rectTransform;
             UiKit.MakeColumn(body, 6f, 10);
@@ -72,7 +72,7 @@ namespace ILW.LearningUI.Guided
             retry = UiKit.Button(controls, "GuideRetry", "再挑戦", coordinator.Retry, 20);
             var returns = UiKit.Row(body, "ReturnOptions", 44);
             restore = UiKit.Button(returns, "GuideRestore", "元の状態に復元して授業へ", coordinator.RestoreAndReturn, 18);
-            restart = UiKit.Button(returns, "GuideRestart", "現在値で新しく授業を開始", coordinator.RestartFromCurrent, 18);
+            restart = UiKit.Button(returns, "GuideRestart", "授業を最初から開始", coordinator.RestartFromCurrent, 18);
             returns.gameObject.SetActive(false);
         }
 

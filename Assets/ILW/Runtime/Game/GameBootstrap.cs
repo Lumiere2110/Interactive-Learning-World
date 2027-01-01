@@ -156,6 +156,7 @@ namespace ILW.Game
         private readonly List<string> saveProblems = new List<string>();
         // 読取エラーから空の既存記録へフォールバックした場合、ガイドの成績を書き込まない。
         private bool guidedLegacyLoadUnsafe;
+        private MemoryGuidedProgressStore guidedMemory;
 
         /// <summary>「ゲームを終了」のときに呼ぶ（テスト用に差し替えられる。null ならアプリを終了する）。</summary>
         public Action QuitHandler { get; set; }
@@ -591,12 +592,18 @@ namespace ILW.Game
         }
 
         /// <summary>教材画面に渡す成績（記録したらすぐ保存する）。</summary>
-        private sealed class LessonExerciseProgress : IGuidedExerciseProgress
+        private sealed class LessonExerciseProgress : IGuidedExerciseProgress, IGuidedProgressAvailability
         {
             private readonly GameBootstrap game;
             private readonly LessonId id;
 
             public LessonExerciseProgress(GameBootstrap game, LessonId id) { this.game = game; this.id = id; }
+
+            public bool CanPersistGuided => !game.guidedLegacyLoadUnsafe;
+            public IGuidedProgressStore CreateGuidedStore() =>
+                game.UseMemoryStores || SaveStoreFactory != null || StudyStoreFactory != null
+                    ? (IGuidedProgressStore)(game.guidedMemory ?? (game.guidedMemory = new MemoryGuidedProgressStore()))
+                    : new FileGuidedProgressStore(Application.persistentDataPath);
 
             public ExerciseScore Score(string kindId) => game.Progress.Lesson(id).Score(kindId);
 
