@@ -19,7 +19,7 @@ namespace ILW.LearningUI.Explainers
         public static Func<IExplainerView> ViewFactory { get; set; }
 
         /// <summary>解説の間の画角（度）。左右に欄が無いので、図の背景の板が縦いっぱいに入るまで寄る。</summary>
-        public const float FieldOfView = 38f;
+        public const float FieldOfView = 40f;
 
         private ExplainerPlayer player;
         private IExplainerView view;
