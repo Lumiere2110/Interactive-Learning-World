@@ -4,9 +4,9 @@
 
 ## 1. 入手と起動
 
-版は `v1.28.0-beta.1`（タイトル画面に出る）。
+版は `v1.28.0-beta.2`（タイトル画面に出る）。
 
-- **Windows 版**：[Release のページ](https://github.com/Lumiere2110/Interactive-Learning-World/releases/tag/v1.28.0-beta.1) から `InteractiveLearningWorld-Windows.zip` をダウンロードして展開し、`InteractiveLearningWorld.exe` を開く。成績は v1.27.0 と同じ場所に保存し、前の成績をそのまま使う。
+- **Windows 版**：[Release のページ](https://github.com/Lumiere2110/Interactive-Learning-World/releases/tag/v1.28.0-beta.2) から `InteractiveLearningWorld-Windows.zip` をダウンロードして展開し、`InteractiveLearningWorld.exe` を開く。成績は v1.27.0 と同じ場所に保存し、前の成績をそのまま使う。
 - **ブラウザ版**：https://lumiere2110.github.io/Interactive-Learning-World/beta/ を開く（PC のブラウザ。最初の読み込みに少し時間がかかる）。安定版のブラウザ版とは別に保存する。
 - **安定版に戻すとき**：[v1.27.0](https://github.com/Lumiere2110/Interactive-Learning-World/releases/tag/v1.27.0) か https://lumiere2110.github.io/Interactive-Learning-World/ を使う。
 

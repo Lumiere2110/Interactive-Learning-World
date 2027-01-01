@@ -20,9 +20,9 @@
 | 3つ目の教材 | 工学「直流回路（オームの法則とキルヒホッフの法則）」（[設計](LESSON3_DESIGN.md)） | **完了**（dotnet 251・EditMode 251・PlayMode 84 合格、Windows ビルド成功） |
 | 2つ目の教材 | 情報「最短経路（ダイクストラ法）」（[設計](LESSON2_DESIGN.md)） | **完了**（dotnet 228・EditMode 228・PlayMode 71 合格（共通化の後は PlayMode 76）、Windows ビルド成功） |
 
-## 試験版の評価を受けた改修（2027-01-01、開発中・未公開。v1.28.0-beta.2 の予定）
+## 試験版の評価を受けた改修（2027-01-01、v1.28.0-beta.2）
 
-統合ブランチ `integration/learning-improvements`。**公開は開発責任者の確認後。**
+試験版として公開。変更は [RELEASE_NOTES_v1.28.0-beta.2.md](RELEASE_NOTES_v1.28.0-beta.2.md)。
 
 - **版の表示**（`feature/claude-version-display`）：ページの題名・読み込み画面・タイトル画面・設定画面が、すべて `Application.version` を出す。`tools/qa/version-check.mjs` がタグ・Web 版・Windows 版との一致と、公開済みの版の使い回しを調べる（CI でも動く）
 - **順序集合**（`feature/claude-poset-subsets`）：ハッセ図で部分集合 S を選び、最大元・最小元・極大元・極小元・上界・下界・上限・下限を見られる。無いときは理由を出す。図と関係行列は同じ計算結果を同じ色の意味で示す。S は見方の設定で、保存しない
