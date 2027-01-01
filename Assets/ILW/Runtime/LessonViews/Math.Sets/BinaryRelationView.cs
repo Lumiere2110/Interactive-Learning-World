@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using ILW.Assessment;
+using ILW.Explainer;
 using ILW.Learning.Core;
 using ILW.LearningUI;
+using ILW.LearningUI.Explainers;
 using ILW.LearningUI.Guided;
 using ILW.Lessons.Math.Sets;
 using ILW.Models.Math.Sets;
@@ -22,8 +24,11 @@ namespace ILW.LessonViews.Math.Sets
     /// 中央：3D の図。計算も採点もしない（解説・正誤は教材が返したものを表示するだけ）。
     /// </summary>
     [LessonView(BinaryRelationLesson.IdText)]
-    public sealed class BinaryRelationView : ILessonView, IPilotLessonView
+    public sealed class BinaryRelationView : ILessonView, IPilotLessonView, IExplainerLessonView
     {
+        public IExplainerModelSource CreateExplainerSource() => new RelationExplainerSource();
+        public IExplainerStage CreateExplainerStage(Transform root) => new RelationExplainerStage(root);
+
         private static readonly Color CellOn = new Color(0.25f, 0.48f, 0.85f);
         private static readonly Color CellOff = new Color(0.14f, 0.18f, 0.24f);
         private static readonly Color CellViolation = new Color(0.85f, 0.22f, 0.20f);

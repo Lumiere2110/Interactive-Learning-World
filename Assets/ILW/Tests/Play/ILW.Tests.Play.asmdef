@@ -3,6 +3,7 @@
     "rootNamespace": "ILW.Tests.Play",
     "references": [
         "ILW.Learning.Core",
+        "ILW.Explainer",
         "ILW.Camera",
         "ILW.Player",
         "ILW.World",

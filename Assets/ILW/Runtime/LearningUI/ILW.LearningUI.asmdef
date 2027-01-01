@@ -3,6 +3,7 @@
     "rootNamespace": "ILW.LearningUI",
     "references": [
         "ILW.Learning.Core",
+        "ILW.Explainer",
         "ILW.Assessment",
         "ILW.Save",
         "ILW.Study",

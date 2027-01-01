@@ -1,0 +1,54 @@
+{
+  "lesson": "math.sets.binary-relation",
+  "title": "関係を図で読む",
+  "scenes": [
+    {
+      "id": "relation",
+      "title": "関係は矢印の集まり",
+      "state": { "size": "4", "pairs": "1-2,2-3,3-4" },
+      "cues": [
+        { "caption": "集合 A の元は {n} 個。元を丸で描きます。" , "state": { "pairs": "" } },
+        { "caption": "対 (a, b) が関係 R に入っているとき、a から b へ矢印を引きます。" },
+        { "caption": "この R の対は {pairs} の {count} 個。矢印も {count} 本です。" }
+      ]
+    },
+    {
+      "id": "transitive",
+      "title": "推移律の反例を探す",
+      "state": { "size": "4", "pairs": "1-2,2-3,3-4" },
+      "cues": [
+        { "caption": "推移律は「a から b、b から c へ進めるなら、a から c へ直接進む矢印もある」という性質です。" },
+        { "caption": "この R には {present} があるのに、{missing} がありません。", "state": { "property": "Transitive" },
+          "effects": [{ "kind": "highlight", "target": "counterexample", "at": 1 }] },
+        { "caption": "足りない対が 1 つでもあれば、推移律は成り立ちません。赤い点線が足りない対です。", "state": { "property": "Transitive" },
+          "effects": [{ "kind": "highlight", "target": "counterexample" }] }
+      ]
+    },
+    {
+      "id": "closure",
+      "title": "足りない矢印を足す",
+      "state": { "size": "4", "pairs": "1-2,2-3,3-4", "show": "closure" },
+      "cues": [
+        { "caption": "推移律が成り立つまで、必要な対だけを足します。中継してよい元を 1 つずつ増やしていきます。", "state": { "show": "relation" } },
+        { "caption": "中継点 {via}：足す対は{added}。", "state": { "step": "1" }, "effects": [{ "kind": "highlight", "target": "via" }] },
+        { "caption": "中継点 {via}：{added} を足します。対は {before} 個から {after} 個になります。", "state": { "step": "2" },
+          "effects": [{ "kind": "highlight", "target": "via" }, { "kind": "reveal", "target": "added", "at": 2 }] },
+        { "caption": "中継点 {via}：{added} を足します。前の段で足した矢印も使っています。", "state": { "step": "3" },
+          "effects": [{ "kind": "highlight", "target": "via" }, { "kind": "reveal", "target": "added", "at": 2 }] },
+        { "caption": "中継点 {via}：足す対は{added}。これで全部の元を試しました。", "state": { "step": "4" }, "effects": [{ "kind": "highlight", "target": "via" }] },
+        { "caption": "できあがりが推移閉包です。足した対は {added_count} 個、全部で {closure_count} 個になりました。" }
+      ]
+    },
+    {
+      "id": "hasse",
+      "title": "順序はハッセ図で描く",
+      "state": { "size": "6", "preset": "divides" },
+      "cues": [
+        { "caption": "こんどは 1 から {n} までの「a は b を割り切る」という関係です。矢印は {count} 本あります。" },
+        { "caption": "半順序なら、反射の輪と、推移律で分かる線を省けます。残る線は {cover_count} 本だけです。", "state": { "show": "hasse" } },
+        { "caption": "下へ行けない元が極小元です。ここでは {minimal}。", "state": { "show": "hasse" }, "effects": [{ "kind": "highlight", "target": "minimal" }] },
+        { "caption": "上へ行けない元が極大元です。ここでは {maximal}。", "state": { "show": "hasse" }, "effects": [{ "kind": "highlight", "target": "maximal" }] }
+      ]
+    }
+  ]
+}

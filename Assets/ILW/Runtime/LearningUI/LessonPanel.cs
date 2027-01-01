@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 using ILW.Learning.Core;
+using ILW.LearningUI.Explainers;
 using ILW.LearningUI.Guided;
 using ILW.Study;
 using UnityEngine;
@@ -33,6 +34,10 @@ namespace ILW.LearningUI
         private LessonViewContext context;
         private GuidedLessonCoordinator pilot;
         private Transform pilotStage;
+        /// <summary>開いているモデル解説（無ければ null）。</summary>
+        public ExplainerHost Explainer { get; private set; }
+        // 背景の板など、教材画面より前からある物の数（解説の間も残す）
+        private int stageFixtures;
         /// <summary>「AI に質問する文を作る」画面。</summary>
         public QuestionDialog Question { get; private set; }
         /// <summary>スマホの並べ方（PC では null）。</summary>
@@ -41,7 +46,7 @@ namespace ILW.LearningUI
         public const float SmallTop = 60f;
         public const float SmallNotice = 60f;
 
-        public bool IsOpen => canvas != null && (canvas.enabled || pilot != null);
+        public bool IsOpen => canvas != null && (canvas.enabled || pilot != null || Explainer != null);
         public string TitleText => title != null ? title.text : "";
         /// <summary>画面下のお知らせ（未実装の明示・拒否の理由など）。</summary>
         public string NoticeText => notice != null ? notice.text : "";
@@ -186,8 +191,15 @@ namespace ILW.LearningUI
             }
             fallback.gameObject.SetActive(!hasView);
             context = new LessonViewContext(session, left, right, stage, ShowMessage, progress);
+            stageFixtures = stage != null ? stage.childCount : 0;
             if (hasView) View.Build(context);
             pilotStage=stage;
+            if (View is IExplainerLessonView && stage != null && ExplainerHost.HasData(session.Id))
+            {
+                var row = UiKit.Row(left, "ExplainerEntry", 44);
+                row.SetAsFirstSibling();
+                UiKit.Button(row, "ExplainerOpen", "モデル解説を見る（成績には入らない）", OpenExplainer, 18);
+            }
             if (View is IPilotLessonView && session.Definition.GuidedLearning!=null)
             {
                 var guideRow=UiKit.Row(left,"PilotGuideEntry",44);
@@ -205,6 +217,29 @@ namespace ILW.LearningUI
             session.SnapshotChanged += Render;
             canvas.enabled = true;
             Render(session.Snapshot);
+        }
+
+        /// <summary>
+        /// モデル解説を開く。教材画面と図はそのまま隠しておき、閉じたら元に戻す。
+        /// 成績・教材の状態は渡さない（見るだけで何も加算しない）。
+        /// </summary>
+        private void OpenExplainer()
+        {
+            if (Explainer != null || pilot != null || session == null || !(View is IExplainerLessonView provider)) return;
+            var hidden = new System.Collections.Generic.List<GameObject>();
+            for (var i = stageFixtures; i < pilotStage.childCount; i++)
+                if (pilotStage.GetChild(i).gameObject.activeSelf) hidden.Add(pilotStage.GetChild(i).gameObject);
+            try { Explainer = ExplainerHost.Open(session.Id, provider, pilotStage); }
+            catch (Exception e) { ShowMessage("モデル解説を開けない：" + e.Message); return; }
+            Explainer.Closed += () =>
+            {
+                Explainer = null;
+                foreach (var g in hidden) if (g != null) g.SetActive(true);
+                canvas.enabled = true;
+            };
+            Question.Close();
+            canvas.enabled = false;
+            foreach (var g in hidden) g.SetActive(false);
         }
 
         private Transform pilotEntry;
@@ -234,6 +269,7 @@ namespace ILW.LearningUI
         public void Close()
         {
             if(pilot!=null){pilot.gameObject.SetActive(false);Destroy(pilot.gameObject);pilot=null;}
+            Explainer?.Close();
             pilotStage=null;
             Question.Close();
             context = null;
@@ -250,6 +286,7 @@ namespace ILW.LearningUI
         public bool Back()
         {
             if(pilot!=null){pilot.RequestClose();return true;}
+            if (Explainer != null) { Explainer.Close(); return true; }
             if (!Question.IsOpen) return false;
             Question.Close();
             return true;
