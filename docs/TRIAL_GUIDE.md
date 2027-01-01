@@ -4,19 +4,13 @@
 
 ## 1. 入手と起動
 
-試験版はインターネットに公開していない。ビルドしたパソコンの、次のフォルダにある（`BUILD.txt` に版・コミット・作成日を書いてある）。
+版は `v1.28.0-beta.1`（タイトル画面に出る）。
 
-```
-デスクトップ\自作mod\modリポジトリ\ILW-試験版
-```
+- **Windows 版**：[Release のページ](https://github.com/Lumiere2110/Interactive-Learning-World/releases/tag/v1.28.0-beta.1) から `InteractiveLearningWorld-Windows.zip` をダウンロードして展開し、`InteractiveLearningWorld.exe` を開く。成績は v1.27.0 と同じ場所に保存し、前の成績をそのまま使う。
+- **ブラウザ版**：https://lumiere2110.github.io/Interactive-Learning-World/beta/ を開く（PC のブラウザ。最初の読み込みに少し時間がかかる）。安定版のブラウザ版とは別に保存する。
+- **安定版に戻すとき**：[v1.27.0](https://github.com/Lumiere2110/Interactive-Learning-World/releases/tag/v1.27.0) か https://lumiere2110.github.io/Interactive-Learning-World/ を使う。
 
-- **Windows 版**：`Windows版を開く.cmd` をダブルクリックする（中身は `Windows/InteractiveLearningWorld.exe`）。
-- **ブラウザ版（WebGL）**：`ブラウザ版を開く.cmd` をダブルクリックする。黒い画面を開いたまま、ブラウザの `http://localhost:8797` で遊ぶ。終わったら黒い画面を閉じる。Node.js が必要。
-- 別のパソコンで使うときは、同じ場所の `ILW-試験版.zip` を写して展開する。
-
-自分でビルドするときは、統合ブランチ `integration/guided-learning-pilot` を取り出し、Unity 6000.6.3f1 で `ILW.EditorTools.ProjectSetup.SetupAndBuildWindows`（WebGL は `SetupAndBuildWebGL`）を実行する。
-
-成績と続きの位置は、ふだんの Windows 版と同じ場所に保存する。ブラウザ版の記録は、ブラウザの中に別に残る。
+自分でビルドするときは、Unity 6000.6.3f1 で `ILW.EditorTools.ProjectSetup.SetupAndBuildWindows`（WebGL は `SetupAndBuildWebGL`）を実行する。手元の WebGL 版は `node tools/serve-webgl.mjs` で開ける。
 
 ## 2. 授業の開き方
 
