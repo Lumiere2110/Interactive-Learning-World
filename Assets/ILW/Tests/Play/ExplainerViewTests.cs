@@ -126,6 +126,7 @@ namespace ILW.Tests.Play
             var study = Study();
             var snapshot = game.Session.Snapshot;
             var graph = lesson.Graph.Model;
+            var fieldOfView = UnityEngine.Camera.main.fieldOfView;
 
             Open();
             Assert.IsFalse(lesson.Graph.gameObject.activeInHierarchy, "教材の図は隠す");
@@ -145,6 +146,7 @@ namespace ILW.Tests.Play
             Assert.AreEqual(progress, Record(), "成績と保存の記録は同じ");
             Assert.AreEqual(study, Study(), "学習の履歴も同じ");
             Assert.AreEqual(new Rect(0, 0, 1, 1), UnityEngine.Camera.main.rect);
+            Assert.AreEqual(fieldOfView, UnityEngine.Camera.main.fieldOfView, "カメラも元どおり");
             Assert.IsFalse(game.LessonPanel.Back());
         }
 

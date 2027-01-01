@@ -18,11 +18,15 @@ namespace ILW.LearningUI.Explainers
         /// <summary>字幕と操作の画面を作る。null なら <see cref="DefaultExplainerView"/>。</summary>
         public static Func<IExplainerView> ViewFactory { get; set; }
 
+        /// <summary>解説の間の画角（度）。左右に欄が無いので、図の背景の板が縦いっぱいに入るまで寄る。</summary>
+        public const float FieldOfView = 38f;
+
         private ExplainerPlayer player;
         private IExplainerView view;
         private IExplainerStage stage;
         private GameObject stageRoot;
         private bool cameraSet, closed;
+        private float oldFieldOfView;
 
         public IExplainerControls Controls => player;
         public ExplainerSnapshot Snapshot => player.Snapshot;
@@ -78,8 +82,10 @@ namespace ILW.LearningUI.Explainers
             view.StageArea.GetWorldCorners(c);
             var r = Rect.MinMaxRect(c[0].x / Screen.width, c[0].y / Screen.height, c[2].x / Screen.width, c[2].y / Screen.height);
             if (r.width <= 0.01f || r.height <= 0.01f) return;
-            cam.rect = r;
+            if (!cameraSet) oldFieldOfView = cam.fieldOfView;
             cameraSet = true;
+            cam.rect = r;
+            cam.fieldOfView = FieldOfView;
         }
 
         /// <summary>閉じる（何度呼んでもよい）。</summary>
@@ -96,7 +102,11 @@ namespace ILW.LearningUI.Explainers
                 Destroy(stageRoot);
             }
             var cam = UnityEngine.Camera.main;
-            if (cameraSet && cam != null) cam.rect = new Rect(0f, 0f, 1f, 1f);
+            if (cameraSet && cam != null)
+            {
+                cam.rect = new Rect(0f, 0f, 1f, 1f);
+                cam.fieldOfView = oldFieldOfView;
+            }
             gameObject.SetActive(false);
             Destroy(gameObject);
             Closed?.Invoke();
