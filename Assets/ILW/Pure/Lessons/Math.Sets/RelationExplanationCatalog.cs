@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using ILW.Learning.Core.ModelExplanation;
 using ILW.Models.Math.Sets;
 
@@ -57,6 +59,9 @@ namespace ILW.Lessons.Math.Sets
                 5.2f, "Hasse", "divides")
         };
 
+        private static Universe OneBased(int n) =>
+            new Universe(Enumerable.Range(1, n).Select(i => i.ToString(CultureInfo.InvariantCulture)));
+
         /// <summary>解説場面 ID と進行度 (0..1) から、既存 Pure エンジンで計算したモデル結果を返す。</summary>
         public static BinaryRelationResult ResultForScene(string sceneId, float progress,
             out BinaryRelation beforeRelation, out int warshallStepIndex, out int[] hasseSubset)
@@ -64,9 +69,9 @@ namespace ILW.Lessons.Math.Sets
             beforeRelation = null;
             warshallStepIndex = -1;
             hasseSubset = null;
-            var u3 = Universe.OfSize(3);
-            var u4 = Universe.OfSize(4);
-            var u6 = Universe.OfSize(6);
+            var u3 = OneBased(3);
+            var u4 = OneBased(4);
+            var u6 = OneBased(6);
 
             switch (sceneId)
             {

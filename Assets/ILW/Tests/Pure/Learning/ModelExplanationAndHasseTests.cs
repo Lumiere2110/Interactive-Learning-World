@@ -82,6 +82,15 @@ namespace ILW.Tests.Pure.Learning
             player.Rewind(); // 先頭なので前場面へ
             Assert.AreEqual(2, player.SceneIndex);
 
+            // 解説カタログは教材と同じ 1 始まりラベル {1..6} を使う
+            var hRes = RelationExplanationCatalog.ResultForScene(
+                RelationExplanationCatalog.SceneHasseBounds, 0.8f, out _, out _, out var hSub);
+            Assert.AreEqual("1", hRes.Set.LabelOf(0));
+            Assert.AreEqual("6", hRes.Set.LabelOf(5));
+            var hCheck = HasseSubsetAnalysis.Analyze(hRes.Relation, hSub);
+            Assert.AreEqual("6", hRes.Set.LabelOf(hCheck.Supremum.Value));
+            Assert.AreEqual("1", hRes.Set.LabelOf(hCheck.Infimum.Value));
+
             // 最後まで進めて完了
             player.SelectScene(scenes.Count - 1);
             player.SetSpeed(2f);
