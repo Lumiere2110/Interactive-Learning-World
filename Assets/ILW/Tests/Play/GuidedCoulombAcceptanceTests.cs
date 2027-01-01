@@ -372,6 +372,20 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator 予測を出した直後も_力の向きと大きさを見せない()
+        {
+            Open();
+            yield return null;
+            Press("Direction0");
+            Assert.AreEqual(LearningPhase.Predict, guide.State.Frame.Phase);
+            Assert.IsNull(Find<Text>("ForceArrowLabel1"), "実験の前に力の矢印が見える");
+            StringAssert.Contains("予測を記録しました", Find<Text>("InteractionBadgeText").text);
+            Press("GuideNext");
+            CompleteActAndAdvance();
+            Assert.IsNotNull(Find<Text>("ForceArrowLabel1"), "実験の後は力を見せる");
+        }
+
+        [UnityTest]
         public IEnumerator 力と距離のラベルが_電荷と定規に重ならない([Values(false, true)] bool small)
         {
             Open(smallScreen: small);
