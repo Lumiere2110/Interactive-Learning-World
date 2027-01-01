@@ -76,6 +76,7 @@ namespace ILW.Lab.Runtime
             }
         }
         protected override string OperationLabel(LearningPhaseDefinition definition,GuidedBubbleState state)=>"記録の対象処理まで再生";
+        protected override string DetailedHint(GuidedAssessmentDefinition a)=>"比較回数と交換回数は別。交換は左の値が右より大きいときだけ。元IDを値と一緒に移動させよう。";
         protected override string Hint(GuidedAssessmentDefinition a)=>"隣接する2要素だけを比較する。値が等しいときに交換しないことと、パスが終わった位置を区別しよう。";
         protected override void DrawFreeControls(LearningRenderContext c)
         {

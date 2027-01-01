@@ -141,6 +141,54 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator CrashDuringFinalNeverReusesExposedQuestion()
+        {
+            Open(0);ReachFirstFinal();
+            var old=guide.State.Question.Fingerprint;
+            // RequestCloseを通らない異常終了を再現。最後に保存した未提出問題からの復元。
+            UnityEngine.Object.Destroy(guide.gameObject);
+            yield return null;
+            Open(0);
+            Assert.AreEqual(LearningPhase.Remedy,guide.State.Frame.Phase);
+            Assert.AreEqual(LearningRunStatus.AwaitingRetry,guide.State.Status);
+            Press("GuideRetry");
+            Assert.AreNotEqual(old,guide.State.Question.Fingerprint);
+        }
+
+        [UnityTest]
+        public IEnumerator RealRelationEntryPreservesNormalLessonSnapshot()
+        {
+            var d=Lesson(BinaryRelationLesson.IdText);
+            var session=new LessonSession(new BinaryRelationLesson(),d,new LessonContext());
+            var stage=new GameObject("PilotEntryStage");
+            var panel=LessonPanel.Create();
+            try
+            {
+                panel.Open(session,stage.transform,new UnsavedExerciseProgress());
+                var snapshot=session.Snapshot;
+                var entry=panel.GetComponentsInChildren<Button>().FirstOrDefault(b=>b.name=="PilotResume");
+                Assert.IsNotNull(entry);
+                entry.onClick.Invoke();
+                guide=UnityEngine.Object.FindFirstObjectByType<GuidedLessonCoordinator>();
+                Assert.IsNotNull(guide);
+                Assert.IsFalse(stage.activeSelf);
+                Assert.IsNull(guide.Error);
+                Press("ApplyOperation");
+                guide.RequestClose();
+                Assert.IsTrue(stage.activeSelf);
+                Assert.IsTrue(panel.IsOpen);
+                Assert.AreSame(snapshot,session.Snapshot);
+            }
+            finally
+            {
+                panel.Close();session.End();
+                UnityEngine.Object.Destroy(panel.gameObject);
+                UnityEngine.Object.Destroy(stage);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator RelationMatrixFreeEditRestoresActualSourceAndEmptyAnswerDoesNotGrade()
         {
             Open(0);
@@ -157,6 +205,12 @@ namespace ILW.Tests.Play
             Press("GuideNext");Press("GuideNext");
             Assert.AreEqual(LearningPhase.Check,guide.State.Frame.Phase);
             var q=guide.State.Question.InstanceId;
+            var field=Find<InputField>("AnswerInput");
+            Assert.IsNotNull(field);
+            field.text="12";
+            Press("GuideBlackboard");
+            Assert.AreEqual("12",Find<InputField>("AnswerInput").text);
+            Find<InputField>("AnswerInput").text="";
             Press("SubmitAnswer");
             Assert.AreEqual(q,guide.State.Question.InstanceId);
             Assert.AreEqual(0,guide.State.Assessment.AttemptCount);

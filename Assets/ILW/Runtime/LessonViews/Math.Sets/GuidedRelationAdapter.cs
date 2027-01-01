@@ -149,6 +149,7 @@ namespace ILW.LessonViews.Math.Sets
             switch(p){case RelationProperty.Reflexive:return "反射律";case RelationProperty.Symmetric:return "対称律";
             case RelationProperty.Antisymmetric:return "反対称律";default:return "推移律";}
         }
+        protected override string DetailedHint(GuidedAssessmentDefinition assessment)=>"対角の成分、(i,j) と (j,i)、3頂点をつなぐ2本の矢印と直接の矢印に着目しよう。";
         protected override string Hint(GuidedAssessmentDefinition assessment)=>"関係行列の行・列のラベルと矢印の向きを対応させよう。性質は全ての対象の対について確認する。";
         protected override void DrawQuestion(LearningRenderContext c,GuidedRelationState state,GuidedAssessmentDefinition a,Action<bool> submit)
         {
@@ -164,8 +165,12 @@ namespace ILW.LessonViews.Math.Sets
                     {
                         var list=new List<RelationProperty>();
                         if(s!="なし")
-                            foreach(var token in s.Split(new[]{' ',',','、'},StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            var tokens=s.Split(new[]{' ',',','、'},StringSplitOptions.RemoveEmptyEntries);
+                            if(tokens.Length==0)return null;
+                            foreach(var token in tokens)
                             {if(!int.TryParse(token,out var i)||i<1||i>options.Length||list.Contains(options[i-1]))return null;list.Add(options[i-1]);}
+                        }
                         return all?GuidedRelationAssessment.GradeProperties(r,list):GuidedRelationAssessment.GradeSymmetryPair(r,list);
                     },submit);break;
                 case "relation.transitive-additions":

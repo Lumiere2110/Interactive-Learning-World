@@ -51,6 +51,13 @@ namespace ILW.LearningUI.Guided
                         throw new InvalidOperationException("前回の入力・教材・論理位置と一致しません。既存の保存は変更しません。再開または新規開始を明示的に選んでください。");
                     var restored = coordinator.flow.State.Frame;
                     if (saved.PhasePrepared) coordinator.entered = (restored.RunId, restored.StepId, restored.PhaseIndex, restored.RecoveryRef);
+                    // 異常終了・再起動を挟むと通常教材の答えを見られる可能性がある。
+                    // 未提出の最終問題は旧出題を再表示せず、復習から別問題へ移る。
+                    if (coordinator.flow.HasUnansweredFinal)
+                    {
+                        if (!coordinator.flow.Back()) throw new InvalidOperationException("最終確認の中断状態を失効できません。");
+                        coordinator.entered = null;
+                    }
                 }
                 else coordinator.flow.Start(adapter.Position);
                 coordinator.Refresh();
@@ -58,6 +65,7 @@ namespace ILW.LearningUI.Guided
             }
             catch
             {
+                canvas.gameObject.SetActive(false);
                 Destroy(canvas.gameObject);
                 throw;
             }

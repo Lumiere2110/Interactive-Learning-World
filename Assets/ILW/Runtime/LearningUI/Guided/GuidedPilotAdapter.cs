@@ -27,6 +27,7 @@ namespace ILW.LearningUI.Guided
         private bool paused, disposed;
         private string hint;
         private int hintNumber;
+        private string draftQuestionId, draftValue;
         protected GuidedPilotAdapter(GuidedPilotSource<TScenario,TState> source) { Source=source; }
         public LearningSourcePosition Position=>Source.Position;
         public string InputFingerprint=>Source.InputFingerprint;
@@ -73,6 +74,7 @@ namespace ILW.LearningUI.Guided
         protected abstract string OperationLabel(LearningPhaseDefinition definition,TState state);
         protected abstract void DrawQuestion(LearningRenderContext c,TState state,GuidedAssessmentDefinition assessment,Action<bool> submit);
         protected abstract string Hint(GuidedAssessmentDefinition assessment);
+        protected virtual string DetailedHint(GuidedAssessmentDefinition assessment)=>"操作前の値と操作後の値を見比べ、どの条件で結果が変化するか整理しよう。";
         protected virtual void AnimationStarted(TState state,int from,int to) {}
         protected virtual int AdvanceVisual(int from,int to)=>from<to?from+1:to;
 
@@ -80,6 +82,7 @@ namespace ILW.LearningUI.Guided
         {
             if(disposed) throw new ObjectDisposedException(GetType().Name);
             context=c;
+            if(draftQuestionId!=c.State.Question?.InstanceId){draftQuestionId=c.State.Question?.InstanceId;draftValue="";}
             Clear(c.Model);Clear(c.Operations);Clear(c.Assessment);
             var free=c.AllowsFreeOperation;
             var frame=c.Frame;
@@ -142,13 +145,13 @@ namespace ILW.LearningUI.Guided
                     });
                     if(!frame.HideAnswerAids)
                     {
-                        if(hintNumber>0)Label(c.Assessment,"HintText",hint??Hint(assessment));
-                        if(hintNumber==0)
+                        if(hintNumber>0)Label(c.Assessment,"HintText",hint??(hintNumber==1?Hint(assessment):DetailedHint(assessment)));
+                        if(hintNumber<2)
                             UiKit.Button(UiKit.Row(c.Assessment,"HintRow",40),"Hint","ヒント",()=>
                             {
                                 if(!Live(c))return;
-                                hint=Hint(assessment);hintNumber=1;
-                                c.Emit(LearningFlowSignal.HintShown(frame.Token,1));
+                                hintNumber++;hint=hintNumber==1?Hint(assessment):DetailedHint(assessment);
+                                c.Emit(LearningFlowSignal.HintShown(frame.Token,hintNumber));
                             },18);
                     }
                 }
@@ -204,7 +207,7 @@ namespace ILW.LearningUI.Guided
             foreach(var choice in choices)UiKit.Button(row,name+(i++),choice.label,choice.act,19);
         }
         // 入力が空・不正なら採点しない。解析結果は各教材のPure採点器へ渡す。
-        protected static void Input(Transform parent,string caption,Func<string,bool?> grade,Action<bool> submit,string buttonLabel="回答を確定")
+        protected void Input(Transform parent,string caption,Func<string,bool?> grade,Action<bool> submit,string buttonLabel="回答を確定")
         {
             Label(parent,"QuestionPrompt",caption);
             var panel=UiKit.CreatePanel("AnswerInput",parent,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero,UiKit.ButtonColor);
@@ -214,6 +217,12 @@ namespace ILW.LearningUI.Guided
                 Vector2.zero,Vector2.one,new Vector2(10,4),new Vector2(-10,-4));
             text.supportRichText=false;
             field.textComponent=text;field.targetGraphic=panel;field.lineType=InputField.LineType.SingleLine;
+            var questionId=draftQuestionId;
+            if(questionId!=null)
+            {
+                field.text=draftValue??"";
+                field.onValueChanged.AddListener(value=>{if(draftQuestionId==questionId)draftValue=value;});
+            }
             var error=Label(parent,"InputError","");
             UiKit.Button(UiKit.Row(parent,"SubmitRow",44),"SubmitAnswer",buttonLabel,()=>
             {
