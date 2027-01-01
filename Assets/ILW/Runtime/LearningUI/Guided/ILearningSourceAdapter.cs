@@ -57,6 +57,10 @@ namespace ILW.LearningUI.Guided
         public bool AllowsFreeOperation => State.Mode == LearningMode.FreeExperiment;
         public bool AllowsAnswer => !ReadOnly && State.Mode != LearningMode.FreeExperiment &&
             (Frame.PendingConditions & (LearningCondition.PredictionSubmitted | LearningCondition.AnswerSubmitted)) != 0;
+        // 最終確認だけでなく、予測前および中間 Check の回答待機中も答え要素を非表示にする共通判定。
+        public bool ShouldMaskSolution => !AllowsFreeOperation && (Frame.HideAnswerAids ||
+            (Frame.Phase == LearningPhase.Predict && (Frame.PendingConditions & LearningCondition.PredictionSubmitted) != 0) ||
+            (Frame.Phase == LearningPhase.Check && (Frame.PendingConditions & LearningCondition.AnswerSubmitted) != 0));
     }
 
     public sealed class LearningProjection
