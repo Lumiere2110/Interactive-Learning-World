@@ -250,6 +250,8 @@ namespace ILW.Tests.Pure.Learning
             switch(a.EvaluatorId)
             {
                 case "bubble.next": return s.GradeSwap(s.Trace.EventAt(s.FocusPosition+1)?.Kind==EventKind.Swap);
+                case "bubble.next-state": return s.GradeNextState(s.AfterDecision.Values);
+                case "bubble.cost": return s.GradeCounts(s.Trace.Totals.Comparisons,s.Trace.Totals.Swaps);
                 case "bubble.state": return s.GradeState(s.After.Values);
                 case "bubble.fixed-index": return s.GradeFixedIndex(s.FocusEvent.A);
                 case "bubble.counts": return s.GradeCounts(s.Trace.Totals.Comparisons,s.Trace.Totals.Swaps);
