@@ -31,7 +31,11 @@ namespace ILW.LessonViews.Math.Sets
         private static readonly Color CellAdded = new Color(0.22f, 0.65f, 0.35f);
         private static readonly Color CellNew = new Color(0.85f, 0.68f, 0.15f);
 
+        private static readonly Color CellCover = new Color(0.30f, 0.60f, 1f);
+        private static readonly Color CellImplied = new Color(0.18f, 0.32f, 0.52f);
+
         private LessonViewContext context;
+        private RelationTexts texts;
         private LessonSnapshot snapshot;
 
         // 観察
@@ -52,6 +56,11 @@ namespace ILW.LessonViews.Math.Sets
         /// <summary>推移閉包のステップを自動で進めているか。</summary>
         public bool IsPlaying { get; private set; }
         private readonly Dictionary<RelationProperty, Button> propertyButtons = new Dictionary<RelationProperty, Button>();
+        // ハッセ図：部分集合 S
+        private RectTransform subsetBox;
+        private RectTransform subsetRow;
+        private readonly List<Button> subsetButtons = new List<Button>();
+        private readonly Dictionary<OrderFeature, Button> featureButtons = new Dictionary<OrderFeature, Button>();
         private Text info;
         private Text caption;
 
@@ -89,6 +98,7 @@ namespace ILW.LessonViews.Math.Sets
             context = ctx ?? throw new ArgumentNullException(nameof(ctx));
             var assessable = ctx.Session.Feature<IAssessable>();
             var def = ctx.Definition;
+            texts = new RelationTexts(def);
 
             tabs = LessonTabs.Build(ctx.Right, assessable != null, SetExerciseMode);
             tabs.Observe(ctx.Left, () => BuildLeft(ctx.Left, def));
@@ -214,6 +224,25 @@ namespace ILW.LessonViews.Math.Sets
             UiKit.Button(stepRow, "StepNext", "次 ▶", () => { StopPlaying(); MoveStep(+1); }, 18);
             UiKit.Button(stepRow, "StepAll", "最後まで", () => { StopPlaying(); State.Step = null; Refresh(); }, 18);
 
+            subsetBox = UiKit.PlainColumn(right, "SubsetBox", 6f);
+            UiKit.Label(subsetBox, "SubsetHeading", "部分集合 S（元を押して出し入れ）", 20, UiKit.AccentColor);
+            subsetRow = UiKit.Row(subsetBox, "SubsetRow", 40, 4f);
+            var quick = UiKit.Row(subsetBox, "SubsetQuick", 36);
+            UiKit.Button(quick, "Subset_All", "全部", () => SetSubset(FiniteSet.All(Result.Set)), 18);
+            UiKit.Button(quick, "Subset_None", "空にする", () => SetSubset(FiniteSet.Empty(Result.Set)), 18);
+            UiKit.Button(quick, "Subset_Example", "例：上限が無い形", ShowNoSupremumExample, 18);
+            var features = UiKit.Grid(subsetBox, "Features", new Vector2(UiKit.Pick(116, 126), 36), 4);
+            foreach (OrderFeature f in Enum.GetValues(typeof(OrderFeature)))
+            {
+                var captured = f;
+                featureButtons[f] = UiKit.Button(features.transform, "Feature_" + f, Names.Of(f), () =>
+                {
+                    State.Feature = State.Feature == captured ? (OrderFeature?)null : captured;
+                    Refresh();
+                }, 18);
+            }
+            Fit(features, 2, 36);
+
             UiKit.Heading(right, "性質（押すと理由と反例を出す）");
             var props = UiKit.Grid(right, "Properties", new Vector2(236, 36), 2);
             foreach (RelationProperty p in Enum.GetValues(typeof(RelationProperty)))
@@ -257,6 +286,47 @@ namespace ILW.LessonViews.Math.Sets
             State.Mode = RelationViewMode.Relation;
             State.Focus = State.Focus == p ? (RelationProperty?)null : p;
             Refresh();
+        }
+
+        /// <summary>調べる部分集合を変える（関係は変えない。保存もしない）。</summary>
+        public void SetSubset(FiniteSet subset)
+        {
+            State.Subset = subset;
+            Refresh();
+        }
+
+        private void ToggleSubset(int element)
+        {
+            var one = FiniteSet.Of(Result.Set, element);
+            SetSubset(State.Subset.SymmetricExcept(one));
+        }
+
+        /// <summary>{1, 2} の上界が 2 つあって最小が決まらない半順序にして、上限を強調する。</summary>
+        private void ShowNoSupremumExample()
+        {
+            if (Result.Set.Size < 4 && !context.Change(BinaryRelationLesson.SizeParameter, ParameterValue.Integer(4))) return;
+            var example = RelationPresets.NoSupremumExample(Result.Set);
+            var n = example.Size;
+            var m = new bool[n, n];
+            foreach (var p in example.Pairs) m[p.First, p.Second] = true;
+            if (!context.Change(BinaryRelationLesson.RelationParameter, ParameterValue.Matrix(m))) return;
+            State.Feature = OrderFeature.Supremum;
+            SetSubset(FiniteSet.Of(Result.Set, 0, 1));
+        }
+
+        private void BuildSubsetButtons()
+        {
+            foreach (var old in subsetButtons)
+            {
+                old.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(old.gameObject);
+            }
+            subsetButtons.Clear();
+            for (var i = 0; i < Result.Set.Size; i++)
+            {
+                var e = i;
+                subsetButtons.Add(UiKit.Button(subsetRow, "Subset_" + i, Result.Set.LabelOf(i), () => ToggleSubset(e), 20));
+            }
         }
 
         private void MoveStep(int delta)
@@ -374,6 +444,8 @@ namespace ILW.LessonViews.Math.Sets
             if (sizeChanged)
             {
                 cells = BuildMatrix(matrixGrid, r.Set, "R", "Cell_", ToggleCell);
+                State.Subset = FiniteSet.All(r.Set); // 元が変わったので、選び直しになる
+                BuildSubsetButtons();
                 if (State.Step.HasValue && State.Step >= r.TransitiveSteps.Count) State.Step = null;
             }
             Refresh();
@@ -396,6 +468,13 @@ namespace ILW.LessonViews.Math.Sets
             closureRow.gameObject.SetActive(State.Mode == RelationViewMode.Closure);
             stepRow.gameObject.SetActive(State.Mode == RelationViewMode.Closure && State.Closure == ClosureKind.Transitive);
             foreach (var kv in closureButtons) UiKit.SetSelected(kv.Value, kv.Key == State.Closure);
+            subsetBox.gameObject.SetActive(State.Mode == RelationViewMode.Hasse);
+            for (var i = 0; i < subsetButtons.Count; i++) UiKit.SetSelected(subsetButtons[i], State.Subset.Contains(i));
+            foreach (var kv in featureButtons)
+            {
+                UiKit.SetSelected(kv.Value, kv.Key == State.Feature);
+                kv.Value.interactable = r.PartialOrder.IsPartialOrder;
+            }
             foreach (var check in r.Properties)
             {
                 var b = propertyButtons[check.Property];
@@ -410,23 +489,31 @@ namespace ILW.LessonViews.Math.Sets
             CurrentGraph = RelationGraphMapper.Map(r, State);
             Graph.Show(CurrentGraph.Model);
             UiKit.SetWrapped(caption, CurrentGraph.Caption);
-            PaintMatrix(CurrentGraph.Model);
+            PaintMatrix(CurrentGraph);
             UiKit.SetWrapped(info, Describe(r));
         }
 
         /// <summary>関係行列のマスを、図と同じ意味の色で塗る（図のモデルから塗るので図と食い違わない）。</summary>
-        private void PaintMatrix(GraphModel model)
+        private void PaintMatrix(RelationGraph graph)
         {
             var n = MatrixSize;
             var styles = new Dictionary<(int, int), EdgeStyle>();
             if (State.Mode == RelationViewMode.Relation || State.Mode == RelationViewMode.Closure)
-                foreach (var e in model.Edges) styles[(e.From, e.To)] = e.Style;
+                foreach (var e in graph.Model.Edges) styles[(e.From, e.To)] = e.Style;
             for (var a = 0; a < n; a++)
                 for (var b = 0; b < n; b++)
                 {
                     var inR = Result.Relation.Contains(a, b);
                     PaintCell(cells[a, b], inR, styles.TryGetValue((a, b), out var st) ? st : EdgeStyle.Normal);
+                    if (graph.OrderCells.TryGetValue(new OrderedPair(a, b), out var kind))
+                        UiKit.SetButtonColor(cells[a, b], kind == OrderCell.Evidence ? CellNew : kind == OrderCell.Cover ? CellCover : CellImplied);
                 }
+            // 見出しの色でも S の元を示す（図の橙と同じ意味）
+            var order = State.Mode == RelationViewMode.Hasse && Result.PartialOrder.IsPartialOrder;
+            foreach (var t in matrixGrid.GetComponentsInChildren<Text>(false))
+                for (var i = 0; i < n; i++)
+                    if (t.name == "Row_" + i || t.name == "Col_" + i)
+                        t.color = order && State.Subset.Contains(i) ? RelationGraphMapper.InSubsetColor : UiKit.SubTextColor;
         }
 
         private static void PaintCell(Button cell, bool on, EdgeStyle style)
@@ -486,8 +573,14 @@ namespace ILW.LessonViews.Math.Sets
                     sb.AppendLine(Body("equivalence"));
                     break;
                 case RelationViewMode.Hasse:
-                    AppendTerm(sb, "ハッセ図");
-                    sb.AppendLine(Body("partial-order"));
+                    // S を選んでいないとき（A 全体のまま）は、ハッセ図そのものの説明
+                    if (r.PartialOrder.IsPartialOrder && (State.Feature.HasValue || State.Subset.Count < r.Set.Size))
+                        sb.AppendLine(texts.Subset(r.Subset(State.Subset), State.Feature));
+                    else
+                    {
+                        AppendTerm(sb, "ハッセ図");
+                        sb.AppendLine(Body("partial-order"));
+                    }
                     break;
             }
             return sb.ToString().TrimEnd();

@@ -43,7 +43,7 @@ namespace ILW.Game
             DontDestroyOnLoad(go);
             var shot = go.AddComponent<AutoShot>();
             var part = ArgumentValue(Environment.GetCommandLineArgs(), "-ilw-autoshot-part");
-            shot.StartCoroutine(part == "em" || part == "study" || part == "math" || part == "guide" || part == "guide-all" ? shot.RunPart(dir, part) : shot.Run(game, dir));
+            shot.StartCoroutine(part == "em" || part == "study" || part == "math" || part == "poset" || part == "guide" || part == "guide-all" ? shot.RunPart(dir, part) : shot.Run(game, dir));
         }
 
         public static string ArgumentValue(string[] args, string name)
@@ -982,6 +982,28 @@ namespace ILW.Game
                 campus.StartGame();
                 yield return Frames(20);
                 yield return CampusLabs(campus, dir);
+                Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
+                Application.Quit(0);
+                yield break;
+            }
+            if (part == "poset")
+            {
+                var campus = FindAnyObjectByType<GameBootstrap>();
+                campus.ReadDeviceInput = false;
+                campus.StartGame();
+                yield return Frames(20);
+                campus.OpenLesson(LessonId.Parse("math.sets.binary-relation"));
+                campus.LessonPanel.Small?.Show(ILW.LearningUI.SmallLessonLayout.Pane.Right);
+                yield return Steps(campus, dir, new[]
+                {
+                    ("p1_hasse", new[] { "Preset_divides", "SizePlus", "SizePlus", "Mode_Hasse" }),
+                    ("p2_list", new[] { "Subset_None", "Subset_1", "Subset_2" }),
+                    ("p3_supremum", new[] { "Feature_Supremum" }),
+                    ("p4_empty", new[] { "Subset_None", "Feature_Infimum" }),
+                    ("p5_no_supremum", new[] { "Subset_Example" }),
+                    ("p6_maximal", new[] { "Subset_All", "Feature_Maximal" }),
+                    ("p7_not_order", new[] { "Preset_lt" }),
+                });
                 Debug.Log("[ILW] AutoShot: 撮影完了 → " + dir);
                 Application.Quit(0);
                 yield break;
