@@ -66,6 +66,22 @@ namespace ILW.Save
 
         /// <summary>中断した成績確定の意図が残る教材は、別のrunを開始しても自動再送・位置の上書きをしない。</summary>
         public bool HasUnresolvedIntent(LessonId lesson) => unresolved.Contains(lesson);
+        /// <summary>
+        /// 学習者が承知した上で、中断した成績の書込みを「記録済み」とみなして教材を再び使えるようにする。
+        /// 既存成績へは送らない（二重計上しない）。書き込めていなかった場合、その 1 回分は成績に入らない。
+        /// </summary>
+        public bool AcknowledgeUnresolved(LessonId lesson)
+        {
+            if (!HasUnresolvedIntent(lesson)) return !blocked;
+            var record = Record;
+            foreach (var intent in Record.Intents)
+                if (intent.Value == GuidedRecordIntent.Pending && intent.Key.Lesson.Equals(lesson))
+                    record = record.WithIntent(intent.Key, GuidedRecordIntent.Completed);
+            if (!Commit(record)) return false;
+            unresolved.Remove(lesson);
+            return true;
+        }
+
         private bool RefuseUnresolved(LessonId lesson)
         {
             if (!HasUnresolvedIntent(lesson)) return false;

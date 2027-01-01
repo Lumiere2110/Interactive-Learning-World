@@ -406,7 +406,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             sb.AppendLine("<b>定数（CODATA 2022）</b>　ε0 = " + SiFormat.Scientific(PhysicalConstants.VacuumPermittivity, 11) + " F/m、k = 1/(4πε0) = "
                           + SiFormat.Scientific(PhysicalConstants.Coulomb, 5) + " N·m²/C²");
             sb.AppendLine();
-            foreach (var s in def.Sections.Take(2)) sb.AppendLine("<b>" + s.Heading + "</b>").AppendLine(s.Body).AppendLine();
+            foreach (var s in def.Sections) sb.AppendLine("<b>" + s.Heading + "</b>").AppendLine(s.Body).AppendLine();
             var about = AboutText.Of(def);
             if (about.Length > 0) sb.AppendLine(about).AppendLine();
             sb.Append("<color=#9AA8BA>次は「2 予測」：設定を変えたら力がどうなるかを、実験する前に答える。</color>");
