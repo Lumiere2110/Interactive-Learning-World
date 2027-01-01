@@ -20,6 +20,13 @@
 | 3つ目の教材 | 工学「直流回路（オームの法則とキルヒホッフの法則）」（[設計](LESSON3_DESIGN.md)） | **完了**（dotnet 251・EditMode 251・PlayMode 84 合格、Windows ビルド成功） |
 | 2つ目の教材 | 情報「最短経路（ダイクストラ法）」（[設計](LESSON2_DESIGN.md)） | **完了**（dotnet 228・EditMode 228・PlayMode 71 合格（共通化の後は PlayMode 76）、Windows ビルド成功） |
 
+## 試験公開版：3 教材のガイド授業（2027-01-01、v1.28.0-beta.1）
+
+集合と二項関係・バブルソート・クーロンの法則に、予測 → 操作 → 結果 → 確認問題と進むガイド授業を付けた。結果と残りの課題は [INTEGRATION_REPORT_2027-01-01.md](INTEGRATION_REPORT_2027-01-01.md) の 6 章、使い方は [TRIAL_GUIDE.md](TRIAL_GUIDE.md)。
+
+- **学習効果の検証は終わっていない。** 安定版は v1.27.0 のまま。
+- Web 版は `gh-pages` の `beta/` に置く。安定版（直下）のファイルと保存データには触らない。
+
 ## 総合学習環境 S9：微分積分の 9 教材（2026-12-26、v1.27.0）
 
 設計：[S9_LESSONS_DESIGN.md](S9_LESSONS_DESIGN.md)（範囲・計算の部品・出典）。
