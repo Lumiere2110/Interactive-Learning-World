@@ -9,9 +9,10 @@ namespace ILW.Models.Math.Sets
     /// </summary>
     public sealed class PartialOrderResult
     {
-        internal PartialOrderResult(IReadOnlyList<PropertyCheck> failed, BinaryRelation cover,
+        internal PartialOrderResult(BinaryRelation relation, IReadOnlyList<PropertyCheck> failed, BinaryRelation cover,
             FiniteSet minimal, FiniteSet maximal, int? least, int? greatest, IReadOnlyList<int> heights)
         {
+            Relation = relation;
             FailedProperties = failed;
             CoverRelation = cover;
             Minimal = minimal;
@@ -20,6 +21,9 @@ namespace ILW.Models.Math.Sets
             Greatest = greatest;
             Heights = heights;
         }
+
+        /// <summary>調べた関係（a ≼ b を (a, b) で表す）。</summary>
+        public BinaryRelation Relation { get; }
 
         public bool IsPartialOrder => FailedProperties.Count == 0;
 
@@ -63,7 +67,7 @@ namespace ILW.Models.Math.Sets
                 if (!c.Holds) failed.Add(c);
             }
             if (failed.Count > 0)
-                return new PartialOrderResult(failed.AsReadOnly(), null, null, null, null, null, new int[0]);
+                return new PartialOrderResult(r, failed.AsReadOnly(), null, null, null, null, null, new int[0]);
 
             var n = r.Size;
             var u = r.Carrier;
@@ -79,25 +83,7 @@ namespace ILW.Models.Math.Sets
                 return true;
             });
 
-            var minimal = new List<int>();
-            var maximal = new List<int>();
-            int? least = null, greatest = null;
-            for (var a = 0; a < n; a++)
-            {
-                bool hasLower = false, hasUpper = false, belowAll = true, aboveAll = true;
-                for (var x = 0; x < n; x++)
-                {
-                    if (Less(x, a)) hasLower = true;
-                    if (Less(a, x)) hasUpper = true;
-                    if (!r.Contains(a, x)) belowAll = false;
-                    if (!r.Contains(x, a)) aboveAll = false;
-                }
-                if (!hasLower) minimal.Add(a);
-                if (!hasUpper) maximal.Add(a);
-                if (belowAll) least = a;     // 反対称律より高々1つ
-                if (aboveAll) greatest = a;
-            }
-
+            var all = FiniteSet.All(u);
             // 高さ：被覆関係の辺をたどる最長路。半順序は循環を持たないので、
             // 「高さが確定した元の上にある元」を繰り返し更新すれば n 回以内に収束する。
             var heights = new int[n];
@@ -113,9 +99,46 @@ namespace ILW.Models.Math.Sets
                 if (!changed) break;
             }
 
-            return new PartialOrderResult(new PropertyCheck[0], cover,
-                FiniteSet.Of(u, minimal.ToArray()), FiniteSet.Of(u, maximal.ToArray()),
-                least, greatest, Array.AsReadOnly(heights));
+            return new PartialOrderResult(r, new PropertyCheck[0], cover, MinimalOf(r, all), MaximalOf(r, all),
+                LeastOf(r, all), GreatestOf(r, all), Array.AsReadOnly(heights));
         }
+
+        /// <summary>
+        /// 部分集合 S の最大元・最小元・極大元・極小元・上界・下界・上限・下限を調べる。
+        /// S は空でもよい。半順序でない関係では、どれも定義できない結果（IsDefined = false）を返す。
+        /// </summary>
+        public static SubsetOrderResult AnalyzeSubset(PartialOrderResult order, FiniteSet subset)
+        {
+            if (order == null) throw new ArgumentNullException(nameof(order));
+            if (subset == null) throw new ArgumentNullException(nameof(subset));
+            order.Relation.Carrier.RequireSame(subset.Universe, nameof(subset));
+            return new SubsetOrderResult(order, subset);
+        }
+
+        // 以下は半順序 r が前提。全体（S = A）と部分集合で同じ定義を使う
+
+        internal static FiniteSet MinimalOf(BinaryRelation r, FiniteSet s) => Pick(s, s, (a, x) => a == x || !r.Contains(x, a));
+        internal static FiniteSet MaximalOf(BinaryRelation r, FiniteSet s) => Pick(s, s, (a, x) => a == x || !r.Contains(a, x));
+        internal static FiniteSet UpperBoundsOf(BinaryRelation r, FiniteSet s) => Pick(FiniteSet.All(r.Carrier), s, (a, x) => r.Contains(x, a));
+        internal static FiniteSet LowerBoundsOf(BinaryRelation r, FiniteSet s) => Pick(FiniteSet.All(r.Carrier), s, (a, x) => r.Contains(a, x));
+        // 反対称律より高々 1 つ
+        internal static int? LeastOf(BinaryRelation r, FiniteSet s) => Only(Pick(s, s, (a, x) => r.Contains(a, x)));
+        internal static int? GreatestOf(BinaryRelation r, FiniteSet s) => Only(Pick(s, s, (a, x) => r.Contains(x, a)));
+
+        /// <summary>from の元 a のうち、s のすべての元 x で holds(a, x) となるもの。</summary>
+        private static FiniteSet Pick(FiniteSet from, FiniteSet s, Func<int, int, bool> holds)
+        {
+            var found = new List<int>();
+            foreach (var a in from.Elements)
+            {
+                var all = true;
+                foreach (var x in s.Elements)
+                    if (!holds(a, x)) { all = false; break; }
+                if (all) found.Add(a);
+            }
+            return FiniteSet.Of(from.Universe, found.ToArray());
+        }
+
+        private static int? Only(FiniteSet s) => s.IsEmpty ? (int?)null : s.Elements[0];
     }
 }

@@ -35,5 +35,8 @@ namespace ILW.Lessons.Math.Sets
         public BinaryRelation EquivalenceClosure { get; }
         /// <summary>推移閉包の Warshall 法の各ステップ。</summary>
         public IReadOnlyList<WarshallStep> TransitiveSteps { get; }
+
+        /// <summary>半順序とみた A の部分集合 S の、最大元・上界・上限など（画面で選んだ S で調べる）。</summary>
+        public SubsetOrderResult Subset(FiniteSet subset) => PartialOrderAnalysis.AnalyzeSubset(PartialOrder, subset);
     }
 }

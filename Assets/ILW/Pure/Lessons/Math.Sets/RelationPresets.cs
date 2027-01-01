@@ -35,6 +35,14 @@ namespace ILW.Lessons.Math.Sets
             return new Universe(labels);
         }
 
+        /// <summary>{1, 2} の上界が 3 と 4 の 2 つで、どちらも最小にならない半順序（上限が無い例）。ほかの元は孤立する。n ≥ 4。</summary>
+        public static BinaryRelation NoSupremumExample(Universe numberSet)
+        {
+            if (numberSet == null) throw new ArgumentNullException(nameof(numberSet));
+            if (numberSet.Size < 4) throw new ArgumentException("要素が 4 つ以上要る。", nameof(numberSet));
+            return BinaryRelation.FromPredicate(numberSet, (a, b) => a == b || (a < 2 && (b == 2 || b == 3)));
+        }
+
         /// <summary>プリセットの関係を作る。Custom や未知のIDは例外。</summary>
         public static BinaryRelation Build(string presetId, Universe numberSet)
         {
