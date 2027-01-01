@@ -52,19 +52,31 @@ namespace ILW.Save
     {
         private readonly IGuidedProgressStore store;
         private bool blocked;
+        private readonly HashSet<LessonId> unresolved = new HashSet<LessonId>();
         public GuidedProgressJournal(IGuidedProgressStore store)
         {
             this.store = store ?? throw new ArgumentNullException(nameof(store));
             Record = store.Load() ?? throw new InvalidOperationException("ガイド保存の読み込みに失敗。");
+            foreach (var intent in Record.Intents)
+                if (intent.Value == GuidedRecordIntent.Pending) unresolved.Add(intent.Key.Lesson);
         }
         public GuidedProgressRecord Record { get; private set; }
         public bool Blocked => blocked;
         public string Error { get; private set; }
 
+        /// <summary>中断した成績確定の意図が残る教材は、別のrunを開始しても自動再送・位置の上書きをしない。</summary>
+        public bool HasUnresolvedIntent(LessonId lesson) => unresolved.Contains(lesson);
+        private bool RefuseUnresolved(LessonId lesson)
+        {
+            if (!HasUnresolvedIntent(lesson)) return false;
+            Error = "この教材の成績確定が中断しています。記録を保護するため授業の保存・再送を停止しました。";
+            return true;
+        }
         public bool SaveCheckpoint(LearningCheckpoint checkpoint)
         {
             if (blocked) return false;
             if (checkpoint == null) throw new ArgumentNullException(nameof(checkpoint));
+            if (RefuseUnresolved(checkpoint.Lesson)) return false;
             // 記録意図はここでは変化しない。全意図を2回シリアライズする必要はない。
             if (Record.Lessons.TryGetValue(checkpoint.Lesson, out var old) &&
                 GuidedProgressSerializer.Checkpoint(checkpoint) == GuidedProgressSerializer.Checkpoint(old)) return true;
@@ -76,8 +88,13 @@ namespace ILW.Save
             if (!key.IsValid) throw new ArgumentException("評価単位が不正。", nameof(key));
             if (writeExisting == null) throw new ArgumentNullException(nameof(writeExisting));
             if (Record.Intents.TryGetValue(key, out var existing))
-                return existing == GuidedRecordIntent.Completed ? GuidedRecordOutcome.AlreadyRecorded : GuidedRecordOutcome.Uncertain;
-            if (blocked || !Commit(Record.WithIntent(key, GuidedRecordIntent.Pending))) return GuidedRecordOutcome.NotRecorded;
+            {
+                if (existing == GuidedRecordIntent.Completed) return GuidedRecordOutcome.AlreadyRecorded;
+                RefuseUnresolved(key.Lesson);
+                return GuidedRecordOutcome.Uncertain;
+            }
+            if (blocked || RefuseUnresolved(key.Lesson) || !Commit(Record.WithIntent(key, GuidedRecordIntent.Pending))) return GuidedRecordOutcome.NotRecorded;
+            unresolved.Add(key.Lesson);
             try { writeExisting(); }
             catch (Exception e)
             {
@@ -85,8 +102,9 @@ namespace ILW.Save
                 Error = "既存成績の書込み結果が不明。自動再送しない：" + e.Message;
                 return GuidedRecordOutcome.Uncertain;
             }
-            return Commit(Record.WithIntent(key, GuidedRecordIntent.Completed)) ?
-                GuidedRecordOutcome.Recorded : GuidedRecordOutcome.Uncertain;
+            if (!Commit(Record.WithIntent(key, GuidedRecordIntent.Completed))) return GuidedRecordOutcome.Uncertain;
+            unresolved.Remove(key.Lesson);
+            return GuidedRecordOutcome.Recorded;
         }
 
         private bool Commit(GuidedProgressRecord record)
