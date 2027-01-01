@@ -192,6 +192,7 @@ namespace ILW.LearningUI
             {
                 var guideRow=UiKit.Row(left,"PilotGuideEntry",44);
                 guideRow.SetAsFirstSibling();
+                pilotEntry=guideRow;
                 UiKit.Button(guideRow,"PilotResume","ガイド授業（試験）",()=>OpenPilot(false),18);
                 UiKit.Button(guideRow,"PilotNewRun","最初から（進捗を更新）",()=>OpenPilot(true),17);
             }
@@ -206,6 +207,7 @@ namespace ILW.LearningUI
             Render(session.Snapshot);
         }
 
+        private Transform pilotEntry;
         private void OpenPilot(bool newRun)
         {
             if(pilot!=null || session==null || !(View is IPilotLessonView provider))return;
@@ -221,6 +223,10 @@ namespace ILW.LearningUI
                 Question.Close();
                 canvas.enabled=false;
                 if(pilotStage!=null)pilotStage.gameObject.SetActive(false);
+            }
+            catch(GuidedUnresolvedException)
+            {
+                GuidedPilotHost.OfferResume(pilotEntry,session.Definition.GuidedLearning.Id,context.Progress,()=>OpenPilot(newRun),ShowMessage);
             }
             catch(Exception e){ShowMessage("ガイド授業を開始できません："+e.Message);}
         }
