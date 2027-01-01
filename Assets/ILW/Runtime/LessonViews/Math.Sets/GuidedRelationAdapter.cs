@@ -242,8 +242,34 @@ namespace ILW.LessonViews.Math.Sets
             switch(p){case RelationProperty.Reflexive:return "反射律";case RelationProperty.Symmetric:return "対称律";
             case RelationProperty.Antisymmetric:return "反対称律";default:return "推移律";}
         }
-        protected override string DetailedHint(GuidedAssessmentDefinition assessment)=>"対角の成分、(i,j) と (j,i)、3頂点をつなぐ2本の矢印と直接の矢印に着目しよう。";
-        protected override string Hint(GuidedAssessmentDefinition assessment)=>"関係行列の行・列のラベルと矢印の向きを対応させよう。性質は全ての対象の対について確認する。";
+        protected override string Hint(GuidedAssessmentDefinition assessment)
+        {
+            switch(assessment.EvaluatorId)
+            {
+                case "relation.element-count":return "Aに書かれた異なる頂点の数を数えよう。";
+                case "relation.contains-reverse":return "順序対は第1成分が矢印の始点、第2成分が終点。逆向きのマスを探そう。";
+                case "relation.reflexive":return "各頂点から自分自身への矢印、または行列の対角を確認しよう。";
+                case "relation.symmetric":return "ある矢印に対して逆向きもあるか調べよう。";
+                case "relation.antisymmetric":return "異なる2頂点間の両向きの矢印がないか探そう。";
+                case "relation.transitive":case "relation.transitive-additions":return "2本の矢印で到達できる先に、直接の矢印があるか調べよう。";
+                case "relation.is-equivalence":case "relation.partition":return "反射律・対称律・推移律を独立に確かめよう。";
+                default:return "対称律と反対称律は別の条件。対称でないだけでは反対称とはいえない。";
+            }
+        }
+        protected override string DetailedHint(GuidedAssessmentDefinition assessment)
+        {
+            switch(assessment.EvaluatorId)
+            {
+                case "relation.element-count":return "順序対の個数ではなく、集合Aの要素を重複なく数える。";
+                case "relation.contains-reverse":return "(a,b) と (b,a) の行・列が交換されることに注意。";
+                case "relation.reflexive":return Formula(RelationProperty.Reflexive)+"。対角以外の1は条件に影響しない。";
+                case "relation.symmetric":return Formula(RelationProperty.Symmetric)+"。行列を対角線で折り返して比較。";
+                case "relation.antisymmetric":return Formula(RelationProperty.Antisymmetric)+"。自己ループは違反ではない。";
+                case "relation.transitive":case "relation.transitive-additions":return Formula(RelationProperty.Transitive)+"。閉包では既存の対ではなく不足する対を記録する。";
+                case "relation.is-equivalence":case "relation.partition":return "3性質すべて成立して初めて類を作れる。各頂点はちょうど1つの類に属する。";
+                default:return "相等関係では対称律と反対称律が同時に成立する。異なる頂点の両方向と片方向を別々に確認する。";
+            }
+        }
         protected override void DrawQuestion(LearningRenderContext c,GuidedRelationState state,GuidedAssessmentDefinition a,Action<bool> submit)
         {
             var r=state.Result;
