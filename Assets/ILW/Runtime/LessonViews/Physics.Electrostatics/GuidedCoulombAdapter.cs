@@ -68,7 +68,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 anchor,anchor,new Vector2(tip-9,-12),new Vector2(tip+9,12));
         }
         protected override string OperationLabel(LearningPhaseDefinition definition,GuidedCoulombState state)=>"設定を適用："+Setting(state.Scenario.After);
-        protected override string DetailedHint(GuidedAssessmentDefinition a)=>"nC は 10⁻⁹ C、cm は 10⁻² m。前後の力を比べるとき、距離の倍率の2乗が分母になる。";
+        protected override string DetailedHint(GuidedAssessmentDefinition a)=>"nC は 10^(-9) C、cm は 10^(-2) m。前後の力を比べるとき、距離の倍率の2乗が分母になる。";
         protected override string Hint(GuidedAssessmentDefinition a)=>"電荷の符号から向きを考える。大きさは電荷量の積に比例し、距離の2乗に反比例する。";
         protected override void DrawFreeControls(LearningRenderContext c)
         {

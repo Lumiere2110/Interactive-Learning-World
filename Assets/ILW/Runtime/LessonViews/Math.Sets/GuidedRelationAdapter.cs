@@ -168,7 +168,21 @@ namespace ILW.LessonViews.Math.Sets
                 if(edge.IsLoop)
                 {
                     var pos=a+(a.sqrMagnitude>.01f?a.normalized:Vector2.up)*18f;
-                    UiKit.CreateText("SelfLoop",graph,missing?"↻×":"↻",21,color,TextAnchor.MiddleCenter,new Vector2(.5f,.5f),new Vector2(.5f,.5f),pos-new Vector2(16,13),pos+new Vector2(16,13));
+                    // 円弧と矢じりを描画し、同梱フォントにない自己ループ記号は使用しない。
+                    const int segments=12;
+                    for(int k=0;k<segments;k++)
+                    {
+                        if(missing && k%2==1)continue;
+                        float u=2f*Mathf.PI*k/segments,v=2f*Mathf.PI*(k+1)/segments;
+                        var lo=pos+new Vector2(Mathf.Cos(u),Mathf.Sin(u))*10f;
+                        var hi=pos+new Vector2(Mathf.Cos(v),Mathf.Sin(v))*10f;
+                        var mid=(lo+hi)/2f;var d=hi-lo;
+                        var line=UiKit.CreatePanel(missing?"MissingLoop":"SelfLoop",graph,new Vector2(.5f,.5f),new Vector2(.5f,.5f),
+                            mid-new Vector2(d.magnitude/2,1),mid+new Vector2(d.magnitude/2,1),color);
+                        line.raycastTarget=false;line.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
+                    }
+                    var tip=pos+Vector2.up*10f;
+                    UiKit.CreateText("LoopArrow",graph,"▶",13,color,TextAnchor.MiddleCenter,new Vector2(.5f,.5f),new Vector2(.5f,.5f),tip-new Vector2(8,8),tip+new Vector2(8,8)).raycastTarget=false;
                     continue;
                 }
                 var dir=(b-a).normalized;
