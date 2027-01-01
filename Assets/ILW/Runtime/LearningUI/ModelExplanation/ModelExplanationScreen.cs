@@ -99,6 +99,13 @@ namespace ILW.LearningUI.ModelExplanation
                     playback.SelectScene(idx);
                     SyncVisuals(forceModel: true);
                 }, sceneFont);
+                var bt = b.GetComponentInChildren<Text>();
+                if (bt != null)
+                {
+                    bt.resizeTextForBestFit = true;
+                    bt.resizeTextMinSize = 10;
+                    bt.resizeTextMaxSize = sceneFont;
+                }
                 sceneButtons.Add(b);
             }
 
@@ -204,8 +211,10 @@ namespace ILW.LearningUI.ModelExplanation
 
         private static string ShortLabel(string full)
         {
-            if (string.IsNullOrEmpty(full) || full.Length <= 7) return full;
-            return full.Substring(0, 7);
+            if (string.IsNullOrEmpty(full) || full.Length <= 8) return full;
+            int cut = full.IndexOfAny(new[] { 'の', 'と', '・', 'な' }, 3);
+            if (cut >= 4 && cut <= 8) return full.Substring(0, cut);
+            return full.Substring(0, 8);
         }
 
         private void Update() => Tick(Time.unscaledDeltaTime);
