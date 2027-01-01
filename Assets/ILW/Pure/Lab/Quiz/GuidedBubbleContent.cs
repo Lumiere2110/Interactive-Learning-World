@@ -39,6 +39,19 @@ namespace ILW.Lab.Quiz
             return chosen == (Trace.EventAt(FocusPosition + 1)?.Kind == EventKind.Swap);
         }
         public bool GradeState(IEnumerable<int> values) => values != null && After.Values.SequenceEqual(values);
+        /// <summary>対象の比較と、その結果の処理（入れ替えるなら入れ替え）が終わった直後の配列。</summary>
+        public ArrayState AfterDecision
+        {
+            get
+            {
+                if (FocusEvent.Kind != EventKind.Compare) throw new InvalidOperationException("比較の問題ではない。");
+                return Trace.StateAt(Trace.EventAt(FocusPosition + 1)?.Kind == EventKind.Swap ? FocusPosition + 1 : FocusPosition);
+            }
+        }
+        public bool GradeNextState(IEnumerable<int> values) => values != null && AfterDecision.Values.SequenceEqual(values);
+        /// <summary>回数と、整列済みの入力での比較回数の増え方（教材データの検証済みの計算量と照らす）。</summary>
+        public bool GradeCost(int comparisons, int swaps, string best, AlgorithmContent content) =>
+            GradeCounts(comparisons, swaps) && best == content.Variant(Variant).Complexity.Best;
         public bool GradeFixedIndex(int index) => FocusEvent.Kind == EventKind.Fix && index == FocusEvent.A;
         public bool GradeCounts(int comparisons, int swaps) => comparisons == Trace.Totals.Comparisons && swaps == Trace.Totals.Swaps;
         public bool GradeOrders(IEnumerable<int> origins) => origins != null && Origins.OriginsAt(Trace.Length).SequenceEqual(origins);
@@ -80,8 +93,14 @@ namespace ILW.Lab.Quiz
     public static class GuidedBubbleContent
     {
         private static readonly IReadOnlyDictionary<string, string> Formats = new Dictionary<string, string>
-        { ["bubble.next"]="boolean", ["bubble.state"]="integer-sequence", ["bubble.fixed-index"]="integer",
+        { ["bubble.next"]="boolean", ["bubble.next-state"]="integer-sequence", ["bubble.cost"]="counts-and-order", ["bubble.state"]="integer-sequence", ["bubble.fixed-index"]="integer",
           ["bubble.counts"]="integer-pair", ["bubble.origin-order"]="origin-sequence" };
+
+        /// <summary>対象まで自動で再生する。</summary>
+        public const string Advance = "advance-to-target";
+        /// <summary>対象まで、比較のたびに学習者が入れ替えるかを決めて進む（決めずに再生することもできる）。</summary>
+        public const string Judge = "judge-to-target";
+        internal static readonly IReadOnlyList<string> Operations = new[] { Advance, Judge };
 
         public static GuidedScenarioCatalog<GuidedBubbleScenario> Parse(AlgorithmContent content)
         {
@@ -96,8 +115,10 @@ namespace ILW.Lab.Quiz
                 {
                     if ((phase.WaitFor & LearningCondition.AcceptedOperation) != 0 &&
                         (phase.Operation == null || phase.Operation["type"]?.Kind != JsonKind.String ||
-                         phase.Operation["type"].AsString != "advance-to-target"))
+                         !Operations.Contains(phase.Operation["type"].AsString)))
                         throw new FormatException("既存記録を対象イベントまで進める操作が必要。");
+                    if (phase.Operation?["type"]?.AsString == Judge && new BubbleJudge(scenario.Trace, 0, scenario.FocusPosition).Total == 0)
+                        throw new FormatException("自分で決める比較が無い：" + step.Id);
                     if (phase.AssessmentRef == null) continue;
                     var a = result.Definition.Assessments[phase.AssessmentRef];
                     foreach (var candidate in a.EquivalentPoolRef == null ?
@@ -106,11 +127,15 @@ namespace ILW.Lab.Quiz
                         if (!ValidEvaluator(a.EvaluatorId, candidate)) throw new FormatException("評価と対象イベントが一致しない：" + a.Id);
                 }
             }
+            foreach (var a in result.Definition.Assessments.Values)
+                foreach (var cause in a.RecoveryRefs.Keys)
+                    if (cause != "unknown" && !GuidedBubbleMistakes.All.Contains(cause))
+                        throw new FormatException("知らない誤答の原因：" + a.Id + " の " + cause);
             return result;
         }
 
         private static bool ValidEvaluator(string id, GuidedBubbleScenario s) =>
-            id == "bubble.next" ? s.FocusEvent.Kind == EventKind.Compare :
+            id == "bubble.next" || id == "bubble.next-state" ? s.FocusEvent.Kind == EventKind.Compare :
             id == "bubble.fixed-index" ? s.FocusEvent.Kind == EventKind.Fix : true;
         private static bool Comparable(string evaluator, GuidedBubbleScenario a, GuidedBubbleScenario b) =>
             a.Variant == b.Variant && a.Input.Count == b.Input.Count && a.FocusEvent.Kind == b.FocusEvent.Kind &&
