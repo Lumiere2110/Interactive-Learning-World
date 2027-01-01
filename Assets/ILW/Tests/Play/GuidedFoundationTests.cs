@@ -216,10 +216,11 @@ namespace ILW.Tests.Play
         private sealed class CountingProgress : IGuidedExerciseProgress
         {
             public int Checks, Predictions;
+            public bool FailAfterWrite;
             public ExerciseScore Score(string kindId) => new UnsavedExerciseProgress().Score(kindId);
             public void Record(string kindId, bool correct, string mistake = null, int hints = 0) => Assert.Fail("成否を返さない旧 API");
             public void RecordPrediction(bool hit) => Assert.Fail("成否を返さない旧 API");
-            public bool TryRecordGuidedCheck(string kindId, bool correct, string mistake, int hints) { Checks++; return true; }
+            public bool TryRecordGuidedCheck(string kindId, bool correct, string mistake, int hints) { Checks++; return !FailAfterWrite; }
             public bool TryRecordGuidedPrediction(bool correct) { Predictions++; return true; }
         }
 
@@ -270,6 +271,99 @@ namespace ILW.Tests.Play
                 else Step();
             }
             Assert.AreEqual(LearningRunStatus.Finished, guide.State.Status);
+        }
+
+        [UnityTest]
+        public IEnumerator 成績の書き込みが途中で止まった教材を_ボタンで再開でき_二重に数えない([Values(false, true)] bool small)
+        {
+            UiKit.SmallScreen = small;
+            var score = new CountingProgress { FailAfterWrite = true };
+            progress = score;
+            Open(2);
+            Until(s => s.Frame.Phase == LearningPhase.Check && s.Question != null);
+            var step = guide.State.Frame.StepId;
+            guide.Receive(LearningFlowSignal.Answer(guide.State.Frame.Token, guide.State.Question.InstanceId, true));
+            Assert.AreEqual(1, score.Checks);
+            Assert.IsNotNull(guide.Error);
+            guide.RequestClose();
+            guide = null;
+            yield return null;
+
+            score.FailAfterWrite = false;
+            var session = new LessonSession(new CoulombLesson(), Lesson(CoulombLesson.IdText), new LessonContext());
+            var stage = new GameObject("ResumeStage");
+            var panel = LessonPanel.Create();
+            Button Entry(string name) => panel.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == name && b.transform.parent.parent.name != "Closed");
+            try
+            {
+                panel.Open(session, stage.transform, score);
+                Assert.IsNull(Entry("PilotAcknowledge"), "止まっていると分かるまでは出さない");
+                Entry("PilotResume").onClick.Invoke();
+                Entry("PilotResume").onClick.Invoke();
+                Assert.IsNull(UnityEngine.Object.FindFirstObjectByType<GuidedLessonCoordinator>(), "勝手には開かない");
+                Assert.AreEqual(1, panel.GetComponentsInChildren<Button>(true).Count(b => b.name == "PilotAcknowledge" && b.transform.parent.parent.name != "Closed"));
+                yield return null; yield return null;
+                var note = panel.GetComponentsInChildren<Text>(true).First(t => t.name == "PilotResumeNote");
+                StringAssert.Contains("二重には数えません", note.text.Replace("\n", ""));
+                Assert.LessOrEqual(note.preferredHeight, note.rectTransform.rect.height + 1f, "説明が切れない");
+                Entry("PilotAcknowledge").onClick.Invoke();
+                guide = UnityEngine.Object.FindFirstObjectByType<GuidedLessonCoordinator>();
+                Assert.IsNotNull(guide);
+                Assert.IsNull(guide.Error, guide.Error);
+                Assert.AreEqual(step, guide.State.Frame.StepId, "止まった所から続ける");
+                Assert.AreEqual(1, score.Checks);
+                Until(s => s.Frame.StepId != step);
+                Assert.AreEqual(1, score.Checks, "同じ問題に答え直しても、二重に数えない");
+                Until(s => s.Status == LearningRunStatus.Finished);
+                Assert.AreEqual(store.Load().Intents.Keys.Count(k => k.Phase == LearningPhase.Check), score.Checks);
+                guide.RequestClose();
+                yield return null;
+                Assert.IsNull(Entry("PilotAcknowledge"), "再開した後は消える");
+            }
+            finally
+            {
+                panel.Close(); session.End();
+                UnityEngine.Object.Destroy(panel.gameObject); UnityEngine.Object.Destroy(stage);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LABの入口でも_止まった教材をボタンで再開でき_保存できないときは止まったままにする()
+        {
+            var id = LessonId.Parse("info.sort.bubble");
+            new GuidedProgressJournal(store).RecordFirst(
+                new LearningAssessmentKey(id, Guid.NewGuid(), "step", "group", LearningPhase.Check), () => throw new IOException("試験用の中断"));
+            var score = new CountingProgress();
+            var d = AlgorithmContent.Parse(Resources.Load<TextAsset>("Lab/Algorithms/info.sort.bubble/content").text, "info.sort.bubble/content.json", null, null);
+            var stage = new GameObject("ResumeStage");
+            var panel = AlgoLessonPanel.Create();
+            try
+            {
+                panel.Open(d, f => GameBootstrap.LoadLabCode(d.Id, f), stage.transform, score);
+                Assert.IsNull(panel.FindButton("PilotAcknowledge"));
+                panel.FindButton("PilotResume").onClick.Invoke();
+                Assert.IsNull(UnityEngine.Object.FindFirstObjectByType<GuidedLessonCoordinator>());
+                store.Broken = true;
+                panel.FindButton("PilotAcknowledge").onClick.Invoke();
+                Assert.IsNull(UnityEngine.Object.FindFirstObjectByType<GuidedLessonCoordinator>(), "保存できないうちは開かない");
+                Assert.IsTrue(new GuidedProgressJournal(store).HasUnresolvedIntent(id));
+                store.Broken = false;
+                panel.FindButton("PilotAcknowledge").onClick.Invoke();
+                guide = UnityEngine.Object.FindFirstObjectByType<GuidedLessonCoordinator>();
+                Assert.IsNotNull(guide);
+                Assert.IsNull(guide.Error, guide.Error);
+                Assert.AreEqual(0, score.Checks);
+                guide.RequestClose();
+                yield return null;
+                Assert.IsNull(panel.FindButton("PilotAcknowledge"));
+            }
+            finally
+            {
+                panel.Close();
+                UnityEngine.Object.Destroy(panel.gameObject); UnityEngine.Object.Destroy(stage);
+            }
+            yield return null;
         }
 
         private static (int objects, int meshes, int materials) Count() =>

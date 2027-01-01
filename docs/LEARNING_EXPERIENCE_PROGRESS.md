@@ -201,3 +201,5 @@ Claudeの `docs/CLAUDE_INTEGRATION_REPORT.md` は検証ブランチ当時の報�
 
 実測（`cc50380`）：純 C# 1484/1484、EditMode 1484/1484、PlayMode 460/460、Windows・WebGL ビルド成功。
 上の「Unity 未検証」の記録は、その時点のもの。次は、利用者による 3 教材の学習効果の確認。
+
+追加（`795d956`）：成績の書き込みが途中で止まった教材に「記録済みとみなして再開する」ボタンを付けた。純 C# 1486/1486、EditMode 1486/1486、PlayMode 463/463、Windows・WebGL ビルド成功。

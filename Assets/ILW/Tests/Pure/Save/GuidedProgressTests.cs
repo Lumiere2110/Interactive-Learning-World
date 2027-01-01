@@ -241,6 +241,44 @@ namespace ILW.Tests.Pure.Save
         }
 
         [Test]
+        public void 承知して再開すると_その教材だけ記録済みになり_既存成績へは送らない()
+        {
+            var original = Start();
+            var key = original.CurrentAssessmentKey.Value;
+            var other = new LearningAssessmentKey(LessonId.Parse("math.test.other"), Guid.NewGuid(), "step", "group", LearningPhase.Check);
+            var store = new MemoryGuidedProgressStore();
+            var calls = 0;
+            foreach (var k in new[] { key, other })
+            {
+                var broken = new GuidedProgressJournal(store);
+                Assert.AreEqual(GuidedRecordOutcome.Uncertain, broken.RecordFirst(k, () => { calls++; throw new IOException("unknown"); }));
+            }
+            var journal = new GuidedProgressJournal(store);
+            Assert.IsTrue(journal.AcknowledgeUnresolved(Id));
+            Assert.AreEqual(2, calls, "再開の操作では既存成績へ送らない");
+            Assert.IsFalse(journal.HasUnresolvedIntent(Id));
+            Assert.IsTrue(journal.HasUnresolvedIntent(other.Lesson), "ほかの教材の記録は変えない");
+            var reopened = new GuidedProgressJournal(store);
+            Assert.AreEqual(GuidedRecordOutcome.AlreadyRecorded, reopened.RecordFirst(key, () => calls++));
+            Assert.IsTrue(reopened.SaveCheckpoint(original.Checkpoint("input")));
+            Assert.AreEqual(GuidedRecordIntent.Pending, reopened.Record.Intents[other]);
+            Assert.AreEqual(2, calls);
+        }
+
+        [Test]
+        public void 再開の保存に失敗したら_止まったままにする()
+        {
+            var key = Start().CurrentAssessmentKey.Value;
+            var store = new FaultStore { FailSave = 2 };
+            new GuidedProgressJournal(store).RecordFirst(key, () => { });
+            store.FailSave = 3;
+            var journal = new GuidedProgressJournal(store);
+            Assert.IsFalse(journal.AcknowledgeUnresolved(Id));
+            Assert.IsNotNull(journal.Error);
+            Assert.IsTrue(new GuidedProgressJournal(store).HasUnresolvedIntent(Id));
+        }
+
+        [Test]
         public void ガイド保存ファイルの破損と競合を検出し旧データを書き換えない()
         {
             var dir = Path.Combine(Path.GetTempPath(), "ilw-guided-" + Guid.NewGuid().ToString("N"));

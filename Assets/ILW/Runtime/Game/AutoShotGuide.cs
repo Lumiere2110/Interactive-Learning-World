@@ -4,6 +4,7 @@ using System.Linq;
 using ILW.Learning.Core;
 using ILW.Learning.Core.Guided;
 using ILW.LearningUI.Guided;
+using ILW.Save;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -51,10 +52,36 @@ namespace ILW.Game
             Guide.Receive(s.Frame.Phase == LearningPhase.Predict ? LearningFlowSignal.Prediction(t, q, correct) : LearningFlowSignal.Answer(t, q, correct));
         }
 
+        /// <summary>成績の書込みが途中で止まった状態を作り、再開のボタンと、押した後の画面を撮る。撮影用の記録だけを使う。</summary>
+        private static IEnumerator Unresolved(string id, string name, Func<string, Button> find, Func<string, IEnumerator> shot)
+        {
+            var store = new MemoryGuidedProgressStore();
+            new GuidedProgressJournal(store).RecordFirst(
+                new LearningAssessmentKey(LessonId.Parse(id), Guid.NewGuid(), "step", "group", LearningPhase.Check),
+                () => throw new InvalidOperationException("撮影用の中断"));
+            GuidedPilotHost.StoreFactory = () => store;
+            try
+            {
+                find("PilotResume")?.onClick.Invoke();
+                yield return Wait(0.3f);
+                yield return shot("r_" + name + "_offer");
+                var b = find("PilotAcknowledge");
+                if (b != null) b.onClick.Invoke();
+                else Debug.LogWarning("[ILW] AutoShot: 再開のボタンが無い " + id);
+                yield return Wait(0.3f);
+                if (Guide == null) { Debug.LogError("[ILW] AutoShot: 再開できない " + id); yield break; }
+                yield return shot("r_" + name + "_resumed");
+                Guide.RequestClose();
+                yield return Wait(0.2f);
+            }
+            finally { GuidedPilotHost.StoreFactory = null; }
+        }
+
         public static IEnumerator Bubble(GameBootstrap lab, Func<string, IEnumerator> shot)
         {
             lab.OpenAlgorithm(LessonId.Parse("info.sort.bubble"));
             yield return Wait(0.5f);
+            yield return Unresolved("info.sort.bubble", "bubble", lab.AlgoPanel.FindButton, shot);
             Open(lab.AlgoPanel.FindButton);
             yield return Wait(0.3f);
             if (Guide == null) { Debug.LogError("[ILW] AutoShot: ガイド授業を開けない"); yield break; }
@@ -142,6 +169,7 @@ namespace ILW.Game
         {
             game.OpenLesson(LessonId.Parse(id));
             yield return Wait(0.5f);
+            yield return Unresolved(id, name, game.LessonPanel.FindButton, shot);
             Open(game.LessonPanel.FindButton);
             yield return Wait(0.3f);
             if (Guide == null) { Debug.LogError("[ILW] AutoShot: ガイド授業を開けない " + id); yield break; }

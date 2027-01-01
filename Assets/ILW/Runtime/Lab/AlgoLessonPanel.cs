@@ -539,6 +539,7 @@ namespace ILW.Lab.Runtime
 
         // ---------------------------------------------------------------- STEP 1 理論
 
+        private Transform pilotEntry;
         private void OpenPilot(bool newRun)
         {
             if(pilot!=null||content?.GuidedLearning==null)return;
@@ -548,6 +549,10 @@ namespace ILW.Lab.Runtime
                 pilot.CloseRequested+=()=>{pilot=null;if(stage!=null)stage.gameObject.SetActive(true);SetHidden(false);};
                 Player?.Pause();AskDialog.Close();SetHidden(true);
                 if(stage!=null)stage.gameObject.SetActive(false);
+            }
+            catch(GuidedUnresolvedException)
+            {
+                GuidedPilotHost.OfferResume(pilotEntry,content.GuidedLearning.Id,progress,()=>OpenPilot(newRun),Notice);
             }
             catch(Exception e){Notice("ガイド授業を開始できません："+e.Message);}
         }
@@ -559,6 +564,7 @@ namespace ILW.Lab.Runtime
             if(content.Id=="info.sort.bubble" && content.GuidedLearning!=null)
             {
                 var guideRow=UiKit.Row(l,"PilotGuideEntry",44);
+                pilotEntry=guideRow;
                 UiKit.Button(guideRow,"PilotResume","ガイド授業（試験）",()=>OpenPilot(false),18);
                 UiKit.Button(guideRow,"PilotNewRun","最初から（進捗を更新）",()=>OpenPilot(true),17);
             }
