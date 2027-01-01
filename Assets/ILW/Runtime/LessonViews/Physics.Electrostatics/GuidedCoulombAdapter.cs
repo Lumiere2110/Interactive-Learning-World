@@ -234,20 +234,6 @@ namespace ILW.LessonViews.Physics.Electrostatics
             UiKit.Height(c.Model, height);
         }
 
-        private static string ActionCue(LearningRenderContext c, bool free, bool hideSolution)
-        {
-            if (free) return "いまやること：±ボタンや例で値を変えて観察";
-            if (c.State.Status == LearningRunStatus.Finished) return "完了：全ステップを達成しました";
-            if (c.State.Status == LearningRunStatus.Reviewing) return "履歴を表示中（「次へ」で戻る）";
-            if (c.Frame.Phase == LearningPhase.Remedy) return "復習：図と式を確かめて「再挑戦」";
-            if ((c.Frame.PendingConditions & LearningCondition.PredictionSubmitted) != 0) return "いまやること：下の選択肢で予測する";
-            if ((c.Frame.PendingConditions & LearningCondition.AcceptedOperation) != 0) return "いまやること：下のボタンで設定を適用";
-            if ((c.Frame.PendingConditions & LearningCondition.AnimationCompleted) != 0) return "変化を再生中...";
-            if ((c.Frame.PendingConditions & LearningCondition.AnswerSubmitted) != 0)
-                return hideSolution ? "いまやること：図の数値から考えて回答" : "いまやること：下の欄に回答を入力";
-            return "確認したら「次へ」を押す";
-        }
-
         private static void DrawChargeStage(RectTransform stage, CoulombResult r, bool hideSolution, bool blackboard,
             Dictionary<string, RectTransform> focus)
         {
@@ -317,8 +303,10 @@ namespace ILW.LessonViews.Physics.Electrostatics
             focus["q2"] = CreateChargeLabels(plane, "ChargeQ2", x2, cy, rad2, "q2", r.Setting.Q2);
 
             // 距離のラベルチップ
+            // 電荷が近いときも、定規の両端（縦の目印）を隠さない幅にする
+            float pillHalf = Mathf.Min(68f, dx - 10f);
             var distPill = UiKit.CreatePanel("DistancePill", plane, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-68f, rulerY - 14f), new Vector2(68f, rulerY + 14f),
+                new Vector2(-pillHalf, rulerY - 14f), new Vector2(pillHalf, rulerY + 14f),
                 blackboard ? new Color(0.05f, 0.20f, 0.17f, 0.96f) : new Color(0.09f, 0.13f, 0.20f, 0.96f));
             CreateCenteredText("DistanceText", distPill.transform, "r = " + CoulombTexts.Centimeter(r.Setting.R),
                 UiKit.Pick(16, 15), blackboard ? ChalkCream : UiKit.TextColor);

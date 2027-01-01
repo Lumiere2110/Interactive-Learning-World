@@ -370,5 +370,44 @@ namespace ILW.Tests.Play
             yield return null;
             CaptureIfRequested("after_09_mobile_distance", 844, 390);
         }
+
+        [UnityTest]
+        public IEnumerator 力と距離のラベルが_電荷と定規に重ならない([Values(false, true)] bool small)
+        {
+            Open(smallScreen: small);
+            yield return null;
+            Press("Direction0");
+            Press("GuideNext");
+            CompleteActAndAdvance();
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+
+            Rect In(RectTransform target)
+            {
+                var plane = Find<RectTransform>("ChargePlane");
+                var b = RectTransformUtility.CalculateRelativeRectTransformBounds(plane, target);
+                return new Rect(b.min, b.size);
+            }
+            // 枠ではなく、実際に文字が出る幅で比べる
+            Rect Written(string name)
+            {
+                var text = Find<Text>(name);
+                Assert.IsNotNull(text, "ラベルが無い：" + name);
+                var box = In(text.rectTransform);
+                float w = text.preferredWidth;
+                float x = text.alignment == TextAnchor.MiddleRight ? box.xMax - w
+                    : text.alignment == TextAnchor.MiddleLeft ? box.xMin : box.center.x - w / 2f;
+                return new Rect(x, box.y, w, box.height);
+            }
+
+            var q1 = In(Find<RectTransform>("ChargeQ1"));
+            var q2 = In(Find<RectTransform>("ChargeQ2"));
+            Assert.IsFalse(Written("ForceArrowLabel1").Overlaps(q1), "F1 が電荷 q1 に重なる");
+            Assert.IsFalse(Written("ForceArrowLabel2").Overlaps(q2), "F2 が電荷 q2 に重なる");
+            var pill = In(Find<RectTransform>("DistancePill"));
+            Assert.Greater(pill.xMin, q1.center.x, "距離の札が定規の左端を隠す");
+            Assert.Less(pill.xMax, q2.center.x, "距離の札が定規の右端を隠す");
+            Assert.LessOrEqual(Find<Text>("DistanceText").preferredWidth, pill.width, "距離の文字が札からはみ出す");
+        }
     }
 }

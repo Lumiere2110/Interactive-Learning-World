@@ -348,6 +348,19 @@ namespace ILW.Tests.Play
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator 対称律と反対称律の反例を並べ_確認問題では隠す()
+        {
+            Open();
+            Until("relation.not-symmetric", LearningPhase.Reveal);
+            var summary = Find<Text>("ResultSummary").text;
+            StringAssert.Contains("\n対称律の反例：", summary);
+            StringAssert.Contains("反対称律", summary);
+            Until("relation.not-symmetric", LearningPhase.Check);
+            Assert.IsFalse(guide.GetComponentsInChildren<Text>().Any(t => t.text.Contains("対称律の反例：")), "確認問題で反例が見える");
+            yield return null;
+        }
+
         private void Until(string step, LearningPhase phase)
         {
             for (var i = 0; i < 400; i++)
