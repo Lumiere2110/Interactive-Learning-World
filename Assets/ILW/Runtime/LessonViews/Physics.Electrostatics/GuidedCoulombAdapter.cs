@@ -57,7 +57,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         private void SyncDraftQuestion(LearningRenderContext c)
         {
             var qid = c.State.Question?.InstanceId;
-            if (activeQuestionId == qid) return;
+            if (qid == null || activeQuestionId == qid) return; // 履歴の表示中は問題が無い。書きかけを残す
             activeQuestionId = qid;
             draftLeftDir = null;
             draftRightDir = null;
@@ -488,7 +488,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 case "coulomb.direction": return "q1 と q2 の符号（+ か − か）と、0 でないかを順に確かめましょう。";
                 case "coulomb.ratio": return "距離が 2 倍なら 1/2² = 1/4 倍、3 倍なら 1/3² = 1/9 倍、半分なら 2² = 4 倍です。";
                 case "coulomb.reaction": return "引力なら q1 は右向き(+1)・q2 は左向き(-1)。斥力なら q1 は左向き(-1)・q2 は右向き(+1)です。";
-                default: return "例：+3 nC = 3e-9 C、5 cm = 0.05 m、r² = 2.5e-3 m²。r を 2 乗し忘れないよう注意。";
+                default: return "例：+7 nC = 7e-9 C、12 cm = 0.12 m、r² = 1.44e-2 m²。r を 2 乗し忘れないよう注意。";
             }
         }
 
@@ -561,16 +561,6 @@ namespace ILW.LessonViews.Physics.Electrostatics
             FreeChange(c, () => coulomb.ApplyFreeSetting(setting));
         }
 
-        private void EmitGraded(LearningRenderContext c, bool correct, string mistakeId)
-        {
-            if (c.State.Question == null) return;
-            var id = c.State.Question.InstanceId;
-            var signal = c.Frame.Phase == LearningPhase.Predict
-                ? LearningFlowSignal.Prediction(c.Frame.Token, id, correct, mistakeId)
-                : LearningFlowSignal.Answer(c.Frame.Token, id, correct, mistakeId);
-            c.Emit(signal);
-        }
-
         private static bool Number(string s, out double x) =>
             double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out x) &&
             !double.IsNaN(x) && !double.IsInfinity(x);
@@ -600,7 +590,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             Label(c.Assessment, "QuestionPrompt", "対象の 2 つの電荷にはたらく力の向きはどれですか？", 19);
             void Pick(Interaction chosen) =>
-                EmitGraded(c, s.GradeDirection(chosen), GuidedCoulombMistake.ClassifyDirection(s.After, chosen));
+                Submit(c, s.GradeDirection(chosen), GuidedCoulombMistake.ClassifyDirection(s.After, chosen));
             Choices(c.Assessment, "Direction", new (string, Action)[]
             {
                 ("引力（引き合う）", () => Pick(Interaction.Attract)),
@@ -613,7 +603,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
         {
             Label(c.Assessment, "QuestionPrompt", "対象の力の大きさは、基準の何倍になりますか？（ボタンを選ぶか直接入力）", 19);
             void PickRatio(double value) =>
-                EmitGraded(c, s.GradeRatio(value), GuidedCoulombMistake.ClassifyRatio(s, value));
+                Submit(c, s.GradeRatio(value), GuidedCoulombMistake.ClassifyRatio(s, value));
 
             var quick = new (string label, double val)[]
             {
@@ -695,7 +685,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 }
                 bool ok = s.GradeReaction(draftLeftDir.Value, draftRightDir.Value, draftEqualMag.Value);
                 string mistake = GuidedCoulombMistake.ClassifyReaction(s.After, draftLeftDir.Value, draftRightDir.Value, draftEqualMag.Value);
-                EmitGraded(c, ok, mistake);
+                Submit(c, ok, mistake);
             }, 19);
         }
 
@@ -723,10 +713,10 @@ namespace ILW.LessonViews.Physics.Electrostatics
             Label(c.Assessment, "QuestionPrompt",
                 "定数 k = " + kText + " N·m²/C² を用い、SI 単位に換算した q1・q2・r と力の大きさ |F| を入力してください（指数表記 e 可）。", 18);
 
-            var fQ1 = SiFieldRow(c.Assessment, "SiInput_q1", "q1（C）", draftQ1, hideAnswerAids ? "C 単位" : "例：3e-9", v => draftQ1 = v);
-            var fQ2 = SiFieldRow(c.Assessment, "SiInput_q2", "q2（C）", draftQ2, hideAnswerAids ? "C 単位" : "例：-2e-9", v => draftQ2 = v);
-            var fR = SiFieldRow(c.Assessment, "SiInput_r", "距離 r（m）", draftR, hideAnswerAids ? "m 単位" : "例：0.05", v => draftR = v);
-            var fMag = SiFieldRow(c.Assessment, "SiInput_f", "力の大きさ |F|（N）", draftF, hideAnswerAids ? "N 単位" : "例：2.16e-5", v => draftF = v);
+            var fQ1 = SiFieldRow(c.Assessment, "SiInput_q1", "q1（C）", draftQ1, hideAnswerAids ? "C 単位" : "例：7e-9", v => draftQ1 = v);
+            var fQ2 = SiFieldRow(c.Assessment, "SiInput_q2", "q2（C）", draftQ2, hideAnswerAids ? "C 単位" : "例：-4e-9", v => draftQ2 = v);
+            var fR = SiFieldRow(c.Assessment, "SiInput_r", "距離 r（m）", draftR, hideAnswerAids ? "m 単位" : "例：0.12", v => draftR = v);
+            var fMag = SiFieldRow(c.Assessment, "SiInput_f", "力の大きさ |F|（N）", draftF, hideAnswerAids ? "N 単位" : "例：1.5e-4", v => draftF = v);
 
             var err = Label(c.Assessment, "InputError", "", 16);
             err.color = UiKit.WarningColor;
@@ -740,7 +730,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 }
                 bool ok = s.GradeSi(q1, q2, r, f);
                 string mistake = GuidedCoulombMistake.ClassifySi(s.After, q1, q2, r, f);
-                EmitGraded(c, ok, mistake);
+                Submit(c, ok, mistake);
             }, 19);
         }
 
