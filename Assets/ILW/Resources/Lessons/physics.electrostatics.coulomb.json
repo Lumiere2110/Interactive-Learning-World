@@ -151,38 +151,53 @@
     "exercise.reaction.correct": "正解：どちらも {f}（作用・反作用で大きさは同じ、向きは反対）",
     "exercise.reaction.wrong": "不正解：どちらも {f}。電気量が違っても、受ける力の大きさは同じ（作用・反作用）",
     "exercise.choose-one": "1つ選んでから答え合わせをする。",
-    "guide.coulomb.sign.review": "符号が同じか異なるかを確認。",
-    "guide.coulomb.sign.predict": "一方の符号を反転すると、力の向きはどうなるか。",
-    "guide.coulomb.sign.act": "q1の符号を反転させよう。",
-    "guide.coulomb.sign.reveal": "同符号は斥力、異符号は引力。符号の変化で力の向きが変わる。",
-    "guide.coulomb.zero.review": "符号による向きの規則は力が0でないときのもの。",
-    "guide.coulomb.zero.predict": "片方の電荷が0なら、どの向きに力がはたらくか。",
-    "guide.coulomb.zero.act": "q1を0 nCにする。",
-    "guide.coulomb.zero.reveal": "片方が0なら両方に働くクーロン力は0 N。",
-    "guide.coulomb.charge.review": "距離と片方の電荷は固定し、変えた電荷に注目。",
-    "guide.coulomb.charge.predict": "q1だけ2倍にした時、力の大きさは何倍か。",
-    "guide.coulomb.charge.act": "q1だけ2倍にする。",
-    "guide.coulomb.charge.reveal": "距離とq2が一定なら、力の大きさは|q1|に比例する。矢印長は対数表示なので倍率は数値を読む。",
-    "guide.coulomb.distance.review": "分母の距離は2乗。基準と現在の力を比較しよう。",
-    "guide.coulomb.distance.predict": "距離を2倍にした時、力の大きさは何倍か。",
-    "guide.coulomb.distance.act": "距離だけ2倍にする。",
-    "guide.coulomb.distance.reveal": "力の大きさは距離の2乗に反比例する。実測倍率と矢印長の尺度を区別する。",
-    "guide.coulomb.reaction.review": "作用・反作用の組は別の物体に働く。",
-    "guide.coulomb.reaction.act": "左右の電荷が受ける力を確認する。",
-    "guide.coulomb.reaction.reveal": "電荷が異なっても、両者が受ける力は等大で反対向き。",
-    "guide.coulomb.reaction.check": "左右それぞれの力の向きと、大きさが等しいかを答えよう。",
-    "guide.coulomb.si.review": "nCは10の−9乗C、cmは10の−2乗m。",
-    "guide.coulomb.si.act": "電荷nC、距離cmをSI単位で表す計算を確認する。",
-    "guide.coulomb.si.reveal": "電荷はC、距離はmに直してから既存のクーロン力の式に代入する。",
-    "guide.coulomb.si.check": "q1、q2、rをSI単位で、力の大きさをNで答えよう。",
-    "guide.coulomb.final.direction.review": "同符号、異符号、0の三つを区別する。",
-    "guide.coulomb.final.direction.check": "与えられた設定で引力、斥力、0のいずれかを答える。",
-    "guide.coulomb.final.ratio.review": "距離の2乗に反比例する。",
-    "guide.coulomb.final.ratio.check": "入力変更前後の力の大きさの倍率を求める。",
-    "guide.coulomb.final.reaction.review": "作用・反作用を力の向きと大きさに分けて考えよう。",
-    "guide.coulomb.final.reaction.check": "左・右の力の向きと大きさの関係を答える。",
-    "guide.coulomb.final.si.review": "単位換算と距離の2乗を確かめる。",
-    "guide.coulomb.final.si.check": "定数kを用い、SI換算値と力の大きさを答えよう。"
+    "guide.coulomb.sign.review": "同符号は斥力、異符号は引力。符号の変化と矢印の向きを見比べよう。",
+    "guide.coulomb.sign.predict": "q1 の符号を +3 nC から −3 nC へ反転させると、力の向きはどうなる？",
+    "guide.coulomb.sign.act": "下のボタンを押して q1 の符号を反転させよう。",
+    "guide.coulomb.sign.reveal": "同符号どうしは斥力（しりぞけ合う）、異符号どうしは引力（引き合う）。",
+    "guide.coulomb.sign.detail": "符号が変わっても |q1・q2| と r は同じなので力の大きさは変わらず、向きだけが斥力と引力で入れ替わる。",
+    "guide.coulomb.zero.review": "符号の規則は両方の電荷が 0 でないときのもの。片方が 0 なら積が 0 になる。",
+    "guide.coulomb.zero.predict": "q1 を 0 nC にすると、2つの電荷にはたらく力はどうなる？",
+    "guide.coulomb.zero.act": "下のボタンを押して q1 を 0 nC に変えよう。",
+    "guide.coulomb.zero.reveal": "片方の電荷が 0 なら |q1・q2| = 0 なので、両方にはたらく力は 0 N。",
+    "guide.coulomb.zero.detail": "q2 が −2 nC でも、相手の q1 が 0 なら積 |q1・q2| が 0 になり、どちらの電荷も力を受けない。",
+    "guide.coulomb.charge.review": "距離 r と q2 は固定。変化した q1 の倍率と力の倍率を比べよう。",
+    "guide.coulomb.charge.predict": "距離と q2 を保ったまま q1 だけ 2 倍にすると、力は何倍になる？",
+    "guide.coulomb.charge.act": "下のボタンを押して q1 を +2 nC から +4 nC へ 2 倍にしよう。",
+    "guide.coulomb.charge.reveal": "距離と q2 が一定なら、力の大きさは |q1| に比例して 2 倍になる。",
+    "guide.coulomb.charge.detail": "式 F = k|q1・q2|/r² の分子に |q1| が 1 乗で入っているため、|q1| が 2 倍なら力も 2 倍。矢印長は対数表示なので倍率はバーと数値で読む。",
+    "guide.coulomb.distance.review": "分母は r の 2 乗（r²）。逆2乗のグラフと倍率バーで確かめよう。",
+    "guide.coulomb.distance.predict": "電荷を変えずに距離 r だけ 10 cm から 20 cm へ 2 倍にすると、力は何倍？",
+    "guide.coulomb.distance.act": "下のボタンを押して距離 r を 2 倍（20 cm）に広げよう。",
+    "guide.coulomb.distance.reveal": "距離が 2 倍になると力は 1/2² = 1/4 倍。グラフも急激に下がる。",
+    "guide.coulomb.distance.detail": "距離が 2 倍で 1/4 倍、3 倍で 1/9 倍、半分（1/2 倍）で 4 倍になるのが逆2乗則。矢印長は対数表示のため、比は倍率バーと数値で確認する。",
+    "guide.coulomb.reaction.review": "作用・反作用は 2 つの電荷が互いに及ぼし合う力。大きさは必ず等しい。",
+    "guide.coulomb.reaction.act": "下のボタンを押して、電荷量が異なる +3 nC と −2 nC の力を確かめよう。",
+    "guide.coulomb.reaction.reveal": "電気量が違っても、q1 と q2 が受ける力は同じ大きさ（|F1| = |F2|）で向きが反対。",
+    "guide.coulomb.reaction.detail": "式に現れるのは積 |q1・q2| であり、q1 と q2 を入れ替えても値は変わらない。したがって大きい電荷と小さい電荷が受ける力の大きさは常に等しい。",
+    "guide.coulomb.reaction.check": "q1=+3 nC、q2=−2 nC のとき、左右の力の向きと大きさを答えよう。",
+    "guide.coulomb.si.review": "nC は ×10^-9 C、cm は ×10^-2 m に換算し、r を 2 乗して代入する。",
+    "guide.coulomb.si.act": "下のボタンを押して、nC・cm から SI 単位（C・m・N）への計算手順を見よう。",
+    "guide.coulomb.si.reveal": "q1・q2 を C、r を m に換算してから F = k|q1 q2|/r² に代入する。",
+    "guide.coulomb.si.detail": "r を cm のまま代入すると 1/10000 に小さく出てしまう。先に SI 単位（C・m）へそろえてから r² で割る。",
+    "guide.coulomb.si.check": "q1・q2・r を SI 単位に直し、力の大きさ |F| を N で答えよう。",
+    "guide.coulomb.final.direction.review": "同符号（斥力）・異符号（引力）・0（力なし）の 3 つを整理して再挑戦しよう。",
+    "guide.coulomb.final.direction.check": "与えられた設定ではたらく力は、引力・斥力・力なしのどれか。",
+    "guide.coulomb.final.ratio.review": "距離の倍率を 2 乗した逆数（1/倍率²）になることをグラフとバーで確認しよう。",
+    "guide.coulomb.final.ratio.check": "基準から対象へ変えたとき、力の大きさは何倍になるか。",
+    "guide.coulomb.final.reaction.review": "向き（左・右・なし）と、電気量によらず |F1| = |F2| である点を確認しよう。",
+    "guide.coulomb.final.reaction.check": "左右の電荷が受ける力の向きと、大きさの関係を答えよう。",
+    "guide.coulomb.final.si.review": "nC→10^-9 C、cm→10^-2 m の換算と r² の割り算を確認して再挑戦しよう。",
+    "guide.coulomb.final.si.check": "定数 k を用い、SI 換算値と力の大きさ |F| を答えよう。",
+    "guide.coulomb.mistake.opposite-sign": "【反例確認】引力と斥力が逆でした。+3 nC と −2 nC は異符号なので引き合い、同符号どうしはしりぞけ合います。",
+    "guide.coulomb.mistake.zero-nonzero": "【反例確認】片方の電荷が 0 のとき積 |q1・q2| = 0 となり、力ははたらきません（0 N）。両方 0 でないときだけ力が生じます。",
+    "guide.coulomb.mistake.inverse-linear": "【反例確認】距離の 1 乗ではなく「2 乗」に反比例します。r を 2 倍にすると 1/2 倍ではなく 1/2² = 1/4 倍になることをグラフで確認しよう。",
+    "guide.coulomb.mistake.inverted-ratio": "【反例確認】増減の向きが逆でした。距離が広がると力は弱く（小さく）なり、近づく・電荷が増えると力は強く（大きく）なります。",
+    "guide.coulomb.mistake.ignored-change": "【反例確認】電荷量や距離が変わると力の大きさも変わります。変更前後の倍率バーと数値を見比べよう。",
+    "guide.coulomb.mistake.unequal-magnitude": "【反例確認】+3 nC と −2 nC のように電気量が違っても、2 つの電荷が受ける力の大きさは必ず同じ（|F1| = |F2|）です。",
+    "guide.coulomb.mistake.wrong-direction": "【反例確認】左右の電荷が受ける力の向きを確認しよう。引力なら互いに内側（q1 は右向き、q2 は左向き）、斥力なら外側を向きます。",
+    "guide.coulomb.mistake.unit-not-converted": "【反例確認】nC や cm のまま入力されています。1 nC = 10^-9 C、1 cm = 0.01 m に直してから代入しよう。",
+    "guide.coulomb.mistake.forgot-square": "【反例確認】距離 r の 2 乗（r²）を忘れた値に近くなっています。分母は r ではなく r × r です。"
   },
   "about": {
     "updated": "2026-12-22",
@@ -381,7 +396,9 @@
         "seedPolicy": "scenario",
         "visibility": "guided",
         "recoveryRefs": {
-          "unknown": "coulomb.sign.review"
+          "unknown": "coulomb.sign.review",
+          "opposite-sign": "coulomb.mistake.opposite-sign",
+          "zero-nonzero": "coulomb.mistake.zero-nonzero"
         }
       },
       "coulomb.zero.predict": {
@@ -392,7 +409,8 @@
         "seedPolicy": "scenario",
         "visibility": "guided",
         "recoveryRefs": {
-          "unknown": "coulomb.zero.review"
+          "unknown": "coulomb.zero.review",
+          "zero-nonzero": "coulomb.mistake.zero-nonzero"
         }
       },
       "coulomb.charge.predict": {
@@ -403,7 +421,9 @@
         "seedPolicy": "scenario",
         "visibility": "guided",
         "recoveryRefs": {
-          "unknown": "coulomb.charge.review"
+          "unknown": "coulomb.charge.review",
+          "inverted-ratio": "coulomb.mistake.inverted-ratio",
+          "ignored-change": "coulomb.mistake.ignored-change"
         }
       },
       "coulomb.distance.predict": {
@@ -414,7 +434,10 @@
         "seedPolicy": "scenario",
         "visibility": "guided",
         "recoveryRefs": {
-          "unknown": "coulomb.distance.review"
+          "unknown": "coulomb.distance.review",
+          "inverse-linear": "coulomb.mistake.inverse-linear",
+          "inverted-ratio": "coulomb.mistake.inverted-ratio",
+          "ignored-change": "coulomb.mistake.ignored-change"
         }
       },
       "coulomb.reaction.check": {
@@ -425,7 +448,9 @@
         "seedPolicy": "scenario",
         "visibility": "guided",
         "recoveryRefs": {
-          "unknown": "coulomb.reaction.review"
+          "unknown": "coulomb.reaction.review",
+          "unequal-magnitude": "coulomb.mistake.unequal-magnitude",
+          "wrong-direction": "coulomb.mistake.wrong-direction"
         }
       },
       "coulomb.si.check": {
@@ -436,7 +461,9 @@
         "seedPolicy": "scenario",
         "visibility": "guided",
         "recoveryRefs": {
-          "unknown": "coulomb.si.review"
+          "unknown": "coulomb.si.review",
+          "unit-not-converted": "coulomb.mistake.unit-not-converted",
+          "forgot-square": "coulomb.mistake.forgot-square"
         }
       },
       "coulomb.final.direction.check": {
@@ -447,7 +474,9 @@
         "seedPolicy": "distinct-equivalent",
         "visibility": "final",
         "recoveryRefs": {
-          "unknown": "coulomb.final.direction.review"
+          "unknown": "coulomb.final.direction.review",
+          "opposite-sign": "coulomb.mistake.opposite-sign",
+          "zero-nonzero": "coulomb.mistake.zero-nonzero"
         },
         "equivalentPoolRef": "direction"
       },
@@ -459,7 +488,10 @@
         "seedPolicy": "distinct-equivalent",
         "visibility": "final",
         "recoveryRefs": {
-          "unknown": "coulomb.final.ratio.review"
+          "unknown": "coulomb.final.ratio.review",
+          "inverse-linear": "coulomb.mistake.inverse-linear",
+          "inverted-ratio": "coulomb.mistake.inverted-ratio",
+          "ignored-change": "coulomb.mistake.ignored-change"
         },
         "equivalentPoolRef": "ratio"
       },
@@ -471,7 +503,9 @@
         "seedPolicy": "distinct-equivalent",
         "visibility": "final",
         "recoveryRefs": {
-          "unknown": "coulomb.final.reaction.review"
+          "unknown": "coulomb.final.reaction.review",
+          "unequal-magnitude": "coulomb.mistake.unequal-magnitude",
+          "wrong-direction": "coulomb.mistake.wrong-direction"
         },
         "equivalentPoolRef": "reaction"
       },
@@ -483,7 +517,9 @@
         "seedPolicy": "distinct-equivalent",
         "visibility": "final",
         "recoveryRefs": {
-          "unknown": "coulomb.final.si.review"
+          "unknown": "coulomb.final.si.review",
+          "unit-not-converted": "coulomb.mistake.unit-not-converted",
+          "forgot-square": "coulomb.mistake.forgot-square"
         },
         "equivalentPoolRef": "si"
       }
@@ -493,7 +529,9 @@
         "scenarioRef": "sign",
         "explanationKey": "guide.coulomb.sign.review",
         "focusIds": [
-          "model"
+          "q1",
+          "q2",
+          "arrows"
         ],
         "waitFor": []
       },
@@ -501,7 +539,8 @@
         "scenarioRef": "zero",
         "explanationKey": "guide.coulomb.zero.review",
         "focusIds": [
-          "model"
+          "q1",
+          "arrows"
         ],
         "waitFor": []
       },
@@ -509,7 +548,9 @@
         "scenarioRef": "charge",
         "explanationKey": "guide.coulomb.charge.review",
         "focusIds": [
-          "model"
+          "q1",
+          "formula.charges",
+          "ratio.compare"
         ],
         "waitFor": []
       },
@@ -517,7 +558,9 @@
         "scenarioRef": "distance",
         "explanationKey": "guide.coulomb.distance.review",
         "focusIds": [
-          "model"
+          "distance",
+          "formula.distance",
+          "graph.inverse-square"
         ],
         "waitFor": []
       },
@@ -525,7 +568,8 @@
         "scenarioRef": "reaction",
         "explanationKey": "guide.coulomb.reaction.review",
         "focusIds": [
-          "model"
+          "arrows",
+          "reaction.panel"
         ],
         "waitFor": []
       },
@@ -533,7 +577,8 @@
         "scenarioRef": "si",
         "explanationKey": "guide.coulomb.si.review",
         "focusIds": [
-          "model"
+          "formula.bar",
+          "si.breakdown"
         ],
         "waitFor": []
       },
@@ -541,7 +586,9 @@
         "scenarioRef": "sign",
         "explanationKey": "guide.coulomb.final.direction.review",
         "focusIds": [
-          "model"
+          "q1",
+          "q2",
+          "arrows"
         ],
         "waitFor": []
       },
@@ -549,7 +596,9 @@
         "scenarioRef": "distance",
         "explanationKey": "guide.coulomb.final.ratio.review",
         "focusIds": [
-          "model"
+          "distance",
+          "formula.distance",
+          "graph.inverse-square"
         ],
         "waitFor": []
       },
@@ -557,7 +606,8 @@
         "scenarioRef": "reaction",
         "explanationKey": "guide.coulomb.final.reaction.review",
         "focusIds": [
-          "model"
+          "arrows",
+          "reaction.panel"
         ],
         "waitFor": []
       },
@@ -565,7 +615,91 @@
         "scenarioRef": "si",
         "explanationKey": "guide.coulomb.final.si.review",
         "focusIds": [
-          "model"
+          "formula.bar",
+          "si.breakdown"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.opposite-sign": {
+        "scenarioRef": "sign",
+        "explanationKey": "guide.coulomb.mistake.opposite-sign",
+        "focusIds": [
+          "q1",
+          "q2",
+          "arrows"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.zero-nonzero": {
+        "scenarioRef": "zero",
+        "explanationKey": "guide.coulomb.mistake.zero-nonzero",
+        "focusIds": [
+          "q1",
+          "arrows"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.inverse-linear": {
+        "scenarioRef": "distance",
+        "explanationKey": "guide.coulomb.mistake.inverse-linear",
+        "focusIds": [
+          "distance",
+          "formula.distance",
+          "graph.inverse-square"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.inverted-ratio": {
+        "scenarioRef": "distance",
+        "explanationKey": "guide.coulomb.mistake.inverted-ratio",
+        "focusIds": [
+          "ratio.compare",
+          "graph.inverse-square"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.ignored-change": {
+        "scenarioRef": "charge",
+        "explanationKey": "guide.coulomb.mistake.ignored-change",
+        "focusIds": [
+          "formula.charges",
+          "ratio.compare"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.unequal-magnitude": {
+        "scenarioRef": "reaction",
+        "explanationKey": "guide.coulomb.mistake.unequal-magnitude",
+        "focusIds": [
+          "arrows",
+          "reaction.panel"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.wrong-direction": {
+        "scenarioRef": "reaction",
+        "explanationKey": "guide.coulomb.mistake.wrong-direction",
+        "focusIds": [
+          "q1",
+          "q2",
+          "arrows"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.unit-not-converted": {
+        "scenarioRef": "si",
+        "explanationKey": "guide.coulomb.mistake.unit-not-converted",
+        "focusIds": [
+          "si.breakdown"
+        ],
+        "waitFor": []
+      },
+      "coulomb.mistake.forgot-square": {
+        "scenarioRef": "si",
+        "explanationKey": "guide.coulomb.mistake.forgot-square",
+        "focusIds": [
+          "formula.distance",
+          "si.breakdown"
         ],
         "waitFor": []
       }
@@ -613,7 +747,10 @@
           {
             "phase": "predict",
             "explanationKey": "guide.coulomb.sign.predict",
-            "focusIds": [],
+            "focusIds": [
+              "q1",
+              "q2"
+            ],
             "waitFor": [
               "prediction-submitted"
             ],
@@ -623,7 +760,7 @@
             "phase": "act",
             "explanationKey": "guide.coulomb.sign.act",
             "focusIds": [
-              "model"
+              "q1"
             ],
             "waitFor": [
               "accepted-operation",
@@ -636,7 +773,12 @@
           {
             "phase": "reveal",
             "explanationKey": "guide.coulomb.sign.reveal",
-            "focusIds": [],
+            "detailKey": "guide.coulomb.sign.detail",
+            "focusIds": [
+              "q1",
+              "q2",
+              "arrows"
+            ],
             "waitFor": []
           }
         ],
@@ -649,7 +791,9 @@
           {
             "phase": "predict",
             "explanationKey": "guide.coulomb.zero.predict",
-            "focusIds": [],
+            "focusIds": [
+              "q1"
+            ],
             "waitFor": [
               "prediction-submitted"
             ],
@@ -659,7 +803,7 @@
             "phase": "act",
             "explanationKey": "guide.coulomb.zero.act",
             "focusIds": [
-              "model"
+              "q1"
             ],
             "waitFor": [
               "accepted-operation",
@@ -672,7 +816,12 @@
           {
             "phase": "reveal",
             "explanationKey": "guide.coulomb.zero.reveal",
-            "focusIds": [],
+            "detailKey": "guide.coulomb.zero.detail",
+            "focusIds": [
+              "q1",
+              "formula.charges",
+              "arrows"
+            ],
             "waitFor": []
           }
         ],
@@ -685,7 +834,10 @@
           {
             "phase": "predict",
             "explanationKey": "guide.coulomb.charge.predict",
-            "focusIds": [],
+            "focusIds": [
+              "q1",
+              "formula.charges"
+            ],
             "waitFor": [
               "prediction-submitted"
             ],
@@ -695,7 +847,8 @@
             "phase": "act",
             "explanationKey": "guide.coulomb.charge.act",
             "focusIds": [
-              "model"
+              "q1",
+              "formula.charges"
             ],
             "waitFor": [
               "accepted-operation",
@@ -708,7 +861,12 @@
           {
             "phase": "reveal",
             "explanationKey": "guide.coulomb.charge.reveal",
-            "focusIds": [],
+            "detailKey": "guide.coulomb.charge.detail",
+            "focusIds": [
+              "q1",
+              "formula.charges",
+              "ratio.compare"
+            ],
             "waitFor": []
           }
         ],
@@ -721,7 +879,10 @@
           {
             "phase": "predict",
             "explanationKey": "guide.coulomb.distance.predict",
-            "focusIds": [],
+            "focusIds": [
+              "distance",
+              "formula.distance"
+            ],
             "waitFor": [
               "prediction-submitted"
             ],
@@ -731,7 +892,8 @@
             "phase": "act",
             "explanationKey": "guide.coulomb.distance.act",
             "focusIds": [
-              "model"
+              "distance",
+              "formula.distance"
             ],
             "waitFor": [
               "accepted-operation",
@@ -744,7 +906,12 @@
           {
             "phase": "reveal",
             "explanationKey": "guide.coulomb.distance.reveal",
-            "focusIds": [],
+            "detailKey": "guide.coulomb.distance.detail",
+            "focusIds": [
+              "distance",
+              "formula.distance",
+              "graph.inverse-square"
+            ],
             "waitFor": []
           }
         ],
@@ -758,7 +925,8 @@
             "phase": "act",
             "explanationKey": "guide.coulomb.reaction.act",
             "focusIds": [
-              "model"
+              "q1",
+              "q2"
             ],
             "waitFor": [
               "accepted-operation",
@@ -771,13 +939,20 @@
           {
             "phase": "reveal",
             "explanationKey": "guide.coulomb.reaction.reveal",
-            "focusIds": [],
+            "detailKey": "guide.coulomb.reaction.detail",
+            "focusIds": [
+              "arrows",
+              "reaction.panel"
+            ],
             "waitFor": []
           },
           {
             "phase": "check",
             "explanationKey": "guide.coulomb.reaction.check",
-            "focusIds": [],
+            "focusIds": [
+              "q1",
+              "q2"
+            ],
             "waitFor": [
               "answer-submitted"
             ],
@@ -794,7 +969,7 @@
             "phase": "act",
             "explanationKey": "guide.coulomb.si.act",
             "focusIds": [
-              "model"
+              "formula.bar"
             ],
             "waitFor": [
               "accepted-operation",
@@ -807,13 +982,21 @@
           {
             "phase": "reveal",
             "explanationKey": "guide.coulomb.si.reveal",
-            "focusIds": [],
+            "detailKey": "guide.coulomb.si.detail",
+            "focusIds": [
+              "formula.bar",
+              "si.breakdown"
+            ],
             "waitFor": []
           },
           {
             "phase": "check",
             "explanationKey": "guide.coulomb.si.check",
-            "focusIds": [],
+            "focusIds": [
+              "q1",
+              "q2",
+              "distance"
+            ],
             "waitFor": [
               "answer-submitted"
             ],
