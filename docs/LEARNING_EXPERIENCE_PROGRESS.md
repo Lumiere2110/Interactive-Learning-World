@@ -165,7 +165,7 @@ mainへ反映・公開していない。以下の「実装」はUnity実機で�
 | 曖昧な成績確定が残る教材の再起動・新runでの上書き防止 | `51c6f5d983890390f063fed155aaabdc05928d32` | 後続CI |
 | asmdef境界CIとGameBootstrap背景Mesh所有 | `1cc83a03a4f8014fa036554a3fd59b2c08a0b15f` | 後続CI |
 | フォント互換の自己ループ図形化・SI単位文字表記 | `012dbc55f84f12f44f80058795e7e3870d37bf98` | [1457/1457・37 asmdef/328ファイル成功](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53076702276) |
-| 概念別ヒント・通常確認の全11回復経路試験 | `444771023ceac770a117c67b02b9491b265b2788` | [最新実装CI](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53076797226)（asmdef成功、Pure実行中） |
+| 概念別ヒント・通常確認の全11回復経路試験 | `444771023ceac770a117c67b02b9491b265b2788` | [1458/1458・37 asmdef/328ファイル成功](https://github.com/Lumiere2110/Interactive-Learning-World/actions/runs/53076797226)（3.4303分、失敗0） |
 | PR #10 の監査文書追記1ファイルをマージ | `224763e370b49fb7cf1f7e2f1893bc36198f6770` | 文書のみ |
 
 PR #7は確認時点でmainに既に取り込まれていた（他担当者の操作）。PR #6のbase差は累積進捗文書で調整し、教材実装を失わず統合。PR #12 は `04af4752581015b7e54c180cfce5f351a02477bf`、Claude追加検証は `8fa42ab9cdde5f1ffad662401c9bc54f772b7bf1` を第二親のマージコミットで取り込んだ。PR #12自体は閉じていない。Antigravity固有の追加PR/ブランチは確認した一覧では識別できないため取り込み未実施（担当者がpushしたらbase/head・実装・テストを照合する）。
@@ -185,3 +185,5 @@ PR #7は確認時点でmainに既に取り込まれていた（他担当者の�
 ### Unity実測の区別・次工程
 
 Claudeの `docs/CLAUDE_INTEGRATION_REPORT.md` は検証ブランチ当時の報告：修正前QA17（internal越境によるUnityコンパイルエラー）、修正後 `461cc3e` の EditMode 1447/1447・PlayMode 402/402、Windows/WebGLビルド成功。PR #12側も当時のEditMode 1256/1256、PlayMode 392/392、Windowsビルド成功。**いずれも今回の最新統合HEADの実測ではない。** 最新統合ブランチをUnity 6000.6.3f1で開き、全EditMode/PlayMode、特に GuidedPilotIntegrationTests、GuidedRestoreTests、QualityStabilityTests、MeshCleanupTests、画面狭幅・切り替え・実保存・実機ビルドを追加確認すること。QA18の倍率1/9厳密入力は物理担当へ確認を依頼する。Windows/WebGLのセーブ実機と性能、最終確認の情報漏洩、学習効果の評価が完了条件。全75教材の一斉移植は禁止。
+
+最終実測：実装コミット `444771023ceac770a117c67b02b9491b265b2788` で **Pure 1458件全合格、失敗0、37 asmdef/328ファイルのコンパイル成功**。通常確認11経路の誤答→回復→同一課題の再挑戦、最終確認の別問題への再挑戦を通過。以降は文書のみ変更。GitHub比較ではmain `a3c40ed10d2fd8c4485939309ba1269d26b7ff24` が共通祖先でbehind=0。PR #11のmergeableは確認時false（原因未特定）。mainへのマージは試みない。先行の文書コミット：`077b0fd25114b81ee8ec5b30bda0483297472194`。
