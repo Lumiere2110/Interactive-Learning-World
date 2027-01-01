@@ -35,6 +35,7 @@ namespace ILW.Game
             StudyStore = StudyStoreFactory?.Invoke() ?? (UseMemoryStores || SaveStoreFactory != null
                 ? (IStudyStore)new MemoryStudyStore() : new FileStudyStore(Path.Combine(Application.persistentDataPath, StudyFileName)));
             StudyLog = StudyStore.Load(out var problems);
+            guidedLegacyLoadUnsafe |= problems.Count != 0;
             StudyLog.Compact(Clock().Date);
             saveProblems.AddRange(problems);
             foreach (var p in problems) Debug.LogWarning("[ILW] 学習の履歴：" + p);

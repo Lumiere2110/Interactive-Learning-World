@@ -62,6 +62,7 @@ namespace ILW.Tests.Pure.Learning
                 Assert.AreEqual(position,source.Position);
                 Assert.AreEqual(fingerprint,source.InputFingerprint);
                 flow.SetPresentation(PresentationStyle.Simulator);
+                if (flow.State.IsPaused) flow.Resume();
                 frame=flow.State.Frame;
 
                 if ((frame.PendingConditions & LearningCondition.AcceptedOperation)!=0)

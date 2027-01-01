@@ -154,6 +154,8 @@ namespace ILW.Game
         /// <summary>保存・読み込みで起きた問題（画面左上にも出す）。</summary>
         public IReadOnlyList<string> SaveProblems => saveProblems;
         private readonly List<string> saveProblems = new List<string>();
+        // 読取エラーから空の既存記録へフォールバックした場合、ガイドの成績を書き込まない。
+        private bool guidedLegacyLoadUnsafe;
 
         /// <summary>「ゲームを終了」のときに呼ぶ（テスト用に差し替えられる。null ならアプリを終了する）。</summary>
         public Action QuitHandler { get; set; }
@@ -191,6 +193,7 @@ namespace ILW.Game
 
             SaveStore = SaveStoreFactory?.Invoke() ?? DefaultSaveStore();
             Progress = SaveStore.Load(out var loadProblems);
+            guidedLegacyLoadUnsafe = loadProblems.Count != 0;
             RefreshLabGuide(); // 研究室は進捗より先に組み立てるので、読んだ後に済んだ数を書く
             saveProblems.AddRange(loadProblems);
             foreach (var p in loadProblems) Debug.LogWarning("[ILW] 保存データ：" + p);
@@ -610,6 +613,7 @@ namespace ILW.Game
             // ガイドだけが利用する明示的な成否付き経路。旧教材の Record/RecordPrediction は変更しない。
             public bool TryRecordGuidedCheck(string kindId, bool correct, string mistake, int hints)
             {
+                if (game.guidedLegacyLoadUnsafe) return false;
                 game.Progress.Lesson(id).Record(kindId, correct);
                 var studySaved = game.RecordStudyChecked(new StudyKey(id.Value, StudyKind.Exercise, kindId), correct, mistake, hints);
                 game.RememberLessonState();
@@ -618,7 +622,7 @@ namespace ILW.Game
             }
 
             public bool TryRecordGuidedPrediction(bool hit) =>
-                game.RecordStudyChecked(new StudyKey(id.Value, StudyKind.Prediction, ""), hit, null, 0);
+                !game.guidedLegacyLoadUnsafe && game.RecordStudyChecked(new StudyKey(id.Value, StudyKind.Prediction, ""), hit, null, 0);
         }
 
         // ---------------------------------------------------------------- 設定
