@@ -256,6 +256,11 @@ namespace ILW.LessonViews.Math.Sets
                     else if (id.Contains("equivalence"))
                         properties = properties.Where(p => p.Property != RelationProperty.Antisymmetric).ToArray();
                     text.Add(string.Join("　", properties.Select(p => Name(p.Property) + ":" + (p.Holds ? "成立" : "不成立"))));
+                    if (id == "relation.not-symmetric")
+                    {
+                        var symFrame = GuidedRelationVisuals.BuildPropertyFrame(result, RelationProperty.Symmetric);
+                        if (!symFrame.Holds) text.Add("対称律の反例：" + symFrame.Detail);
+                    }
                 }
                 if (view.Mode == RelationViewMode.Equivalence)
                     text.Add("同値類 " + string.Join("、", result.Equivalence.Classes));
