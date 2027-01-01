@@ -182,6 +182,16 @@ namespace ILW.LearningUI.Guided
         public RectTransform Operations { get; }
         public RectTransform Assessment { get; }
 
+        /// <summary>小画面で操作を待つ間は、操作ボタンをスクロールの外（下の操作バーのすぐ上）に固定して、必ず見えるようにする。</summary>
+        private void PinOperations(bool waiting)
+        {
+            bool pin = UiKit.SmallScreen && waiting;
+            Transform home = pin ? errorText.transform.parent : Assessment.parent;
+            if (Operations.parent == home) return;
+            Operations.SetParent(home, false);
+            Operations.SetSiblingIndex((pin ? errorText.transform : Assessment).GetSiblingIndex());
+        }
+
         public void SetChromeMeta(GuidedChromeMeta meta) => chromeMeta = meta;
 
         public void RenderChrome(LearningRunState state, string narration, string detail, string error, bool canReview)
@@ -198,6 +208,8 @@ namespace ILW.LearningUI.Guided
                 scroll.StopMovement();
                 scroll.verticalNormalizedPosition = 1f;
             }
+
+            PinOperations(!freeMode && (frame.PendingConditions & LearningCondition.AcceptedOperation) != 0);
 
             // 標準進捗ヘッダーと進捗バー
             string stepPrefix = chromeMeta.StepNumber > 0 && chromeMeta.TotalSteps > 0
@@ -265,9 +277,7 @@ namespace ILW.LearningUI.Guided
             if ((c & LearningCondition.AcceptedOperation) != 0)
                 return state.Mode == LearningMode.Exercise
                     ? "案内：実験操作を行うには上の「授業」モードへ切り替えてください。"
-                    : UiKit.SmallScreen
-                        ? "いまやること：下の実行ボタンを押す（見えないときは下へスクロール）"
-                        : "いまやること：下の実行ボタンを押して変化を観察しましょう。";
+                    : "いまやること：下の実行ボタンを押して変化を観察しましょう。";
             if ((c & LearningCondition.PredictionSubmitted) != 0)
                 return UiKit.SmallScreen
                     ? "いまやること：結果を予測して選ぶ（下へスクロール）"

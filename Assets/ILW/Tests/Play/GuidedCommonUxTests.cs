@@ -287,6 +287,31 @@ namespace ILW.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator 小画面では_操作を待つ間の実行ボタンが_スクロールしなくても見える([Values(false, true)] bool small)
+        {
+            Open(smallScreen: small);
+            Press("PredChoice0");
+            Press("GuideNext");
+            Assert.AreEqual(LearningPhase.Act, guide.State.Frame.Phase);
+            yield return null;
+            var apply = Find<Button>("ApplyOperation");
+            Assert.AreEqual(small, apply.GetComponentInParent<ScrollRect>() == null, "小画面だけ、スクロールの外に固定する");
+            if (small)
+                Assert.Greater(apply.transform.position.y, Find<Button>("GuideNext").transform.position.y, "下の操作バーの上に出る");
+
+            // 自由実験の部品は数が多いので、スクロールの中に戻す
+            Press("GuideFreeMode");
+            yield return null;
+            Assert.IsNotNull(Find<RectTransform>("OperationPanel").GetComponentInParent<ScrollRect>());
+            Press("GuideRestore");
+            yield return null;
+            apply = Find<Button>("ApplyOperation");
+            Assert.AreEqual(small, apply.GetComponentInParent<ScrollRect>() == null);
+            apply.onClick.Invoke();
+            Assert.IsNull(guide.Error, guide.Error);
+        }
+
+        [UnityTest]
         public IEnumerator 小画面モードと共通ステッパーがエラーなく動作する()
         {
             Open(smallScreen: true);
