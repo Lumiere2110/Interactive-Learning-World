@@ -64,6 +64,71 @@ namespace ILW.Tests.Play
             return View.Graph.Model.Edges.GroupBy(e => e.Style).ToDictionary(g => g.Key, g => g.Count());
         }
 
+        // ---- ハッセ図の部分集合 ----
+
+        private Color CellColor(int a, int b) => View.Cell(a, b).image.color;
+
+        [UnityTest]
+        public IEnumerator 部分集合を選ぶと_図と関係行列と説明が同じ結果を示す()
+        {
+            Click("Preset_divides");
+            Click("SizePlus"); Click("SizePlus"); // n = 6
+            Assert.IsNull(game.LessonPanel.FindButton("Subset_0"), "ハッセ図のときだけ出す");
+            Click("Mode_Hasse");
+            Click("Subset_None");
+            StringAssert.Contains("S = ∅", View.InfoText);
+            Click("Subset_1"); Click("Subset_2"); // S = {2, 3}
+            Click("Feature_Supremum");
+            yield return null;
+
+            var s = Result.Subset(View.State.Subset);
+            CollectionAssert.AreEqual(new[] { 1, 2 }, s.Subset.Elements);
+            StringAssert.Contains("上限は 6", View.InfoText);
+            var nodes = View.Graph.Model.Nodes;
+            for (var i = 0; i < 6; i++)
+            {
+                Assert.AreEqual(s.Supremum == i, nodes[i].Style == NodeStyle.Highlight, "強調は計算した元だけ");
+                Assert.AreEqual(s.Subset.Contains(i) ? RelationGraphMapper.InSubsetColor : RelationGraphMapper.OutsideColor, nodes[i].Color);
+            }
+            // 図の線と行列：線になっている対と、根拠の対と、省いた対が、別の色
+            CollectionAssert.AreEquivalent(Result.PartialOrder.CoverRelation.Pairs, View.Graph.Model.Edges.Select(e => new OrderedPair(e.From, e.To)));
+            Assert.AreEqual(CellColor(1, 5), CellColor(2, 5), "(2,6) と (3,6) は上限の根拠");
+            Assert.AreNotEqual(CellColor(1, 5), CellColor(0, 1), "(1,2) は図の線");
+            Assert.AreNotEqual(CellColor(0, 1), CellColor(0, 3), "(1,4) は推移で決まるので線が無い");
+
+            // 行列のマスを押すと、図も結果も変わる：(2,6) を外す → 6 は上界でなくなる
+            Click("Cell_1_5");
+            yield return null;
+            Assert.IsTrue(Result.PartialOrder.IsPartialOrder);
+            Assert.IsFalse(View.Graph.Model.HasEdge(1, 5));
+            StringAssert.Contains("上界が無い", View.InfoText);
+            StringAssert.Contains("上限は無い", View.CaptionText);
+        }
+
+        [UnityTest]
+        public IEnumerator 上限が無い例と_半順序でない関係を正しく示す()
+        {
+            Click("SizeMinus"); Click("SizeMinus"); // n = 2 からでも、例は 4 つの元で出る
+            Click("Mode_Hasse");
+            Click("Subset_Example");
+            yield return null;
+            Assert.AreEqual(4, Result.Set.Size);
+            StringAssert.Contains("{3, 4} が互いに比べられず", View.InfoText);
+            Click("Feature_UpperBounds");
+            Assert.AreEqual(2, View.Graph.Model.Nodes.Count(x => x.Style == NodeStyle.Highlight));
+
+            Click("Preset_lt");
+            yield return null;
+            StringAssert.Contains("ハッセ図は描けない", View.CaptionText);
+            StringAssert.Contains("反射律", View.InfoText);
+            Assert.IsFalse(game.LessonPanel.FindButton("Feature_Supremum").interactable, "定義できないので選べない");
+            CollectionAssert.IsEmpty(game.Progress.LessonIds, "見るだけで記録を足さない");
+
+            Click("Preset_leq");
+            yield return null;
+            Assert.IsTrue(game.LessonPanel.FindButton("Feature_Supremum").interactable);
+        }
+
         private int Rendered(EdgeStyle style) => RenderedEdges().TryGetValue(style, out var c) ? c : 0;
 
         [Test]

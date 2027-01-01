@@ -49,6 +49,21 @@ namespace ILW.Lessons.Math.Sets
             yield return new TextRequirement("order.yes", "minimal", "maximal", "least", "greatest");
             yield return new TextRequirement("order.no", "failed");
             yield return new TextRequirement("word.none");
+            foreach (OrderFeature f in Enum.GetValues(typeof(OrderFeature)))
+            {
+                yield return new TextRequirement("subset." + f + ".name");
+                yield return new TextRequirement("subset." + f + ".definition");
+            }
+            foreach (var f in CandidateFeatures) yield return new TextRequirement("subset." + f + ".several", "items");
+            yield return new TextRequirement("subset.heading", "set");
+            yield return new TextRequirement("subset.value", "name", "value");
+            yield return new TextRequirement("subset.found", "name", "value");
+            yield return new TextRequirement("subset.outside", "items");
+            yield return new TextRequirement("subset.absent", "name", "reason");
+            yield return new TextRequirement("subset.reason.empty");
+            yield return new TextRequirement("subset.reason.no-upper");
+            yield return new TextRequirement("subset.reason.no-lower");
+            yield return new TextRequirement("subset.vacuous");
             foreach (var k in ClosureKinds)
             {
                 yield return new TextRequirement("closure." + k + ".name");
@@ -134,6 +149,64 @@ namespace ILW.Lessons.Math.Sets
                     : Fill("closure.added", "closure", name, "added", PairSet(added, u), "count", added.Count.ToString())));
             }
             return list.AsReadOnly();
+        }
+
+        /// <summary>1 つに決まらないことがあるもの（候補を挙げて説明する）。</summary>
+        private static readonly OrderFeature[] CandidateFeatures =
+            { OrderFeature.Greatest, OrderFeature.Least, OrderFeature.Supremum, OrderFeature.Infimum };
+
+        public string FeatureName(OrderFeature f) => T("subset." + f + ".name");
+
+        /// <summary>
+        /// 部分集合 S の説明。focus があれば、その定義・答え・根拠（無いときはその理由）、無ければ 8 つの答えの一覧。
+        /// 半順序でなければ、足りない性質を書く。
+        /// </summary>
+        public string Subset(SubsetOrderResult s, OrderFeature? focus)
+        {
+            if (!s.IsDefined) return Fill("order.no", "failed", FailedNames(s.Order.FailedProperties));
+            var u = s.Subset.Universe;
+            var lines = new List<string> { Fill("subset.heading", "set", s.Subset.ToString()) };
+            if (!focus.HasValue)
+            {
+                foreach (OrderFeature f in Enum.GetValues(typeof(OrderFeature)))
+                    lines.Add(Fill("subset.value", "name", FeatureName(f), "value", FeatureValue(s, f)));
+            }
+            else
+            {
+                var f = focus.Value;
+                lines.Add(T("subset." + f + ".definition"));
+                var why = s.WhyAbsent(f);
+                if (why == OrderAbsence.None)
+                {
+                    lines.Add(Fill("subset.found", "name", FeatureName(f), "value", FeatureValue(s, f)));
+                    var outside = s.Of(f).Where(e => !s.Subset.Contains(e)).ToList();
+                    if (outside.Count > 0) lines.Add(Fill("subset.outside", "items", ElementSet(outside, u)));
+                }
+                else lines.Add(Fill("subset.absent", "name", FeatureName(f), "reason", AbsenceReason(s, f, why)));
+            }
+            var bound = !focus.HasValue || focus == OrderFeature.UpperBounds || focus == OrderFeature.LowerBounds ||
+                        focus == OrderFeature.Supremum || focus == OrderFeature.Infimum;
+            if (s.Subset.IsEmpty && bound) lines.Add(T("subset.vacuous"));
+            return string.Join("\n", lines);
+        }
+
+        private string FeatureValue(SubsetOrderResult s, OrderFeature f)
+        {
+            var found = s.Of(f);
+            if (found.Count == 0) return T("word.none");
+            var u = s.Subset.Universe;
+            return f == OrderFeature.Maximal || f == OrderFeature.Minimal || f == OrderFeature.UpperBounds || f == OrderFeature.LowerBounds
+                ? ElementSet(found, u) : u.LabelOf(found[0]);
+        }
+
+        private string AbsenceReason(SubsetOrderResult s, OrderFeature f, OrderAbsence why)
+        {
+            switch (why)
+            {
+                case OrderAbsence.EmptySubset: return T("subset.reason.empty");
+                case OrderAbsence.SeveralCandidates: return Fill("subset." + f + ".several", "items", ElementSet(s.Candidates(f), s.Subset.Universe));
+                default: return T(f == OrderFeature.UpperBounds || f == OrderFeature.Supremum ? "subset.reason.no-upper" : "subset.reason.no-lower");
+            }
         }
 
         /// <summary>推移閉包（Warshall 法）の各ステップの文。</summary>

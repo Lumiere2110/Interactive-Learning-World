@@ -81,7 +81,7 @@ namespace ILW.EditorTools
             var report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result == BuildResult.Succeeded)
             {
-                PatchIndexHtml(WebGLBuildPath + "/index.html");
+                PatchIndexHtml(WebGLBuildPath + "/index.html", PlayerSettings.bundleVersion);
                 CheckHashedNames(WebGLBuildPath);
             }
             Debug.Log("[ILW] Build WebGL: " + report.summary.result + " / " + report.summary.totalSize + " bytes / " + report.summary.totalErrors + " errors");
@@ -93,8 +93,9 @@ namespace ILW.EditorTools
         /// (1) 進捗の保存をブラウザに残す設定を有効にする。既定ではコメントで、保存がブラウザの保存場所（IndexedDB）に書き出されず再読み込みで消える。
         /// (2) マウスを画面に閉じ込める機能（ポインターロック）の失敗を、遊びを止める警告にしない。
         ///     ブラウザは Esc で外した直後などに失敗を返すことがあり、Unity は既定でそれを「エラーが起きた」という警告にしてしまう。
+        /// (3) ページの題名と読み込み画面に版を出す。書き方はゲームの中（AppVersion）と同じ。
         /// </summary>
-        public static void PatchIndexHtml(string indexHtml)
+        public static void PatchIndexHtml(string indexHtml, string version)
         {
             var html = System.IO.File.ReadAllText(indexHtml);
             const string sync = "// config.autoSyncPersistentDataPath = true;";
@@ -111,6 +112,17 @@ namespace ILW.EditorTools
                 "        document.body.style.overflow = \"hidden\";\n" +
                 "        document.body.style.background = \"#1F1F20\";");
             html = html.Replace(pageTitle, "<title>");
+            // 版：題名と、読み込み中の進み具合の棒の下（前の版がブラウザに残っていないか、始まる前に分かる）
+            var label = ILW.Game.AppVersion.Format(version);
+            const string bar = "              <div id=\"unity-progress-bar-full\"></div>\n            </div>\n";
+            var titleEnd = html.IndexOf("</title>", StringComparison.Ordinal);
+            if (titleEnd < 0 || !html.Contains(bar))
+                throw new InvalidOperationException(indexHtml + " に版を書く場所が無い（Unity のテンプレートが変わった？）。");
+            html = html.Insert(titleEnd, " " + label);
+            html = html.Replace(bar, bar +
+                "            <div id=\"ilw-version\" style=\"width:154px;margin-top:12px;text-align:center;white-space:nowrap;color:#C8D2DE;font:14px sans-serif\">" + label + "</div>\n");
+            if (!html.Contains("productVersion: \"" + version + "\""))
+                throw new InvalidOperationException(indexHtml + " の productVersion が " + version + " と違う。");
             if (!html.Contains(sync) || !html.Contains(banner) || !html.Contains(loader))
                 throw new System.InvalidOperationException(indexHtml + " に直す場所が無い（Unity のテンプレートが変わった？）。");
             html = html.Replace(sync, "config.autoSyncPersistentDataPath = true; // 進捗をブラウザに残す（ILW）");

@@ -3,6 +3,7 @@
     "rootNamespace": "ILW.Tests.Pure",
     "references": [
         "ILW.Learning.Core",
+        "ILW.Explainer",
         "ILW.Assessment",
         "ILW.Models.Math",
         "ILW.Models.Info",

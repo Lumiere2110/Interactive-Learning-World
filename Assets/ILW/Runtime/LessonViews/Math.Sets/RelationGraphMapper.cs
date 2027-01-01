@@ -35,18 +35,39 @@ namespace ILW.LessonViews.Math.Sets
         public ClosureKind Closure = ClosureKind.Transitive;
         /// <summary>推移閉包で見ているステップ（0 始まり）。null なら最後まで（＝推移閉包）。</summary>
         public int? Step;
+        /// <summary>ハッセ図で調べる部分集合 S。null なら部分集合を使わない（ガイド授業・練習問題）。</summary>
+        public FiniteSet Subset;
+        /// <summary>S について強調するもの（上限など。無ければ null）。</summary>
+        public OrderFeature? Feature;
 
         public RelationViewState Clone() => (RelationViewState)MemberwiseClone();
+    }
+
+    /// <summary>関係行列のマスが、ハッセ図の何に当たるか。</summary>
+    public enum OrderCell
+    {
+        /// <summary>ハッセ図の線（被覆関係）。</summary>
+        Cover,
+        /// <summary>反射か推移で決まるので、線を省いている対。</summary>
+        Implied,
+        /// <summary>いま強調しているもの（上限など）の根拠。</summary>
+        Evidence,
     }
 
     /// <summary>図と、図についての一言（図が描けない理由など）。</summary>
     public sealed class RelationGraph
     {
-        public RelationGraph(GraphModel model, string caption)
+        private static readonly IReadOnlyDictionary<OrderedPair, OrderCell> NoCells = new Dictionary<OrderedPair, OrderCell>();
+
+        public RelationGraph(GraphModel model, string caption, IReadOnlyDictionary<OrderedPair, OrderCell> orderCells = null)
         {
             Model = model;
             Caption = caption;
+            OrderCells = orderCells ?? NoCells;
         }
+
+        /// <summary>ハッセ図と同じ意味で塗る、関係行列のマス（部分集合を使うハッセ図だけ。ほかは空）。</summary>
+        public IReadOnlyDictionary<OrderedPair, OrderCell> OrderCells { get; }
 
         public GraphModel Model { get; }
         public string Caption { get; }
@@ -78,7 +99,7 @@ namespace ILW.LessonViews.Math.Sets
                 case RelationViewMode.Relation: return MapRelation(r, state.Focus, state.ShowSatisfiedWitnesses);
                 case RelationViewMode.Closure: return MapClosure(r, state);
                 case RelationViewMode.Equivalence: return MapEquivalence(r);
-                case RelationViewMode.Hasse: return MapHasse(r);
+                case RelationViewMode.Hasse: return MapHasse(r, state);
                 default: throw new ArgumentOutOfRangeException(nameof(state));
             }
         }
@@ -168,7 +189,7 @@ namespace ILW.LessonViews.Math.Sets
             return new RelationGraph(model, "同値類 " + groups.Count + " 個（同じ色の島が1つの類）");
         }
 
-        private static RelationGraph MapHasse(BinaryRelationResult r)
+        private static RelationGraph MapHasse(BinaryRelationResult r, RelationViewState state)
         {
             var po = r.PartialOrder;
             if (!po.IsPartialOrder)
@@ -177,7 +198,34 @@ namespace ILW.LessonViews.Math.Sets
                 var g = MapRelation(r, failed.Property);
                 return new RelationGraph(g.Model, "半順序ではないのでハッセ図は描けない（" + Names.Of(failed.Property) + "が成り立たない）");
             }
-            return Hasse(po, r.Set);
+            return state.Subset == null ? Hasse(po, r.Set) : HasseWithSubset(r.Subset(state.Subset), state.Feature);
+        }
+
+        public static readonly Color InSubsetColor = new Color(0.95f, 0.55f, 0.25f);
+        public static readonly Color OutsideColor = new Color(0.42f, 0.48f, 0.56f);
+
+        /// <summary>ハッセ図に、部分集合 S と、強調するもの（上限など）を重ねる。どの元かは計算結果のまま。</summary>
+        private static RelationGraph HasseWithSubset(SubsetOrderResult s, OrderFeature? feature)
+        {
+            var po = s.Order;
+            var u = s.Subset.Universe;
+            var found = feature.HasValue ? s.Of(feature.Value) : Array.Empty<int>();
+            var positions = GraphLayouts.Layered(po.Heights, 0.9f, 0.9f);
+            var model = new GraphModel();
+            for (var i = 0; i < u.Size; i++)
+            {
+                var hit = found.Contains(i);
+                model.AddNode(new GraphNode(u.LabelOf(i), positions[i], s.Subset.Contains(i) ? InSubsetColor : OutsideColor,
+                    hit ? NodeStyle.Highlight : NodeStyle.Normal, hit ? Names.Of(feature.Value) : null));
+            }
+            foreach (var p in po.CoverRelation.Pairs) model.AddEdge(new GraphEdge(p.First, p.Second, EdgeStyle.Normal, directed: false));
+
+            var cells = new Dictionary<OrderedPair, OrderCell>();
+            foreach (var p in po.Relation.Pairs) cells[p] = po.CoverRelation.Contains(p) ? OrderCell.Cover : OrderCell.Implied;
+            if (feature.HasValue) foreach (var p in s.Evidence(feature.Value)) cells[p] = OrderCell.Evidence;
+            var caption = "橙：S の元／灰：S の外。行列の明るい青＝図の線";
+            if (feature.HasValue) caption += found.Count == 0 ? "。この S に" + Names.Of(feature.Value) + "は無い" : "／黄＝" + Names.Of(feature.Value) + "の根拠";
+            return new RelationGraph(model, caption, cells);
         }
 
         /// <summary>半順序の分析結果からハッセ図を描く（線は被覆関係だけ、下から上へ）。</summary>
@@ -225,6 +273,22 @@ namespace ILW.LessonViews.Math.Sets
     /// <summary>性質の名前（教材データの用語名と同じ文字列）。</summary>
     public static class Names
     {
+        public static string Of(OrderFeature f)
+        {
+            switch (f)
+            {
+                case OrderFeature.Greatest: return "最大元";
+                case OrderFeature.Least: return "最小元";
+                case OrderFeature.Maximal: return "極大元";
+                case OrderFeature.Minimal: return "極小元";
+                case OrderFeature.UpperBounds: return "上界";
+                case OrderFeature.LowerBounds: return "下界";
+                case OrderFeature.Supremum: return "上限";
+                case OrderFeature.Infimum: return "下限";
+                default: throw new ArgumentOutOfRangeException(nameof(f));
+            }
+        }
+
         public static string Of(RelationProperty p)
         {
             switch (p)

@@ -20,6 +20,17 @@
 | 3つ目の教材 | 工学「直流回路（オームの法則とキルヒホッフの法則）」（[設計](LESSON3_DESIGN.md)） | **完了**（dotnet 251・EditMode 251・PlayMode 84 合格、Windows ビルド成功） |
 | 2つ目の教材 | 情報「最短経路（ダイクストラ法）」（[設計](LESSON2_DESIGN.md)） | **完了**（dotnet 228・EditMode 228・PlayMode 71 合格（共通化の後は PlayMode 76）、Windows ビルド成功） |
 
+## 試験版の評価を受けた改修（2027-01-01、v1.28.0-beta.2）
+
+試験版として公開。変更は [RELEASE_NOTES_v1.28.0-beta.2.md](RELEASE_NOTES_v1.28.0-beta.2.md)。
+
+- **版の表示**（`feature/claude-version-display`）：ページの題名・読み込み画面・タイトル画面・設定画面が、すべて `Application.version` を出す。`tools/qa/version-check.mjs` がタグ・Web 版・Windows 版との一致と、公開済みの版の使い回しを調べる（CI でも動く）
+- **順序集合**（`feature/claude-poset-subsets`）：ハッセ図で部分集合 S を選び、最大元・最小元・極大元・極小元・上界・下界・上限・下限を見られる。無いときは理由を出す。図と関係行列は同じ計算結果を同じ色の意味で示す。S は見方の設定で、保存しない
+- **モデル解説**（`feature/claude-model-explainer`）：字幕・演出・場面を同期して再生する共通基盤と、「集合と二項関係」の解説 1 本。画面の差し替え方は [MODEL_EXPLAINER_DESIGN.md](MODEL_EXPLAINER_DESIGN.md)
+- **テスト**：純C# 1517 件・PlayMode 489 件に合格（`1e83d81`）。EditMode 1517 件は、設定画面の文字の大きさを直す直前の版で合格。Windows・WebGL のビルドと版の照合も成功。部分集合の計算は、元が 4 個以下のすべての半順序とすべての部分集合で、定義をそのまま書いた答えと一致
+- **画面の確認**：解説の全字幕と、ガイド授業の全 34 ステップを PC・スマホの大きさで撮影。Web 版は組み込みブラウザで、部分集合の例と解説の操作を動かした
+- **確かめていないこと**：実物のスマホ、Firefox・Safari、長時間の再生、学習者による分かりやすさの評価
+
 ## 試験公開版：3 教材のガイド授業（2027-01-01、v1.28.0-beta.1）
 
 集合と二項関係・バブルソート・クーロンの法則に、予測 → 操作 → 結果 → 確認問題と進むガイド授業を付けた。結果と残りの課題は [INTEGRATION_REPORT_2027-01-01.md](INTEGRATION_REPORT_2027-01-01.md) の 6 章、使い方は [TRIAL_GUIDE.md](TRIAL_GUIDE.md)。

@@ -295,6 +295,7 @@ namespace ILW.Game
             var close = UiKit.Button(sc, "Settings_Close", "閉じる", HideSettings, 28);
             var closeLe = close.gameObject.AddComponent<LayoutElement>();
             closeLe.preferredHeight = closeLe.minHeight = UiKit.Pick(64f, 52f);
+            UiKit.Label(sc, "Settings_Version", "バージョン " + AppVersion.Label, 20, UiKit.SubTextColor, TextAnchor.MiddleCenter);
         }
 
         private void Changed()
