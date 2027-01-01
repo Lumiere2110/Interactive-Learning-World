@@ -1303,7 +1303,7 @@ namespace ILW.Game
         private string TitleInfo()
         {
             var lessons = Plan.Rooms.Sum(r => r.Lessons.Count);
-            return Plan.Wings.Count + "棟・" + Plan.Rooms.Count + "部屋・" + lessons + "教材\n"
+            return Plan.Wings.Count + "棟・" + Plan.Rooms.Count + "部屋・" + lessons + "教材　v" + Application.version + "\n"
                    + (Touch != null ? "操作：左側で移動　右側をなぞって視点　右下のボタンで調べる・跳ぶ" : "操作：WASD 移動　マウス 視点　E 調べる　G ゲームパッド　Esc メニュー");
         }
 

@@ -88,23 +88,18 @@ namespace ILW.LessonViews.Physics.Electrostatics
 
             float height = 28f;
 
-            // 1. ステップ進捗と現在の行動ガイド（初学者でも今何をしているか一目で分かる）
-            var header = UiKit.Row(c.Model, "StepBanner", UiKit.Pick(34f, 36f), 8f);
-            string progressLabel = free
-                ? "自由実験モード（±ボタンでリアルタイム変化）"
-                : "ステップ " + stepInfo.Number + "/" + stepInfo.Total + "：" + stepInfo.Title;
+            // 1. 学習テーマ帯（進捗番号と行動ガイドは共通 Presenter ヘッダーに統合済みのため重複を排除）
+            var header = UiKit.Row(c.Model, "StepBanner", UiKit.Pick(30f, 26f), 6f);
+            string topicLabel = free
+                ? "テーマ：自由実験（±ボタンでリアルタイムに力の変化を観察）"
+                : "テーマ：" + stepInfo.Title;
             var stepBadge = UiKit.CreatePanel("StepProgress", header, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
-                blackboard ? new Color(0.11f, 0.34f, 0.28f, 1f) : new Color(0.16f, 0.26f, 0.42f, 1f));
-            var stepText = CreateCenteredText("StepProgressText", stepBadge.transform, progressLabel, UiKit.Pick(17, 16), titleColor);
+                blackboard ? new Color(0.11f, 0.34f, 0.28f, 1f) : new Color(0.15f, 0.24f, 0.38f, 1f));
+            var stepText = CreateCenteredText("StepProgressText", stepBadge.transform, topicLabel, UiKit.Pick(16, 14), titleColor);
             stepText.alignment = TextAnchor.MiddleLeft;
             stepText.rectTransform.offsetMin = new Vector2(10f, 0f);
             stepText.rectTransform.offsetMax = new Vector2(-10f, 0f);
-
-            string cue = ActionCue(c, free, hideSolution);
-            var cueBadge = UiKit.CreatePanel("ActionCue", header, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
-                new Color(0.24f, 0.31f, 0.40f, 0.95f));
-            CreateCenteredText("ActionCueText", cueBadge.transform, cue, UiKit.Pick(16, 15), UiKit.WarningColor);
-            height += UiKit.Pick(40f, 42f);
+            height += UiKit.Pick(34f, 30f);
 
             // 2. パラメータ設定の表示（既存テスト互換の BeforeSetting / AfterSetting / Setting 名を維持）
             if (mask)
@@ -239,20 +234,6 @@ namespace ILW.LessonViews.Physics.Electrostatics
             UiKit.Height(c.Model, height);
         }
 
-        private static string ActionCue(LearningRenderContext c, bool free, bool hideSolution)
-        {
-            if (free) return "いまやること：±ボタンや例で値を変えて観察";
-            if (c.State.Status == LearningRunStatus.Finished) return "完了：全ステップを達成しました";
-            if (c.State.Status == LearningRunStatus.Reviewing) return "履歴を表示中（「次へ」で戻る）";
-            if (c.Frame.Phase == LearningPhase.Remedy) return "復習：図と式を確かめて「再挑戦」";
-            if ((c.Frame.PendingConditions & LearningCondition.PredictionSubmitted) != 0) return "いまやること：下の選択肢で予測する";
-            if ((c.Frame.PendingConditions & LearningCondition.AcceptedOperation) != 0) return "いまやること：下のボタンで設定を適用";
-            if ((c.Frame.PendingConditions & LearningCondition.AnimationCompleted) != 0) return "変化を再生中...";
-            if ((c.Frame.PendingConditions & LearningCondition.AnswerSubmitted) != 0)
-                return hideSolution ? "いまやること：図の数値から考えて回答" : "いまやること：下の欄に回答を入力";
-            return "確認したら「次へ」を押す";
-        }
-
         private static void DrawChargeStage(RectTransform stage, CoulombResult r, bool hideSolution, bool blackboard,
             Dictionary<string, RectTransform> focus)
         {
@@ -301,11 +282,18 @@ namespace ILW.LessonViews.Physics.Electrostatics
                 AddForceArrow(arrows, x2, cy, rad2, dir2, 1, arrowLen, arrowColor);
 
                 var fLabelText = CoulombTexts.Force(r.Magnitude);
-                // 上部バッジと重ならないよう、矢印の外側・下側に配置する
-                CreateFloatingLabel("ForceArrowLabel1", plane, (dir1 < 0 ? "← " : "") + "F1" + (dir1 > 0 ? " →" : "") + " " + fLabelText,
-                    x1 - rad1 - arrowLen * 0.5f - 28f, cy - 22f, 150f, 26f, UiKit.Pick(14, 13), arrowColor);
-                CreateFloatingLabel("ForceArrowLabel2", plane, (dir2 < 0 ? "← " : "") + "F2" + (dir2 > 0 ? " →" : "") + " " + fLabelText,
-                    x2 + rad2 + arrowLen * 0.5f + 28f, cy - 22f, 150f, 26f, UiKit.Pick(14, 13), arrowColor);
+                // 電荷の強調枠 (GuideFocus_q1 / q2) と絶対に重ならないよう外側に十分な余白を取って左右寄せ配置
+                float focusHalf1 = Mathf.Max(rad1 + 14f, 48f);
+                float focusHalf2 = Mathf.Max(rad2 + 14f, 48f);
+                float labelW = UiKit.Pick(156f, 118f);
+                var f1Lbl = CreateFloatingLabel("ForceArrowLabel1", plane,
+                    (dir1 < 0 ? "← " : "") + "F1" + (dir1 > 0 ? " →" : "") + " " + fLabelText,
+                    x1 - focusHalf1 - 12f - labelW * 0.5f, cy - 24f, labelW, 26f, UiKit.Pick(14, 12), arrowColor);
+                f1Lbl.alignment = TextAnchor.MiddleRight;
+                var f2Lbl = CreateFloatingLabel("ForceArrowLabel2", plane,
+                    (dir2 < 0 ? "← " : "") + "F2" + (dir2 > 0 ? " →" : "") + " " + fLabelText,
+                    x2 + focusHalf2 + 12f + labelW * 0.5f, cy - 24f, labelW, 26f, UiKit.Pick(14, 12), arrowColor);
+                f2Lbl.alignment = TextAnchor.MiddleLeft;
             }
 
             graphic.Set(segments, circles, arrows);
@@ -315,8 +303,10 @@ namespace ILW.LessonViews.Physics.Electrostatics
             focus["q2"] = CreateChargeLabels(plane, "ChargeQ2", x2, cy, rad2, "q2", r.Setting.Q2);
 
             // 距離のラベルチップ
+            // 電荷が近いときも、定規の両端（縦の目印）を隠さない幅にする
+            float pillHalf = Mathf.Min(68f, dx - 10f);
             var distPill = UiKit.CreatePanel("DistancePill", plane, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-68f, rulerY - 14f), new Vector2(68f, rulerY + 14f),
+                new Vector2(-pillHalf, rulerY - 14f), new Vector2(pillHalf, rulerY + 14f),
                 blackboard ? new Color(0.05f, 0.20f, 0.17f, 0.96f) : new Color(0.09f, 0.13f, 0.20f, 0.96f));
             CreateCenteredText("DistanceText", distPill.transform, "r = " + CoulombTexts.Centimeter(r.Setting.R),
                 UiKit.Pick(16, 15), blackboard ? ChalkCream : UiKit.TextColor);
@@ -459,7 +449,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             return t;
         }
 
-        private static void CreateFloatingLabel(string name, Transform parent, string text, float cx, float cy, float w, float h, int size, Color color)
+        private static Text CreateFloatingLabel(string name, Transform parent, string text, float cx, float cy, float w, float h, int size, Color color)
         {
             var t = UiKit.CreateText(name, parent, text, size, color, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -467,6 +457,7 @@ namespace ILW.LessonViews.Physics.Electrostatics
             t.supportRichText = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
         }
 
         protected override string OperationLabel(LearningPhaseDefinition definition, GuidedCoulombState state) =>

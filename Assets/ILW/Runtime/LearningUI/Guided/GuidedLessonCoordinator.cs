@@ -10,6 +10,7 @@ namespace ILW.LearningUI.Guided
     public sealed class GuidedLessonCoordinator : MonoBehaviour
     {
         private const float AutoDelay = 1.5f;
+        private GuidedLessonDefinition definition;
         private LearningFlowController flow;
         private ILearningSourceAdapter adapter;
         private ILearningPresenter presenter;
@@ -23,9 +24,11 @@ namespace ILW.LearningUI.Guided
         private bool syncing, closed, detailFailure, autoReady, interruptedFinalNotSaved, closeWarned;
         private bool queuedRefresh;
         private float autoElapsed;
+        private float animationSpeed = 1f;
         private string error;
         public LearningRunState State => flow?.State;
         public string Error => error;
+        public float AnimationSpeed => animationSpeed;
         public event Action CloseRequested;
 
         public static GuidedLessonCoordinator Create(GuidedLessonDefinition definition, IReadOnlyDictionary<string, string> texts,
@@ -38,6 +41,7 @@ namespace ILW.LearningUI.Guided
                 throw new ArgumentException("保存を有効にするには入力指紋を提供するAdapterが必要。", nameof(adapter));
             var canvas = UiKit.CreateCanvas("GuidedLesson", 35, compact: true);
             var coordinator = canvas.gameObject.AddComponent<GuidedLessonCoordinator>();
+            coordinator.definition = definition;
             coordinator.flow = new LearningFlowController(definition);
             coordinator.texts = texts;
             coordinator.adapter = adapter;
@@ -113,15 +117,17 @@ namespace ILW.LearningUI.Guided
         public void Tick(float delta)
         {
             if (closed || flow == null || syncing) return;
+            RestoreFocus(); // 選択肢を押した教材が図を描き直したときも、強調を付け直す
             var state = flow.State;
             if (!string.IsNullOrEmpty(error) || state.IsPaused || state.Mode == LearningMode.FreeExperiment ||
                 state.Status == LearningRunStatus.Reviewing || state.Status == LearningRunStatus.Finished) return;
+            float scaledDelta = Mathf.Max(0, delta) * animationSpeed;
             if ((state.Frame.PendingConditions & LearningCondition.AnimationCompleted) != 0 &&
                 (state.Frame.PendingConditions & LearningCondition.AcceptedOperation) == 0)
             {
                 try
                 {
-                    adapter.TickAnimation(Mathf.Max(0, delta));
+                    adapter.TickAnimation(scaledDelta);
                     RestoreFocus();
                 }
                 catch (Exception e) { Fail("演出を再生できません：" + e.Message); PaintChrome(); }
@@ -131,13 +137,13 @@ namespace ILW.LearningUI.Guided
             if (state.Pacing != PacingMode.Auto || state.Status != LearningRunStatus.Completed)
             { autoReady = false; autoElapsed = 0; return; }
             if (!autoReady) { autoReady = true; autoElapsed = 0; return; }
-            autoElapsed += Mathf.Max(0, delta);
+            autoElapsed += scaledDelta;
             if (autoElapsed < AutoDelay) return;
             autoReady = false; autoElapsed = 0;
             if (flow.Tick()) Refresh();
         }
 
-        // 演出の途中の描き直しで図ごと消えた強調を、描き直した図へ付け直す。
+        // 演出の途中や回答の途中の描き直しで図ごと消えた強調を、描き直した図へ付け直す。
         private void RestoreFocus()
         {
             var frame = flow.State.Frame;
@@ -154,6 +160,18 @@ namespace ILW.LearningUI.Guided
             Refresh();
         }
         public void SetPacing(PacingMode pacing) { if (Active) { flow.SetPacing(pacing); autoReady = false; Refresh(); } }
+        public void SetAnimationSpeed(float multiplier)
+        {
+            if (!Active) return;
+            animationSpeed = Mathf.Clamp(multiplier, 0.25f, 4f);
+            PaintChrome();
+        }
+        public void CycleAnimationSpeed()
+        {
+            if (!Active) return;
+            float next = animationSpeed < 0.75f ? 1f : animationSpeed < 1.5f ? 2f : 0.5f;
+            SetAnimationSpeed(next);
+        }
         public void TogglePause()
         {
             if (!Active) return;
@@ -348,8 +366,19 @@ namespace ILW.LearningUI.Guided
                 catch (Exception e) { Fail("解説を表示できません：" + e.Message); detail = narration = null; detailFailure = true; }
             }
             if (detailFailure) presenter.SetContentVisible(false);
+            if (presenter is GuidedLessonPresenter guidedPresenter)
+                guidedPresenter.SetChromeMeta(new GuidedChromeMeta(StepNumber(state.Frame?.StepId),
+                    definition?.Steps.Count ?? 0, animationSpeed));
             presenter.RenderChrome(flow.State, narration, detail, error ?? state.Failure,
                 flow.CanBack);
+        }
+
+        private int StepNumber(string stepId)
+        {
+            if (definition == null || string.IsNullOrEmpty(stepId)) return 0;
+            for (int i = 0; i < definition.Steps.Count; i++)
+                if (definition.Steps[i].Id == stepId) return i + 1;
+            return 0;
         }
 
         private string Fill(string key, IReadOnlyDictionary<string, string> args)
